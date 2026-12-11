@@ -8,7 +8,7 @@
 #' fine-earth density `rho` (see `design/design.md`, section 4.4.2).
 #'
 #' @param sim A `pg_sim` object.
-#' @param time Which recorded time to use (index into `sim$times`); defaults
+#' @param time Which recorded time to use (row of `sim$times`); defaults
 #'   to the last one.
 #' @param rho Fine-earth density used for percentages (kg m-3).
 #' @param spc Return a `SoilProfileCollection` (requires `aqp`).
@@ -16,7 +16,7 @@
 #'   `bottom` (cm), `soc_fast`, `soc_slow`, `soc`, `primary`, `clay`
 #'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr).
 #' @export
-pg_as_horizons <- function(sim, time = length(sim$times), rho = 1400,
+pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
                            spc = requireNamespace("aqp", quietly = TRUE)) {
   s <- sim$history[[time]]
   as_vec <- function(x) as.vector(t(torch::as_array(x$detach()$cpu())))
@@ -30,7 +30,7 @@ pg_as_horizons <- function(sim, time = length(sim$times), rho = 1400,
     soc_slow = as_vec(s$Cs),
     primary = as_vec(s$P),
     clay = as_vec(s$Cl),
-    age = sim$times[time]
+    age = rep(sim$times[time, ], each = g$n)
   )
   h$soc <- h$soc_fast + h$soc_slow
   h$soc_pct <- 100 * h$soc / rho

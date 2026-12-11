@@ -163,6 +163,63 @@ spline — and is linear, hence differentiable and cheap.
 Loss (v1): weighted squared error per variable, on transformed scales
 (log for SOC), plus priors on parameters and age.
 
+## 6.1 Identifiability (M3)
+
+### Time-scale symmetry
+
+Every time-dimensional parameter enters the model only as a product with
+time: carbon input `I_tot`, decay rates `kf`, `ks`, bioturbation `D0`,
+weathering `kw`, mobilisation `kd` (percolation enters through `kd`).
+Scaling all of them by `c` and the age by `1 / c` leaves every profile
+unchanged — exactly, also in the discrete scheme, because each step depends
+on `k * dt` only. In log space this is a null direction of the Fisher
+information:
+
+    d(log I_tot, log kf, log ks, log D0, log kw, log kd) = +1
+    d(log age) = -1
+
+Consequence: **from profiles alone, the absolute time scale is not
+identifiable.** Rates are identifiable only relative to each other unless
+one anchor fixes the scale:
+
+- known age (chronosequences, dated surfaces),
+- one known rate (e.g. carbon input from NPP, decay from incubations),
+- a clock observed in the profile (future: radiocarbon, cosmogenic nuclides).
+
+This is a theorem of the model, not a numerical accident, and it frames the
+whole calibration strategy (M4, M5).
+
+### Continuous, differentiable age
+
+To estimate age by gradient, the number of steps is fixed and the step
+length is per profile: `dt_b = age_b / n_steps` (time rescaling). All
+operators are built from `dt_b`, so the simulation is a smooth function of
+age. `pg_simulate(steps = n)` switches to this mode; `years` may then be a
+tensor with gradient.
+
+### Tools
+
+- `pg_observe()`: horizon means of simulated variables at observed
+  horizons (the support operator of section 6).
+- `pg_fit()`: maximum a posteriori fit by Adam of selected parameters,
+  shared across profiles or local to each profile (age is local), with
+  Gaussian errors on log observations and Gaussian priors on the
+  unconstrained scale.
+- `pg_sensitivity()`: Jacobian of the log observations with respect to the
+  unconstrained parameters (log age included), Fisher information,
+  eigen-decomposition, collinearity index (Brun et al. 2001) and the
+  implied posterior correlations.
+
+### Experiments (twin, synthetic)
+
+- **E1** local identifiability at the default parameters: which
+  parameters and combinations are informed by SOC, by clay, by both; with
+  age known and unknown.
+- **E2** single profile: recovery from random starts with known age vs
+  latent age.
+- **E3** chronosequence: profiles of different, known ages sharing rates;
+  how many ages are needed to recover the time scale.
+
 ## 7. Software architecture
 
 - `R/params.R` — parameter sets, transforms, defaults.

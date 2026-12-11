@@ -9,6 +9,7 @@ pg_simulate(
   grid,
   years,
   dt = 10,
+  steps = NULL,
   forcing = NULL,
   state = NULL,
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
@@ -20,9 +21,16 @@ pg_simulate(
 
 \item{grid}{A \code{\link[=pg_grid]{pg_grid()}}.}
 
-\item{years}{Simulated duration (yr); rounded to a whole number of steps.}
+\item{years}{Simulated duration (yr). With \code{steps = NULL}, a single
+number rounded to a whole number of steps of length \code{dt}. With \code{steps},
+one age per profile (length 1 or \code{B}), possibly a tensor that requires
+gradient: the age is then a differentiable input.}
 
-\item{dt}{Time step (yr).}
+\item{dt}{Time step (yr), used when \code{steps} is \code{NULL}.}
+
+\item{steps}{Number of steps. When given, each profile is integrated in
+exactly \code{steps} steps of length \code{years / steps} (time rescaling, see
+\code{design/design.md}, section 6.1).}
 
 \item{forcing}{A \code{\link[=pg_forcing]{pg_forcing()}} list. Defaults to 15 degC and 0.3 m yr-1
 of percolation for every profile.}
@@ -35,7 +43,7 @@ of percolation for every profile.}
 \code{"illuviation"}, \code{"bioturbation"}.}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
-the final state).}
+the final state). With \code{steps}, measured on the oldest profile.}
 }
 \value{
 A list of class \code{pg_sim} with the final \code{state}, the recorded

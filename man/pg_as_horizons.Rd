@@ -6,7 +6,7 @@
 \usage{
 pg_as_horizons(
   sim,
-  time = length(sim$times),
+  time = nrow(sim$times),
   rho = 1400,
   spc = requireNamespace("aqp", quietly = TRUE)
 )
@@ -14,7 +14,7 @@ pg_as_horizons(
 \arguments{
 \item{sim}{A \code{pg_sim} object.}
 
-\item{time}{Which recorded time to use (index into \code{sim$times}); defaults
+\item{time}{Which recorded time to use (row of \code{sim$times}); defaults
 to the last one.}
 
 \item{rho}{Fine-earth density used for percentages (kg m-3).}
