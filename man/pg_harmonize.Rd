@@ -10,6 +10,7 @@ pg_harmonize(
   oc = "oc_pct",
   clay = "clay_pct",
   bd = "bd",
+  coarse = NULL,
   bd_default = 1.4
 )
 }
@@ -20,6 +21,8 @@ pg_harmonize(
 carbon (\%), clay (\%), bulk density (g cm-3). \code{oc} or \code{clay} may be
 \code{NULL} when not observed.}
 
+\item{coarse}{Optional column of coarse fragments (\% of volume).}
+
 \item{bd_default}{Bulk density used when no value is available (g cm-3).}
 }
 \value{
@@ -28,7 +31,9 @@ carbon (\%), clay (\%), bulk density (g cm-3). \code{oc} or \code{clay} may be
 }
 \description{
 Converts mass percentages to concentrations per volume of soil, the
-units of the model: \verb{x [kg m-3] = x [\%] / 100 * BD [g cm-3] * 1000}.
+units of the model: \verb{x [kg m-3] = x [\%] / 100 * BD [g cm-3] * 1000},
+times the fine-earth volume fraction \code{1 - coarse / 100} when a
+coarse-fragment column is given (missing values count as no fragments).
 Missing bulk density is filled with the median of the profile, then with
 the median of all profiles, then with \code{bd_default}; filled values are
 flagged in \code{bd_filled}.

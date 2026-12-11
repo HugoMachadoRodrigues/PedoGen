@@ -20,3 +20,6 @@ Imports:
     torch
 URL: https://github.com/HugoMachadoRodrigues/PedoGen
 BugReports: https://github.com/HugoMachadoRodrigues/PedoGen/issues
+Depends: 
+    R (>= 3.5)
+LazyData: true

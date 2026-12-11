@@ -1,7 +1,9 @@
 #' Harmonise horizon data to model units
 #'
 #' Converts mass percentages to concentrations per volume of soil, the
-#' units of the model: `x [kg m-3] = x [%] / 100 * BD [g cm-3] * 1000`.
+#' units of the model: `x [kg m-3] = x [%] / 100 * BD [g cm-3] * 1000`,
+#' times the fine-earth volume fraction `1 - coarse / 100` when a
+#' coarse-fragment column is given (missing values count as no fragments).
 #' Missing bulk density is filled with the median of the profile, then with
 #' the median of all profiles, then with `bd_default`; filled values are
 #' flagged in `bd_filled`.
@@ -10,6 +12,7 @@
 #' @param profile,oc,clay,bd Column names: profile identifier, organic
 #'   carbon (%), clay (%), bulk density (g cm-3). `oc` or `clay` may be
 #'   `NULL` when not observed.
+#' @param coarse Optional column of coarse fragments (% of volume).
 #' @param bd_default Bulk density used when no value is available (g cm-3).
 #' @return `horizons` with added columns `soc` and/or `clay` (kg m-3),
 #'   `bd_used` and `bd_filled`. An existing `clay` column is replaced.
@@ -19,7 +22,7 @@
 #'                 bd = c(1.2, NA, NA))
 #' pg_harmonize(h, profile = "id", oc = "oc", clay = "clay_pct", bd = "bd")
 pg_harmonize <- function(horizons, profile = "profile", oc = "oc_pct", clay = "clay_pct",
-                         bd = "bd", bd_default = 1.4) {
+                         bd = "bd", coarse = NULL, bd_default = 1.4) {
   bd_raw <- if (bd %in% names(horizons)) horizons[[bd]] else rep(NA_real_, nrow(horizons))
   by_profile <- stats::ave(bd_raw, horizons[[profile]], FUN = function(x) {
     if (all(is.na(x))) x else replace(x, is.na(x), stats::median(x, na.rm = TRUE))
@@ -28,8 +31,9 @@ pg_harmonize <- function(horizons, profile = "profile", oc = "oc_pct", clay = "c
   bd_used <- ifelse(is.na(by_profile), overall, by_profile)
   horizons$bd_filled <- is.na(bd_raw)
   horizons$bd_used <- bd_used
-  if (!is.null(oc)) horizons$soc <- horizons[[oc]] / 100 * bd_used * 1000
-  if (!is.null(clay)) horizons$clay <- horizons[[clay]] / 100 * bd_used * 1000
+  fine <- if (is.null(coarse)) 1 else 1 - ifelse(is.na(horizons[[coarse]]), 0, horizons[[coarse]]) / 100
+  if (!is.null(oc)) horizons$soc <- horizons[[oc]] / 100 * bd_used * 1000 * fine
+  if (!is.null(clay)) horizons$clay <- horizons[[clay]] / 100 * bd_used * 1000 * fine
   horizons
 }
 

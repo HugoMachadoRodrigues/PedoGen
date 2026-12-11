@@ -5,6 +5,9 @@
   estimated in `pg_fit(fit_initial = )`, predictions from a fit
   (`pg_predict_fit()`), and leave-one-profile-out validation against the
   classical chronofunction (`pg_cv_chronosequence()`).
+* New datasets `usgs1590_profiles` and `usgs1590_horizons`: nine western US
+  soil chronosequences (USGS Bulletin 1590, Rogness et al. 2024, CC0).
+* `pg_harmonize()` gains a coarse-fragment correction.
 
 * Milestone M3: continuous, differentiable age (`pg_simulate(steps = )`,
   one age per profile); observation operator (`pg_obs_design()`,
