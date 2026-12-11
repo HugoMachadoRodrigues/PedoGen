@@ -18,7 +18,8 @@
 #'   [pg_as_horizons()].
 #' @return A data frame with one row per horizon: `id`, `horizon` (1 to
 #'   `k`), `top`, `bottom` (cm), the mean concentrations of the layers
-#'   (`soc`, `primary`, `clay` in kg m-3, `soc_pct`, `clay_pct`), and `age`.
+#'   (`soc`, `primary`, `clay` in kg m-3, `soc_pct`, `clay_pct`; with
+#'   leaching `bases`, `cec`, `cec_cmol` and `bs_pct`), and `age`.
 #' @export
 #' @examples
 #' g <- pg_grid(1, 0.05)
@@ -36,7 +37,8 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
   }
   k <- as.integer(k)
   if (k < 1L) stop("`k` must be at least 1.", call. = FALSE)
-  avg <- intersect(c("soc", "primary", "clay", "soc_pct", "clay_pct", "age"), names(hz))
+  avg <- intersect(c("soc", "primary", "clay", "soc_pct", "clay_pct", "bases", "cec",
+                     "cec_cmol", "age"), names(hz))
   out <- lapply(split(hz, factor(hz$id, levels = unique(hz$id))), function(p) {
     p <- p[order(p$top), ]
     n <- nrow(p)
@@ -49,6 +51,8 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
     res <- data.frame(id = p$id[1], horizon = seq_along(ends), top = p$top[starts],
                       bottom = p$bottom[ends])
     for (v in avg) res[[v]] <- mapply(function(i, j) mean(p[[v]][i:j]), starts, ends)
+    # base saturation of a horizon: its bases over its CEC
+    if (all(c("bases", "cec") %in% avg)) res$bs_pct <- 100 * res$bases / pmax(res$cec, 1e-12)
     res
   })
   out <- do.call(rbind, out)
@@ -96,7 +100,9 @@ segment_profile <- function(X, k, n_min) {
 #' Converts simulated profiles, described as genetic horizons by
 #' [pg_horizonate()], into `soilKey::PedonRecord` objects ready for the
 #' WRB, SiBCS and USDA keys. Clay and organic carbon come from the
-#' simulation and are recorded with provenance `inferred_prior`. The model
+#' simulation and are recorded with provenance `inferred_prior`, and so do
+#' the CEC and base saturation of a simulation with base-cation leaching
+#' (unless `static` gives them). The model
 #' does not simulate the other attributes that the keys read (base
 #' saturation, pH, CEC, colour, structure...): give them in `static`; they
 #' are recorded as `user_assumed`, so that the evidence grade of every
@@ -136,7 +142,8 @@ pg_as_pedons <- function(x, static = list(), site = list(), k = 5L, min_thicknes
     n <- nrow(h)
     tab <- data.frame(top_cm = h$top, bottom_cm = h$bottom, clay_pct = h$clay_pct,
                       oc_pct = h$soc_pct)
-    simulated <- names(tab)[3:4]
+    for (v in c("cec_cmol", "bs_pct")) if (v %in% names(h)) tab[[v]] <- h[[v]]
+    simulated <- setdiff(names(tab)[-(1:2)], names(static))
     for (nm in names(static)) {
       v <- static[[nm]]
       if (is.function(v)) v <- v(h)

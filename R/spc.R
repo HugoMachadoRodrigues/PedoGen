@@ -14,7 +14,9 @@
 #' @param spc Return a `SoilProfileCollection` (requires `aqp`).
 #' @return A data frame or a `SoilProfileCollection` with columns `id`, `top`,
 #'   `bottom` (cm), `soc_fast`, `soc_slow`, `soc`, `primary`, `clay`
-#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr).
+#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with base-cation
+#'   leaching also `bases` and `cec` (molc m-3), `cec_cmol` (cmolc kg-1)
+#'   and `bs_pct` (base saturation, %).
 #' @export
 pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
                            spc = requireNamespace("aqp", quietly = TRUE)) {
@@ -35,6 +37,12 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
   h$soc <- h$soc_fast + h$soc_slow
   h$soc_pct <- 100 * h$soc / rho
   h$clay_pct <- 100 * h$clay / rho
+  if (!is.null(s$Bx) && !is.null(sim$params)) {
+    h$bases <- as_vec(s$Bx)
+    h$cec <- as_vec(pg_cec(s, sim$params))
+    h$cec_cmol <- 100 * h$cec / rho
+    h$bs_pct <- 100 * h$bases / pmax(h$cec, 1e-12)
+  }
   if (isTRUE(spc)) {
     if (!requireNamespace("aqp", quietly = TRUE)) stop("Package 'aqp' is required.", call. = FALSE)
     aqp::depths(h) <- id ~ top + bottom

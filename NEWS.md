@@ -6,6 +6,11 @@
   and their provenance; `pg_classify()` classifies them (WRB 2022, SiBCS,
   USDA); `pg_trajectory()` and `pg_onset()` follow the classes of a profile
   through time.
+* Base-cation leaching (`pg_simulate(processes = "leaching")`, opt-in):
+  exchangeable bases released by weathering and leached down the profile
+  by percolation; `pg_cec()` and `pg_base_saturation()`. New parameters
+  `yb`, `cb`, `a_clay`, `a_om`. Simulated CEC and base saturation are
+  reported by `pg_as_horizons()` and passed to soilKey.
 
 * Milestone M5: differentiable parameter learning across sites.
   `pg_fit_dpl()` predicts rates from site covariates (linear or a small

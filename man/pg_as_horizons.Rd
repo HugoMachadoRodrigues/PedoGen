@@ -24,7 +24,9 @@ to the last one.}
 \value{
 A data frame or a \code{SoilProfileCollection} with columns \code{id}, \code{top},
 \code{bottom} (cm), \code{soc_fast}, \code{soc_slow}, \code{soc}, \code{primary}, \code{clay}
-(kg m-3), \code{soc_pct}, \code{clay_pct} (\%) and \code{age} (yr).
+(kg m-3), \code{soc_pct}, \code{clay_pct} (\%) and \code{age} (yr); with base-cation
+leaching also \code{bases} and \code{cec} (molc m-3), \code{cec_cmol} (cmolc kg-1)
+and \code{bs_pct} (base saturation, \%).
 }
 \description{
 Returns the simulated layers as a horizon table with depths in

@@ -1,0 +1,131 @@
+# Summarise the base-leaching runs (dev/output/m6b_*.rds) into
+# design/m6-bases-results.md and design/figures/m6_bases.png. Run from the
+# package root after dev/m6_bases.R.
+devtools::load_all(quiet = TRUE)
+fig_dir <- "design/figures"
+files <- list.files("dev/output", pattern = "^m6b_[A-Za-z_]+\\.rds$", full.names = TRUE)
+runs <- lapply(files, readRDS)
+names(runs) <- vapply(runs, function(r) r$name, character(1))
+cb_grid <- runs[[1]]$cb_grid
+
+# Score of each cb at each site: profiles whose published order is Alfisols
+# or Ultisols (the orders base saturation decides between) and whose
+# simulated USDA order is the same.
+score <- do.call(rbind, lapply(runs, function(r) {
+  o <- r$observed[r$observed$published_order %in% c("Alfisols", "Ultisols"), ]
+  if (!nrow(o)) return(NULL)
+  do.call(rbind, lapply(cb_grid, function(cb) {
+    s <- r$scan[r$scan$cb == cb, ]
+    sim <- s$usda_order[match(o$age, s$age)]
+    data.frame(site = r$name, cb = cb, correct = sum(sim == o$published_order, na.rm = TRUE),
+               n = nrow(o))
+  }))
+}))
+scored_sites <- unique(score$site)
+
+# choose cb maximising the total over a set of sites (ties: the middle of the
+# best values, on the log scale)
+choose_cb <- function(sites) {
+  tot <- tapply(score$correct[score$site %in% sites], score$cb[score$site %in% sites], sum)
+  best <- as.numeric(names(tot)[tot == max(tot)])
+  pick <- best[ceiling(length(best) / 2)]
+  cb_grid[which.min(abs(log(cb_grid) - log(pick)))] # exact grid value
+}
+loso <- do.call(rbind, lapply(scored_sites, function(s) {
+  cb <- choose_cb(setdiff(scored_sites, s))
+  x <- score[score$site == s & score$cb == cb, ]
+  data.frame(held_out = s, cb_from_others = cb, correct = x$correct, n = x$n)
+}))
+cb_all <- choose_cb(scored_sites)
+
+score_wide <- stats::reshape(score[, c("site", "cb", "correct")], idvar = "cb", timevar = "site",
+                             direction = "wide")
+names(score_wide) <- sub("^correct\\.", "", names(score_wide))
+score_wide$total <- rowSums(score_wide[, -1, drop = FALSE])
+score_wide$cb <- signif(score_wide$cb, 3)
+
+dense_at <- function(r, cb) r$dense[[which.min(abs(log(r$cb_grid) - log(cb)))]]
+first_age <- function(tr, col, value) {
+  a <- tr$age[tr[[col]] %in% value]
+  if (length(a)) min(a) else NA
+}
+onsets <- do.call(rbind, lapply(runs, function(r) {
+  d <- dense_at(r, cb_all)
+  tr <- d$trajectory
+  o <- r$observed
+  data.frame(
+    chronosequence = r$name, perc_mm = round(1000 * r$perc, 1),
+    sim_alfisols = first_age(tr, "usda_order", "Alfisols"),
+    sim_ultisols = first_age(tr, "usda_order", "Ultisols"),
+    obs_alfisols = first_age(o, "published_order", "Alfisols"),
+    obs_ultisols = first_age(o, "published_order", "Ultisols"),
+    wrb_sequence = paste(unique(tr$wrb2022_rsg[order(tr$age)]), collapse = " > "),
+    bs_min_oldest = round(min(d$bs_profile$bs_pct), 1)
+  )
+}))
+
+# ---- figure ------------------------------------------------------------------
+ord_cols <- c(Entisols = "#E3D3A4", Inceptisols = "#C9A86A", Alfisols = "#B5541C",
+              Ultisols = "#6E1F02", Mollisols = "#3B3B3B")
+png(file.path(fig_dir, "m6_bases.png"), width = 1500, height = 120 + 190 * length(runs), res = 120)
+layout(matrix(seq_len(2 * length(runs)), ncol = 2, byrow = TRUE), widths = c(3, 1))
+op <- par(mar = c(3, 8, 1.6, 1), mgp = c(1.9, 0.5, 0))
+for (r in runs) {
+  d <- dense_at(r, cb_all)
+  tr <- d$trajectory[order(d$trajectory$age), ]
+  xl <- range(c(tr$age, r$observed$age))
+  plot(NA, xlim = xl, ylim = c(0, 2), log = "x", yaxt = "n", xlab = "age (yr)", ylab = "",
+       main = sprintf("%s: percolation %.0f mm/yr, cb = %.3g", r$name, 1000 * r$perc, cb_all),
+       cex.main = 0.9)
+  axis(2, at = c(0.5, 1.5), labels = c("simulated (USDA)", "published"), las = 1, cex.axis = 0.8)
+  edges <- c(xl[1], sqrt(tr$age[-1] * tr$age[-nrow(tr)]), xl[2])
+  for (i in seq_len(nrow(tr))) {
+    col <- ord_cols[tr$usda_order[i]]
+    if (is.na(col)) col <- "grey85"
+    rect(edges[i], 0.1, edges[i + 1], 0.9, col = col, border = NA)
+  }
+  o <- r$observed[!is.na(r$observed$published_order), ]
+  set.seed(1)
+  if (nrow(o)) {
+    points(o$age, 1.5 + stats::runif(nrow(o), -0.3, 0.3), pch = 21, cex = 1.3,
+           bg = ord_cols[o$published_order], col = "grey20")
+  }
+  used <- intersect(names(ord_cols), unique(c(tr$usda_order, o$published_order)))
+  legend("topleft", used, fill = ord_cols[used], border = NA, bty = "n", cex = 0.7, horiz = TRUE)
+  b <- d$bs_profile
+  mid <- (b$top + b$bottom) / 2
+  par(mar = c(3, 3.2, 1.6, 0.6))
+  plot(b$bs_pct, mid, type = "l", ylim = rev(range(mid)), xlim = c(0, 100), lwd = 2,
+       col = "#2C6E8F", xlab = "base saturation (%)", ylab = "depth (cm)", cex.main = 0.85,
+       main = sprintf("at %s yr", format(max(r$observed$age), big.mark = ",", scientific = FALSE)))
+  abline(v = 35, lty = 2)
+  par(mar = c(3, 8, 1.6, 1))
+}
+par(op)
+dev.off()
+
+fmt <- function(x) paste(utils::capture.output(print(x, row.names = FALSE)), collapse = "\n")
+res <- c(
+  "# M6 results: base-cation leaching and the Alfisol-to-Ultisol transition",
+  "",
+  sprintf("Generated by `dev/m6_summarise_bases.R` on %s from `dev/m6_bases.R`. The four M4 chronosequences with their M4 rates, now with base-cation leaching (design section 4.5). Percolation from climate (Turc) drives leaching; `kd` is rescaled so that illuviation is exactly the M4 one. CEC and base saturation are simulated; the other assumptions are those of `design/m6-results.md` (silt, pH 6, clay films, regimes). Fixed: `yb` = 2 molc kg-1, `a_clay` = 40 and `a_om` = 300 cmolc kg-1. `cb` (base concentration of percolating water at full saturation) is scanned on a log grid.",
+          format(Sys.Date())),
+  "",
+  "## Choosing `cb` from the published orders",
+  "",
+  "Profiles whose published order is Alfisols or Ultisols, and whose simulated USDA order is the same, for each `cb` (n per site: ",
+  paste(sprintf("%s %d", unique(score$site), tapply(score$n, score$site, unique)[unique(score$site)]), collapse = ", "),
+  "):",
+  "", "```", fmt(score_wide), "```", "",
+  "Leave one chronosequence out (`cb` chosen on the other sites, scored on the held-out one):",
+  "", "```", fmt(loso), "```", "",
+  sprintf("`cb` chosen on all sites: %.3g molc m-3.", cb_all),
+  "",
+  "## Trajectories at that `cb`",
+  "", "```", fmt(onsets), "```", "",
+  "`sim_*`, `obs_*`: youngest simulated age, and youngest observed profile, in Alfisols and Ultisols; `bs_min_oldest`: lowest simulated base saturation (%) at the age of the oldest observed profile.",
+  "",
+  "![bases](figures/m6_bases.png)"
+)
+writeLines(res, "design/m6-bases-results.md")
+message("written design/m6-bases-results.md")

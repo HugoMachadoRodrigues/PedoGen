@@ -5,23 +5,28 @@
 .pg_param_spec <- data.frame(
   name = c(
     "I_tot", "lambda", "kf", "ks", "h", "D0", "zb",
-    "kw", "Ea", "zw", "y", "kd", "zd", "phi"
+    "kw", "Ea", "zw", "y", "kd", "zd", "phi",
+    "yb", "cb", "a_clay", "a_om"
   ),
   process = c(
     rep("carbon", 5), rep("bioturbation", 2),
-    rep("weathering", 4), rep("illuviation", 3)
+    rep("weathering", 4), rep("illuviation", 3),
+    rep("leaching", 4)
   ),
   transform = c(
     "log", "log", "log", "log", "logit", "log", "log",
-    "log", "log", "log", "logit", "log", "log", "log"
+    "log", "log", "log", "logit", "log", "log", "log",
+    "log", "log", "log", "log"
   ),
   default = c(
     0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
-    2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3
+    2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3,
+    2, 0.1, 40, 300
   ),
   unit = c(
     "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
-    "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1"
+    "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1",
+    "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1"
   ),
   description = c(
     "Total carbon input to the column",
@@ -37,7 +42,11 @@
     "Clay yield: weathered mass fraction that becomes clay",
     "Clay mobilisation rate at the surface and at reference percolation",
     "e-folding depth of clay mobilisation",
-    "Filter coefficient for suspended clay"
+    "Filter coefficient for suspended clay",
+    "Base cations released per kg of weathered primary minerals",
+    "Base-cation concentration of percolating water at full base saturation",
+    "Exchange capacity of clay",
+    "Exchange capacity of organic carbon"
   ),
   stringsAsFactors = FALSE
 )

@@ -39,7 +39,8 @@ pg_weathering_step <- function(P, Cl, rate, p, dt) {
   P_new <- P * torch::torch_exp(-rate * dt)
   weathered <- P - P_new
   y <- p$y$unsqueeze(2)
-  list(P = P_new, Cl = Cl + y * weathered, dissolved = (1 - y) * weathered)
+  list(P = P_new, Cl = Cl + y * weathered, dissolved = (1 - y) * weathered,
+       weathered = weathered)
 }
 
 #' Clay illuviation operators

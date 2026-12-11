@@ -20,7 +20,8 @@ pg_horizonate(x, k = 5L, min_thickness = 10, time = NULL)
 \value{
 A data frame with one row per horizon: \code{id}, \code{horizon} (1 to
 \code{k}), \code{top}, \code{bottom} (cm), the mean concentrations of the layers
-(\code{soc}, \code{primary}, \code{clay} in kg m-3, \code{soc_pct}, \code{clay_pct}), and \code{age}.
+(\code{soc}, \code{primary}, \code{clay} in kg m-3, \code{soc_pct}, \code{clay_pct}; with
+leaching \code{bases}, \code{cec}, \code{cec_cmol} and \code{bs_pct}), and \code{age}.
 }
 \description{
 A simulation has thin, equal layers; a soil description has a few

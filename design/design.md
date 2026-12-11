@@ -124,7 +124,8 @@ Clay-dependent filtering (a positive feedback that sharpens Bt horizons,
 
 ### 4.4.1 Order of processes within a step
 
-carbon (input + decay) → weathering → illuviation → bioturbation.
+carbon (input + decay) → weathering → illuviation → leaching (opt-in) →
+bioturbation.
 Bioturbation mixes every state variable, so it competes with illuviation:
 strong mixing erases textural contrast, as observed in the field.
 
@@ -139,10 +140,46 @@ strong mixing erases textural contrast, as observed in the field.
   history yet). A time-varying forcing is a straightforward extension
   because every process is applied step by step.
 
-### 4.5 v2 candidates
+### 4.5 Base-cation leaching (M6)
 
-Base cation leaching and pH; decalcification; lateral transport on
-hillslopes (catena).
+State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
+(`processes = "leaching"`), run after illuviation and before bioturbation
+(which mixes `Bx` with the other states).
+
+    CEC = 0.01 (a_clay Cl + a_om C)              [molc m^-3]
+    BS  = Bx / CEC
+    F_i = q cb BS_i                              [molc m^-2 yr^-1]
+    dBx_i/dt = yb w_i + (F_{i-1} - F_i) / dz,   F_0 = 0
+
+- `a_clay`, `a_om` [cmolc kg^-1]: exchange capacity of clay and organic
+  carbon (defaults 40 and 300); CEC follows the simulated clay and carbon.
+- `w_i`: primary-mineral mass weathered in the step (exact, from 4.3);
+  `yb` [molc kg^-1]: base cations it releases (default 2, feldspar-rich
+  rock).
+- `F_i`: the percolating water (`q`, the same forcing as illuviation)
+  leaves each layer with a base concentration proportional to the layer's
+  base saturation, `cb` [molc m^-3] at full saturation. What leaves a layer
+  enters the one below and is re-adsorbed, so a depletion front moves down
+  with time: the mechanism of the Alfisol-to-Ultisol transition.
+- Integration: backward Euler with the CEC at the start of the step. The
+  system is lower bidiagonal (a layer depends only on itself and the layer
+  above), solved exactly for the batch with a triangular solve;
+  unconditionally stable and conservative. Bases above the CEC (`BS > 1`)
+  leave the column (`bases_leached`, with the flux through the base).
+- Initial state: fully saturated parent material (`Bx = CEC`) unless given.
+
+Simplifications: bases are not carried with illuviated clay (CEC moves, `Bx`
+stays, so illuviation lowers the base saturation of the eluvial zone and
+raises it in the Bt); no biocycling (plants pump bases to the surface);
+no pH, exchangeable Al or cation selectivity (the classification keys that
+need them get them from assumptions, section 6.4); `a_clay` is constant
+(no kaolinisation lowering the activity of old clay).
+
+### 4.6 v2 candidates
+
+pH and exchangeable Al; biocycling of bases; clay-mineral transformation
+(activity of clay); decalcification; lateral transport on hillslopes
+(catena).
 
 ## 5. Parameters
 
@@ -407,3 +444,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   attributes the model does not simulate are explicit `static`
   assumptions recorded as `user_assumed` in soilKey. soilKey is a
   suggested, not imported, dependency.
+- 2026-12-11 — M6: base-cation leaching (section 4.5) is opt-in, so that the
+  M2-M5 results and costs are unchanged; it is integrated by backward Euler
+  (lower bidiagonal, triangular solve), not exactly, because the CEC
+  changes with clay and carbon at every step.

@@ -2,8 +2,9 @@
 #'
 #' Runs the column model forward in time for a batch of profiles. Each step
 #' applies, in order: carbon input and decay (exact), weathering (exact), clay
-#' illuviation (exact filtering operator) and bioturbation (implicit mixing of
-#' every state variable). Every operation is a torch operation, so gradients
+#' illuviation (exact filtering operator), base-cation leaching (implicit,
+#' when requested) and bioturbation (implicit mixing of every state
+#' variable). Every operation is a torch operation, so gradients
 #' of any function of the output with respect to the parameters are available
 #' with `$backward()`.
 #'
@@ -20,16 +21,20 @@
 #' @param forcing A [pg_forcing()] list. Defaults to 15 degC and 0.3 m yr-1
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
-#'   `Cs`, `P`, `Cl`). Missing variables are taken from
-#'   [pg_initial_state()] (fresh parent material without carbon).
+#'   `Cs`, `P`, `Cl`, and `Bx` for leaching). Missing variables are taken
+#'   from [pg_initial_state()] (fresh parent material without carbon); a
+#'   missing `Bx` is the CEC of the initial state (full base saturation).
 #' @param processes Processes to run: any of `"carbon"`, `"weathering"`,
-#'   `"illuviation"`, `"bioturbation"`.
+#'   `"illuviation"`, `"leaching"`, `"bioturbation"`. Leaching of base
+#'   cations (`design/design.md`, section 4.5) is not run by default.
 #' @param record_every Record the state every this many years (`NULL`: only
 #'   the final state). With `steps`, measured on the oldest profile.
 #' @return A list of class `pg_sim` with the final `state`, the recorded
 #'   `history` (list of states) and `times`, and cumulative mass budgets per
 #'   profile: `input` and `respired` carbon (kg C m-2), `dissolved` mineral
-#'   mass lost by weathering and clay `leached` below the column (kg m-2).
+#'   mass lost by weathering and clay `leached` below the column (kg m-2);
+#'   with leaching, `bases_released` by weathering and `bases_leached`
+#'   below the column (molc m-2). `params` keeps the parameters.
 #' @export
 #' @examples
 #' g <- pg_grid(1, 0.05)
@@ -38,7 +43,10 @@
 pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NULL, state = NULL,
                         processes = c("carbon", "weathering", "illuviation", "bioturbation"),
                         record_every = NULL) {
-  processes <- match.arg(processes, several.ok = TRUE)
+  all_processes <- c("carbon", "weathering", "illuviation", "leaching", "bioturbation")
+  if (!length(processes) || !all(processes %in% all_processes)) {
+    stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
+  }
   ref <- params$kf
   B <- ref$size(1)
   if (is.null(steps)) {
@@ -63,12 +71,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (is.null(forcing)) forcing <- pg_forcing(B = B, dtype = ref$dtype, device = ref$device)
   init <- pg_initial_state(grid, B = B, dtype = ref$dtype, device = ref$device)
   state <- utils::modifyList(init, as.list(state))
+  run <- stats::setNames(all_processes %in% processes, all_processes)
+  # exchangeable bases: fully saturated parent material unless given
+  if (run[["leaching"]] && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
   initial <- state
-
-  run <- stats::setNames(
-    c("carbon", "weathering", "illuviation", "bioturbation") %in% processes,
-    c("carbon", "weathering", "illuviation", "bioturbation")
-  )
   if (run[["carbon"]]) input_w <- pg_carbon_input_profile(params$lambda, grid)
   if (run[["weathering"]]) w_rate <- pg_weathering_rate(params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
@@ -80,6 +86,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   recorded <- integer()
   zero_b <- torch::torch_zeros_like(ref)
   budget <- list(respired = zero_b, dissolved = zero_b, leached = zero_b)
+  if (run[["leaching"]]) {
+    budget$bases_released <- zero_b
+    budget$bases_leached <- zero_b
+  }
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
@@ -88,16 +98,26 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       state$Cs <- out$Cs
       budget$respired <- budget$respired + out$respired$sum(dim = 2) * grid$dz
     }
+    released <- NULL
     if (run[["weathering"]]) {
       out <- pg_weathering_step(state$P, state$Cl, w_rate, params, dt_step)
       state$P <- out$P
       state$Cl <- out$Cl
       budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
+      if (run[["leaching"]]) released <- params$yb$unsqueeze(2) * out$weathered
     }
     if (run[["illuviation"]]) {
       out <- pg_illuviation_step(state$Cl, illu, grid)
       state$Cl <- out$Cl
       budget$leached <- budget$leached + out$leached
+    }
+    if (run[["leaching"]]) {
+      if (is.null(released)) released <- torch::torch_zeros_like(state$Bx)
+      out <- pg_leaching_step(state$Bx, released, pg_cec(state, params), params, forcing,
+                              grid, dt_step)
+      state$Bx <- out$Bx
+      budget$bases_released <- budget$bases_released + released$sum(dim = 2) * grid$dz
+      budget$bases_leached <- budget$bases_leached + out$leached
     }
     if (run[["bioturbation"]]) {
       state <- lapply(state, function(x) pg_apply_transport(mix, x))
@@ -116,7 +136,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       list(
         state = state, history = history, times = times, grid = grid,
         dt = dt_num, steps = n_steps, years = years_t,
-        initial = initial, input = input
+        initial = initial, input = input, params = params
       ),
       budget
     ),
