@@ -1,0 +1,10 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+docs/site/
+dev/output/
+*.Rcheck/
+PedoGen_*.tar.gz
+_targets/

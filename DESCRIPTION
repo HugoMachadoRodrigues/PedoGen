@@ -1,0 +1,20 @@
+Package: PedoGen
+Title: Differentiable Soil Formation Models
+Version: 0.0.0.9000
+Authors@R: 
+    person("Hugo", "Rodrigues", , "rodrigues.machado.hugo@gmail.com", role = c("aut", "cre"))
+Description: Process-based models of soil profile formation (pedogenesis)
+    written in torch so that every simulation is differentiable. Process
+    rates can be estimated from observed soil profiles by gradient
+    descent, and, following differentiable parameter learning, predicted
+    from soil-forming factors by neural networks.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.1
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Suggests: 
+    aqp,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Imports: 
+    torch
