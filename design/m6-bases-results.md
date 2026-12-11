@@ -11,46 +11,46 @@ Cowlitz River 6, Honcut 10, Merced 9
 ```
       cb Cowlitz River Honcut Merced total
  0.00100             0      8      9    17
- 0.00178             1      8      9    18
+ 0.00178             0      8      9    17
  0.00316             1      8      9    18
- 0.00562             1      8      9    18
+ 0.00562             2      8      9    19
  0.01000             2      8      9    19
- 0.01780             2     10      9    21
- 0.03160             2     10      9    21
- 0.05620             2     10      9    21
- 0.10000             2     10      5    17
- 0.17800             2     10      5    17
- 0.31600             2      6      5    13
- 0.56200             2      2      5     9
- 1.00000             2      2      3     7
- 1.78000             2      2      3     7
- 3.16000             2      2      1     5
+ 0.01780             3      8      9    20
+ 0.03160             4     10      9    23
+ 0.05620             5     10      9    24
+ 0.10000             5     10      9    24
+ 0.17800             5      6      9    20
+ 0.31600             5      6      5    16
+ 0.56200             5      2      5    12
+ 1.00000             5      2      5    12
+ 1.78000             5      2      5    12
+ 3.16000             5      2      3    10
 ```
 
 Leave one chronosequence out (`cb` chosen on the other sites, scored on the held-out one):
 
 ```
       held_out cb_from_others correct  n
- Cowlitz River     0.03162278       2  6
-        Honcut     0.01778279      10 10
+ Cowlitz River     0.05623413       5  6
+        Honcut     0.10000000      10 10
         Merced     0.05623413       9  9
 ```
 
-`cb` chosen on all sites: 0.0316 molc m-3.
+`cb` chosen on all sites: 0.0562 molc m-3.
 
 ## Trajectories at that `cb`
 
 ```
  chronosequence perc_mm sim_alfisols sim_ultisols obs_alfisols obs_ultisols
-  Cowlitz River   801.4           NA     562341.3        11000       150000
-         Honcut    62.1     5623.413    1000000.0        40000      1600000
-         Merced     1.5    23713.737    5623413.3        40000           NA
-        Ventura    13.9    31622.777           NA           NA           NA
+  Cowlitz River   801.4           NA     74989.42        11000       150000
+         Honcut    62.1     10000.00    749894.21        40000      1600000
+         Merced     1.5     23713.74   5623413.25        40000           NA
+        Ventura    13.9     31622.78           NA           NA           NA
                               wrb_sequence bs_min_oldest
-                        Regosols > Alisols           0.1
-             Regosols > Luvisols > Alisols           1.5
- Arenosols > Regosols > Luvisols > Alisols          37.9
-                       Regosols > Luvisols          96.5
+                        Regosols > Alisols           0.0
+             Regosols > Luvisols > Alisols           0.6
+ Arenosols > Regosols > Luvisols > Alisols          45.8
+                       Regosols > Luvisols          67.3
 ```
 
 `sim_*`, `obs_*`: youngest simulated age, and youngest observed profile, in Alfisols and Ultisols; `bs_min_oldest`: lowest simulated base saturation (%) at the age of the oldest observed profile.
@@ -59,37 +59,42 @@ Leave one chronosequence out (`cb` chosen on the other sites, scored on the held
 
 ## Interpretation (written by hand; rerunning the script drops this section)
 
+The M4 rates are those of the converged fits (2000 iterations). With the
+earlier, unconverged Cowlitz fit the argillic horizon formed at 560 kyr and
+only 2/6 of its Alfisol and Ultisol profiles were reproduced; converged, 5/6.
+
 1. **The Alfisol-to-Ultisol transition becomes a prediction.** With
    leaching driven by climatic percolation, one global leaching parameter
-   reproduces the published orders where the argillic horizon itself is
-   right: Honcut goes from Alfisols (simulated from 5.6 kyr; observed
-   from 40 kyr) to Ultisols at 1.0 Myr (observed at 1.6 Myr), and Merced,
-   with 1.5 mm yr-1 of percolation, stays an Alfisol at 3 Myr as published
-   ("Ultic" Palexeralfs) and becomes an Ultisol only at 5.6 Myr. 10/10 and
-   9/9 of the argillic profiles, also when `cb` is chosen on the other
-   sites only (leave one chronosequence out).
-2. **`cb` is constrained by the classes, within a factor of three.** The
-   best agreement holds for `cb` = 0.018-0.056 molc m-3 (1 molc m-3 is
-   1 mmolc L-1); above it Merced leaches too fast, below it Honcut never
-   becomes an Ultisol. The published classes contain enough information to
-   bound a rate the profiles do not measure.
-3. **Cowlitz fails on the argillic horizon, not on the bases.** At 800 mm
-   yr-1 the bases are gone long before the argillic horizon forms (at 560
-   kyr with the M4 illuviation): the profile goes from Entisol straight to
-   Ultisol, while the published sequence has Ultisols from 150 kyr. The
-   leaching is fast enough; the illuviation of this site is too slow (its
-   M4 fit was the worst).
+   reproduces 24 of the 25 profiles published as Alfisols or Ultisols at
+   the three sites that have them. Honcut goes from Alfisols (simulated
+   from 10 kyr; observed from 40 kyr) to Ultisols at 750 kyr (observed at
+   1.6 Myr); Merced, with 1.5 mm yr-1 of percolation, stays an Alfisol at
+   3 Myr as published ("Ultic" Palexeralfs) and becomes an Ultisol only at
+   5.6 Myr; Cowlitz, at 800 mm yr-1, loses its bases before the argillic
+   horizon forms and becomes an Ultisol directly, at 75 kyr (published
+   Ultisols from 150 kyr). Out of sample (`cb` chosen on the other two
+   sites): 5/6, 10/10, 9/9.
+2. **`cb` is constrained by the classes, within a factor of two.** The
+   best agreement holds for `cb` = 0.056-0.10 molc m-3 (1 molc m-3 is
+   1 mmolc L-1); above it Honcut becomes an Ultisol too early and Merced
+   leaches too fast, below it Cowlitz is still an Alfisol at 150-300 kyr
+   and Honcut never becomes an Ultisol. The published classes contain
+   enough information to bound a rate the profiles do not measure.
+3. **The remaining Cowlitz miss is the 11 kyr Ultic Haploxeralf**, which
+   has no argic horizon in the simulation (nor in soilKey on its measured
+   clay).
 4. **WRB follows through exchangeable Al.** WRB 2022 separates Luvisols
    from Alisols by exchangeable bases against exchangeable Al, not by base
    saturation. With the simulated CEC split into bases (reported as Ca)
    and Al (the rest), the WRB trajectories become Luvisol > Alisol (Honcut
-   at 750 kyr, Merced at 3.2 Myr), Regosol > Alisol at Cowlitz. Without
+   at 560 kyr, Merced at 5.6 Myr) and Regosol > Alisol at Cowlitz. Without
    that assumption every leached profile stayed "Eutric".
-5. **Artefact: base saturation is lowest in the Bt.** Illuviated clay
-   carries CEC but no bases in this version, so at Merced the minimum base
-   saturation sits in the Bt (about 130 cm) and the eluvial horizon keeps a
-   high one. Moving exchangeable bases with clay, and biocycling (plants
-   returning bases to the surface), are the corrections (section 4.6).
+5. **Base saturation is lowest in the upper Bt.** Illuviated clay carries
+   CEC but no bases in this version, so at Merced the minimum base
+   saturation (46 %) sits at 120-150 cm and the surface keeps 80 %. The
+   surface maximum is right for the wrong reason (no biocycling): moving
+   exchangeable bases with clay, and plants returning bases to the
+   surface, are the corrections (section 4.6).
 6. **What is fixed, not fitted.** `yb`, `a_clay`, `a_om` are literature
    values; the clay activity does not decrease with age (kaolinisation),
    which would lower the CEC of old soils and accelerate the transition.

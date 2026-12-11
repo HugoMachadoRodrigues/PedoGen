@@ -448,3 +448,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   M2-M5 results and costs are unchanged; it is integrated by backward Euler
   (lower bidiagonal, triangular solve), not exactly, because the CEC
   changes with clay and carbon at every step.
+- 2026-12-11 — M4 fits run to 2000 iterations (cross-validation folds to
+  1000): at 600 the Cowlitz, Honcut and Merced losses were still falling,
+  and Cowlitz sat in a region of strong mixing and slow illuviation (argic
+  onset 560 kyr instead of 75 kyr). Four starts, with and without `zd`
+  free, reach the same optimum, so the difference is convergence, not
+  identifiability.
