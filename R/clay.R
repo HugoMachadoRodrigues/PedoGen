@@ -3,7 +3,7 @@
 .Q_REF <- 0.3 # m yr-1
 
 grid_tensor <- function(x, like) {
-  torch::torch_tensor(x, dtype = like$dtype, device = like$device)$unsqueeze(1)
+  new_tensor(x, dtype = like$dtype, device = like$device)$unsqueeze(1)
 }
 
 #' Weathering rate of primary minerals in each layer

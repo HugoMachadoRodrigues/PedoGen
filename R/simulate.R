@@ -53,7 +53,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     n_steps <- as.integer(steps)
     if (n_steps < 1L) stop("`steps` must be positive.", call. = FALSE)
     years_t <- if (inherits(years, "torch_tensor")) years else
-      torch::torch_tensor(years, dtype = ref$dtype, device = ref$device)
+      new_tensor(years, dtype = ref$dtype, device = ref$device)
     if (years_t$numel() == 1L) years_t <- years_t$reshape(1)$expand(B)
     if (years_t$numel() != B) stop("`years` must have length 1 or B.", call. = FALSE)
     dt_step <- (years_t / n_steps)$unsqueeze(2)

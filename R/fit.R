@@ -27,11 +27,11 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
   W <- pg_horizon_weights(grid, obs$top / 100, obs$bottom / 100)
   vars <- intersect(.pg_vars, names(obs))
   values <- lapply(vars, function(v) {
-    torch::torch_tensor(obs[[v]], dtype = dtype, device = device)
+    new_tensor(obs[[v]], dtype = dtype, device = device)
   })
   structure(
     list(
-      W = torch::torch_tensor(W, dtype = dtype, device = device),
+      W = new_tensor(W, dtype = dtype, device = device),
       profile = as.integer(obs$profile),
       n_profiles = max(obs$profile),
       vars = vars,
@@ -143,15 +143,15 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
   })
   prior_centre <- lapply(free, function(x) x$detach()$clone())
 
-  log_age0 <- torch::torch_log(torch::torch_tensor(rep_len(age, B), dtype = torch::torch_float64()))
-  age_sd <- torch::torch_tensor(rep_len(age_sd, B), dtype = torch::torch_float64())
+  log_age0 <- torch::torch_log(new_tensor(rep_len(age, B)))
+  age_sd <- new_tensor(rep_len(age_sd, B))
   log_age <- log_age0$clone()
   if (fit_age) log_age$requires_grad_(TRUE)
 
   if (!all(fit_initial %in% c("clay", "primary"))) {
     stop("`fit_initial` must be among \"clay\" and \"primary\".", call. = FALSE)
   }
-  f64 <- function(x) torch::torch_tensor(x, dtype = torch::torch_float64())
+  f64 <- function(x) new_tensor(x)
   log_init0 <- lapply(c(clay = "clay", primary = "primary"), function(v) torch::torch_log(f64(rep_len(initial[[v]], B))))
   log_init <- lapply(names(log_init0), function(v) {
     x <- log_init0[[v]]
@@ -259,7 +259,7 @@ pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
   theta <- lapply(stats::setNames(which, which), function(nm) {
     raw[[nm]][1]$reshape(1)$clone()$requires_grad_(TRUE)
   })
-  log_age <- torch::torch_log(torch::torch_tensor(rep_len(age, B), dtype = torch::torch_float64()))
+  log_age <- torch::torch_log(new_tensor(rep_len(age, B)))
   inputs <- theta
   if (include_age) {
     log_age$requires_grad_(TRUE)
