@@ -301,6 +301,37 @@ Colorado alpine gneiss, Honcut, Merced, Ventura), spanning -3.8 to 16.7
 degC and 300 to 1375 mm. Five sites are few for learning a function; this
 is a proof of concept, and the design scales to KSSL-sized data.
 
+## 6.4 Taxonomic trajectories (M6)
+
+A simulated profile is a stack of thin layers; a classification key reads
+genetic horizons (the WRB argic clay increase is tested across at most
+15 cm of transition, so a smooth gradient cut into 5 cm layers never
+passes). Classification therefore goes through a description step:
+
+1. **Horizonation** (`pg_horizonate()`): each profile is segmented into
+   `k` contiguous horizons of at least `min_thickness` by optimal 1-D
+   segmentation (dynamic programming, least squares on standardised log
+   clay and log organic carbon); each horizon takes the mean of its layers
+   (mass-conserving). `k = 5` by convention; results are reported for
+   several `k`.
+2. **Pedons** (`pg_as_pedons()`): horizons become `soilKey::PedonRecord`s.
+   Clay and organic carbon are simulated (provenance `inferred_prior`);
+   every other attribute a key reads is given in `static` (a value, one
+   per horizon, or a function of the horizons) and recorded as
+   `user_assumed`, so that the evidence grade shows it. Site attributes
+   (moisture and temperature regimes) go in `site`.
+3. **Classification** (`pg_classify()`): WRB 2022, SiBCS and USDA keys of
+   soilKey, plus named diagnostics (e.g. `argic`, `B_textural`).
+4. **Trajectory** (`pg_trajectory()`, `pg_onset()`): one profile
+   simulated at a vector of ages in one batch (time rescaling, `steps` per
+   age) and classified at each; `pg_onset()` gives the age range of each
+   class.
+
+Validation (`dev/m6_trajectories.R`): the four M4 chronosequences, with
+their M4 rates, against the published USDA taxa and the Bt designations of
+the observed profiles, and against soilKey applied to the observed clay and
+carbon with the same assumptions. soilKey is in Suggests.
+
 ## 7. Software architecture
 
 - `R/params.R` — parameter sets, transforms, defaults.
@@ -309,7 +340,9 @@ is a proof of concept, and the design scales to KSSL-sized data.
 - `R/carbon.R` — SOC input and exact decay.
 - `R/simulate.R` — the time loop, history recording, mass diagnostics.
 - `R/spc.R` — conversion to/from `aqp::SoilProfileCollection` (Suggests).
-- Later: `R/clay.R`, `R/dpl.R` (parameter network), `R/fit.R`.
+- `R/clay.R` (weathering, illuviation), `R/fit.R` (MAP fitting), `R/dpl.R`
+  (parameter learning), `R/trajectory.R` (horizonation, soilKey
+  classification, taxonomic trajectories), `R/tensor.R` (tensors from R data).
 
 Each process is a pure function of `(state, params, dt)` returning the new
 state; composition happens in `simulate`. Pure functions over `nn_module`s
@@ -334,9 +367,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M3** Identifiability (synthetic twin experiments, latent age). Done.
 - **M4** Inversion on chronosequences with known ages. Done.
 - **M5** dPL across chronosequences (rates from climate), leave one site
-  out. ← current. Next: regional dPL on KSSL (via labtaxa), latent age.
-- **M6** Applications: taxonomic trajectories with soilKey, land-use
-  counterfactuals; package release; papers.
+  out. Done. Next: regional dPL on KSSL (via labtaxa), latent age.
+- **M6** Applications: taxonomic trajectories with soilKey (first part,
+  ← current), land-use counterfactuals; package release; papers.
 
 ## 10. Decision log
 
@@ -369,3 +402,8 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   surface, 10.6 % at ~80 cm, textural ratio 1.9), typical of Holocene
   Luvisols/Argissolos on loamy parent material. Bioturbation lowered to
   1 cm2 yr-1 (D0 = 1e-4, zb = 0.15 m); stronger mixing erases the gradient.
+- 2026-12-11 — M6: simulated profiles are classified after a horizonation
+  step (optimal 1-D segmentation into `k` horizons), not layer by layer;
+  attributes the model does not simulate are explicit `static`
+  assumptions recorded as `user_assumed` in soilKey. soilKey is a
+  suggested, not imported, dependency.

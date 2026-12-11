@@ -1,5 +1,12 @@
 # PedoGen 0.0.0.9000
 
+* Milestone M6 (first part): taxonomic trajectories. `pg_horizonate()`
+  describes simulated profiles as genetic horizons; `pg_as_pedons()`
+  turns them into soilKey pedons with simulated and assumed attributes
+  and their provenance; `pg_classify()` classifies them (WRB 2022, SiBCS,
+  USDA); `pg_trajectory()` and `pg_onset()` follow the classes of a profile
+  through time.
+
 * Milestone M5: differentiable parameter learning across sites.
   `pg_fit_dpl()` predicts rates from site covariates (linear or a small
   network) and fits them jointly to all profiles through the simulator;
