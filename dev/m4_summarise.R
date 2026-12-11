@@ -2,6 +2,7 @@
 # design/m4-results.md and design/figures/m4_*.png.
 # Run from the package root after dev/m4_run_chrono.R.
 devtools::load_all(quiet = TRUE)
+source("dev/m4_prepare.R")
 files <- list.files("dev/output", pattern = "^m4_.*\\.rds$", full.names = TRUE)
 runs <- lapply(files, readRDS)
 names(runs) <- vapply(runs, function(r) r$chrono$name, character(1))
@@ -88,3 +89,5 @@ writeLines(res, "design/m4-results.md")
 utils::write.csv(quality, "dev/output/m4_quality.csv", row.names = FALSE)
 utils::write.csv(params, "dev/output/m4_params.csv", row.names = FALSE)
 message("written design/m4-results.md")
+# The interpretation section of design/m4-results.md is written by hand
+# after each run and appended below the generated part.
