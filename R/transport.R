@@ -15,7 +15,7 @@
 pg_diffusion_operator <- function(D0, zb, grid, dt) {
   n <- grid$n
   dz <- grid$dz
-  z_int <- torch::torch_tensor(grid$bottom[-n], dtype = D0$dtype, device = D0$device)
+  z_int <- new_tensor(grid$bottom[-n], dtype = D0$dtype, device = D0$device)
   # D at the N - 1 interfaces between layers: [B, N - 1]
   D <- D0$unsqueeze(2) * torch::torch_exp(-z_int$unsqueeze(1) / zb$unsqueeze(2))
   k <- D * (dt / dz^2)

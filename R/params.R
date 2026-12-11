@@ -63,8 +63,8 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L,
   }
   structure(
     list(
-      temp = torch::torch_tensor(rep_len(temp, B), dtype = dtype, device = device),
-      perc = torch::torch_tensor(rep_len(perc, B), dtype = dtype, device = device)
+      temp = new_tensor(rep_len(temp, B), dtype = dtype, device = device),
+      perc = new_tensor(rep_len(perc, B), dtype = dtype, device = device)
     ),
     class = "pg_forcing"
   )
@@ -118,7 +118,7 @@ pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu
   values[names(user)] <- user
   out <- lapply(values, function(v) {
     if (!length(v) %in% c(1L, B)) stop("Each parameter must have length 1 or B.", call. = FALSE)
-    torch::torch_tensor(rep_len(v, B), dtype = dtype, device = device)
+    new_tensor(rep_len(v, B), dtype = dtype, device = device)
   })
   structure(out, class = "pg_params")
 }
