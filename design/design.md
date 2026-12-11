@@ -263,6 +263,44 @@ complexity, especially when predicting the oldest or youngest profile
 Rates fitted per chronosequence, set against climate (MAT, percolation),
 are the first empirical look at the parameter-learning problem of M5.
 
+## 6.3 Differentiable parameter learning across sites (M5)
+
+M4 fits one rate set per chronosequence, so it cannot predict a site it has
+not seen. M5 replaces per-site rates by functions of soil-forming factors,
+fitted jointly to all sites through the simulator (dPL, Tsai et al. 2021):
+
+    theta_k(site) = theta_k0 + g_k(x_site; w),   x = (MAT, log MAP), standardised
+
+- `g` is linear (`hidden = 0`, interpretable slopes) or a one-hidden-layer
+  tanh network (`hidden > 0`). Only the rates that differ between sites in
+  M4 are learned (`learn`, default `ks`, `kw`, `kd`, `D0`); depth
+  parameters (`lambda`, `zb`, `phi`) are shared globally.
+- Climate also enters through the physics: site temperature in the
+  Arrhenius factor of weathering, Turc percolation in illuviation. With
+  percolation physical, `kd` is no longer an effective rate.
+- Parent material is site-specific but observable: initial clay of a site
+  is centred on its youngest, deepest horizon times a global learned
+  factor; initial primary minerals are global. A new site therefore needs
+  no fitted quantity, only its climate, ages and one young profile.
+- Priors: Gaussian on intercepts (sd `prior_sd`) and weights (sd
+  `weight_sd`, shrinkage towards no climate effect).
+
+### Validation: leave one chronosequence out
+
+Fit on all sites but one; predict every profile of the held-out site from
+its climate and ages. Baselines:
+
+1. **Global physics**: the same model with no learned climate effect
+   (`hidden = 0`, weights fixed at 0): climate acts only through Arrhenius
+   and percolation.
+2. **Pooled chronofunction**: per-depth regression of log property on
+   log age, MAT and log MAP across the training sites.
+
+Data: the five non-calcareous USGS chronosequences (Cowlitz River,
+Colorado alpine gneiss, Honcut, Merced, Ventura), spanning -3.8 to 16.7
+degC and 300 to 1375 mm. Five sites are few for learning a function; this
+is a proof of concept, and the design scales to KSSL-sized data.
+
 ## 7. Software architecture
 
 - `R/params.R` — parameter sets, transforms, defaults.
@@ -292,10 +330,11 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M1** Prototype SOC + bioturbation; measure cost of a gradient through
   10 000 steps. Decides whether the core stays in torch for R. Done.
 - **M2** Full forward model (weathering, illuviation), tests, comparison with
-  SoilGen behaviour. ← current
-- **M3** Identifiability (synthetic twin experiments, latent age).
-- **M4** Inversion on chronosequences with known ages.
-- **M5** Regional dPL on KSSL (via labtaxa), latent age.
+  SoilGen behaviour. Done.
+- **M3** Identifiability (synthetic twin experiments, latent age). Done.
+- **M4** Inversion on chronosequences with known ages. Done.
+- **M5** dPL across chronosequences (rates from climate), leave one site
+  out. ← current. Next: regional dPL on KSSL (via labtaxa), latent age.
 - **M6** Applications: taxonomic trajectories with soilKey, land-use
   counterfactuals; package release; papers.
 

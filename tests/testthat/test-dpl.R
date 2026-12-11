@@ -1,0 +1,68 @@
+skip_if_no_torch()
+
+dpl_twin <- function() {
+  g <- pg_grid(1, 0.1)
+  cov <- data.frame(mat = c(0, 8, 16))
+  true_kw <- log(2e-5) + 0.8 * c(-1, 0, 1)
+  ages <- rep(c(2000, 10000, 40000), 3)
+  site <- rep(1:3, each = 3)
+  B <- 9
+  sim <- pg_simulate(pg_params(B = B, kw = exp(true_kw[site])), g, years = ages, steps = 20,
+                     forcing = pg_forcing(temp = 10, B = B),
+                     state = pg_initial_state(g, clay = 80, primary = 350, B = B))
+  hz <- data.frame(top = c(0, 15, 35, 60), bottom = c(15, 35, 60, 100))
+  obs <- do.call(rbind, lapply(seq_len(B), function(b) cbind(profile = b, hz)))
+  pr <- pg_observe(sim, pg_obs_design(cbind(obs, soc = 1, clay = 1), g))
+  obs$soc <- as.numeric(torch::as_array(pr$soc))
+  obs$clay <- as.numeric(torch::as_array(pr$clay))
+  list(g = g, cov = cov, kw = exp(true_kw), ages = ages, site = site, obs = obs, B = B)
+}
+
+test_that("a linear dPL recovers a climate effect and predicts a site", {
+  d <- dpl_twin()
+  m <- pg_fit_dpl(d$obs, d$g, age = d$ages, site = d$site, covariates = d$cov,
+                  learn = "kw", shared = character(), fit_initial = character(),
+                  initial = list(clay = 80, primary = 350),
+                  forcing = pg_forcing(temp = 10, B = d$B), steps = 20, sigma = 0.05,
+                  iter = 200, lr = 0.05)
+  expect_s3_class(m, "pg_dpl")
+  expect_equal(m$estimates$kw, d$kw, tolerance = 0.03)
+  test <- d$obs[d$obs$profile %in% 7:9, ]
+  test$profile <- test$profile - 6L
+  pd <- pg_predict_dpl(m, test, d$g, age = d$ages[7:9], covariates = d$cov[3, , drop = FALSE],
+                       initial_clay = 80, forcing = pg_forcing(temp = 10, B = 3))
+  expect_equal(pd$pred_clay, pd$clay, tolerance = 0.01)
+})
+
+test_that("global physics shares rates and a hidden layer runs", {
+  d <- dpl_twin()
+  args <- list(obs = d$obs, grid = d$g, age = d$ages, site = d$site, covariates = d$cov,
+               learn = "kw", shared = "kd", initial = list(clay = 80, primary = 350),
+               forcing = pg_forcing(temp = 10, B = d$B), steps = 10, iter = 3)
+  m0 <- do.call(pg_fit_dpl, c(args, list(climate = FALSE)))
+  expect_length(unique(m0$estimates$kw), 1L)
+  expect_null(m0$net$W)
+  m1 <- do.call(pg_fit_dpl, c(args, list(hidden = 4L)))
+  expect_equal(dim(m1$net$W1), c(1L, 4L))
+  expect_true(all(is.finite(m1$loss)))
+  expect_true(all(c("clay_factor", "primary") %in% names(m1$initial)))
+})
+
+test_that("tensors built from R matrices own their memory", {
+  x <- sweep(matrix(1:6, 3, 2), 2, c(1, 2))
+  t <- dpl_tensor(x)
+  rm(x)
+  invisible(gc())
+  expect_equal(torch::as_array(t), sweep(matrix(1:6, 3, 2), 2, c(1, 2)))
+})
+
+test_that("the pooled chronofunction uses age and covariates", {
+  ages <- c(1e3, 1e4, 1e5, 1e3, 1e4, 1e5)
+  mat <- c(5, 5, 5, 15, 15, 15)
+  train <- data.frame(profile = 1:6, top = 0, bottom = 50,
+                      clay = exp(1 + 0.3 * log(ages) + 0.05 * mat))
+  test <- data.frame(profile = 1, top = 0, bottom = 50)
+  p <- chronofunction_pooled_predict(train, ages, data.frame(mat = mat), test, 3e4,
+                                     data.frame(mat = 10), "clay")
+  expect_equal(p, exp(1 + 0.3 * log(3e4) + 0.05 * 10), tolerance = 1e-8)
+})
