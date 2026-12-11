@@ -2,8 +2,13 @@
 # Usage (from the package root):
 #   Rscript dev/m5_run.R all          # fit on all five sites
 #   Rscript dev/m5_run.R "Merced"     # leave Merced out, predict it
+#   Rscript dev/m5_run.R "Merced" 0.25  # same, dPL refit with weight_sd = 0.25
+#                                       # (global physics reused from the default run)
 args <- commandArgs(trailingOnly = TRUE)
 held_out <- args[1]
+weight_sd <- if (length(args) >= 2) as.numeric(args[2]) else 1
+variant <- if (weight_sd == 1) "" else paste0("_w", weight_sd)
+out_file <- function(v) file.path("dev/output", paste0("m5_", gsub("[^A-Za-z]", "_", held_out), v, ".rds"))
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
 source("dev/m4_prepare.R")
@@ -12,7 +17,7 @@ sites <- c("Colorado alpine gneiss", "Cowlitz River", "Honcut", "Merced", "Ventu
 grid <- pg_grid(3, 0.05)
 settings <- list(learn = c("ks", "kw", "kd", "D0"), shared = c("lambda", "zb", "phi"),
                  fit_initial = c("clay", "primary"), steps = 50, sigma = 0.15,
-                 weight_sd = 1, iter = 400, lr = 0.05)
+                 weight_sd = weight_sd, iter = 400, lr = 0.05)
 
 # Stack several chronosequences into one batch of profiles.
 stack_sites <- function(names) {
@@ -51,7 +56,13 @@ fit_model <- function(d, climate) {
 train_names <- if (held_out == "all") sites else setdiff(sites, held_out)
 train <- stack_sites(train_names)
 out <- list(held_out = held_out, train = train_names, settings = settings)
+base <- if (nzchar(variant)) readRDS(out_file("")) else NULL
 for (type in c("dpl", "physics")) {
+  if (type == "physics" && !is.null(base)) {
+    out$physics <- base$physics
+    out$pred_physics <- base$pred_physics
+    next
+  }
   t0 <- Sys.time()
   m <- fit_model(train, climate = type == "dpl")
   message(held_out, " / ", type, ": fit ", format(Sys.time() - t0))
@@ -77,5 +88,5 @@ if (held_out != "all") {
   out$pred_dpl <- pred
 }
 dir.create("dev/output", showWarnings = FALSE)
-saveRDS(out, file.path("dev/output", paste0("m5_", gsub("[^A-Za-z]", "_", held_out), ".rds")))
+saveRDS(out, out_file(variant))
 message(held_out, ": done")
