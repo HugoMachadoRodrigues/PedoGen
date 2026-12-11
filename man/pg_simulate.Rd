@@ -4,7 +4,16 @@
 \alias{pg_simulate}
 \title{Simulate soil profile formation}
 \usage{
-pg_simulate(params, grid, years, dt = 10, state = NULL, record_every = NULL)
+pg_simulate(
+  params,
+  grid,
+  years,
+  dt = 10,
+  forcing = NULL,
+  state = NULL,
+  processes = c("carbon", "weathering", "illuviation", "bioturbation"),
+  record_every = NULL
+)
 }
 \arguments{
 \item{params}{A \code{pg_params} list (physical scale), one value per profile.}
@@ -15,23 +24,32 @@ pg_simulate(params, grid, years, dt = 10, state = NULL, record_every = NULL)
 
 \item{dt}{Time step (yr).}
 
-\item{state}{Optional initial state: a list with \code{Cf} and \code{Cs}, \verb{[B, N]}.
-Defaults to a carbon-free column (fresh parent material).}
+\item{forcing}{A \code{\link[=pg_forcing]{pg_forcing()}} list. Defaults to 15 degC and 0.3 m yr-1
+of percolation for every profile.}
+
+\item{state}{Optional initial state, a list of \verb{[B, N]} tensors (\code{Cf},
+\code{Cs}, \code{P}, \code{Cl}). Missing variables are taken from
+\code{\link[=pg_initial_state]{pg_initial_state()}} (fresh parent material without carbon).}
+
+\item{processes}{Processes to run: any of \code{"carbon"}, \code{"weathering"},
+\code{"illuviation"}, \code{"bioturbation"}.}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state).}
 }
 \value{
 A list of class \code{pg_sim} with the final \code{state}, the recorded
-\code{history} (list of states) and \code{times}, and the cumulative mass budget
-per profile (\code{input}, \code{respired}, in kg C m-2).
+\code{history} (list of states) and \code{times}, and cumulative mass budgets per
+profile: \code{input} and \code{respired} carbon (kg C m-2), \code{dissolved} mineral
+mass lost by weathering and clay \code{leached} below the column (kg m-2).
 }
 \description{
 Runs the column model forward in time for a batch of profiles. Each step
-applies, in order: carbon input and decay (exact), then bioturbation
-(implicit). Every operation is a torch operation, so gradients of any
-function of the output with respect to the parameters are available with
-\verb{$backward()}.
+applies, in order: carbon input and decay (exact), weathering (exact), clay
+illuviation (exact filtering operator) and bioturbation (implicit mixing of
+every state variable). Every operation is a torch operation, so gradients
+of any function of the output with respect to the parameters are available
+with \verb{$backward()}.
 }
 \examples{
 g <- pg_grid(1, 0.05)

@@ -7,6 +7,7 @@
 pg_as_horizons(
   sim,
   time = length(sim$times),
+  rho = 1400,
   spc = requireNamespace("aqp", quietly = TRUE)
 )
 }
@@ -16,14 +17,21 @@ pg_as_horizons(
 \item{time}{Which recorded time to use (index into \code{sim$times}); defaults
 to the last one.}
 
+\item{rho}{Fine-earth density used for percentages (kg m-3).}
+
 \item{spc}{Return a \code{SoilProfileCollection} (requires \code{aqp}).}
 }
 \value{
 A data frame or a \code{SoilProfileCollection} with columns \code{id}, \code{top},
-\code{bottom} (cm), \code{soc_fast}, \code{soc_slow}, \code{soc} (kg C m-3) and \code{age} (yr).
+\code{bottom} (cm), \code{soc_fast}, \code{soc_slow}, \code{soc}, \code{primary}, \code{clay}
+(kg m-3), \code{soc_pct}, \code{clay_pct} (\%) and \code{age} (yr).
 }
 \description{
 Returns the simulated layers as a horizon table with depths in
 centimetres, the convention of \code{aqp}. When \code{aqp} is installed and
 \code{spc = TRUE}, the result is promoted to a \code{SoilProfileCollection}.
+}
+\details{
+Concentrations are converted to mass percentages with a constant
+fine-earth density \code{rho} (see \code{design/design.md}, section 4.4.2).
 }

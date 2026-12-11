@@ -78,15 +78,66 @@ Diffusive mixing of every state variable:
 `dC/dt = d/dz ( D(z) dC/dz )`, `D(z) = D0 exp(-z / zb)`.
 Zero-flux at the surface and at the base: mixing only moves mass.
 
-### 4.3 Weathering and neoformation of clay (v1)
+### 4.3 Weathering and neoformation of clay (M2)
 
-Primary minerals → clay, rate `kw * exp(-Ea/R (1/T - 1/Tref)) * f(W)`.
+State: weatherable primary minerals `P` and clay `Cl` [kg m^-3].
 
-### 4.4 Clay illuviation (v1)
+    dP/dt  = -kw(z, T) P
+    dCl/dt =  y kw(z, T) P            (+ illuviation, + mixing)
+    kw(z, T) = kw * exp(-Ea / R * (1 / T - 1 / Tref)) * exp(-z / zw)
 
-Dispersion of clay at the top, transport with percolating water, deposition
-by a depth-dependent filter coefficient (SoilGen-like). Produces the textural
-B horizon that links the model to soil classification.
+- `y` is the clay yield: the mass fraction of weathered primary minerals
+  that becomes clay; `(1 - y)` leaves the column in solution.
+- The Arrhenius factor uses the mean annual temperature `T` (a forcing),
+  `Tref = 283.15 K` (10 °C); `Ea` is a parameter (default 60 kJ mol^-1).
+- `exp(-z / zw)` represents the decrease of weathering intensity with depth
+  (less water and acidity, more protection).
+- Integrated exactly per step: `P1 = P0 exp(-kw dt)`, `Cl += y (P0 - P1)`.
+
+### 4.4 Clay illuviation (M2)
+
+Within each time step (an annual-scale percolation pulse):
+
+1. **Mobilisation** (dispersion): each layer releases
+   `M_i = Cl_i (1 - exp(-kd_i dt))`, with
+   `kd_i = kd * (q / q_ref) * exp(-z_i / zd)`. `q` is the annual
+   percolation (a forcing, m yr^-1), `q_ref = 0.3 m yr^-1`. Mobilisation is
+   strongest at the surface: this creates the eluvial (E/A) zone.
+2. **Transport and filtering**: suspended clay moves down layer by layer;
+   each layer retains a fraction `r = 1 - exp(-phi dz)` of what passes
+   through it (`phi`, filter coefficient, m^-1, as in SoilGen). With
+   `F_0 = 0` and `s = 1 - r`:
+
+       F_i = s (F_{i-1} + M_i)          (flux leaving layer i)
+       D_i = F_{i-1} + M_i - F_i        (clay deposited in layer i)
+
+   Clay leaving the base, `F_N`, is lost from the column.
+3. Because `phi` is constant in time, the recursion is a fixed lower
+   triangular linear map, `F = T M` with
+   `T_ij = s^(i - j + 1)` for `j <= i`. `T` is built once per simulation
+   (like the diffusion operator), so the step is a batched matrix product:
+   no loop over layers, exact, and mass conserving
+   (`sum D + F_N = sum M`).
+
+Clay-dependent filtering (a positive feedback that sharpens Bt horizons,
+`phi = phi(Cl)`) would make `T` change every step; it is left for v2.
+
+### 4.4.1 Order of processes within a step
+
+carbon (input + decay) → weathering → illuviation → bioturbation.
+Bioturbation mixes every state variable, so it competes with illuviation:
+strong mixing erases textural contrast, as observed in the field.
+
+### 4.4.2 Simplifications (M2)
+
+- Layer volumes are fixed: weathering losses and clay gains do not change
+  layer thickness or bulk density (no collapse or dilation). Clay content
+  in percent is reported with a constant fine-earth density `rho`
+  (default 1400 kg m^-3). Tracking the fine-earth mass explicitly is a v2
+  item.
+- Temperature and percolation are constant per profile (no climate
+  history yet). A time-varying forcing is a straightforward extension
+  because every process is applied step by step.
 
 ### 4.5 v2 candidates
 
@@ -139,9 +190,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 ## 9. Milestones
 
 - **M1** Prototype SOC + bioturbation; measure cost of a gradient through
-  10 000 steps. Decides whether the core stays in torch for R. ← current
+  10 000 steps. Decides whether the core stays in torch for R. Done.
 - **M2** Full forward model (weathering, illuviation), tests, comparison with
-  SoilGen behaviour.
+  SoilGen behaviour. ← current
 - **M3** Identifiability (synthetic twin experiments, latent age).
 - **M4** Inversion on chronosequences with known ages.
 - **M5** Regional dPL on KSSL (via labtaxa), latent age.
@@ -154,3 +205,28 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - 2026-12-10 — Splitting: exact reactions + implicit transport, `dt = 10 yr`
   default.
 - 2026-12-10 — States batched `[B, N]` from day one.
+- 2026-12-11 — M2: weathering integrated exactly; illuviation as a
+  precomputed lower-triangular filtering operator (constant `phi`);
+  temperature and percolation are forcings, not parameters; processes can be
+  switched on/off in `pg_simulate(processes = ...)`.
+- 2026-12-11 — M1 benchmark (`dev/benchmark_m1.R`, Apple M1 Max, 100
+  layers, carbon + bioturbation). CPU float64, 10 kyr:
+  | B | steps | forward (s) | backward (s) |
+  |---|---|---|---|
+  | 1 | 1 000 | 4.5 | 0.5 |
+  | 64 | 1 000 | 6.6 | 5.5 |
+  | 256 | 1 000 | 14.2 | 14.7 |
+  | 1 | 10 000 | 25.6 | 3.0 |
+  | 256 | 10 000 | 153 | 212 |
+  The forward pass is dominated by per-step R/torch dispatch overhead
+  (~4.5 ms per step), so batching profiles is almost free and `dt` should be
+  as large as accuracy allows (the exact/implicit schemes allow 10-50 yr).
+  MPS (Apple GPU) was slower and produced non-finite gradients for B >= 64.
+  **Decision: keep the core in torch for R, CPU float64 by default.** Next
+  optimisation if needed: `jit_trace` of the step function to cut dispatch
+  overhead.
+- 2026-12-11 — M2 defaults chosen so that 10 kyr at 15 degC and
+  0.3 m yr-1 of percolation produce a textural B horizon (clay 5.6 % at the
+  surface, 10.6 % at ~80 cm, textural ratio 1.9), typical of Holocene
+  Luvisols/Argissolos on loamy parent material. Bioturbation lowered to
+  1 cm2 yr-1 (D0 = 1e-4, zb = 0.15 m); stronger mixing erases the gradient.

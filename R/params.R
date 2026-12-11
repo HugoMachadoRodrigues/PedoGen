@@ -3,10 +3,26 @@
 # stored ("raw") values unconstrained lets gradient descent and, later, the
 # parameter network work without constraints.
 .pg_param_spec <- data.frame(
-  name = c("I_tot", "lambda", "kf", "ks", "h", "D0", "zb"),
-  transform = c("log", "log", "log", "log", "logit", "log", "log"),
-  default = c(0.30, 0.15, 0.50, 0.004, 0.15, 5e-4, 0.30),
-  unit = c("kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m"),
+  name = c(
+    "I_tot", "lambda", "kf", "ks", "h", "D0", "zb",
+    "kw", "Ea", "zw", "y", "kd", "zd", "phi"
+  ),
+  process = c(
+    rep("carbon", 5), rep("bioturbation", 2),
+    rep("weathering", 4), rep("illuviation", 3)
+  ),
+  transform = c(
+    "log", "log", "log", "log", "logit", "log", "log",
+    "log", "log", "log", "logit", "log", "log", "log"
+  ),
+  default = c(
+    0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
+    2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3
+  ),
+  unit = c(
+    "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
+    "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1"
+  ),
   description = c(
     "Total carbon input to the column",
     "e-folding depth of the carbon input profile",
@@ -14,10 +30,62 @@
     "Decay rate of the slow SOC pool",
     "Fraction of decayed fast carbon transferred to the slow pool",
     "Bioturbation diffusivity at the surface",
-    "e-folding depth of bioturbation"
+    "e-folding depth of bioturbation",
+    "Weathering rate of primary minerals at the surface and at 10 degC",
+    "Apparent activation energy of weathering",
+    "e-folding depth of weathering intensity",
+    "Clay yield: weathered mass fraction that becomes clay",
+    "Clay mobilisation rate at the surface and at reference percolation",
+    "e-folding depth of clay mobilisation",
+    "Filter coefficient for suspended clay"
   ),
   stringsAsFactors = FALSE
 )
+
+#' Climatic forcing of simulated profiles
+#'
+#' Forcings drive the processes but are not estimated: mean annual
+#' temperature controls weathering (Arrhenius) and annual percolation controls
+#' clay mobilisation. In the parameter-learning setting (dPL) they are inputs.
+#'
+#' @param temp Mean annual temperature (degC), length 1 or `B`.
+#' @param perc Annual percolation below the root zone (m yr-1), length 1 or
+#'   `B`.
+#' @inheritParams pg_param_table
+#' @return A named list of tensors of class `pg_forcing`.
+#' @export
+#' @examples
+#' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
+pg_forcing <- function(temp = 15, perc = 0.3, B = 1L,
+                       dtype = torch::torch_float64(), device = "cpu") {
+  if (!length(temp) %in% c(1L, B) || !length(perc) %in% c(1L, B)) {
+    stop("`temp` and `perc` must have length 1 or B.", call. = FALSE)
+  }
+  structure(
+    list(
+      temp = torch::torch_tensor(rep_len(temp, B), dtype = dtype, device = device),
+      perc = torch::torch_tensor(rep_len(perc, B), dtype = dtype, device = device)
+    ),
+    class = "pg_forcing"
+  )
+}
+
+#' Initial state of a soil column (fresh parent material)
+#'
+#' @param grid A [pg_grid()].
+#' @param clay Initial clay concentration (kg m-3).
+#' @param primary Initial weatherable primary minerals (kg m-3).
+#' @inheritParams pg_param_table
+#' @return A named list of `[B, N]` tensors: `Cf`, `Cs` (no carbon), `P`,
+#'   `Cl`.
+#' @export
+#' @examples
+#' s <- pg_initial_state(pg_grid(1, 0.1), clay = 80, primary = 400)
+pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L,
+                             dtype = torch::torch_float64(), device = "cpu") {
+  full <- function(v) torch::torch_full(c(B, grid$n), v, dtype = dtype, device = device)
+  list(Cf = full(0), Cs = full(0), P = full(primary), Cl = full(clay))
+}
 
 #' Parameters of the soil formation model
 #'
