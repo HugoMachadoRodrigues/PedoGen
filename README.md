@@ -1,5 +1,9 @@
 # PedoGen
 
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml)
+<!-- badges: end -->
+
 Differentiable soil formation models in R.
 
 PedoGen simulates how a soil profile forms over time with process-based

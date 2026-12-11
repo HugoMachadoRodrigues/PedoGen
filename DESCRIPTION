@@ -18,3 +18,5 @@ Suggests:
 Config/testthat/edition: 3
 Imports: 
     torch
+URL: https://github.com/HugoMachadoRodrigues/PedoGen
+BugReports: https://github.com/HugoMachadoRodrigues/PedoGen/issues
