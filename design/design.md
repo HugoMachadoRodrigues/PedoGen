@@ -220,6 +220,49 @@ tensor with gradient.
 - **E3** chronosequence: profiles of different, known ages sharing rates;
   how many ages are needed to recover the time scale.
 
+## 6.2 Inversion on chronosequences (M4)
+
+A chronosequence is the natural anchor of section 6.1: profiles on the same
+parent material and climate, with independently dated surfaces. Rates are
+shared by all profiles of a chronosequence; ages are known (or tightly
+constrained); parent material is estimated.
+
+### Data
+
+First target: the USGS Bulletin 1590 data release (Rogness et al. 2024,
+doi:10.5066/P1LNNTHH, CC0): seven western US chronosequences (Colorado,
+Cowlitz, Kane Fans, Merced, Rock Creek, Ventura and one more), modern to
+~300 ka, with horizon depths, particle size, bulk density and organic
+carbon. Raw files go to `data-raw/usgs-bulletin-1590/` (not shipped);
+`data-raw/usgs_bulletin_1590.R` will build a tidy table.
+
+### Harmonisation
+
+- `soc` and `clay` in kg m^-3 from mass percentages and bulk density:
+  `x [kg m-3] = x [%] / 100 * BD [g cm-3] * 1000`. Missing bulk density is
+  filled with the profile median, then the chronosequence median; filled
+  values are flagged.
+- Percolation from mean annual precipitation and temperature with Turc's
+  actual evapotranspiration, `AET = P / sqrt(0.9 + P^2 / L^2)`,
+  `L = 300 + 25 T + 0.05 T^3` (mm), `perc = P - AET`.
+- Parent material: initial clay and weatherable primary minerals are
+  shared unknowns of the chronosequence (`pg_fit(fit_initial = )`), with
+  priors centred on the youngest profile / deepest horizons.
+
+### Validation
+
+Leave-one-profile-out: fit on all profiles but one, predict the held-out
+profile at its age. Baseline: the classical chronofunction, a per-depth
+linear regression of log property on log age across the training profiles.
+The mechanistic model must beat the chronofunction to be worth its
+complexity, especially when predicting the oldest or youngest profile
+(extrapolation in age).
+
+### Cross-site comparison
+
+Rates fitted per chronosequence, set against climate (MAT, percolation),
+are the first empirical look at the parameter-learning problem of M5.
+
 ## 7. Software architecture
 
 - `R/params.R` — parameter sets, transforms, defaults.

@@ -1,5 +1,11 @@
 # PedoGen 0.0.0.9000
 
+* Milestone M4 (infrastructure): unit harmonisation (`pg_harmonize()`),
+  percolation from climate (`pg_percolation()`, Turc), parent material
+  estimated in `pg_fit(fit_initial = )`, predictions from a fit
+  (`pg_predict_fit()`), and leave-one-profile-out validation against the
+  classical chronofunction (`pg_cv_chronosequence()`).
+
 * Milestone M3: continuous, differentiable age (`pg_simulate(steps = )`,
   one age per profile); observation operator (`pg_obs_design()`,
   `pg_observe()`); MAP fitting with shared and per-profile parameters and

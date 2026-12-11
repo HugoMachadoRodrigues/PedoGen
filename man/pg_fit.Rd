@@ -13,6 +13,8 @@ pg_fit(
   fit_age = FALSE,
   age_sd = 1,
   start = NULL,
+  initial = list(clay = 100, primary = 300),
+  fit_initial = character(),
   forcing = NULL,
   steps = 50,
   sigma = 0.1,
@@ -43,6 +45,14 @@ tiny value for one profile acts as a dated profile.}
 \item{start}{Starting (and prior centre) parameters, a \code{pg_params} list
 with B profiles. Defaults to the package defaults.}
 
+\item{initial}{Parent material: named list with \code{clay} and \code{primary}
+(kg m-3), each of length 1 or B. Fixed values, or the prior median and
+starting point of those listed in \code{fit_initial}.}
+
+\item{fit_initial}{Parent-material quantities to estimate (\code{"clay"},
+\code{"primary"}), shared by all profiles (one parent material per fit), with
+a log-normal prior of standard deviation \code{prior_sd}.}
+
 \item{forcing}{A \code{\link[=pg_forcing]{pg_forcing()}} list.}
 
 \item{steps}{Number of time steps of each simulation (time rescaling).}
@@ -59,8 +69,9 @@ with B profiles. Defaults to the package defaults.}
 }
 \value{
 A list of class \code{pg_fit} with \code{estimates} (data frame, one row per
-profile, physical scale), \code{age}, the \code{loss} trace, and the final
-unconstrained \code{raw} tensors.
+profile, physical scale, including estimated parent material), \code{age},
+the \code{loss} trace, the final unconstrained \code{raw} tensors, and \code{params}
+and \code{initial}, the fitted model inputs ready for \code{\link[=pg_simulate]{pg_simulate()}}.
 }
 \description{
 Maximum a posteriori estimation by gradient descent (Adam) through the
