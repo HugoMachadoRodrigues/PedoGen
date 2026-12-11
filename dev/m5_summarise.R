@@ -10,6 +10,7 @@ load_runs <- function(pattern) {
 }
 runs <- load_runs("^m5_[A-Za-z_]*[A-Za-z]\\.rds$")          # default prior, weight_sd = 1
 strong <- load_runs("^m5_.*_w0\\.25\\.rds$")               # stronger prior, weight_sd = 0.25
+hier <- load_runs("^m5_.*_w0\\.25_s1\\.rds$")              # plus site deviations, site_sd = 1
 folds <- runs[names(runs) != "all"]
 
 rmsle <- function(obs, pred) {
@@ -23,14 +24,17 @@ cv <- do.call(rbind, lapply(names(folds), function(nm) {
   a <- r$pred_dpl
   b <- r$pred_physics
   s <- strong[[nm]]$pred_dpl
+  h <- hier[[nm]]$pred_dpl
   data.frame(
     held_out = nm, profiles = length(unique(a$profile)),
     clay_dpl = rmsle(a$clay, a$pred_clay),
     clay_dpl_strong = if (is.null(s)) NA else rmsle(s$clay, s$pred_clay),
+    clay_dpl_hier = if (is.null(h)) NA else rmsle(h$clay, h$pred_clay),
     clay_physics = rmsle(b$clay, b$pred_clay),
     clay_chrono = rmsle(a$clay, a$pred_chrono_clay),
     soc_dpl = rmsle(a$soc, a$pred_soc),
     soc_dpl_strong = if (is.null(s)) NA else rmsle(s$soc, s$pred_soc),
+    soc_dpl_hier = if (is.null(h)) NA else rmsle(h$soc, h$pred_soc),
     soc_physics = rmsle(b$soc, b$pred_soc),
     soc_chrono = rmsle(a$soc, a$pred_chrono_soc),
     chrono_missing = mean(is.na(a$pred_chrono_clay[!is.na(a$clay)]))
@@ -52,6 +56,7 @@ weights <- function(r) {
 rates <- site_rates(all)
 w <- weights(all)
 all_strong <- strong[["all"]]
+all_hier <- hier[["all"]]
 physics <- all$physics$estimates[1, c(all$physics$learn, all$physics$shared)]
 
 # ---- figure: observed vs predicted clay at held-out sites -------------------
@@ -61,18 +66,22 @@ for (nm in names(folds)) {
   a <- folds[[nm]]$pred_dpl
   b <- folds[[nm]]$pred_physics
   s <- strong[[nm]]$pred_dpl
-  lim <- range(c(a$clay, a$pred_clay, b$pred_clay, s$pred_clay, a$pred_chrono_clay), na.rm = TRUE) / 14
+  h <- hier[[nm]]$pred_dpl
+  lim <- range(c(a$clay, a$pred_clay, b$pred_clay, s$pred_clay, h$pred_clay, a$pred_chrono_clay), na.rm = TRUE) / 14
   lim[1] <- max(lim[1], 0.2)
   plot(a$clay / 14, a$pred_clay / 14, log = "xy", xlim = lim, ylim = lim, pch = 19,
        col = "#B5541C", xlab = "observed clay (%)", ylab = "predicted clay (%)",
        main = nm, cex.main = 0.95)
   points(a$clay / 14, b$pred_clay / 14, pch = 1, col = "#2C6E8F")
   if (!is.null(s)) points(s$clay / 14, s$pred_clay / 14, pch = 17, col = "#6A8F2C")
+  if (!is.null(h)) points(h$clay / 14, h$pred_clay / 14, pch = 15, col = "#7B4F9E")
   points(a$clay / 14, a$pred_chrono_clay / 14, pch = 4, col = "grey45")
   abline(0, 1, lty = 2)
   if (nm == names(folds)[1]) {
-    legend("topleft", c("dPL (weight_sd 1)", "dPL (weight_sd 0.25)", "global physics", "pooled chronofunction"),
-           pch = c(19, 17, 1, 4), col = c("#B5541C", "#6A8F2C", "#2C6E8F", "grey45"), bty = "n", cex = 0.75)
+    legend("topleft", c("dPL (weight_sd 1)", "dPL (weight_sd 0.25)", "dPL hierarchical", "global physics",
+                        "pooled chronofunction"),
+           pch = c(19, 17, 15, 1, 4), col = c("#B5541C", "#6A8F2C", "#7B4F9E", "#2C6E8F", "grey45"),
+           bty = "n", cex = 0.7)
   }
 }
 par(op)
@@ -87,7 +96,7 @@ res <- c(
   "",
   "## Leave one chronosequence out (RMSLE, log scale; lower is better)",
   "", "```", fmt(format(cv, digits = 3)), "```", "",
-  "`dpl`: rates from climate (linear, weight prior sd 1); `dpl_strong`: the same with weight prior sd 0.25; `physics`: one global rate set, climate only through Arrhenius and percolation; `chrono`: per-depth regression of log property on log age, MAT and log MAP across training sites (`chrono_missing`: share of horizons it cannot predict, e.g. deeper than any training horizon).",
+  "`dpl`: rates from climate (linear, weight prior sd 1); `dpl_strong`: the same with weight prior sd 0.25; `dpl_hier`: weight prior sd 0.25 plus site deviations with prior sd 1 (zero at the held-out site); `physics`: one global rate set, climate only through Arrhenius and percolation; `chrono`: per-depth regression of log property on log age, MAT and log MAP across training sites (`chrono_missing`: share of horizons it cannot predict, e.g. deeper than any training horizon).",
   "",
   "![held-out clay](figures/m5_loso_clay.png)",
   "",
@@ -101,6 +110,12 @@ res <- c(
     "With the stronger weight prior (weight_sd = 0.25):",
     "", "```", fmt(format(site_rates(all_strong), digits = 3)), "```", "",
     "```", paste(utils::capture.output(print(round(weights(all_strong), 3))), collapse = "\n"), "```", ""
+  ),
+  if (!is.null(all_hier)) c(
+    "Hierarchical (weight_sd = 0.25, site_sd = 1): site rates, climate weights and site deviations (unconstrained scale):",
+    "", "```", fmt(format(site_rates(all_hier), digits = 3)), "```", "",
+    "```", paste(utils::capture.output(print(round(weights(all_hier), 3))), collapse = "\n"), "```", "",
+    "```", fmt(cbind(site = all_hier$train, round(all_hier$dpl$site_effects, 3))), "```", ""
   ),
   "Global-physics rates:",
   "", "```", fmt(format(physics, digits = 3)), "```"

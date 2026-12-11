@@ -11,6 +11,14 @@
 #' (no covariate effect): the "global physics" baseline, in which climate
 #' acts only through `forcing`.
 #'
+#' Hierarchical prior: with `site_sd`, each site also gets its own
+#' deviation, `theta_k(site) = theta_k0 + g_k(x_site) + u_k(site)`, with
+#' `u_k ~ N(0, site_sd_k^2)`, constrained to sum to zero over sites so that
+#' the intercept carries the mean across sites. The deviations absorb site differences that
+#' the covariates do not explain (parent material, stratification), so that
+#' `g` only has to carry the trend shared across sites. A new site has no
+#' deviation (its prior mean, 0) in [pg_predict_dpl()].
+#'
 #' Parent material: the initial clay of each profile is `initial$clay`
 #' (e.g. measured in a young profile of its site) times a global factor;
 #' the initial primary-mineral content is global. Both are estimated when
@@ -31,6 +39,9 @@
 #'   (length 1), kg m-3.
 #' @param weight_sd Prior standard deviation of the weights of `g` (on the
 #'   unconstrained parameter scale per standardised covariate unit).
+#' @param site_sd Prior standard deviation of the site deviations (on the
+#'   unconstrained scale), one value or one per `learn` parameter. `NULL`
+#'   (default) fits no site deviations.
 #' @param seed Seed for the initial weights of a hidden layer.
 #' @inheritParams pg_fit
 #' @return A list of class `pg_dpl` with the fitted function (`intercept`,
@@ -49,7 +60,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
                        initial = list(clay = 100, primary = 300),
                        fit_initial = c("clay", "primary"),
                        forcing = NULL, start = NULL, steps = 50, sigma = 0.1,
-                       prior_sd = 2, weight_sd = 1, iter = 300, lr = 0.05,
+                       prior_sd = 2, weight_sd = 1, site_sd = NULL, iter = 300, lr = 0.05,
                        processes = c("carbon", "weathering", "illuviation", "bioturbation"),
                        seed = 1L, verbose = FALSE) {
   design <- pg_obs_design(obs, grid)
@@ -70,7 +81,18 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   scale <- apply(X, 2, stats::sd)
   scale[!is.finite(scale) | scale == 0] <- 1
 
+  S <- nrow(X)
+  if (any(site < 1 | site > S)) stop("`site` must index the rows of `covariates`.", call. = FALSE)
   net <- dpl_init(start, learn, shared, ncol(X), hidden, climate, initial, seed)
+  if (!is.null(site_sd)) {
+    if (!length(learn)) stop("`site_sd` needs parameters in `learn`.", call. = FALSE)
+    if (!length(site_sd) %in% c(1L, length(learn)) || any(site_sd <= 0)) {
+      stop("`site_sd` must be positive, one value or one per `learn` parameter.", call. = FALSE)
+    }
+    if (!is.null(names(site_sd))) site_sd <- site_sd[learn]
+    site_sd <- rep_len(as.numeric(site_sd), length(learn))
+    net$U <- dpl_tensor(matrix(0, S, length(learn)))
+  }
   prior <- lapply(net, function(x) x$detach()$clone())
   Xt <- dpl_tensor(sweep(sweep(X, 2, centre), 2, scale, "/"))
   site_idx <- as.integer(site)
@@ -79,7 +101,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   free <- c(
     net[c("intercept", "shared")],
     if (climate) net[intersect(c("W", "W1", "b1", "W2"), names(net))],
-    net[paste0("log_", fit_initial)]
+    net[paste0("log_", fit_initial)],
+    net["U"]
   )
   free <- free[!vapply(free, function(x) is.null(x) || x$numel() == 0, logical(1))]
   for (x in free) x$requires_grad_(TRUE)
@@ -88,7 +111,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   trace <- numeric(iter)
   for (i in seq_len(iter)) {
     opt$zero_grad()
-    params <- dpl_params(net, start, learn, shared, Xt, site_idx, climate)
+    U <- dpl_centre(net$U)
+    params <- dpl_params(net, start, learn, shared, Xt, site_idx, climate, U)
     state <- dpl_state(net, clay_obs, grid, B)
     sim <- pg_simulate(params, grid, years = ages, steps = steps, forcing = forcing,
                        state = state, processes = processes)
@@ -98,6 +122,10 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
       if (!is.null(net[[nm]]) && net[[nm]]$numel() > 0) {
         loss <- loss + 0.5 * (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum()
       }
+    }
+    if (!is.null(net$U)) {
+      sd_t <- dpl_tensor(site_sd)$unsqueeze(1)
+      loss <- loss + 0.5 * ((U / sd_t)^2)$sum()
     }
     if (climate) {
       for (nm in intersect(c("W", "W1", "W2"), names(net))) {
@@ -110,20 +138,24 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     if (verbose && (i %% 50 == 0 || i == 1)) message(sprintf("iter %4d  loss %.4f", i, trace[i]))
   }
 
+  if (!is.null(net$U)) net$U <- dpl_centre(net$U)$detach()
   values <- lapply(net, function(x) torch::as_array(x$detach()$cpu()))
   model <- structure(
     list(
       net = values, learn = learn, shared = shared, hidden = hidden, climate = climate,
+      site_sd = site_sd,
       centre = centre, scale = scale, start = lapply(start, function(x) x$item()),
       steps = steps, processes = processes, loss = trace
     ),
     class = "pg_dpl"
   )
-  S <- nrow(X)
-  site_params <- dpl_params(net, start, learn, shared, Xt, seq_len(S), climate)
+  site_params <- dpl_params(net, start, learn, shared, Xt, seq_len(S), climate, net$U)
   est <- data.frame(site = seq_len(S), X, check.names = FALSE)
   for (nm in c(learn, shared)) est[[nm]] <- as.numeric(torch::as_array(site_params[[nm]]$detach()))
   model$estimates <- est
+  if (!is.null(net$U)) {
+    model$site_effects <- stats::setNames(as.data.frame(values$U), learn)
+  }
   model$initial <- list(
     clay_factor = exp(values$log_clay),
     primary = exp(values$log_primary)
@@ -152,7 +184,7 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
   X <- as.matrix(covariates)
   if (nrow(X) == 1L && B > 1L) X <- X[rep(1L, B), , drop = FALSE]
   Xt <- dpl_tensor(sweep(sweep(X, 2, model$centre), 2, model$scale, "/"))
-  net <- lapply(model$net, dpl_tensor)
+  net <- lapply(model$net[setdiff(names(model$net), "U")], dpl_tensor)
   start <- do.call(pg_params, c(model$start, list(B = 1L)))
   params <- dpl_params(net, start, model$learn, model$shared, Xt, seq_len(B), model$climate)
   state <- dpl_state(net, dpl_tensor(rep_len(initial_clay, B)), grid, B)
@@ -168,6 +200,7 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
 #' @export
 print.pg_dpl <- function(x, ...) {
   type <- if (!x$climate) "global physics" else if (x$hidden > 0) sprintf("network (%d hidden)", x$hidden) else "linear"
+  if (!is.null(x$site_sd)) type <- paste(type, "+ site deviations")
   cat(sprintf("<pg_dpl> %s; learned: %s; shared: %s; final loss %.4g\n", type,
               paste(x$learn, collapse = ", "), paste(x$shared, collapse = ", "),
               utils::tail(x$loss, 1)))
@@ -209,8 +242,9 @@ dpl_init <- function(start, learn, shared, p, hidden, climate, initial, seed) {
   net
 }
 
-# Unconstrained parameters per profile, then constrained.
-dpl_params <- function(net, start, learn, shared, Xt, site, climate) {
+# Unconstrained parameters per profile, then constrained. `U` (sites x
+# learn): site deviations, or NULL.
+dpl_params <- function(net, start, learn, shared, Xt, site, climate, U = NULL) {
   B <- length(site)
   raw <- lapply(pg_unconstrain(start), function(x) x$detach()[1]$expand(B))
   if (length(learn)) {
@@ -221,10 +255,17 @@ dpl_params <- function(net, start, learn, shared, Xt, site, climate) {
       g <- if (!is.null(net$W)) xs$matmul(net$W) else torch::torch_tanh(xs$matmul(net$W1) + net$b1)$matmul(net$W2)
       net$intercept$unsqueeze(1) + g
     }
+    if (!is.null(U)) eff <- eff + U[site, , drop = FALSE]
     for (k in seq_along(learn)) raw[[learn[k]]] <- eff[, k]
   }
   for (k in seq_along(shared)) raw[[shared[k]]] <- net$shared[k]$expand(B)
   pg_constrain(raw)
+}
+
+# Site deviations constrained to sum to zero over sites (rows).
+dpl_centre <- function(U) {
+  if (is.null(U)) return(NULL)
+  U - U$mean(dim = 1L, keepdim = TRUE)
 }
 
 dpl_state <- function(net, clay_obs, grid, B) {

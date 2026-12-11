@@ -1,9 +1,9 @@
 skip_if_no_torch()
 
-dpl_twin <- function() {
+dpl_twin <- function(dev = c(0, 0, 0)) {
   g <- pg_grid(1, 0.1)
   cov <- data.frame(mat = c(0, 8, 16))
-  true_kw <- log(2e-5) + 0.8 * c(-1, 0, 1)
+  true_kw <- log(2e-5) + 0.8 * c(-1, 0, 1) + dev
   ages <- rep(c(2000, 10000, 40000), 3)
   site <- rep(1:3, each = 3)
   B <- 9
@@ -34,6 +34,34 @@ test_that("a linear dPL recovers a climate effect and predicts a site", {
   expect_equal(pd$pred_clay, pd$clay, tolerance = 0.01)
 })
 
+test_that("site deviations absorb what the covariates do not explain", {
+  # the middle site departs from the linear climate trend
+  d <- dpl_twin(dev = c(0, 0.6, 0))
+  args <- list(obs = d$obs, grid = d$g, age = d$ages, site = d$site, covariates = d$cov,
+               learn = "kw", shared = character(), fit_initial = character(),
+               initial = list(clay = 80, primary = 350),
+               forcing = pg_forcing(temp = 10, B = d$B), steps = 20, sigma = 0.05,
+               iter = 250, lr = 0.05)
+  m <- do.call(pg_fit_dpl, c(args, list(site_sd = 1)))
+  expect_equal(m$estimates$kw, d$kw, tolerance = 0.05)
+  expect_equal(dim(m$site_effects), c(3L, 1L))
+  expect_gt(m$site_effects$kw[2], 0.2)
+  expect_equal(sum(m$site_effects$kw), 0, tolerance = 1e-10)
+  m0 <- do.call(pg_fit_dpl, args)
+  expect_gt(max(abs(m0$estimates$kw / d$kw - 1)), 0.1)
+  # a new site gets the climate trend only, without any site deviation
+  test <- d$obs[d$obs$profile == 4L, ]
+  test$profile <- 1L
+  pd <- pg_predict_dpl(m, test, d$g, age = d$ages[4], covariates = d$cov[2, , drop = FALSE],
+                       initial_clay = 80, forcing = pg_forcing(temp = 10, B = 1))
+  trend <- exp(m$net$intercept + ((8 - m$centre) / m$scale) * m$net$W[1, 1])
+  sim <- pg_simulate(pg_params(B = 1, kw = trend), d$g, years = d$ages[4], steps = 20,
+                     forcing = pg_forcing(temp = 10, B = 1),
+                     state = pg_initial_state(d$g, clay = 80, primary = 350, B = 1))
+  ref <- pg_observe(sim, pg_obs_design(cbind(test[, c("profile", "top", "bottom")], soc = 1, clay = 1), d$g))
+  expect_equal(pd$pred_clay, as.numeric(torch::as_array(ref$clay)), tolerance = 1e-8)
+  expect_error(do.call(pg_fit_dpl, c(args, list(site_sd = -1))), "positive")
+})
 test_that("global physics shares rates and a hidden layer runs", {
   d <- dpl_twin()
   args <- list(obs = d$obs, grid = d$g, age = d$ages, site = d$site, covariates = d$cov,

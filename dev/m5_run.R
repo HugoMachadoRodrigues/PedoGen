@@ -4,10 +4,13 @@
 #   Rscript dev/m5_run.R "Merced"     # leave Merced out, predict it
 #   Rscript dev/m5_run.R "Merced" 0.25  # same, dPL refit with weight_sd = 0.25
 #                                       # (global physics reused from the default run)
+#   Rscript dev/m5_run.R "Merced" 0.25 1  # plus site deviations, site_sd = 1
 args <- commandArgs(trailingOnly = TRUE)
 held_out <- args[1]
 weight_sd <- if (length(args) >= 2) as.numeric(args[2]) else 1
-variant <- if (weight_sd == 1) "" else paste0("_w", weight_sd)
+site_sd <- if (length(args) >= 3) as.numeric(args[3]) else NULL
+variant <- paste0(if (weight_sd == 1) "" else paste0("_w", weight_sd),
+                  if (is.null(site_sd)) "" else paste0("_s", site_sd))
 out_file <- function(v) file.path("dev/output", paste0("m5_", gsub("[^A-Za-z]", "_", held_out), v, ".rds"))
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
@@ -17,7 +20,7 @@ sites <- c("Colorado alpine gneiss", "Cowlitz River", "Honcut", "Merced", "Ventu
 grid <- pg_grid(3, 0.05)
 settings <- list(learn = c("ks", "kw", "kd", "D0"), shared = c("lambda", "zb", "phi"),
                  fit_initial = c("clay", "primary"), steps = 50, sigma = 0.15,
-                 weight_sd = weight_sd, iter = 400, lr = 0.05)
+                 weight_sd = weight_sd, site_sd = site_sd, iter = 400, lr = 0.05)
 
 # Stack several chronosequences into one batch of profiles.
 stack_sites <- function(names) {

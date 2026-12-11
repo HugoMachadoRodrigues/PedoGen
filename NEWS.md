@@ -4,6 +4,8 @@
   `pg_fit_dpl()` predicts rates from site covariates (linear or a small
   network) and fits them jointly to all profiles through the simulator;
   `pg_predict_dpl()` predicts profiles at sites not used in the fit.
+  `pg_fit_dpl(site_sd = )` adds a hierarchical prior: site deviations
+  (summing to zero over sites) around the covariate trend.
 
 * Milestone M4 (infrastructure): unit harmonisation (`pg_harmonize()`),
   percolation from climate (`pg_percolation()`, Turc), parent material

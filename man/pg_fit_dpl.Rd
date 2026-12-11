@@ -22,6 +22,7 @@ pg_fit_dpl(
   sigma = 0.1,
   prior_sd = 2,
   weight_sd = 1,
+  site_sd = NULL,
   iter = 300,
   lr = 0.05,
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
@@ -71,6 +72,10 @@ with B profiles. Defaults to the package defaults.}
 \item{weight_sd}{Prior standard deviation of the weights of \code{g} (on the
 unconstrained parameter scale per standardised covariate unit).}
 
+\item{site_sd}{Prior standard deviation of the site deviations (on the
+unconstrained scale), one value or one per \code{learn} parameter. \code{NULL}
+(default) fits no site deviations.}
+
 \item{iter, lr}{Adam iterations and learning rate.}
 
 \item{processes}{Processes to simulate, see \code{\link[=pg_simulate]{pg_simulate()}}.}
@@ -99,6 +104,14 @@ all sites. With \code{climate = FALSE} the learned parameters are shared too
 acts only through \code{forcing}.
 }
 \details{
+Hierarchical prior: with \code{site_sd}, each site also gets its own
+deviation, \code{theta_k(site) = theta_k0 + g_k(x_site) + u_k(site)}, with
+\code{u_k ~ N(0, site_sd_k^2)}, constrained to sum to zero over sites so that
+the intercept carries the mean across sites. The deviations absorb site differences that
+the covariates do not explain (parent material, stratification), so that
+\code{g} only has to carry the trend shared across sites. A new site has no
+deviation (its prior mean, 0) in \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}.
+
 Parent material: the initial clay of each profile is \code{initial$clay}
 (e.g. measured in a young profile of its site) times a global factor;
 the initial primary-mineral content is global. Both are estimated when
