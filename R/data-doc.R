@@ -29,6 +29,7 @@
 #'   \item{bd}{Bulk density (g cm-3).}
 #'   \item{coarse_pct}{Coarse fragments (%).}
 #'   \item{zr_pct}{Total zirconium (%), an immobile element.}
+#'   \item{fe_total}{Total iron (%), by X-ray fluorescence or ICP.}
 #'   \item{fe_dith}{Dithionite-extractable iron (mg g-1).}
 #'   \item{ph_h2o}{pH in water (1:1).}
 #'   \item{cec_sum}{Sum of exchangeable cations (cmolc kg-1).}

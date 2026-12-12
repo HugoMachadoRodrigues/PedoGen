@@ -4,7 +4,8 @@
 #   Rscript dev/m6_bases.R "Honcut" 0.01    # with biocycling, kb = 0.01 yr-1
 #   Rscript dev/m6_bases.R "Honcut" 0.01 1e-6  # and clay minerals and iron oxides:
 #                                              # kaolinisation (kk = 1e-6 yr-1),
-#                                              # gibbsite and iron oxides (defaults)
+#                                              # gibbsite and iron oxides (parent
+#                                              # iron from dev/m6_iron.R)
 # For one chronosequence and each value of `cb` on a grid: the classes of
 # the simulated profile at the ages of the observed profiles, and a dense
 # trajectory. M4 rates; percolation from climate (Turc) drives leaching,
@@ -54,9 +55,12 @@ fe_obs <- local({
 })
 fe_obs <- merge(fe_obs, pr[, c("profile_id", "profile", "age")])
 if (minerals) {
-  # iron oxides inherited from the parent material: the youngest profiles
-  fe0 <- mean(fe_obs$fe_obs[fe_obs$age == min(fe_obs$age)])
-  state$Fo <- state$Cl * 0 + fe0 * 1.4 # g kg-1 x 1400 kg m-3 / 1000
+  # iron of the parent material (dev/m6_iron.R): one per observed age for the
+  # iron oxides at those ages, their mean for the trajectories
+  source("dev/m6_iron.R")
+  fe_parent <- parent_iron(pr, hz_obs, sort(unique(pr$age)))
+  vals$yfe <- mean(fe_parent$yfe)
+  state$Fo <- state$Cl * 0 + mean(fe_parent$fe0) * 1.4 # g kg-1 x 1400 kg m-3 / 1000
 }
 procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),
            "illuviation", if (!is.na(kb)) "biocycling", "leaching", "bioturbation")
@@ -77,8 +81,9 @@ message(name, ": scan ", format(Sys.time() - t0))
 fe_sim <- NULL
 if (minerals) {
   A <- length(obs_ages)
-  pA <- do.call(pg_params, c(vals, list(B = A)))
+  pA <- do.call(pg_params, c(utils::modifyList(vals, list(yfe = fe_parent$yfe)), list(B = A)))
   stA <- lapply(state, function(x) x$expand(c(A, grid$n))$contiguous())
+  stA$Fo <- stA$Cl * 0 + torch::torch_tensor(fe_parent$fe0 * 1.4, dtype = torch::torch_float64())$unsqueeze(2)
   simA <- pg_simulate(pA, grid, years = obs_ages, steps = 200,
                       forcing = pg_forcing(temp = cs$mat, perc = perc, B = A), state = stA,
                       processes = procs)

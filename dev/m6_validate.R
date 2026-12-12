@@ -5,7 +5,7 @@
 # e.g. Rscript dev/m6_validate.R 0.0562            (leaching only)
 #      Rscript dev/m6_validate.R 0.0178 0.01 1e-6  (all processes)
 # For each of the four chronosequences: the M4 rates and the set-up of
-# dev/m6_bases.R (Turc percolation, kd rescaled, inherited iron oxides),
+# dev/m6_bases.R (Turc percolation, kd rescaled, parent iron of each age),
 # simulated at the ages of the observed profiles; every observed horizon is
 # compared with the mean of the simulated layers within its limits.
 args <- commandArgs(trailingOnly = TRUE)
@@ -17,6 +17,7 @@ tag <- paste0("m6v", if (!is.na(kb)) sprintf("c%g", kb), if (!is.na(kk)) sprintf
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
 source("dev/m4_prepare.R")
+source("dev/m6_iron.R")
 minerals <- !is.na(kk)
 
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
@@ -44,13 +45,10 @@ sim_site <- function(name) {
   ages <- sort(unique(pr$age))
   A <- length(ages)
   state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1], B = A)
-  if (minerals) {
-    h <- hz_obs[!is.na(hz_obs$fe_dith) & hz_obs$top < 100, ]
-    h$w <- pmin(h$bottom, 100) - h$top
-    young <- pr$profile_id[pr$age == min(pr$age)]
-    hy <- h[h$profile_id %in% young, ]
-    fe0 <- mean(tapply(hy$fe_dith * hy$w, hy$profile_id, sum) / tapply(hy$w, hy$profile_id, sum))
-    state$Fo <- state$Cl * 0 + fe0 * 1.4
+  if (minerals) { # iron of the parent material at each age (dev/m6_iron.R)
+    fe_parent <- parent_iron(pr, hz_obs, ages)
+    vals$yfe <- fe_parent$yfe
+    state$Fo <- state$Cl * 0 + torch::torch_tensor(fe_parent$fe0 * 1.4, dtype = torch::torch_float64())$unsqueeze(2)
   }
   procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),
              "illuviation", if (!is.na(kb)) "biocycling", "leaching", "bioturbation")

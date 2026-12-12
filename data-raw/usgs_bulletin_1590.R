@@ -46,7 +46,7 @@ usgs1590_profiles <- usgs1590_profiles[!is.na(usgs1590_profiles$age), ]
 num_cols <- c(
   clay_pct = "lyr_clay_tot_psa", silt_pct = "lyr_silt_tot_psa", sand_pct = "lyr_sand_tot_psa",
   oc_pct = "lyr_c_org", bd = "lyr_bd_tot", coarse_pct = "lyr_coarse_tot",
-  zr_pct = "lyr_maj_zr", fe_dith = "lyr_fe_dith",
+  zr_pct = "lyr_maj_zr", fe_total = "lyr_maj_fe", fe_dith = "lyr_fe_dith",
   ph_h2o = "lyr_ph_h2o", cec_sum = "lyr_cec_sum", ca_exch = "lyr_ca_exch",
   mg_exch = "lyr_mg_exch", k_exch = "lyr_k_exch", na_exch = "lyr_na_exch",
   fe_ox = "lyr_fe_ox", al_ox = "lyr_al_ox"

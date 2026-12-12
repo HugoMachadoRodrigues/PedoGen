@@ -215,6 +215,20 @@ it (same mobile fraction and routing); bioturbation mixes them.
   10R above (a few per mille of hematite redden a soil, Torrent et al.
   1983). Value and chroma are not simulated.
 
+- Parent-material iron (applications, `dev/m6_iron.R`): the terraces of a
+  chronosequence are not all cut in one alluvium. At Merced the Modesto,
+  Riverbank and Turlock Lake deposits carry about 2 % total Fe and the
+  post-Modesto and China Hat ones 3-5 %, so a single parent material made
+  the middle terraces twice as iron-rich as measured (r = 0.20). Iron is
+  nearly immobile, so the measured total Fe of each profile (`fe_total`)
+  stands for its parent material: inherited oxides `Fo(0)` = (dithionite /
+  total Fe of the youngest profiles) x total Fe, and `yfe` = `fe_yield` x
+  total Fe / 100, with `fe_yield` = 0.4 fitted on simulated against
+  measured dithionite Fe (the same value with Merced left out). The
+  weathered minerals are poorer in iron than the bulk parent material
+  (feldspars weather before biotite and magnetite). Without total Fe
+  (Honcut) one parent material and `yfe` = 0.03 are kept.
+
 Simplifications: no Fe reduction and redistribution under waterlogging; no
 ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
 no Fe in the parent material unless `Fo` is given.
@@ -626,3 +640,8 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   soils, so the horizon-by-horizon validation (`dev/m6_validate.R`) stays
   a test. New "identity" parameter transform for `hm_perc`, which may take
   either sign.
+- 2026-12-12 — M6: iron of the parent material set per age from measured
+  total Fe (section 4.4.5) rather than one parent material per
+  chronosequence; a chronosequence assumes one parent material, and at
+  Merced it does not hold for iron. `yfe` stays a parameter of the model;
+  the application scripts derive it from total Fe with one fitted yield.

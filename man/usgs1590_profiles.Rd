@@ -30,6 +30,7 @@ taken as +/- 2 standard deviations.}
 \item{bd}{Bulk density (g cm-3).}
 \item{coarse_pct}{Coarse fragments (\%).}
 \item{zr_pct}{Total zirconium (\%), an immobile element.}
+\item{fe_total}{Total iron (\%), by X-ray fluorescence or ICP.}
 \item{fe_dith}{Dithionite-extractable iron (mg g-1).}
 \item{ph_h2o}{pH in water (1:1).}
 \item{cec_sum}{Sum of exchangeable cations (cmolc kg-1).}
@@ -49,7 +50,7 @@ halloysite), \code{smectite}, \code{vermiculite}, \code{illite}, \code{mica} and
 as 0 (not listed), 1, 2, 3 (+, ++, +++ in the source; percentages of
 some chronosequences recoded to the same classes: < 10, 10-30, >= 30 \%).
 
-An object of class \code{data.frame} with 765 rows and 24 columns.
+An object of class \code{data.frame} with 765 rows and 25 columns.
 
 An object of class \code{data.frame} with 316 rows and 10 columns.
 }
