@@ -157,10 +157,12 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
     }
     if (run[["illuviation"]]) {
-      # kaolinite and gibbsite are clay, and iron oxides coat it: they move
-      # with the clay (the same mobile fraction and routing)
+      # kaolinite and gibbsite are clay and move with it (the same mobile
+      # fraction and routing); iron oxides coat the clay but also the silt and
+      # sand and cement aggregates, so only a share fmo of them moves with it
       for (v in intersect(c("Kc", "Gb", "Fo"), names(state))) {
         M_v <- state[[v]] * illu$mobile
+        if (v == "Fo" && !is.null(params$fmo)) M_v <- M_v * params$fmo$unsqueeze(2)
         state[[v]] <- state[[v]] - M_v + pg_route_mobile(M_v, illu, grid)$deposited
       }
       if (bases) { # bases held on the mobilised clay move with it

@@ -201,8 +201,10 @@ the labile iron (`yfe` times the primary minerals), which old soils exceed.
 Iron of fast-weathering minerals (volcanic glass, olivine, pyroxene), `Fg`
 (kg Fe m^-3, 0 unless given), follows the same law at `rfg` times the
 weathering rate (default 10). Iron oxides coat clay, so illuviation moves
-them with it (same mobile fraction and routing); bioturbation mixes them,
-`Fp` and `Fg`.
+them with it (same routing), but they also coat silt and sand and cement
+aggregates, so only a share `fmo` of them (default 0.35) goes with the
+mobilised clay: `M_Fo = fmo x mobile x Fo`. Bioturbation mixes them, `Fp`
+and `Fg`.
 
 - Dithionite Fe: `fe_dcb_pct = 100 Fo / rho`.
 - Hematite vs goethite: hematite is favoured by warmth and dryness
@@ -240,14 +242,18 @@ them with it (same mobile fraction and routing); bioturbation mixes them,
   The settings depend on the parent material, fitted on simulated against
   measured dithionite Fe (`design/m6-calibration-results.md`). Granitic and
   sedimentary (Merced, Ventura; 165 horizons): no labile or fast iron,
-  `rfe` = 0.03, RMSE 2.7 g kg-1 (3.9 with one setting for all three
-  chronosequences); held out, Merced 3.7 and Ventura 2.7 g kg-1.
+  `rfe` = 0.03 and `fmo` = 0.35, RMSE 2.4 g kg-1 (2.7 with every oxide
+  moving with the clay, 3.9 with one setting for all three
+  chronosequences); held out, Merced 3.4 and Ventura 2.7 g kg-1. With
+  every oxide moving, the oldest surfaces lost their iron (China Hat 8-12
+  against 14-17 g kg-1 in its upper horizons) and the subsoil had too much.
+  Honcut, outside every iron fit, gains most from `fmo` (RMSE 7.2 to 6.0).
   Volcanic (Cowlitz River, andesitic drift, the only volcanic
   chronosequence; 66 horizons): its iron oxides double in the first 25 ka,
-  which no slow release reproduces; `fast` = 0.15, `rfg` = 10 and `rfe` =
-  0.1, RMSE 6.6 g kg-1 (7.3 with the shared setting, 12 with the granitic
-  one). This is a calibration on one site, with nothing held out, and
-  `rfg` is weakly constrained (3-40 within 0.25 g kg-1). Without total Fe
+  which no slow release reproduces; `fast` = 0.2, `rfg` = 5 and `rfe` =
+  0.07, RMSE 6.2 g kg-1 (7.3 with the shared setting, 11.6 with the
+  granitic one). This is a calibration on one site, with nothing held out,
+  and `rfg` is weakly constrained (3-20 within 0.11 g kg-1). Without total Fe
   (Honcut) one parent material, `yfe` = 0.03 and no fast or resistant
   iron are kept.
 
@@ -680,3 +686,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   and Ventura too rich. The settings are tied to the recorded parent
   material, not to the site, so they carry to other volcanic soils; the
   volcanic one rests on one chronosequence.
+- 2026-12-12 — M6: only a share of the iron oxides moves with the
+  mobilised clay (new parameter `fmo`, default 0.35, section 4.4.5).
+  Moving all of them stripped the surface of the oldest profiles (China
+  Hat 15.5 against 21 g kg-1 over 0-100 cm) and overloaded the subsoil;
+  iron oxides also coat silt and sand and cement aggregates. Fitted on
+  Merced and Ventura; Honcut, outside the fit, improves the most.

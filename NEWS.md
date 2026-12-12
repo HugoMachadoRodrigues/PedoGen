@@ -29,7 +29,8 @@
   into gibbsite (state `Gb`); parameters `kgb`, `a_gib`. Horizons report
   Ki (SiO2 / Al2O3 of the clay), `kaolinite_pct` and `gibbsite_pct`.
 * Iron oxides (`processes = "iron_oxides"`): iron released by weathering
-  is kept as oxides (state `Fo`) and moves with clay; the hematite share
+  is kept as oxides (state `Fo`), a share `fmo` of which moves with the
+  mobilised clay (default 0.35); the hematite share
   depends on temperature and percolation (`yfe`, `t_hm`). Iron of resistant
   minerals such as magnetite (optional state `Fp`) turns into oxides at
   `rfe` times the weathering rate, that of fast-weathering ones such as

@@ -62,6 +62,7 @@ if (minerals) {
   vals$yfe <- mean(fe_parent$yfe)
   vals$rfe <- fe_parent$rfe[1]
   vals$rfg <- fe_parent$rfg[1]
+  vals$fmo <- fe_parent$fmo[1]
   state$Fo <- state$Cl * 0 + mean(fe_parent$fe0) * 1.4 # g kg-1 x 1400 kg m-3 / 1000
   state$Fp <- state$Cl * 0 + mean(fe_parent$fp0) * 1.4
   state$Fg <- state$Cl * 0 + mean(fe_parent$fg0) * 1.4

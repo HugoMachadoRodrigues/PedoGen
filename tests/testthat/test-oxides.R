@@ -85,12 +85,33 @@ test_that("iron oxides come from weathering, move with clay and redden the soil"
 
 test_that("iron oxides illuviate with clay: a uniform Fe / clay ratio stays uniform", {
   g <- pg_grid(1.5, 0.05)
-  p <- pg_params(kd = 2e-3)
   st <- pg_initial_state(g, clay = 150)
   st$Fo <- st$Cl * 0.1
-  sim <- pg_simulate(p, g, years = 5e3, steps = 50, state = st,
-                     processes = c("iron_oxides", "illuviation"))
-  expect_equal(num(sim$state$Fo) / num(sim$state$Cl), rep(0.1, g$n), tolerance = 1e-8)
+  run <- function(fmo) {
+    pg_simulate(pg_params(kd = 2e-3, fmo = fmo), g, years = 5e3, steps = 50, state = st,
+                processes = c("iron_oxides", "illuviation"))$state
+  }
+  all <- run(1 - 1e-12)
+  expect_equal(num(all$Fo) / num(all$Cl), rep(0.1, g$n), tolerance = 1e-8)
+  # only a share fmo of the oxides moves with the clay: none, half, all
+  none <- run(1e-12)
+  half <- run(0.5)
+  expect_equal(num(none$Fo), num(st$Fo), tolerance = 1e-8)
+  expect_true(all(num(half$Fo)[1:3] > num(all$Fo)[1:3] & num(half$Fo)[1:3] < num(none$Fo)[1:3]))
+  # differentiable in fmo (surface oxides)
+  loss_at <- function(raw) {
+    pg_simulate(pg_constrain(raw), g, years = 5e3, steps = 20, state = st,
+                processes = c("iron_oxides", "illuviation"))$state$Fo[1, 1]
+  }
+  raw <- pg_unconstrain(pg_params(kd = 2e-3, fmo = 0.4))
+  raw$fmo$requires_grad_(TRUE)
+  loss_at(raw)$backward()
+  eps <- 1e-6
+  up <- lapply(raw, function(x) x$detach()$clone())
+  dn <- lapply(raw, function(x) x$detach()$clone())
+  up$fmo <- up$fmo + eps
+  dn$fmo <- dn$fmo - eps
+  expect_equal(raw$fmo$grad$item(), (loss_at(up)$item() - loss_at(dn)$item()) / (2 * eps), tolerance = 1e-5)
 })
 
 test_that("horizons and pedons carry minerals, Ki, iron and hue", {

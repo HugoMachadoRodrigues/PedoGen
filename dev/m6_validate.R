@@ -50,6 +50,7 @@ sim_site <- function(name) {
     vals$yfe <- fe_parent$yfe
     vals$rfe <- fe_parent$rfe
     vals$rfg <- fe_parent$rfg
+    vals$fmo <- fe_parent$fmo
     state <- iron_state(state, fe_parent)
   }
   procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),

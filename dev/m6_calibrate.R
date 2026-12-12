@@ -58,23 +58,27 @@ hm_cv <- loso(e, hue_mae, Gh, c(15, 1))
 # ---- parent-material iron (dev/m6_iron.R) -----------------------------------
 # chronosequences with total Fe; error: RMSE of dithionite Fe (g kg-1) over
 # the horizons. Granitic and sedimentary parent materials (Merced, Ventura)
-# are fitted on the labile share fe_yield and the resistant rate rfe; the
-# volcanic one (Cowlitz River) on the fast share and rate (fast, rfg) and
-# its own rfe, with fe_yield as fitted on the others.
+# are fitted on the labile share fe_yield, the resistant rate rfe and the
+# share fmo of the iron oxides that moves with the clay; the volcanic one
+# (Cowlitz River) on the fast share and rate (fast, rfg) and its own rfe, with
+# fe_yield and fmo as fitted on the others.
 source("dev/m4_prepare.R")
 source("dev/m6_iron.R")
 fe_rmse <- function(d, k) sqrt(mean((d$sim[d$key == k] - d$obs[d$key == k])^2))
 fe_best <- function(d, G) G[which.min(vapply(G$key, fe_rmse, numeric(1), d = d)), ]
-key <- function(G) paste(G$fe_yield, G$fast, G$rfg, G$rfe)
+key <- function(G) paste(G$fe_yield, G$fast, G$rfg, G$rfe, G$fmo)
 run_sets <- function(name, G) {
   d <- do.call(rbind, lapply(split(G, ceiling(seq_len(nrow(G)) / 60)), function(g) simulate_iron(name, g)))
   d$key <- key(d)
   d
 }
-OLD_LABILE <- data.frame(fe_yield = 0.4, fast = 0, rfg = 10, rfe = 1e-6) # labile iron alone
-OLD_SHARED <- data.frame(fe_yield = 0.3, fast = 0, rfg = 10, rfe = 0.03) # one setting for all
-Gn <- rbind(expand.grid(fe_yield = seq(0, 0.6, 0.1), fast = 0, rfg = 10,
-                        rfe = c(0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1, 0.15, 0.25)), OLD_LABILE, OLD_SHARED)
+# fmo = 0.99 stands for the oxides moving with all the mobilised clay
+OLD_LABILE <- data.frame(fe_yield = 0.4, fast = 0, rfg = 10, rfe = 1e-6, fmo = 0.99) # labile iron alone
+OLD_SHARED <- data.frame(fe_yield = 0.3, fast = 0, rfg = 10, rfe = 0.03, fmo = 0.99) # one setting for all
+OLD_PARENT <- data.frame(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.03, fmo = 0.99) # all oxides move with clay
+Gn <- rbind(expand.grid(fe_yield = c(0, 0.1, 0.2, 0.3), fast = 0, rfg = 10,
+                        rfe = c(0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1),
+                        fmo = c(0.25, 0.35, 0.5, 0.65, 0.8, 0.99)), OLD_LABILE, OLD_SHARED)
 Gn$key <- key(Gn)
 fen <- do.call(rbind, lapply(c("Merced", "Ventura"), run_sets, G = Gn))
 fen_all <- fe_best(fen, Gn)
@@ -82,42 +86,57 @@ fen_cv <- do.call(rbind, lapply(c("Merced", "Ventura"), function(s) {
   te <- fen[fen$chronosequence == s, ]
   b <- fe_best(fen[fen$chronosequence != s, ], Gn)
   a <- fe_best(te, Gn)
-  data.frame(held_out = s, fe_yield = b$fe_yield, rfe = b$rfe, rmse_fitted = round(fe_rmse(te, b$key), 2),
+  data.frame(held_out = s, fe_yield = b$fe_yield, rfe = b$rfe, fmo = b$fmo,
+             rmse_fitted = round(fe_rmse(te, b$key), 2),
+             rmse_all_move = round(fe_rmse(te, key(OLD_PARENT)), 2),
              rmse_shared = round(fe_rmse(te, key(OLD_SHARED)), 2),
-             rmse_labile_alone = round(fe_rmse(te, key(OLD_LABILE)), 2),
-             best_alone = sprintf("%g / %g", a$fe_yield, a$rfe))
+             best_alone = sprintf("%g / %g / %g", a$fe_yield, a$rfe, a$fmo))
 }))
+# fmo against RMSE at Merced and Ventura, the other two settings at their best
+fmo_tab <- do.call(rbind, lapply(sort(unique(Gn$fmo)), function(m) {
+  g <- Gn[Gn$fmo == m & Gn$rfe > 1e-6 & Gn$fe_yield <= 0.3, ]
+  b <- fe_best(fen, g)
+  data.frame(fmo = m, fe_yield = b$fe_yield, rfe = b$rfe, rmse = round(fe_rmse(fen, b$key), 2),
+             merced = round(fe_rmse(fen[fen$chronosequence == "Merced", ], b$key), 2),
+             ventura = round(fe_rmse(fen[fen$chronosequence == "Ventura", ], b$key), 2))
+}))
+OLD_VOLC <- data.frame(fe_yield = 0, fast = 0.15, rfg = 10, rfe = 0.1, fmo = 0.99) # all oxides move with clay
 Gv <- expand.grid(fe_yield = fen_all$fe_yield, fast = seq(0, 0.35, 0.05), rfg = c(3, 5, 10, 20, 40),
-                  rfe = c(0.03, 0.05, 0.07, 0.1, 0.15, 0.2))
-Gv <- rbind(Gv[!(Gv$fast == 0 & Gv$rfg != 10), ], OLD_LABILE, OLD_SHARED)
+                  rfe = c(0.03, 0.05, 0.07, 0.1, 0.15, 0.2), fmo = fen_all$fmo)
+Gv <- rbind(Gv[!(Gv$fast == 0 & Gv$rfg != 10), ], OLD_LABILE, OLD_SHARED, OLD_VOLC)
 Gv$key <- key(Gv)
 fev <- run_sets("Cowlitz River", Gv)
 fev_all <- fe_best(fev, Gv)
-fev_slow <- fe_best(fev, Gv[Gv$fast == 0 & Gv$fe_yield == fen_all$fe_yield, ])
+fev_slow <- fe_best(fev, Gv[Gv$fast == 0 & Gv$fe_yield == fen_all$fe_yield & Gv$fmo == fen_all$fmo, ])
 fev_tab <- data.frame(
   setting = c("fitted (volcanic)", "no fast iron, best", "granitic / sedimentary setting",
-              "previous shared setting", "labile iron alone"),
-  fe_yield = c(fev_all$fe_yield, fev_slow$fe_yield, fen_all$fe_yield, OLD_SHARED$fe_yield, OLD_LABILE$fe_yield),
-  fast = c(fev_all$fast, 0, 0, 0, 0), rfg = c(fev_all$rfg, NA, NA, NA, NA),
-  rfe = c(fev_all$rfe, fev_slow$rfe, fen_all$rfe, OLD_SHARED$rfe, OLD_LABILE$rfe))
-fev_tab$rmse <- round(vapply(with(fev_tab, paste(fe_yield, fast, ifelse(is.na(rfg), 10, rfg), rfe)),
+              "previous volcanic setting (all oxides move)", "previous shared setting", "labile iron alone"),
+  fe_yield = c(fev_all$fe_yield, fev_slow$fe_yield, fen_all$fe_yield, OLD_VOLC$fe_yield, OLD_SHARED$fe_yield,
+               OLD_LABILE$fe_yield),
+  fast = c(fev_all$fast, 0, 0, OLD_VOLC$fast, 0, 0), rfg = c(fev_all$rfg, NA, NA, OLD_VOLC$rfg, NA, NA),
+  rfe = c(fev_all$rfe, fev_slow$rfe, fen_all$rfe, OLD_VOLC$rfe, OLD_SHARED$rfe, OLD_LABILE$rfe),
+  fmo = c(fen_all$fmo, fen_all$fmo, fen_all$fmo, 0.99, 0.99, 0.99))
+fev_tab$rmse <- round(vapply(with(fev_tab, paste(fe_yield, fast, ifelse(is.na(rfg), 10, rfg), rfe, fmo)),
                              fe_rmse, numeric(1), d = fev), 2)
-near <- stats::aggregate(cbind(rmse = (sim - obs)^2) ~ fast + rfg + rfe, fev[fev$fast > 0, ],
+near <- stats::aggregate(cbind(rmse = (sim - obs)^2) ~ fast + rfg + rfe, fev[fev$fast > 0 & fev$fmo == fen_all$fmo, ],
                          function(x) round(sqrt(mean(x)), 2))
 near <- utils::head(near[order(near$rmse), ], 8)
 fe_age <- local({
-  k <- c(fitted = fev_all$key, shared = key(OLD_SHARED))
+  k <- c(fitted = fev_all$key, all_move = key(OLD_VOLC), shared = key(OLD_SHARED))
   x <- lapply(k, function(kk) stats::aggregate(cbind(obs, sim) ~ age, fev[fev$key == kk, ], mean))
   data.frame(age = x$fitted$age, observed = round(x$fitted$obs, 1), fitted = round(x$fitted$sim, 1),
-             previous_shared = round(x$shared$sim, 1))
+             all_oxides_move = round(x$all_move$sim, 1), previous_shared = round(x$shared$sim, 1))
 })
 # the oldest profile of each chronosequence (mean over its horizons)
 fe_old <- do.call(rbind, lapply(list(fen, fev), function(dd) {
   do.call(rbind, lapply(split(dd, dd$chronosequence), function(d) {
     d <- d[d$age == max(d$age), ]
-    kf <- if (d$chronosequence[1] == "Cowlitz River") fev_all$key else fen_all$key
+    volc <- d$chronosequence[1] == "Cowlitz River"
+    kf <- if (volc) fev_all$key else fen_all$key
+    ka <- if (volc) key(OLD_VOLC) else key(OLD_PARENT)
     data.frame(chronosequence = d$chronosequence[1], age = d$age[1],
                observed = round(mean(d$obs[d$key == kf]), 1), fitted = round(mean(d$sim[d$key == kf]), 1),
+               all_oxides_move = round(mean(d$sim[d$key == ka]), 1),
                previous_shared = round(mean(d$sim[d$key == key(OLD_SHARED)]), 1),
                labile_alone = round(mean(d$sim[d$key == key(OLD_LABILE)]), 1))
   }))
@@ -137,18 +156,20 @@ md <- c(
   block(stats::aggregate(cbind(mat, perc, hobs) ~ chronosequence, e, function(x) round(mean(x), 3))),
   "Leaving one chronosequence out (mean absolute hue error):", "", block(hm_cv),
   "## Parent-material iron", "",
-  "The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in four parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; fast iron (`Fg`: volcanic glass, olivine, pyroxene), a share `fast` of the iron not inherited as oxides, released at `rfg` times the weathering rate of the bulk primary minerals; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times that rate. The settings depend on the parent material (`parent_material` of `usgs1590_profiles`). Honcut has no total Fe and keeps one parent material (`yfe` = 0.03, no fast or resistant iron).", "",
+  "The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in four parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; fast iron (`Fg`: volcanic glass, olivine, pyroxene), a share `fast` of the iron not inherited as oxides, released at `rfg` times the weathering rate of the bulk primary minerals; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times that rate. Iron oxides coat the clay and move down with it, but they also coat silt and sand and cement aggregates: only a share `fmo` of them moves with the mobilised clay. The settings depend on the parent material (`parent_material` of `usgs1590_profiles`); `fmo` is one value for all. Honcut has no total Fe and keeps one parent material (`yfe` = 0.03, no fast or resistant iron).", "",
   "### Granitic and sedimentary parent materials", "",
-  sprintf("Fitted on simulated against measured dithionite Fe (full scenario; %d horizons at Merced and Ventura): `fe_yield` = %.2f, `rfe` = %.2f, RMSE %.2f g kg-1 (previous shared setting, `fe_yield` = 0.3 and `rfe` = 0.03: %.2f; labile iron alone, `fe_yield` = 0.4: %.2f).",
-          sum(fen$key == fen_all$key), fen_all$fe_yield, fen_all$rfe, fe_rmse(fen, fen_all$key),
-          fe_rmse(fen, key(OLD_SHARED)), fe_rmse(fen, key(OLD_LABILE))), "",
-  "Leaving one chronosequence out (RMSE, g kg-1; `best_alone`: `fe_yield` / `rfe` that chronosequence alone would choose):", "", block(fen_cv),
+  sprintf("Fitted on simulated against measured dithionite Fe (full scenario; %d horizons at Merced and Ventura): `fe_yield` = %.2f, `rfe` = %.2f, `fmo` = %.2f, RMSE %.2f g kg-1 (all oxides moving with the clay, `fmo` = 0.99 at `fe_yield` = 0 and `rfe` = 0.03: %.2f; previous shared setting, `fe_yield` = 0.3 and `rfe` = 0.03: %.2f; labile iron alone, `fe_yield` = 0.4: %.2f).",
+          sum(fen$key == fen_all$key), fen_all$fe_yield, fen_all$rfe, fen_all$fmo, fe_rmse(fen, fen_all$key),
+          fe_rmse(fen, key(OLD_PARENT)), fe_rmse(fen, key(OLD_SHARED)), fe_rmse(fen, key(OLD_LABILE))), "",
+  "Best setting for each `fmo` (RMSE, g kg-1):", "", block(fmo_tab),
+  "Leaving one chronosequence out (RMSE, g kg-1; `best_alone`: `fe_yield` / `rfe` / `fmo` that chronosequence alone would choose):", "", block(fen_cv),
   "### Volcanic parent material", "",
-  sprintf("Cowlitz River (%d horizons), the only volcanic chronosequence (andesitic drift) with dithionite Fe, gains iron oxides much faster in its first 25 ka than the granitic and sedimentary settings allow, and keeps gaining them to 1.2 Ma. Fitted with `fe_yield` = %.2f: `fast` = %.2f, `rfg` = %g, `rfe` = %.2f, RMSE %.2f g kg-1. With one volcanic chronosequence there is nothing to hold out, and `rfg` is weakly constrained: the eight best settings below lie within 0.25 g kg-1 of each other with `rfg` from 3 to 40. The fast share and the faster resistant rate (titanomagnetite of volcanic rocks against the magnetite and ilmenite of granite) stay a calibration on one site.",
-          sum(fev$key == fev_all$key), fev_all$fe_yield, fev_all$fast, fev_all$rfg, fev_all$rfe,
-          fe_rmse(fev, fev_all$key)), "",
+  sprintf("Cowlitz River (%d horizons), the only volcanic chronosequence (andesitic drift) with dithionite Fe, gains iron oxides much faster in its first 25 ka than the granitic and sedimentary settings allow, and keeps gaining them to 1.2 Ma. Fitted with `fe_yield` = %.2f and `fmo` = %.2f as on the granitic and sedimentary sites: `fast` = %.2f, `rfg` = %g, `rfe` = %.2f, RMSE %.2f g kg-1 (%.2f with the previous volcanic setting, every oxide moving with the clay). With one volcanic chronosequence there is nothing to hold out, and `rfg` is weakly constrained: the eight best settings below lie within %.2f g kg-1 of each other with `rfg` from %g to %g. The fast share and the faster resistant rate (titanomagnetite of volcanic rocks against the magnetite and ilmenite of granite) stay a calibration on one site.",
+          sum(fev$key == fev_all$key), fev_all$fe_yield, fen_all$fmo, fev_all$fast, fev_all$rfg, fev_all$rfe,
+          fe_rmse(fev, fev_all$key), fe_rmse(fev, key(OLD_VOLC)), diff(range(near$rmse)), min(near$rfg),
+          max(near$rfg)), "",
   block(fev_tab), "Best settings with fast iron (RMSE, g kg-1):", "", block(near),
   "Mean dithionite Fe per age at Cowlitz River (g kg-1, horizons 0-300 cm):", "", block(fe_age),
-  "Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `labile_alone`: `fe_yield` = 0.4 without resistant iron):", "", block(fe_old))
+  "Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `all_oxides_move`: the fitted setting of its parent material with `fmo` = 0.99; `labile_alone`: `fe_yield` = 0.4 without resistant iron):", "", block(fe_old))
 writeLines(md, "design/m6-calibration-results.md")
-print(ph_all); print(ph_cv); print(hm_all); print(hm_cv); print(fen_all); print(fen_cv); print(fev_tab); print(fe_age)
+print(ph_all); print(ph_cv); print(hm_all); print(hm_cv); print(fen_all); print(fmo_tab); print(fen_cv); print(fev_tab); print(fe_age)

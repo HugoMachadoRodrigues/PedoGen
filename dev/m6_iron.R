@@ -26,10 +26,12 @@
 # River drift) carry glass and the mafic minerals that release their iron
 # fast. FE_IRON holds the settings fitted in dev/m6_calibrate.R: `default`
 # on Merced and Ventura (granitic and sedimentary), `igneous extrusive` on
-# Cowlitz River, the only volcanic chronosequence with dithionite Fe.
+# Cowlitz River, the only volcanic chronosequence with dithionite Fe. `fmo`,
+# the share of the iron oxides that moves with the mobilised clay, is one
+# value for all parent materials, fitted on Merced and Ventura.
 FE_IRON <- list(
-  default = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.03),
-  "igneous extrusive" = c(fe_yield = 0, fast = 0.15, rfg = 10, rfe = 0.1)
+  default = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.03, fmo = 0.35),
+  "igneous extrusive" = c(fe_yield = 0, fast = 0.2, rfg = 5, rfe = 0.07, fmo = 0.35)
 )
 iron_set <- function(pr) {
   m <- pr$parent_material[1]
@@ -56,7 +58,7 @@ parent_iron <- function(pr, hz_obs, ages, primary, set = iron_set(pr)) {
   if (!length(fet_p)) {
     return(data.frame(age = ages, fe_total = NA, fe0 = fed[[as.character(young)]],
                       yfe = pg_param_table()$default[pg_param_table()$name == "yfe"], fg0 = 0, fp0 = 0,
-                      rfg = set[["rfg"]], rfe = set[["rfe"]]))
+                      rfg = set[["rfg"]], rfe = set[["rfe"]], fmo = set[["fmo"]]))
   }
   fet <- by_age(fet_p)
   fe_total <- as.numeric(ifelse(as.character(ages) %in% names(fet), fet[as.character(ages)], mean(fet_p)))
@@ -67,7 +69,7 @@ parent_iron <- function(pr, hz_obs, ages, primary, set = iron_set(pr)) {
   # g kg-1: the labile iron is yfe x primary (kg m-3) / 1.4
   data.frame(age = ages, fe_total = fe_total, fe0 = fe0, yfe = yfe, fg0 = fg0,
              fp0 = pmax(10 * fe_total - fe0 - fg0 - yfe * primary / 1.4, 0),
-             rfg = set[["rfg"]], rfe = set[["rfe"]])
+             rfg = set[["rfg"]], rfe = set[["rfe"]], fmo = set[["fmo"]])
 }
 
 # Initial iron of a batch from parent_iron(): inherited oxides Fo, the
@@ -82,7 +84,7 @@ iron_state <- function(state, pis) {
 
 # Dithionite Fe simulated at the observed horizons of a chronosequence, for
 # several iron settings at once (one batch member per age and setting;
-# `sets` a data.frame with columns fe_yield, fast, rfg and rfe); all
+# `sets` a data.frame with columns fe_yield, fast, rfg, rfe and fmo); all
 # processes, as in the full M6 scenario. Iron oxides do not depend on the
 # base-cation parameters. Returns one row per observed horizon and setting.
 simulate_iron <- function(name, sets, grid = pg_grid(3, 0.05)) {
@@ -99,11 +101,12 @@ simulate_iron <- function(name, sets, grid = pg_grid(3, 0.05)) {
   B <- length(ages) * nrow(sets)
   pis <- do.call(rbind, lapply(sets$set, function(k) {
     cbind(set = k, parent_iron(pr, hz_obs, ages, fit$initial$primary[1],
-                               unlist(sets[k, c("fe_yield", "fast", "rfg", "rfe")])))
+                               unlist(sets[k, c("fe_yield", "fast", "rfg", "rfe", "fmo")])))
   }))
   vals$yfe <- pis$yfe
   vals$rfe <- pis$rfe
   vals$rfg <- pis$rfg
+  vals$fmo <- pis$fmo
   state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1], B = B)
   state <- iron_state(state, pis)
   sim <- pg_simulate(do.call(pg_params, c(vals, list(B = B))), grid, years = pis$age, steps = 200,
@@ -124,7 +127,7 @@ simulate_iron <- function(name, sets, grid = pg_grid(3, 0.05)) {
       10 * sum(l$fe_dcb_pct * w) / sum(w)
     }, numeric(1))
     data.frame(chronosequence = name, set = k, fe_yield = sets$fe_yield[k], fast = sets$fast[k],
-               rfg = sets$rfg[k], rfe = sets$rfe[k],
+               rfg = sets$rfg[k], rfe = sets$rfe[k], fmo = sets$fmo[k],
                age = obs$age, profile_id = obs$profile_id, obs = obs$fe_dith, sim = s)
   }))
 }
