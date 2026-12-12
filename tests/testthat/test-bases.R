@@ -104,3 +104,116 @@ test_that("horizons and pedons carry the simulated CEC and base saturation", {
   expect_equal(pd2$horizons$bs_pct, rep(50, 4))
   expect_equal(unique(pd2$provenance$source[pd2$provenance$attribute == "bs_pct"]), "user_assumed")
 })
+
+test_that("excess bases cascade down to the first layers with room", {
+  cec <- torch::torch_tensor(matrix(c(10, 10, 10, 10, 10, 6, 10, 10, 10, 10), 2, 5, byrow = TRUE),
+                             dtype = torch::torch_float64())
+  x <- torch::torch_tensor(matrix(c(25, 4, 9, 2, 10, 9, 3, 12, 11, 20), 2, 5, byrow = TRUE),
+                           dtype = torch::torch_float64())
+  loop <- function(x, c) {
+    carry <- 0
+    for (i in seq_along(x)) {
+      y <- x[i] + carry
+      carry <- max(0, y - c[i])
+      x[i] <- y - carry
+    }
+    c(x, carry)
+  }
+  out <- PedoGen:::pg_cascade_excess(x, cec)
+  for (b in 1:2) {
+    ref <- loop(num(x[b, ]), num(cec[b, ]))
+    expect_equal(c(num(out$Bx[b, ]), num(out$out[b])), ref, tolerance = 1e-12)
+  }
+  expect_true(all(num(out$Bx) <= num(cec) + 1e-12))
+})
+
+all_bio <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+
+test_that("biocycling conserves bases and keeps them within the CEC", {
+  g <- pg_grid(1.5, 0.05)
+  p <- pg_params(kw = 5e-5, kd = 1e-3, cb = 0.5, kb = 0.05, B = 2)
+  f <- pg_forcing(temp = c(10, 20), perc = c(0.2, 0.6), B = 2)
+  sim <- pg_simulate(p, g, years = 5e4, steps = 100, forcing = f, processes = all_bio)
+  start <- num(sim$initial$Bx$sum(dim = 2)) * g$dz
+  end <- num(sim$state$Bx$sum(dim = 2)) * g$dz
+  expect_equal(end + num(sim$bases_leached), start + num(sim$bases_released), tolerance = 1e-10)
+  expect_true(all(num(sim$bases_cycled) > 0))
+  bs <- num(pg_base_saturation(sim))
+  expect_true(all(bs >= 0 & bs <= 1 + 1e-12))
+  # biocycling alone only redistributes
+  st <- pg_initial_state(g, clay = 150)
+  st$Bx <- pg_cec(st, pg_params()) * 0.2
+  b1 <- pg_simulate(pg_params(kb = 0.05), g, years = 1e3, steps = 10, state = st,
+                    processes = "biocycling")
+  expect_equal(num(b1$state$Bx$sum()), num(st$Bx$sum()), tolerance = 1e-12)
+  expect_equal(num(b1$bases_leached), 0)
+})
+
+test_that("biocycling pumps bases from the root zone to the surface", {
+  # no saturation (BS stays low) and no leaching: the steady state of
+  # dBx_i/dt = -k_i Bx_i + w_i sum_j k_j Bx_j dz, with litter returning to
+  # the surface layer, holds every base in that layer
+  g <- pg_grid(1, 0.05)
+  p <- pg_params(kb = 0.02, zr = 0.3)
+  st <- pg_initial_state(g, clay = 150)
+  st$Bx <- pg_cec(st, p) * 0.01
+  total <- sum(num(st$Bx)) * g$dz
+  sim <- pg_simulate(p, g, years = 2e5, steps = 200, state = st, processes = "biocycling")
+  bx <- num(sim$state$Bx)
+  expect_equal(bx[1], total / g$dz, tolerance = 1e-6)
+  expect_lt(max(bx[-1]), 1e-6 * bx[1])
+  # one step against the backward Euler formula: (I + dt (diag(k) - w (k dz)^T)) x = b
+  dt <- 50
+  one <- pg_simulate(p, g, years = dt, steps = 1, state = st, processes = "biocycling")
+  k <- 0.02 * exp(-g$mid / 0.3)
+  w <- c(1 / g$dz, rep(0, g$n - 1))
+  A <- diag(1 + k * dt) - outer(w, k * dt * g$dz)
+  expect_equal(num(one$state$Bx), as.numeric(solve(A, num(st$Bx))), tolerance = 1e-10)
+})
+
+test_that("gradients through biocycling match finite differences", {
+  g <- pg_grid(1, 0.1)
+  st <- pg_initial_state(g, clay = 120, primary = 400)
+  loss_at <- function(raw) {
+    sim <- pg_simulate(pg_constrain(raw), g, years = 2e4, steps = 20, state = st,
+                       processes = all_bio)
+    (pg_base_saturation(sim) * torch::torch_linspace(1, 2, g$n, dtype = torch::torch_float64()))$mean()
+  }
+  raw <- pg_unconstrain(pg_params(cb = 0.5, kw = 3e-5, kb = 0.03))
+  for (nm in c("kb", "zr", "cb")) raw[[nm]]$requires_grad_(TRUE)
+  loss_at(raw)$backward()
+  for (nm in c("kb", "zr", "cb")) {
+    eps <- 1e-6
+    up <- lapply(raw, function(x) x$detach()$clone())
+    dn <- lapply(raw, function(x) x$detach()$clone())
+    up[[nm]] <- up[[nm]] + eps
+    dn[[nm]] <- dn[[nm]] - eps
+    fd <- (loss_at(up)$item() - loss_at(dn)$item()) / (2 * eps)
+    expect_equal(raw[[nm]]$grad$item(), fd, tolerance = 1e-5)
+  }
+})
+
+test_that("illuviated clay carries its bases", {
+  g <- pg_grid(1.5, 0.05)
+  # biocycling with a negligible rate only switches the bases on
+  p <- pg_params(kd = 2e-3, kb = 1e-20)
+  st <- pg_initial_state(g, clay = 150)
+  st$Bx <- pg_cec(st, p) * 0.4
+  # without carbon, bases move exactly with the clay: base saturation stays put
+  sim <- pg_simulate(p, g, years = 5e3, steps = 50, state = st,
+                     processes = c("illuviation", "biocycling"))
+  cl <- num(sim$state$Cl)
+  expect_gt(max(cl) / min(cl), 1.5)
+  expect_equal(num(pg_base_saturation(sim)), rep(0.4, g$n), tolerance = 1e-10)
+  start <- num(st$Bx$sum()) * g$dz
+  expect_equal(num(sim$state$Bx$sum()) * g$dz + num(sim$bases_leached), start, tolerance = 1e-10)
+  # with organic matter, only the clay share moves
+  st2 <- st
+  st2$Cs <- st$Cl * 0 + 20
+  st2$Bx <- pg_cec(st2, p) * 0.4
+  sim2 <- pg_simulate(p, g, years = 5e3, steps = 50, state = st2,
+                      processes = c("illuviation", "biocycling"))
+  bx_clay_moved <- num(st2$Bx) - num(sim2$state$Bx)
+  expect_gt(bx_clay_moved[1], 0)
+  expect_lt(bx_clay_moved[1], num(st2$Bx)[1] * (1 - num(sim2$state$Cl)[1] / 150) + 1e-9)
+})

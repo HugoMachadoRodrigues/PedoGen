@@ -14,9 +14,16 @@
 #' @param spc Return a `SoilProfileCollection` (requires `aqp`).
 #' @return A data frame or a `SoilProfileCollection` with columns `id`, `top`,
 #'   `bottom` (cm), `soc_fast`, `soc_slow`, `soc`, `primary`, `clay`
-#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with base-cation
-#'   leaching also `bases` and `cec` (molc m-3), `cec_cmol` (cmolc kg-1)
-#'   and `bs_pct` (base saturation, %).
+#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with kaolinisation
+#'   and gibbsite `kaolinite`, `gibbsite` (kg m-3), `kaolinite_frac` (of the
+#'   clay), `kaolinite_pct` (% of the clay), `gibbsite_pct` (% of the fine
+#'   earth) and `ki` (molar SiO2 / Al2O3 of the clay); with iron oxides
+#'   `iron` (Fe) and `hematite` (Fe2O3) (kg m-3), `fe_dcb_pct` (Fe, %),
+#'   `hematite_pct` (%) and `munsell_hue_moist`; with base-cation
+#'   exchangeable bases (leaching or biocycling) also `bases`, `cec` and
+#'   `al` (molc m-3), `bases_cmol`, `cec_cmol` and `al_cmol` (cmolc kg-1),
+#'   `bs_pct` (base saturation, %) and `ph_h2o` ([pg_ph()],
+#'   [pg_exchangeable_al()]).
 #' @export
 pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
                            spc = requireNamespace("aqp", quietly = TRUE)) {
@@ -37,11 +44,23 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
   h$soc <- h$soc_fast + h$soc_slow
   h$soc_pct <- 100 * h$soc / rho
   h$clay_pct <- 100 * h$clay / rho
+  if (!is.null(s$Kc)) h$kaolinite <- as_vec(s$Kc)
+  if (!is.null(s$Gb)) h$gibbsite <- as_vec(s$Gb)
+  if (!is.null(s$Fo)) {
+    h$iron <- as_vec(s$Fo)
+    f_hm <- as.numeric(torch::as_array(pg_hematite_fraction(sim$params, sim$forcing)$detach()$cpu()))
+    h$hematite <- h$iron * .FE2O3_PER_FE * rep(f_hm, each = g$n)
+  }
+  h <- mineral_columns(h)
   if (!is.null(s$Bx) && !is.null(sim$params)) {
     h$bases <- as_vec(s$Bx)
     h$cec <- as_vec(pg_cec(s, sim$params))
     h$cec_cmol <- 100 * h$cec / rho
+    h$bases_cmol <- 100 * h$bases / rho
     h$bs_pct <- 100 * h$bases / pmax(h$cec, 1e-12)
+    h$ph_h2o <- as_vec(pg_ph(s, sim$params))
+    h$al <- as_vec(pg_exchangeable_al(s, sim$params))
+    h$al_cmol <- 100 * h$al / rho
   }
   if (isTRUE(spc)) {
     if (!requireNamespace("aqp", quietly = TRUE)) stop("Package 'aqp' is required.", call. = FALSE)
@@ -68,4 +87,40 @@ pg_textural_ratio <- function(x, grid = x$grid, surface = 0.2) {
   top <- s$Cl[, 1:k]$mean(dim = 2)
   sub <- s$Cl[, (k + 1):grid$n]$max(dim = 2)[[1]]
   sub / top
+}
+
+# Mineral columns derived from the simulated masses (kg m-3) of a horizon
+# table: shares of the clay, percentages of the fine earth (with the density
+# implied by clay and clay_pct), Ki, iron and hue (design.md, 4.4.3-4.4.5).
+.FE2O3_PER_FE <- 159.69 / (2 * 55.845)
+mineral_columns <- function(h) {
+  pct <- h$clay_pct / pmax(h$clay, 1e-12) # 100 / rho
+  kc <- if (is.null(h$kaolinite)) 0 else h$kaolinite
+  gb <- if (is.null(h$gibbsite)) 0 else h$gibbsite
+  if (!is.null(h$kaolinite) || !is.null(h$gibbsite)) {
+    h$kaolinite_frac <- kc / pmax(h$clay, 1e-12)
+    h$kaolinite_pct <- 100 * h$kaolinite_frac
+    h$ki <- clay_ki(pmax(h$clay - kc - gb, 0), kc, gb)
+  }
+  if (!is.null(h$gibbsite)) h$gibbsite_pct <- h$gibbsite * pct
+  if (!is.null(h$iron)) {
+    h$fe_dcb_pct <- h$iron * pct
+    h$hematite_pct <- h$hematite * pct
+    h$munsell_hue_moist <- hue_from_hematite(h$hematite_pct)
+  }
+  h
+}
+
+# Molar SiO2 / Al2O3 of the clay: 2:1 clay about 4 (8 and 2 mol kg-1),
+# kaolinite 2 (7.75 and 3.875 mol kg-1), gibbsite 0 (6.41 mol Al2O3 kg-1).
+clay_ki <- function(s21, kc, gb) {
+  (8 * s21 + 7.75 * kc) / pmax(2 * s21 + 3.875 * kc + 6.41 * gb, 1e-12)
+}
+
+# Munsell hue (moist) from hematite content (% Fe2O3 of the fine earth): a
+# few per mille of hematite redden a soil past 7.5YR and about 1.5 % gives
+# 2.5YR (Torrent et al. 1983); without hematite, goethite gives 10YR.
+hue_from_hematite <- function(hm) {
+  as.character(cut(hm, c(-Inf, 0.3, 0.7, 1.5, 5, Inf),
+                   labels = c("10YR", "7.5YR", "5YR", "2.5YR", "10R"), right = FALSE))
 }

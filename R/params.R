@@ -1,32 +1,43 @@
 # Parameter table: name, transform to the physical scale, default, unit, meaning.
-# Positive quantities are stored as logs; fractions as logits. Keeping the
+# Positive quantities are stored as logs; fractions as logits; quantities of
+# either sign as they are ("identity"). Keeping the
 # stored ("raw") values unconstrained lets gradient descent and, later, the
 # parameter network work without constraints.
 .pg_param_spec <- data.frame(
   name = c(
     "I_tot", "lambda", "kf", "ks", "h", "D0", "zb",
     "kw", "Ea", "zw", "y", "kd", "zd", "phi",
-    "yb", "cb", "a_clay", "a_om"
+    "yb", "cb", "a_clay", "a_om", "kb", "zr",
+    "ph50", "ph_slope", "ph_al", "kk", "a_kaol",
+    "kgb", "a_gib", "yfe", "t_hm", "hm_perc"
   ),
   process = c(
     rep("carbon", 5), rep("bioturbation", 2),
     rep("weathering", 4), rep("illuviation", 3),
-    rep("leaching", 4)
+    rep("leaching", 4), rep("biocycling", 2),
+    rep("acidity", 3), rep("kaolinisation", 2),
+    rep("gibbsite", 2), rep("iron_oxides", 3)
   ),
   transform = c(
     "log", "log", "log", "log", "logit", "log", "log",
     "log", "log", "log", "logit", "log", "log", "log",
-    "log", "log", "log", "log"
+    "log", "log", "log", "log", "log", "log",
+    "log", "log", "log", "log", "log",
+    "log", "log", "logit", "log", "identity"
   ),
   default = c(
     0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
     2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3,
-    2, 0.1, 40, 300
+    2, 0.1, 40, 300, 0.01, 0.3,
+    5.25, 0.65, 5, 1e-6, 8,
+    2e-7, 1, 0.03, 20, 0
   ),
   unit = c(
     "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
     "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1",
-    "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1"
+    "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1", "yr-1", "m",
+    "-", "-", "-", "yr-1", "cmolc kg-1",
+    "yr-1", "cmolc kg-1", "-", "degC", "-"
   ),
   description = c(
     "Total carbon input to the column",
@@ -46,7 +57,19 @@
     "Base cations released per kg of weathered primary minerals",
     "Base-cation concentration of percolating water at full base saturation",
     "Exchange capacity of clay",
-    "Exchange capacity of organic carbon"
+    "Exchange capacity of organic carbon",
+    "Root uptake rate of exchangeable bases at the surface",
+    "e-folding depth of root uptake",
+    "pH (H2O) at 50 % base saturation",
+    "Change of pH per unit of log10(BS / (1 - BS))",
+    "pH at which half of the exchangeable acidity is aluminium",
+    "Kaolinisation rate of 2:1 clay at the surface, 10 degC and reference percolation",
+    "Exchange capacity of kaolinite",
+    "Desilication rate of kaolinite to gibbsite at the surface, 10 degC and reference percolation",
+    "Exchange capacity of gibbsite",
+    "Iron (as Fe) released per kg of weathered primary minerals, kept as oxides",
+    "Temperature at which hematite and goethite are equally likely at reference percolation",
+    "Weight of log(percolation / reference) against hematite (drier soils redder)"
   ),
   stringsAsFactors = FALSE
 )
@@ -135,7 +158,8 @@ pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu
 #' Move parameters between the physical and the unconstrained scale
 #'
 #' `pg_unconstrain()` maps physical parameters to the unconstrained scale
-#' (log or logit), on which they are optimised; `pg_constrain()` maps back.
+#' (log, logit, or unchanged for parameters of either sign), on which they
+#' are optimised; `pg_constrain()` maps back.
 #' Both are differentiable.
 #'
 #' @param params A `pg_params` list (physical scale).
@@ -146,7 +170,7 @@ pg_unconstrain <- function(params) {
   tr <- stats::setNames(.pg_param_spec$transform, .pg_param_spec$name)
   out <- lapply(names(params), function(nm) {
     x <- params[[nm]]
-    if (tr[[nm]] == "log") torch::torch_log(x) else torch::torch_logit(x)
+    switch(tr[[nm]], log = torch::torch_log(x), logit = torch::torch_logit(x), x)
   })
   stats::setNames(out, names(params))
 }
@@ -157,7 +181,7 @@ pg_constrain <- function(raw) {
   tr <- stats::setNames(.pg_param_spec$transform, .pg_param_spec$name)
   out <- lapply(names(raw), function(nm) {
     x <- raw[[nm]]
-    if (tr[[nm]] == "log") torch::torch_exp(x) else torch::torch_sigmoid(x)
+    switch(tr[[nm]], log = torch::torch_exp(x), logit = torch::torch_sigmoid(x), x)
   })
   structure(stats::setNames(out, names(raw)), class = "pg_params")
 }

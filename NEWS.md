@@ -11,6 +11,34 @@
   by percolation; `pg_cec()` and `pg_base_saturation()`. New parameters
   `yb`, `cb`, `a_clay`, `a_om`. Simulated CEC and base saturation are
   reported by `pg_as_horizons()` and passed to soilKey.
+* Biocycling of bases (`pg_simulate(processes = "biocycling")`, opt-in):
+  roots take up exchangeable bases and litter returns them at the surface.
+  New parameters `kb` and `zr`; budget `bases_cycled`. Bases above the CEC
+  now move down to layers with room instead of leaving the column.
+* Illuviated clay carries its exchangeable bases (in proportion to the
+  clay share of the CEC) when bases are simulated.
+* pH (H2O) and exchangeable Al from the simulated exchange complex:
+  `pg_ph()`, `pg_exchangeable_al()`, parameters `ph50`, `ph_slope`,
+  `ph_al`. Horizons and soilKey pedons carry them, with the sum of
+  exchangeable bases.
+* Kaolinisation of clay (`pg_simulate(processes = "kaolinisation")`,
+  opt-in): 2:1 clay turns into kaolinite (state `Kc`), lowering the CEC of
+  old soils. Parameters `kk`, `a_kaol`; horizons report `kaolinite` and
+  `kaolinite_frac`.
+* Gibbsite (`processes = "gibbsite"`): kaolinite loses silica and turns
+  into gibbsite (state `Gb`); parameters `kgb`, `a_gib`. Horizons report
+  Ki (SiO2 / Al2O3 of the clay), `kaolinite_pct` and `gibbsite_pct`.
+* Iron oxides (`processes = "iron_oxides"`): iron released by weathering
+  is kept as oxides (state `Fo`) and moves with clay; the hematite share
+  depends on temperature and percolation (`yfe`, `t_hm`). Horizons report
+  `fe_dcb_pct`, `hematite_pct` and a Munsell hue. All passed to soilKey.
+* Package data: `usgs1590_horizons` gains pH (water), exchangeable cations,
+  base saturation by sum of cations, oxalate Fe and Al, and the moist
+  Munsell hue, value and chroma; new `usgs1590_clay_minerals` (X-ray clay
+  mineralogy, 0-3 classes).
+* Calibrated defaults from those data: `ph50` = 5.25, `ph_slope` = 0.65,
+  `t_hm` = 20 degC; new parameter `hm_perc` (weight of percolation in the
+  hematite fraction, default 0).
 
 * Milestone M5: differentiable parameter learning across sites.
   `pg_fit_dpl()` predicts rates from site covariates (linear or a small

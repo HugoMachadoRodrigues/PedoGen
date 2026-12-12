@@ -19,6 +19,9 @@ A \verb{[B, N]} tensor, molc m-3.
 \description{
 \verb{CEC = 0.01 (a_clay Cl + a_om C)}, with clay \code{Cl} and organic carbon \code{C}
 (fast plus slow pool) in kg m-3, and the exchange capacity per kg of
-clay (\code{a_clay}) and of organic carbon (\code{a_om}) in cmolc kg-1. See
-\code{design/design.md}, section 4.5.
+clay (\code{a_clay}) and of organic carbon (\code{a_om}) in cmolc kg-1. With
+kaolinisation, the kaolinite part of the clay (\code{Kc}) counts at \code{a_kaol},
+and with gibbsite (\code{Gb}) at \code{a_gib}:
+\verb{CEC = 0.01 (a_clay (Cl - Kc - Gb) + a_kaol Kc + a_gib Gb + a_om C)}. See
+\code{design/design.md}, sections 4.4.3, 4.4.4 and 4.5.
 }

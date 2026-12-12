@@ -4,6 +4,7 @@
 \name{usgs1590_profiles}
 \alias{usgs1590_profiles}
 \alias{usgs1590_horizons}
+\alias{usgs1590_clay_minerals}
 \title{Soil chronosequences of the western United States (USGS Bulletin 1590)}
 \format{
 \code{usgs1590_profiles}, one row per profile:
@@ -30,9 +31,27 @@ taken as +/- 2 standard deviations.}
 \item{coarse_pct}{Coarse fragments (\%).}
 \item{zr_pct}{Total zirconium (\%), an immobile element.}
 \item{fe_dith}{Dithionite-extractable iron (mg g-1).}
+\item{ph_h2o}{pH in water (1:1).}
+\item{cec_sum}{Sum of exchangeable cations (cmolc kg-1).}
+\item{ca_exch, mg_exch, k_exch, na_exch}{Exchangeable cations
+(cmolc kg-1).}
+\item{fe_ox, al_ox}{Oxalate-extractable iron and aluminium.}
+\item{bs_sum_pct}{Base saturation, the four bases over \code{cec_sum} (\%).}
+\item{hue_moist, value_moist, chroma_moist}{Munsell colour of the moist
+soil (primary colour); three typos of the source are corrected or
+dropped (see \code{data-raw/usgs_bulletin_1590.R}).}
 }
 
-An object of class \code{data.frame} with 765 rows and 12 columns.
+\code{usgs1590_clay_minerals}, one row per fraction analysed by X-ray
+diffraction (\code{fraction}: \code{"clay"} or \code{"silt+clay"}) of a horizon
+(\code{profile_id}, \code{top}, \code{bottom}): abundance of \code{kaolinite} (with
+halloysite), \code{smectite}, \code{vermiculite}, \code{illite}, \code{mica} and \code{chlorite}
+as 0 (not listed), 1, 2, 3 (+, ++, +++ in the source; percentages of
+some chronosequences recoded to the same classes: < 10, 10-30, >= 30 \%).
+
+An object of class \code{data.frame} with 765 rows and 24 columns.
+
+An object of class \code{data.frame} with 316 rows and 10 columns.
 }
 \source{
 Rogness, N. P., Creamer, C. A., Harden, J. W., Lawrence, C. R.,
@@ -46,6 +65,8 @@ data release, \doi{10.5066/P1LNNTHH}. Public domain (CC0 1.0).
 usgs1590_profiles
 
 usgs1590_horizons
+
+usgs1590_clay_minerals
 }
 \description{
 Profiles and horizons of nine soil chronosequences sampled by the USGS

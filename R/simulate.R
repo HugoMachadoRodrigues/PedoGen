@@ -2,9 +2,12 @@
 #'
 #' Runs the column model forward in time for a batch of profiles. Each step
 #' applies, in order: carbon input and decay (exact), weathering (exact), clay
-#' illuviation (exact filtering operator), base-cation leaching (implicit,
-#' when requested) and bioturbation (implicit mixing of every state
-#' variable). Every operation is a torch operation, so gradients
+#' iron oxides from weathering, kaolinisation of 2:1 clay and desilication
+#' of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
+#' filtering operator, carrying kaolinite, gibbsite, iron oxides and the
+#' exchangeable bases held on the clay), base biocycling and base-cation
+#' leaching (implicit, when requested) and bioturbation (implicit mixing of
+#' every state variable). Every operation is a torch operation, so gradients
 #' of any function of the output with respect to the parameters are available
 #' with `$backward()`.
 #'
@@ -21,20 +24,26 @@
 #' @param forcing A [pg_forcing()] list. Defaults to 15 degC and 0.3 m yr-1
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
-#'   `Cs`, `P`, `Cl`, and `Bx` for leaching). Missing variables are taken
+#'   `Cs`, `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
+#'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides). Missing variables are taken
 #'   from [pg_initial_state()] (fresh parent material without carbon); a
 #'   missing `Bx` is the CEC of the initial state (full base saturation).
 #' @param processes Processes to run: any of `"carbon"`, `"weathering"`,
-#'   `"illuviation"`, `"leaching"`, `"bioturbation"`. Leaching of base
-#'   cations (`design/design.md`, section 4.5) is not run by default.
+#'   `"iron_oxides"`, `"kaolinisation"`, `"gibbsite"`, `"illuviation"`,
+#'   `"biocycling"`, `"leaching"`, `"bioturbation"`. Iron oxides,
+#'   kaolinisation and gibbsite (`design/design.md`, sections 4.4.3-4.4.5),
+#'   leaching of base cations and their biocycling by plants (sections 4.5
+#'   and 4.6) are not run by default. Missing `Kc`, `Gb` and `Fo` start at 0.
 #' @param record_every Record the state every this many years (`NULL`: only
 #'   the final state). With `steps`, measured on the oldest profile.
 #' @return A list of class `pg_sim` with the final `state`, the recorded
 #'   `history` (list of states) and `times`, and cumulative mass budgets per
 #'   profile: `input` and `respired` carbon (kg C m-2), `dissolved` mineral
 #'   mass lost by weathering and clay `leached` below the column (kg m-2);
-#'   with leaching, `bases_released` by weathering and `bases_leached`
-#'   below the column (molc m-2). `params` keeps the parameters.
+#'   with leaching or biocycling, `bases_released` by weathering and
+#'   `bases_leached` below the column, and with biocycling `bases_cycled`
+#'   (taken up by roots and returned with litter) (molc m-2). `params` and
+#'   `forcing` keep the parameters and forcing.
 #' @export
 #' @examples
 #' g <- pg_grid(1, 0.05)
@@ -43,7 +52,8 @@
 pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NULL, state = NULL,
                         processes = c("carbon", "weathering", "illuviation", "bioturbation"),
                         record_every = NULL) {
-  all_processes <- c("carbon", "weathering", "illuviation", "leaching", "bioturbation")
+  all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
+                     "illuviation", "biocycling", "leaching", "bioturbation")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -72,11 +82,23 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   init <- pg_initial_state(grid, B = B, dtype = ref$dtype, device = ref$device)
   state <- utils::modifyList(init, as.list(state))
   run <- stats::setNames(all_processes %in% processes, all_processes)
+  bases <- run[["leaching"]] || run[["biocycling"]]
+  if ((run[["kaolinisation"]] || run[["gibbsite"]]) && is.null(state$Kc)) {
+    state$Kc <- torch::torch_zeros_like(state$Cl)
+  }
+  if (run[["gibbsite"]] && is.null(state$Gb)) state$Gb <- torch::torch_zeros_like(state$Cl)
+  if (run[["iron_oxides"]] && is.null(state$Fo)) state$Fo <- torch::torch_zeros_like(state$Cl)
   # exchangeable bases: fully saturated parent material unless given
-  if (run[["leaching"]] && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
+  if (bases && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
   initial <- state
   if (run[["carbon"]]) input_w <- pg_carbon_input_profile(params$lambda, grid)
+  # litterfall returns the bases taken up by roots to the surface layer
+  if (run[["biocycling"]]) {
+    litter_w <- grid_tensor(c(1 / grid$dz, rep(0, grid$n - 1L)), params$kb)$expand(c(B, grid$n))
+  }
   if (run[["weathering"]]) w_rate <- pg_weathering_rate(params, forcing, grid)
+  if (run[["kaolinisation"]]) k_rate <- pg_kaolinisation_rate(params, forcing, grid)
+  if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
 
@@ -86,10 +108,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   recorded <- integer()
   zero_b <- torch::torch_zeros_like(ref)
   budget <- list(respired = zero_b, dissolved = zero_b, leached = zero_b)
-  if (run[["leaching"]]) {
+  if (bases) {
     budget$bases_released <- zero_b
     budget$bases_leached <- zero_b
   }
+  if (run[["biocycling"]]) budget$bases_cycled <- zero_b
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
@@ -98,25 +121,57 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       state$Cs <- out$Cs
       budget$respired <- budget$respired + out$respired$sum(dim = 2) * grid$dz
     }
-    released <- NULL
     if (run[["weathering"]]) {
       out <- pg_weathering_step(state$P, state$Cl, w_rate, params, dt_step)
       state$P <- out$P
       state$Cl <- out$Cl
       budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
-      if (run[["leaching"]]) released <- params$yb$unsqueeze(2) * out$weathered
+      if (bases) {
+        released <- params$yb$unsqueeze(2) * out$weathered
+        state$Bx <- state$Bx + released
+        budget$bases_released <- budget$bases_released + released$sum(dim = 2) * grid$dz
+      }
+      if (run[["iron_oxides"]]) { # part of the dissolved mass stays as Fe oxides
+        fe <- params$yfe$unsqueeze(2) * out$weathered
+        state$Fo <- state$Fo + fe
+        budget$dissolved <- budget$dissolved - fe$sum(dim = 2) * grid$dz
+      }
+    }
+    if (run[["kaolinisation"]]) {
+      state$Kc <- pg_kaolinisation_step(state$Kc, state$Cl, k_rate, dt_step, state$Gb)
+    }
+    if (run[["gibbsite"]]) {
+      out <- pg_gibbsite_step(state$Kc, state$Gb, state$Cl, g_rate, dt_step)
+      state[c("Kc", "Gb", "Cl")] <- out[c("Kc", "Gb", "Cl")]
+      budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
     }
     if (run[["illuviation"]]) {
+      # kaolinite and gibbsite are clay, and iron oxides coat it: they move
+      # with the clay (the same mobile fraction and routing)
+      for (v in intersect(c("Kc", "Gb", "Fo"), names(state))) {
+        M_v <- state[[v]] * illu$mobile
+        state[[v]] <- state[[v]] - M_v + pg_route_mobile(M_v, illu, grid)$deposited
+      }
+      if (bases) { # bases held on the mobilised clay move with it
+        out <- pg_bases_with_clay(state$Bx, state, params, illu, grid)
+        state$Bx <- out$Bx
+        budget$bases_leached <- budget$bases_leached + out$out
+      }
       out <- pg_illuviation_step(state$Cl, illu, grid)
       state$Cl <- out$Cl
       budget$leached <- budget$leached + out$leached
     }
-    if (run[["leaching"]]) {
-      if (is.null(released)) released <- torch::torch_zeros_like(state$Bx)
-      out <- pg_leaching_step(state$Bx, released, pg_cec(state, params), params, forcing,
-                              grid, dt_step)
+    if (run[["biocycling"]]) {
+      out <- pg_biocycling_step(state$Bx, params, litter_w, grid, dt_step)
+      budget$bases_cycled <- budget$bases_cycled + out$uptake
+      out <- pg_cascade_excess(out$Bx, pg_cec(state, params))
       state$Bx <- out$Bx
-      budget$bases_released <- budget$bases_released + released$sum(dim = 2) * grid$dz
+      budget$bases_leached <- budget$bases_leached + out$out * grid$dz
+    }
+    if (run[["leaching"]]) {
+      out <- pg_leaching_step(state$Bx, torch::torch_zeros_like(state$Bx),
+                              pg_cec(state, params), params, forcing, grid, dt_step)
+      state$Bx <- out$Bx
       budget$bases_leached <- budget$bases_leached + out$leached
     }
     if (run[["bioturbation"]]) {
@@ -136,7 +191,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       list(
         state = state, history = history, times = times, grid = grid,
         dt = dt_num, steps = n_steps, years = years_t,
-        initial = initial, input = input, params = params
+        initial = initial, input = input, params = params, forcing = forcing
       ),
       budget
     ),

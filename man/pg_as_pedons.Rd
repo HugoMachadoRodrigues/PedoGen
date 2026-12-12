@@ -37,11 +37,15 @@ profile id. The site of each records its \code{age} (yr).
 Converts simulated profiles, described as genetic horizons by
 \code{\link[=pg_horizonate]{pg_horizonate()}}, into \code{soilKey::PedonRecord} objects ready for the
 WRB, SiBCS and USDA keys. Clay and organic carbon come from the
-simulation and are recorded with provenance \code{inferred_prior}, and so do
-the CEC and base saturation of a simulation with base-cation leaching
-(unless \code{static} gives them). The model
-does not simulate the other attributes that the keys read (base
-saturation, pH, CEC, colour, structure...): give them in \code{static}; they
+simulation and are recorded with provenance \code{inferred_prior}, and so do,
+when the simulation has exchangeable bases (leaching or biocycling), the
+CEC, base saturation, pH (H2O), exchangeable Al and the sum of
+exchangeable bases, reported as \code{ca_cmol} with Mg, K and Na set to 0;
+with clay minerals and iron oxides, \code{kaolinite_pct} (of the clay),
+\code{gibbsite_pct}, \code{sio2_al2o3_clay} (Ki), \code{fe_dcb_pct} and
+\code{munsell_hue_moist} (unless \code{static} gives them). The model does not simulate the other
+attributes that the keys read (colour, structure...): give them in
+\code{static}; they
 are recorded as \code{user_assumed}, so that the evidence grade of every
 classification says that they were assumed.
 }

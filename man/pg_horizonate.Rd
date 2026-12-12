@@ -21,7 +21,10 @@ pg_horizonate(x, k = 5L, min_thickness = 10, time = NULL)
 A data frame with one row per horizon: \code{id}, \code{horizon} (1 to
 \code{k}), \code{top}, \code{bottom} (cm), the mean concentrations of the layers
 (\code{soc}, \code{primary}, \code{clay} in kg m-3, \code{soc_pct}, \code{clay_pct}; with
-leaching \code{bases}, \code{cec}, \code{cec_cmol} and \code{bs_pct}), and \code{age}.
+exchangeable bases \code{bases}, \code{cec}, \code{cec_cmol}, \code{bases_cmol}, \code{bs_pct},
+\code{ph_h2o}, \code{al} and \code{al_cmol}; with clay minerals and iron oxides their
+masses and the columns of \code{\link[=pg_as_horizons]{pg_as_horizons()}} derived from them), and
+\code{age}.
 }
 \description{
 A simulation has thin, equal layers; a soil description has a few

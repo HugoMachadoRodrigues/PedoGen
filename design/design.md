@@ -124,8 +124,9 @@ Clay-dependent filtering (a positive feedback that sharpens Bt horizons,
 
 ### 4.4.1 Order of processes within a step
 
-carbon (input + decay) → weathering → illuviation → leaching (opt-in) →
-bioturbation.
+carbon (input + decay) → weathering (→ iron oxides, opt-in) → kaolinisation
+(opt-in) → gibbsite (opt-in) → illuviation → biocycling (opt-in) →
+leaching (opt-in) → bioturbation.
 Bioturbation mixes every state variable, so it competes with illuviation:
 strong mixing erases textural contrast, as observed in the field.
 
@@ -139,6 +140,84 @@ strong mixing erases textural contrast, as observed in the field.
 - Temperature and percolation are constant per profile (no climate
   history yet). A time-varying forcing is a straightforward extension
   because every process is applied step by step.
+
+### 4.4.3 Kaolinisation of clay (M6)
+
+Opt-in process (`processes = "kaolinisation"`). The clay pool is split into
+2:1 clay and kaolinite `Kc` (a state, part of `Cl`, kg m^-3); 2:1 clay
+turns into kaolinite (desilication):
+
+    d(Cl - Kc)/dt|kaol = -r (Cl - Kc)
+    r = kk exp(-Ea/R (1/T - 1/Tref)) (q / q_ref) exp(-z / zw)
+
+- `kk` [yr^-1]: rate at the surface, 10 degC and reference percolation
+  (default 1e-6: half of the 2:1 clay kaolinised in about 0.7 Myr there,
+  faster in warm, wet climates). It shares the temperature (`Ea`) and depth
+  (`zw`) dependence of weathering, and is proportional to percolation, the
+  silica-removing flux.
+- Exact over a step (exponential decay of the 2:1 clay); clay mass is
+  unchanged. Clay formed by weathering is 2:1; illuviation and
+  bioturbation move kaolinite with the clay (same operators).
+- CEC: kaolinite counts at `a_kaol` (default 8 cmolc kg^-1) instead of
+  `a_clay`, so clay activity falls with age; with it the WRB distinction
+  between high- and low-activity clays (24 cmolc kg^-1 clay: Alisols /
+  Luvisols vs Acrisols / Lixisols) and the SiBCS Ta / Tb become
+  predictions. Bases above the new CEC cascade down (section 4.6).
+
+Simplifications: no inheritance of kaolinite from the parent material
+unless `Kc` is given.
+
+### 4.4.4 Gibbsite (M6)
+
+Opt-in process (`processes = "gibbsite"`): kaolinite loses its silica and
+turns into gibbsite `Gb` (a state, part of `Cl`):
+
+    Al2Si2O5(OH)4 -> 2 Al(OH)3 (+ 2 SiO2 in solution)
+    dKc/dt|gib = -r_g Kc,   dGb/dt = 0.604 r_g Kc,   dCl/dt = -0.396 r_g Kc
+
+- `r_g` has the form of the kaolinisation rate with its own `kgb`
+  (default 2e-7 yr^-1, five times slower than kaolinisation): gibbsite
+  forms where kaolinite has already formed, in the warmest and most
+  leached profiles. Exact over a step; the silica and water lost (39.6 %
+  of the kaolinite converted) leave in solution (`dissolved`).
+- CEC of gibbsite `a_gib` (default 1 cmolc kg^-1). 2:1 clay is now
+  `Cl - Kc - Gb`.
+- Ki (molar SiO2 / Al2O3 of the clay) follows from the three minerals
+  (2:1 clay 4, kaolinite 2, gibbsite 0): the SiBCS and WRB use it for
+  latosolic and ferralic materials (Ki < 2.2 and below 1.7 in some keys).
+  It is reported, with `kaolinite_pct` (% of the clay) and
+  `gibbsite_pct` (% of the fine earth), to soilKey.
+
+### 4.4.5 Iron oxides (M6)
+
+Opt-in process (`processes = "iron_oxides"`): a mass fraction `yfe` of the
+weathered primary minerals (default 0.03, iron of a granite; up to about
+0.08 for a basalt) stays as iron oxides `Fo` (kg Fe m^-3) instead of
+leaving in solution. Iron oxides coat clay, so illuviation moves them with
+it (same mobile fraction and routing); bioturbation mixes them.
+
+- Dithionite Fe: `fe_dcb_pct = 100 Fo / rho`.
+- Hematite vs goethite: hematite is favoured by warmth and dryness
+  (Schwertmann), so its share of the oxides is
+  `f_hm = 1 / (1 + exp(-((T - t_hm) / 3 - hm_perc log(q / q_ref))))`,
+  with `t_hm` the temperature at which they are equally likely at
+  reference percolation. Calibrated on the observed hue and dithionite Fe
+  of the USGS data (`design/m6-calibration-results.md`): `t_hm` = 20 degC
+  and `hm_perc` = 0. The dryness effect is kept as a parameter but these
+  western US chronosequences do not support it (their warm sites are also
+  their dry ones). Leaving one chronosequence out, the hue error falls
+  from 3.5 to 2.0-2.4 steps at Merced and Honcut and from 4.8 to 0.5 at
+  Ventura, is unchanged at the alpine site and rises from 2.2 to 2.8 at
+  Cowlitz River, whose 7.5YR hues in a cool, wet climate come from
+  goethite, which the hue rule does not redden.
+- Colour: Munsell hue (moist) from the hematite content (% Fe2O3 of the
+  fine earth): < 0.3 % 10YR, < 0.7 % 7.5YR, < 1.5 % 5YR, < 5 % 2.5YR,
+  10R above (a few per mille of hematite redden a soil, Torrent et al.
+  1983). Value and chroma are not simulated.
+
+Simplifications: no Fe reduction and redistribution under waterlogging; no
+ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
+no Fe in the parent material unless `Fo` is given.
 
 ### 4.5 Base-cation leaching (M6)
 
@@ -165,21 +244,90 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
   unconditionally stable and conservative. Bases above the CEC (`BS > 1`)
-  leave the column (`bases_leached`, with the flux through the base).
+  move down to the first layers with room (section 4.6); what reaches the
+  base leaves the column (`bases_leached`, with the flux through the base).
 - Initial state: fully saturated parent material (`Bx = CEC`) unless given.
 
-Simplifications: bases are not carried with illuviated clay (CEC moves, `Bx`
-stays, so illuviation lowers the base saturation of the eluvial zone and
-raises it in the Bt); no biocycling (plants pump bases to the surface);
-no pH, exchangeable Al or cation selectivity (the classification keys that
-need them get them from assumptions, section 6.4); `a_clay` is constant
-(no kaolinisation lowering the activity of old clay).
+- Illuviation carries bases: the bases of a layer sit on clay and organic
+  matter in proportion to their shares of the CEC, and the clay share
+  moves with the mobilised clay, routed by the same operator (linear, so
+  exact and conservative). Without carbon, illuviation alone leaves the
+  base saturation unchanged.
 
-### 4.6 v2 candidates
+Simplifications: biocycling is a separate process (section 4.6), pH and
+exchangeable Al are derived from the exchange complex (section 4.7); no
+cation selectivity (one pool for Ca, Mg, K and Na); `a_clay` is constant
+(kaolinisation, section 4.4.3, lowers the CEC of old clay instead).
 
-pH and exchangeable Al; biocycling of bases; clay-mineral transformation
-(activity of clay); decalcification; lateral transport on hillslopes
-(catena).
+### 4.6 Biocycling of bases (M6)
+
+Opt-in process (`processes = "biocycling"`), run after illuviation and
+before leaching. Roots take up exchangeable bases and litter returns them
+at the surface:
+
+    k_i = kb exp(-z_i / zr)                       [yr^-1]
+    dBx_i/dt = -k_i Bx_i + w_i sum_j k_j Bx_j dz
+
+- `kb` [yr^-1]: uptake rate at the surface (default 0.01: with 100-150
+  molc m^-3 of exchangeable bases in the root zone, about 0.1-0.5 molc m^-2
+  yr^-1, the order of base uptake by forests); `zr` [m]: e-folding depth of
+  uptake (default 0.3).
+- `w_i` [m^-1]: litterfall returns the bases to the surface layer
+  (`w_1 = 1 / dz`, 0 below), so biocycling pumps bases upward. (Returning
+  them with the carbon-input profile, which includes deep root inputs, was
+  tried first: with the fitted `lambda` of 0.35-1 m, deeper than `zr`, it
+  pumped bases downward and made the profiles poorer at the surface.)
+  Uptake is proportional to `Bx` (plants take what is exchangeable), so a
+  depleted subsoil feeds little.
+- Integration: backward Euler. The matrix `I + dt (diag(k) - w (k dz)^T)`
+  has unit column sums weighted by `dz`, so the step conserves bases
+  exactly, and it is an M-matrix, so they stay non-negative; one dense
+  solve per step (`[B, N, N]`). Steady state without leaching:
+  `Bx_i ∝ w_i / k_i`, every base in the surface layer.
+- Bases returned above the CEC of a layer move down to the first layers
+  with room (Lindley recursion `c_i = max(0, c_{i-1} + x_i - cec_i)`,
+  solved with a cumulative minimum); what reaches the base leaves the
+  column. The same cascade replaces, in leaching, the earlier rule that
+  removed any excess from the column.
+
+Simplifications: no standing biomass pool (uptake returns in the same
+step); one uptake rate for all cations; no cation selectivity.
+
+### 4.7 Soil reaction and exchangeable Al (M6)
+
+Diagnostic, not state: pH and exchangeable Al are functions of the
+simulated exchange complex, computed when bases are simulated
+(`pg_ph()`, `pg_exchangeable_al()`), differentiable in the parameters.
+
+    pH = ph50 + ph_slope log10(BS / (1 - BS)),   limited to 3.5-7.5
+    Al = (CEC - Bx) / (1 + exp((pH - ph_al) / 0.25))
+
+- The pH relation has the form of Henderson-Hasselbalch for a weak acid
+  exchanger (the empirical pH-base saturation curves of non-calcareous
+  soils). Defaults calibrated with the 3.5-7.5 limits on 142
+  non-calcareous horizons of three USGS chronosequences with pH and base
+  saturation by sum of cations (`design/m6-calibration-results.md`):
+  `ph50` = 5.25, `ph_slope` = 0.65 (pH 4.6 at 9 % and 5.9 at 91 % base
+  saturation; RMSE 0.77 against 0.96 for the first guess, 5.5 and 1). The
+  relation differs between chronosequences: leaving one out, the fitted
+  values beat the first guess at one of the three, so `ph50` is better
+  treated as site-specific when data allow. The upper limit stands for the absence of
+  carbonates.
+- Exchangeable acidity (CEC - bases) is Al below `ph_al` (default 5) and H
+  above, with a transition 0.25 pH units wide: Al3+ hydrolyses and leaves
+  the exchange complex as the pH rises above about 5.5.
+- Horizons: pH and Al of a horizon are computed from its own base
+  saturation and acidity (the relations are not linear, so layer values
+  are not averaged).
+- To soilKey: `ph_h2o`, `al_cmol`, and the sum of exchangeable bases as
+  `ca_cmol` with Mg, K and Na set to 0 (the keys compare their sum with Al;
+  the split among cations is not simulated).
+
+### 4.8 v2 candidates
+
+pH buffering by organic acids and carbonates; colour value and chroma
+(organic matter); redox and Fe redistribution; decalcification; lateral transport on
+hillslopes (catena).
 
 ## 5. Parameters
 
@@ -454,3 +602,27 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   onset 560 kyr instead of 75 kyr). Four starts, with and without `zd`
   free, reach the same optimum, so the difference is convergence, not
   identifiability.
+- 2026-12-11 — M6: biocycling of bases (section 4.6), returned by litterfall
+  to the surface layer. Excess bases above
+  the CEC now cascade down the profile (Lindley recursion) instead of
+  leaving the column, in leaching and biocycling alike: with biocycling,
+  saturated surface layers receive bases they cannot hold.
+- 2026-12-11 — M6: illuviated clay carries its exchangeable bases
+  (section 4.5). Before, clay moved CEC without bases, so base saturation
+  was artificially lowest in the Bt.
+- 2026-12-11 — M6: pH and exchangeable Al derived from the exchange complex
+  (section 4.7) rather than simulated as states: with bases and CEC
+  simulated, they follow from base saturation; a proton budget would need
+  carbonic and organic acids the model does not track.
+- 2026-12-11 — M6: kaolinisation (section 4.4.3) as a clay state `Kc`
+  rather than a time-varying `a_clay`, so that kaolinite moves with clay
+  and its amount depends on climate and depth.
+- 2026-12-11 — M6: gibbsite (section 4.4.4) and iron oxides (section 4.4.5)
+  as states. The hue is derived from hematite with fixed thresholds; it is
+  the only colour attribute simulated.
+- 2026-12-11 — M6: pH (`ph50`, `ph_slope`) and hematite (`t_hm`, new
+  `hm_perc`) calibrated on measurements only (measured pH against measured
+  base saturation; observed hue against measured Fe), never on simulated
+  soils, so the horizon-by-horizon validation (`dev/m6_validate.R`) stays
+  a test. New "identity" parameter transform for `hm_perc`, which may take
+  either sign.
