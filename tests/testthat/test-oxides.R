@@ -203,3 +203,40 @@ test_that("resistant iron turns into oxides at rfe times the weathering rate", {
   dn$rfe <- dn$rfe - eps
   expect_equal(raw$rfe$grad$item(), (loss_at(up)$item() - loss_at(dn)$item()) / (2 * eps), tolerance = 1e-5)
 })
+
+test_that("fast iron turns into oxides at rfg times the weathering rate", {
+  g <- pg_grid(1, 0.1)
+  st <- pg_initial_state(g, clay = 50, primary = 600)
+  st$Fp <- st$Cl * 0 + 20
+  st$Fg <- st$Cl * 0 + 5
+  hot <- pg_forcing(temp = 20, perc = 0.3)
+  s <- pg_simulate(pg_params(kw = 5e-5, yfe = 0.02, rfe = 0.05, rfg = 10), g, years = 1e4, steps = 50,
+                   forcing = hot, state = st, processes = c("weathering", "iron_oxides"))
+  # exact over the step, and iron conserved over the three sources
+  w <- num(pg_weathering_rate(pg_params(kw = 5e-5), hot, g))
+  expect_equal(num(s$state$Fg), 5 * exp(-10 * w * 1e4), tolerance = 1e-10)
+  expect_equal(num(s$state$Fo + s$state$Fp + s$state$Fg), 25 + 0.02 * (600 - num(s$state$P)),
+               tolerance = 1e-10)
+  # without Fg the result is that of the two other sources
+  st$Fg <- NULL
+  a <- pg_simulate(pg_params(kw = 5e-5, yfe = 0.02, rfe = 0.05, rfg = 1), g, years = 1e4, steps = 50,
+                   forcing = hot, state = st, processes = c("weathering", "iron_oxides"))
+  b <- pg_simulate(pg_params(kw = 5e-5, yfe = 0.02, rfe = 0.05, rfg = 30), g, years = 1e4, steps = 50,
+                   forcing = hot, state = st, processes = c("weathering", "iron_oxides"))
+  expect_equal(num(a$state$Fo), num(b$state$Fo))
+  # differentiable in rfg
+  loss_at <- function(raw) {
+    pg_simulate(pg_constrain(raw), g, years = 1e4, steps = 20, forcing = hot,
+                state = utils::modifyList(st, list(Fg = st$Cl * 0 + 5)),
+                processes = c("weathering", "iron_oxides"))$state$Fo$mean()
+  }
+  raw <- pg_unconstrain(pg_params(kw = 5e-5, rfg = 3))
+  raw$rfg$requires_grad_(TRUE)
+  loss_at(raw)$backward()
+  eps <- 1e-6
+  up <- lapply(raw, function(x) x$detach()$clone())
+  dn <- lapply(raw, function(x) x$detach()$clone())
+  up$rfg <- up$rfg + eps
+  dn$rfg <- dn$rfg - eps
+  expect_equal(raw$rfg$grad$item(), (loss_at(up)$item() - loss_at(dn)$item()) / (2 * eps), tolerance = 1e-5)
+})

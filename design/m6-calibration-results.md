@@ -48,29 +48,69 @@ Leaving one chronosequence out (mean absolute hue error):
 
 ## Parent-material iron
 
-The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in three parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times the weathering rate of the bulk primary minerals. With labile iron alone (`rfe` near 0) dithionite Fe cannot pass `fe_yield` of the total Fe, and the oldest profiles stay too poor. Honcut has no total Fe and keeps one parent material (`yfe` = 0.03, no resistant iron).
+The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in four parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; fast iron (`Fg`: volcanic glass, olivine, pyroxene), a share `fast` of the iron not inherited as oxides, released at `rfg` times the weathering rate of the bulk primary minerals; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times that rate. The settings depend on the parent material (`parent_material` of `usgs1590_profiles`). Honcut has no total Fe and keeps one parent material (`yfe` = 0.03, no fast or resistant iron).
 
-Fitted on simulated against measured dithionite Fe (full scenario; 231 horizons at Cowlitz River, Merced and Ventura): `fe_yield` = 0.30, `rfe` = 0.03, RMSE 5.08 g kg-1 (labile iron alone, `fe_yield` = 0.4: 5.31). The constants `FE_YIELD` and `FE_RFE` in `dev/m6_iron.R` hold the values.
+### Granitic and sedimentary parent materials
 
-Leaving one chronosequence out (RMSE, g kg-1; `rmse_old`: labile iron alone; `best_alone`: `fe_yield` / `rfe` that chronosequence alone would choose):
+Fitted on simulated against measured dithionite Fe (full scenario; 165 horizons at Merced and Ventura): `fe_yield` = 0.00, `rfe` = 0.03, RMSE 2.71 g kg-1 (previous shared setting, `fe_yield` = 0.3 and `rfe` = 0.03: 3.86; labile iron alone, `fe_yield` = 0.4: 4.29).
+
+Leaving one chronosequence out (RMSE, g kg-1; `best_alone`: `fe_yield` / `rfe` that chronosequence alone would choose):
 
 ```
-      held_out   n fe_yield  rfe rmse_fitted rmse_old rmse_best_alone
- Cowlitz River  66      0.0 0.03       12.02     7.27            7.05
-        Merced 113      0.3 0.05        4.06     3.98            2.74
-       Ventura  52      0.3 0.03        4.42     4.88            2.58
- best_alone
- 0.3 / 0.07
-   0 / 0.03
-   0 / 0.01
+ held_out fe_yield  rfe rmse_fitted rmse_shared rmse_labile_alone best_alone
+   Merced        0 0.01        3.65        3.57              3.98   0 / 0.03
+  Ventura        0 0.03        2.66        4.42              4.88   0 / 0.01
+```
+
+### Volcanic parent material
+
+Cowlitz River (66 horizons), the only volcanic chronosequence (andesitic drift) with dithionite Fe, gains iron oxides much faster in its first 25 ka than the granitic and sedimentary settings allow, and keeps gaining them to 1.2 Ma. Fitted with `fe_yield` = 0.00: `fast` = 0.15, `rfg` = 10, `rfe` = 0.10, RMSE 6.57 g kg-1. With one volcanic chronosequence there is nothing to hold out, and `rfg` is weakly constrained: the eight best settings below lie within 0.25 g kg-1 of each other with `rfg` from 3 to 40. The fast share and the faster resistant rate (titanomagnetite of volcanic rocks against the magnetite and ilmenite of granite) stay a calibration on one site.
+
+```
+                        setting fe_yield fast rfg     rfe  rmse
+              fitted (volcanic)      0.0 0.15  10 1.0e-01  6.57
+             no fast iron, best      0.0 0.00  NA 1.5e-01  7.97
+ granitic / sedimentary setting      0.0 0.00  NA 3.0e-02 12.02
+        previous shared setting      0.3 0.00  NA 3.0e-02  7.30
+              labile iron alone      0.4 0.00  NA 1.0e-06  7.27
+```
+
+Best settings with fast iron (RMSE, g kg-1):
+
+```
+ fast rfg  rfe rmse
+ 0.15  10 0.10 6.57
+ 0.15  20 0.10 6.60
+ 0.20   5 0.10 6.65
+ 0.15  40 0.10 6.67
+ 0.15   5 0.10 6.68
+ 0.20   5 0.07 6.69
+ 0.25   3 0.07 6.70
+ 0.20   3 0.10 6.73
+```
+
+Mean dithionite Fe per age at Cowlitz River (g kg-1, horizons 0-300 cm):
+
+```
+     age observed fitted previous_shared
+     250      6.4    6.4             6.2
+   11000     12.4   11.4             8.6
+   14000     13.5   12.6             9.1
+   24000     17.8   14.7            10.9
+   60000     15.2   19.7            16.3
+  150000     15.9   15.0            14.7
+  225000     21.2   17.0            16.5
+  300000     20.1   19.4            18.4
+  500000     25.5   23.0            21.7
+ 1200000     33.9   32.8            27.5
 ```
 
 Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `labile_alone`: `fe_yield` = 0.4 without resistant iron):
 
 ```
- chronosequence     age observed fitted labile_alone
-  Cowlitz River 1200000     33.9   27.5         26.5
-         Merced 3000000     24.1   24.4         16.1
-        Ventura   80000     11.5   16.8         17.4
+ chronosequence     age observed fitted previous_shared labile_alone
+         Merced 3000000     24.1   20.8            24.4         16.1
+        Ventura   80000     11.5   13.6            16.8         17.4
+  Cowlitz River 1200000     33.9   32.8            27.5         26.5
 ```
 

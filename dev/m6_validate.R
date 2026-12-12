@@ -48,7 +48,8 @@ sim_site <- function(name) {
   if (minerals) { # iron of the parent material at each age (dev/m6_iron.R)
     fe_parent <- parent_iron(pr, hz_obs, ages, fit$initial$primary[1])
     vals$yfe <- fe_parent$yfe
-    vals$rfe <- FE_RFE
+    vals$rfe <- fe_parent$rfe
+    vals$rfg <- fe_parent$rfg
     state <- iron_state(state, fe_parent)
   }
   procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),

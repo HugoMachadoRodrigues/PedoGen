@@ -198,8 +198,11 @@ leaving in solution. Iron of resistant minerals (magnetite, ilmenite),
 weathering rate of the bulk primary minerals, exactly over a step:
 `Fp(t + dt) = Fp(t) exp(-rfe w dt)`. Without it dithionite Fe cannot pass
 the labile iron (`yfe` times the primary minerals), which old soils exceed.
-Iron oxides coat clay, so illuviation moves them with it (same mobile
-fraction and routing); bioturbation mixes them and `Fp`.
+Iron of fast-weathering minerals (volcanic glass, olivine, pyroxene), `Fg`
+(kg Fe m^-3, 0 unless given), follows the same law at `rfg` times the
+weathering rate (default 10). Iron oxides coat clay, so illuviation moves
+them with it (same mobile fraction and routing); bioturbation mixes them,
+`Fp` and `Fg`.
 
 - Dithionite Fe: `fe_dcb_pct = 100 Fo / rho`.
 - Hematite vs goethite: hematite is favoured by warmth and dryness
@@ -226,24 +229,31 @@ fraction and routing); bioturbation mixes them and `Fp`.
   post-Modesto and China Hat ones 3-5 %, so a single parent material made
   the middle terraces twice as iron-rich as measured (r = 0.20). Iron is
   nearly immobile, so the measured total Fe of each profile (`fe_total`)
-  stands for its parent material. It is split in three parts that add up
+  stands for its parent material. It is split in four parts that add up
   to it: inherited oxides `Fo(0)` = (dithionite / total Fe of the youngest
-  profiles) x total Fe; labile iron (glass, biotite, pyroxene), released
-  with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100; and
-  resistant iron (magnetite, ilmenite), the rest, as `Fp(0)`. Fitted on
-  simulated against measured dithionite Fe (231 horizons at three
-  chronosequences): `fe_yield` = 0.3 and `rfe` = 0.03, RMSE 5.1 g kg-1
-  (5.3 with labile iron alone, `fe_yield` = 0.4). Labile iron alone capped
-  dithionite Fe at its share of the total Fe and left the oldest profiles
-  too poor (China Hat 11 against 21 g kg-1; 18 with resistant iron).
-  Leaving Cowlitz River out, the other sites choose no labile iron and
-  Cowlitz River gets worse, so the labile share rests mainly on it. Without
-  total Fe (Honcut) one parent material, `yfe` = 0.03 and no resistant iron
-  are kept.
+  profiles) x total Fe; labile iron (biotite, hornblende), released with
+  the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100; fast
+  iron `Fg(0)`, a share `fast` of the iron not inherited as oxides; and
+  resistant iron (magnetite, ilmenite), the rest, as `Fp(0)`. Labile iron
+  alone capped dithionite Fe at its share of the total Fe and left the
+  oldest profiles too poor (China Hat 11 against 21 g kg-1).
+  The settings depend on the parent material, fitted on simulated against
+  measured dithionite Fe (`design/m6-calibration-results.md`). Granitic and
+  sedimentary (Merced, Ventura; 165 horizons): no labile or fast iron,
+  `rfe` = 0.03, RMSE 2.7 g kg-1 (3.9 with one setting for all three
+  chronosequences); held out, Merced 3.7 and Ventura 2.7 g kg-1.
+  Volcanic (Cowlitz River, andesitic drift, the only volcanic
+  chronosequence; 66 horizons): its iron oxides double in the first 25 ka,
+  which no slow release reproduces; `fast` = 0.15, `rfg` = 10 and `rfe` =
+  0.1, RMSE 6.6 g kg-1 (7.3 with the shared setting, 12 with the granitic
+  one). This is a calibration on one site, with nothing held out, and
+  `rfg` is weakly constrained (3-40 within 0.25 g kg-1). Without total Fe
+  (Honcut) one parent material, `yfe` = 0.03 and no fast or resistant
+  iron are kept.
 
 Simplifications: no Fe reduction and redistribution under waterlogging; no
 ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
-no Fe in the parent material unless `Fo` or `Fp` is given.
+no Fe in the parent material unless `Fo`, `Fp` or `Fg` is given.
 
 ### 4.5 Base-cation leaching (M6)
 
@@ -662,3 +672,11 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   dithionite Fe could not exceed the labile share of the total Fe, while
   the oldest profiles reach half of it. `Fp` is a separate state, 0 by
   default, so models without it are unchanged.
+- 2026-12-12 — M6: fast iron (`Fg`, new parameter `rfg`, section 4.4.5)
+  and iron settings per parent material. Cowlitz River (volcanic) gains
+  iron oxides fast and keeps gaining them; Merced and Ventura (granitic,
+  sedimentary) gain them slowly. One shared setting fitted neither: it
+  left the young Cowlitz terraces and its oldest profile 7 g kg-1 too poor
+  and Ventura too rich. The settings are tied to the recorded parent
+  material, not to the site, so they carry to other volcanic soils; the
+  volcanic one rests on one chronosequence.

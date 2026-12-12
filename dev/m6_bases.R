@@ -60,9 +60,11 @@ if (minerals) {
   source("dev/m6_iron.R")
   fe_parent <- parent_iron(pr, hz_obs, sort(unique(pr$age)), fit$initial$primary[1])
   vals$yfe <- mean(fe_parent$yfe)
-  vals$rfe <- FE_RFE
+  vals$rfe <- fe_parent$rfe[1]
+  vals$rfg <- fe_parent$rfg[1]
   state$Fo <- state$Cl * 0 + mean(fe_parent$fe0) * 1.4 # g kg-1 x 1400 kg m-3 / 1000
   state$Fp <- state$Cl * 0 + mean(fe_parent$fp0) * 1.4
+  state$Fg <- state$Cl * 0 + mean(fe_parent$fg0) * 1.4
 }
 procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),
            "illuviation", if (!is.na(kb)) "biocycling", "leaching", "bioturbation")

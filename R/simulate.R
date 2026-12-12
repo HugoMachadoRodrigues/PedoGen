@@ -25,8 +25,9 @@
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
 #'   `Cs`, `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
-#'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides and `Fp` for the
-#'   iron of resistant primary minerals such as magnetite). Missing variables are taken
+#'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
+#'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
+#'   of fast-weathering ones such as volcanic glass). Missing variables are taken
 #'   from [pg_initial_state()] (fresh parent material without carbon); a
 #'   missing `Bx` is the CEC of the initial state (full base saturation).
 #' @param processes Processes to run: any of `"carbon"`, `"weathering"`,
@@ -34,7 +35,7 @@
 #'   `"biocycling"`, `"leaching"`, `"bioturbation"`. Iron oxides,
 #'   kaolinisation and gibbsite (`design/design.md`, sections 4.4.3-4.4.5),
 #'   leaching of base cations and their biocycling by plants (sections 4.5
-#'   and 4.6) are not run by default. Missing `Kc`, `Gb`, `Fo` and `Fp` start at 0.
+#'   and 4.6) are not run by default. Missing `Kc`, `Gb`, `Fo`, `Fp` and `Fg` start at 0.
 #' @param record_every Record the state every this many years (`NULL`: only
 #'   the final state). With `steps`, measured on the oldest profile.
 #' @return A list of class `pg_sim` with the final `state`, the recorded
@@ -90,6 +91,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["gibbsite"]] && is.null(state$Gb)) state$Gb <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fo)) state$Fo <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fp)) state$Fp <- torch::torch_zeros_like(state$Cl)
+  if (run[["iron_oxides"]] && is.null(state$Fg)) state$Fg <- torch::torch_zeros_like(state$Cl)
   # exchangeable bases: fully saturated parent material unless given
   if (bases && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
   initial <- state
@@ -135,11 +137,14 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       }
       if (run[["iron_oxides"]]) {
         # part of the dissolved mass stays as Fe oxides; the iron of resistant
-        # minerals (Fp, apart from P) turns into oxides at rfe times the rate
+        # (Fp) and fast-weathering (Fg) minerals, kept apart from P, turns
+        # into oxides at rfe and rfg times the rate
         fe <- params$yfe$unsqueeze(2) * out$weathered
         fp <- state$Fp * (1 - torch::torch_exp(-params$rfe$unsqueeze(2) * w_rate * dt_step))
+        fg <- state$Fg * (1 - torch::torch_exp(-params$rfg$unsqueeze(2) * w_rate * dt_step))
         state$Fp <- state$Fp - fp
-        state$Fo <- state$Fo + fe + fp
+        state$Fg <- state$Fg - fg
+        state$Fo <- state$Fo + fe + fp + fg
         budget$dissolved <- budget$dissolved - fe$sum(dim = 2) * grid$dz
       }
     }

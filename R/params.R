@@ -9,35 +9,35 @@
     "kw", "Ea", "zw", "y", "kd", "zd", "phi",
     "yb", "cb", "a_clay", "a_om", "kb", "zr",
     "ph50", "ph_slope", "ph_al", "kk", "a_kaol",
-    "kgb", "a_gib", "yfe", "rfe", "t_hm", "hm_perc"
+    "kgb", "a_gib", "yfe", "rfe", "rfg", "t_hm", "hm_perc"
   ),
   process = c(
     rep("carbon", 5), rep("bioturbation", 2),
     rep("weathering", 4), rep("illuviation", 3),
     rep("leaching", 4), rep("biocycling", 2),
     rep("acidity", 3), rep("kaolinisation", 2),
-    rep("gibbsite", 2), rep("iron_oxides", 4)
+    rep("gibbsite", 2), rep("iron_oxides", 5)
   ),
   transform = c(
     "log", "log", "log", "log", "logit", "log", "log",
     "log", "log", "log", "logit", "log", "log", "log",
     "log", "log", "log", "log", "log", "log",
     "log", "log", "log", "log", "log",
-    "log", "log", "logit", "log", "log", "identity"
+    "log", "log", "logit", "log", "log", "log", "identity"
   ),
   default = c(
     0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
     2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3,
     2, 0.1, 40, 300, 0.01, 0.3,
     5.25, 0.65, 5, 1e-6, 8,
-    2e-7, 1, 0.03, 1, 20, 0
+    2e-7, 1, 0.03, 1, 10, 20, 0
   ),
   unit = c(
     "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
     "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1",
     "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1", "yr-1", "m",
     "-", "-", "-", "yr-1", "cmolc kg-1",
-    "yr-1", "cmolc kg-1", "-", "-", "degC", "-"
+    "yr-1", "cmolc kg-1", "-", "-", "-", "degC", "-"
   ),
   description = c(
     "Total carbon input to the column",
@@ -69,6 +69,7 @@
     "Exchange capacity of gibbsite",
     "Iron (as Fe) released per kg of weathered primary minerals, kept as oxides",
     "Weathering rate of the resistant iron minerals (Fp), relative to the bulk primary minerals",
+    "Weathering rate of the fast iron minerals (Fg: volcanic glass, olivine, pyroxene), relative to the bulk primary minerals",
     "Temperature at which hematite and goethite are equally likely at reference percolation",
     "Weight of log(percolation / reference) against hematite (drier soils redder)"
   ),
