@@ -69,16 +69,16 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
 ```
  chronosequence   profile     age fe_obs fe_sim hue_sim kaolinite_pct_sim
   Cowlitz River  CW6_1978     250    6.2    6.3    10YR               0.0
-  Cowlitz River  CW8_1978   11000   13.7    9.3    10YR               1.3
-  Cowlitz River  CW3_1978   14000   12.4    9.6    10YR               1.6
-  Cowlitz River  CW4_1978   24000   15.9   13.0    10YR               2.5
-  Cowlitz River  CW5_1978   24000   20.6   13.0    10YR               2.5
-  Cowlitz River  CW7_1978   60000   13.8   19.2    10YR               5.9
-  Cowlitz River  CW9_1978  150000   18.2   20.3    10YR              13.9
-  Cowlitz River CW10_1978  225000   22.9   23.2    10YR              20.1
-  Cowlitz River CW12_1978  300000   15.8   23.5    10YR              25.8
-  Cowlitz River  CW2_1978  500000   22.7   25.3    10YR              38.4
-  Cowlitz River CW11_1978 1200000   31.5   23.8    10YR              60.9
+  Cowlitz River  CW8_1978   11000   13.7    8.9    10YR               1.3
+  Cowlitz River  CW3_1978   14000   12.4    9.1    10YR               1.6
+  Cowlitz River  CW4_1978   24000   15.9   12.1    10YR               2.5
+  Cowlitz River  CW5_1978   24000   20.6   12.1    10YR               2.5
+  Cowlitz River  CW7_1978   60000   13.8   17.2    10YR               5.9
+  Cowlitz River  CW9_1978  150000   18.2   18.0    10YR              13.9
+  Cowlitz River CW10_1978  225000   22.9   20.8    10YR              20.1
+  Cowlitz River CW12_1978  300000   15.8   21.3    10YR              25.8
+  Cowlitz River  CW2_1978  500000   22.7   23.9    10YR              38.4
+  Cowlitz River CW11_1978 1200000   31.5   25.5    10YR              60.9
          Honcut     Hon-1     600   20.1   20.7     5YR               0.0
          Honcut     Hon-4     600   20.1   20.7     5YR               0.0
          Honcut     Hon-2     600   20.7   20.7     5YR               0.0
@@ -99,32 +99,32 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
          Honcut    Hon-22 1600000   39.9   26.6     5YR              19.1
          Merced      PM15     200    5.6    7.1    10YR               0.0
          Merced      PM19     200    8.5    7.1    10YR               0.0
-         Merced      PM13    3000    8.8    7.9    10YR               0.0
-         Merced      PM14    3000    8.9    7.9    10YR               0.0
-         Merced      PM16    3000    7.3    7.9    10YR               0.0
-         Merced      PM17    3000    7.9    7.9    10YR               0.0
-         Merced      PM18    3000    8.2    7.9    10YR               0.0
-         Merced       M31   10000    8.7    6.6    10YR               0.0
-         Merced       M46   10000    5.7    6.6    10YR               0.0
-         Merced       M12   40000    2.9    6.0    10YR               0.0
-         Merced       R33  130000    5.8    6.0    10YR               0.0
-         Merced        R9  130000    4.3    6.0    10YR               0.0
+         Merced      PM13    3000    8.8    7.8    10YR               0.0
+         Merced      PM14    3000    8.9    7.8    10YR               0.0
+         Merced      PM16    3000    7.3    7.8    10YR               0.0
+         Merced      PM17    3000    7.9    7.8    10YR               0.0
+         Merced      PM18    3000    8.2    7.8    10YR               0.0
+         Merced       M31   10000    8.7    6.5    10YR               0.0
+         Merced       M46   10000    5.7    6.5    10YR               0.0
+         Merced       M12   40000    2.9    5.8    10YR               0.0
+         Merced       R33  130000    5.8    5.8    10YR               0.0
+         Merced        R9  130000    4.3    5.8    10YR               0.0
          Merced       R10  250000    4.1    6.6    10YR               0.1
          Merced       R32  250000    4.6    6.6    10YR               0.1
-         Merced       R30  330000    5.6    8.0    10YR               0.1
-         Merced       T11  600000    6.8    6.0    10YR               0.2
-         Merced        T2  600000   14.0    6.0    10YR               0.2
-         Merced        T6  600000    4.1    6.0    10YR               0.2
-         Merced       CH1 3000000   21.0   11.3   7.5YR               0.6
+         Merced       R30  330000    5.6    8.3    10YR               0.1
+         Merced       T11  600000    6.8    6.7    10YR               0.2
+         Merced        T2  600000   14.0    6.7    10YR               0.2
+         Merced        T6  600000    4.1    6.7    10YR               0.2
+         Merced       CH1 3000000   21.0   17.8   7.5YR               0.6
         Ventura        V7     700    3.7    5.7    10YR               0.0
         Ventura        V2     700    7.7    5.7    10YR               0.0
-        Ventura        V1    2000    8.7    9.5    10YR               0.0
-        Ventura        V6    2000    9.0    9.5    10YR               0.0
-        Ventura        V5   40000    7.6   12.9    10YR               0.1
-        Ventura       V5N   40000   11.2   12.9    10YR               0.1
-        Ventura        V4   40000    6.0   12.9    10YR               0.1
-        Ventura        V8   80000   15.9   20.5   7.5YR               0.3
-        Ventura        V9   80000   13.9   20.5   7.5YR               0.3
+        Ventura        V1    2000    8.7    9.4    10YR               0.0
+        Ventura        V6    2000    9.0    9.4    10YR               0.0
+        Ventura        V5   40000    7.6   12.3    10YR               0.1
+        Ventura       V5N   40000   11.2   12.3    10YR               0.1
+        Ventura        V4   40000    6.0   12.3    10YR               0.1
+        Ventura        V8   80000   15.9   19.7   7.5YR               0.3
+        Ventura        V9   80000   13.9   19.7   7.5YR               0.3
  gibbsite_pct_sim
           2.4e-08
           8.5e-05
@@ -185,7 +185,7 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
           2.5e-05
 ```
 
-Correlation between observed and simulated Fe over 57 profiles: 0.86.
+Correlation between observed and simulated Fe over 57 profiles: 0.88.
 
 ## Interpretation: the three scenarios
 
@@ -195,4 +195,4 @@ Same M4 rates, three process sets: leaching only (`design/m6-bases-results.md`, 
 - **Biocycling** lifts the surface of the oldest profiles above the subsoil (base saturation 30 % against 7 % at Honcut, 90 % against 47 % at Merced), the inverted profile of base saturation observed under forest and grassland. With leaching alone the surface is the poorest layer.
 - **WRB.** Cowlitz River goes Regosol > Alisol with leaching, and Regosol > Alisol > Acrisol when clay minerals are simulated: kaolinite reaches 63 % of the clay at 1.2 Myr and lowers the CEC of the clay below the 24 cmolc kg-1 that separates Alisols (high-activity clay) from Acrisols. Honcut reaches 20 % kaolinite and stays an Alisol.
 - **pH** of the oldest profiles: 3.6-4.0 at Cowlitz River and 4.5-5.7 at Honcut (calibrated `ph50` = 5.25, `ph_slope` = 0.65).
-- **Iron**: each observed age starts from the iron of its own parent material (measured total Fe, `dev/m6_iron.R`, one fitted yield `fe_yield` = 0.4); dithionite Fe then correlates at 0.86 with the observed values per profile (0.76 with one parent material per chronosequence). Merced between 40 and 600 kyr, on alluvium with about 2 % total Fe, is simulated at 6-8 g kg-1 (observed 3-7; 12-15 before). The oldest Honcut, Merced and Cowlitz River profiles remain underestimated: China Hat at 11 against 21 g kg-1. The horizon-by-horizon comparison, with colour and clay mineralogy, is in `design/m6-validation-results.md`.
+- **Iron**: each observed age starts from the iron of its own parent material (measured total Fe, `dev/m6_iron.R`), split into inherited oxides, labile iron released with the bulk primary minerals (`fe_yield` = 0.3) and resistant iron (magnetite, ilmenite) released at `rfe` = 0.03 times their weathering rate; both fitted on measured dithionite Fe. Dithionite Fe then correlates at 0.88 with the observed values per profile (0.76 with one parent material per chronosequence, 0.86 with labile iron alone). Merced between 40 and 600 kyr, on alluvium with about 2 % total Fe, is simulated at 6-8 g kg-1 (observed 3-7; 12-15 with one parent material). The resistant iron lifts the oldest profiles, which labile iron alone capped at its share of the total Fe: China Hat at 17.8 against 21 g kg-1 (11.3 before) and Cowlitz River at 1.2 Myr at 25.5 against 31.5 (23.8). Honcut, without total Fe, has no resistant iron. The horizon-by-horizon comparison, with colour and clay mineralogy, is in `design/m6-validation-results.md`.

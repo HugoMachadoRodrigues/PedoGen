@@ -46,9 +46,10 @@ sim_site <- function(name) {
   A <- length(ages)
   state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1], B = A)
   if (minerals) { # iron of the parent material at each age (dev/m6_iron.R)
-    fe_parent <- parent_iron(pr, hz_obs, ages)
+    fe_parent <- parent_iron(pr, hz_obs, ages, fit$initial$primary[1])
     vals$yfe <- fe_parent$yfe
-    state$Fo <- state$Cl * 0 + torch::torch_tensor(fe_parent$fe0 * 1.4, dtype = torch::torch_float64())$unsqueeze(2)
+    vals$rfe <- FE_RFE
+    state <- iron_state(state, fe_parent)
   }
   procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),
              "illuviation", if (!is.na(kb)) "biocycling", "leaching", "bioturbation")

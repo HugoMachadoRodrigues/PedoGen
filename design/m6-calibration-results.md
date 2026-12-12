@@ -46,18 +46,31 @@ Leaving one chronosequence out (mean absolute hue error):
                 Ventura  46    21   0.0         0.49              4.84
 ```
 
-## Iron yield
+## Parent-material iron
 
-The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles; the inherited iron oxides are the dithionite / total Fe ratio of the youngest profiles times that total Fe, and `yfe` = `fe_yield` x total Fe / 100. Honcut has no total Fe and keeps one parent material (`yfe` = 0.03).
+The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in three parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times the weathering rate of the bulk primary minerals. With labile iron alone (`rfe` near 0) dithionite Fe cannot pass `fe_yield` of the total Fe, and the oldest profiles stay too poor. Honcut has no total Fe and keeps one parent material (`yfe` = 0.03, no resistant iron).
 
-Fitted on simulated against measured dithionite Fe (full scenario; 231 horizons at Cowlitz River, Merced and Ventura): `fe_yield` = 0.40, RMSE 5.31 g kg-1. The constant `FE_YIELD` in `dev/m6_iron.R` holds the rounded value.
+Fitted on simulated against measured dithionite Fe (full scenario; 231 horizons at Cowlitz River, Merced and Ventura): `fe_yield` = 0.30, `rfe` = 0.03, RMSE 5.08 g kg-1 (labile iron alone, `fe_yield` = 0.4: 5.31). The constants `FE_YIELD` and `FE_RFE` in `dev/m6_iron.R` hold the values.
 
-Leaving one chronosequence out (RMSE, g kg-1; `best_alone`: the value that chronosequence alone would choose):
+Leaving one chronosequence out (RMSE, g kg-1; `rmse_old`: labile iron alone; `best_alone`: `fe_yield` / `rfe` that chronosequence alone would choose):
 
 ```
-      held_out   n fe_yield rmse_fitted rmse_best_alone best_alone
- Cowlitz River  66      0.2        9.94            7.22       0.45
-        Merced 113      0.4        3.98            3.91       0.30
-       Ventura  52      0.4        4.88            2.91       0.10
+      held_out   n fe_yield  rfe rmse_fitted rmse_old rmse_best_alone
+ Cowlitz River  66      0.0 0.03       12.02     7.27            7.05
+        Merced 113      0.3 0.05        4.06     3.98            2.74
+       Ventura  52      0.3 0.03        4.42     4.88            2.58
+ best_alone
+ 0.3 / 0.07
+   0 / 0.03
+   0 / 0.01
+```
+
+Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `labile_alone`: `fe_yield` = 0.4 without resistant iron):
+
+```
+ chronosequence     age observed fitted labile_alone
+  Cowlitz River 1200000     33.9   27.5         26.5
+         Merced 3000000     24.1   24.4         16.1
+        Ventura   80000     11.5   16.8         17.4
 ```
 

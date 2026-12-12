@@ -193,8 +193,13 @@ turns into gibbsite `Gb` (a state, part of `Cl`):
 Opt-in process (`processes = "iron_oxides"`): a mass fraction `yfe` of the
 weathered primary minerals (default 0.03, iron of a granite; up to about
 0.08 for a basalt) stays as iron oxides `Fo` (kg Fe m^-3) instead of
-leaving in solution. Iron oxides coat clay, so illuviation moves them with
-it (same mobile fraction and routing); bioturbation mixes them.
+leaving in solution. Iron of resistant minerals (magnetite, ilmenite),
+`Fp` (kg Fe m^-3, 0 unless given), turns into oxides at `rfe` times the
+weathering rate of the bulk primary minerals, exactly over a step:
+`Fp(t + dt) = Fp(t) exp(-rfe w dt)`. Without it dithionite Fe cannot pass
+the labile iron (`yfe` times the primary minerals), which old soils exceed.
+Iron oxides coat clay, so illuviation moves them with it (same mobile
+fraction and routing); bioturbation mixes them and `Fp`.
 
 - Dithionite Fe: `fe_dcb_pct = 100 Fo / rho`.
 - Hematite vs goethite: hematite is favoured by warmth and dryness
@@ -221,17 +226,24 @@ it (same mobile fraction and routing); bioturbation mixes them.
   post-Modesto and China Hat ones 3-5 %, so a single parent material made
   the middle terraces twice as iron-rich as measured (r = 0.20). Iron is
   nearly immobile, so the measured total Fe of each profile (`fe_total`)
-  stands for its parent material: inherited oxides `Fo(0)` = (dithionite /
-  total Fe of the youngest profiles) x total Fe, and `yfe` = `fe_yield` x
-  total Fe / 100, with `fe_yield` = 0.4 fitted on simulated against
-  measured dithionite Fe (the same value with Merced left out). The
-  weathered minerals are poorer in iron than the bulk parent material
-  (feldspars weather before biotite and magnetite). Without total Fe
-  (Honcut) one parent material and `yfe` = 0.03 are kept.
+  stands for its parent material. It is split in three parts that add up
+  to it: inherited oxides `Fo(0)` = (dithionite / total Fe of the youngest
+  profiles) x total Fe; labile iron (glass, biotite, pyroxene), released
+  with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100; and
+  resistant iron (magnetite, ilmenite), the rest, as `Fp(0)`. Fitted on
+  simulated against measured dithionite Fe (231 horizons at three
+  chronosequences): `fe_yield` = 0.3 and `rfe` = 0.03, RMSE 5.1 g kg-1
+  (5.3 with labile iron alone, `fe_yield` = 0.4). Labile iron alone capped
+  dithionite Fe at its share of the total Fe and left the oldest profiles
+  too poor (China Hat 11 against 21 g kg-1; 18 with resistant iron).
+  Leaving Cowlitz River out, the other sites choose no labile iron and
+  Cowlitz River gets worse, so the labile share rests mainly on it. Without
+  total Fe (Honcut) one parent material, `yfe` = 0.03 and no resistant iron
+  are kept.
 
 Simplifications: no Fe reduction and redistribution under waterlogging; no
 ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
-no Fe in the parent material unless `Fo` is given.
+no Fe in the parent material unless `Fo` or `Fp` is given.
 
 ### 4.5 Base-cation leaching (M6)
 
@@ -645,3 +657,8 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   chronosequence; a chronosequence assumes one parent material, and at
   Merced it does not hold for iron. `yfe` stays a parameter of the model;
   the application scripts derive it from total Fe with one fitted yield.
+- 2026-12-12 — M6: resistant iron (`Fp`, new parameter `rfe`, section
+  4.4.5). With iron released only with the bulk primary minerals,
+  dithionite Fe could not exceed the labile share of the total Fe, while
+  the oldest profiles reach half of it. `Fp` is a separate state, 0 by
+  default, so models without it are unchanged.

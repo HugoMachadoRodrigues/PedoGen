@@ -37,7 +37,8 @@ of percolation for every profile.}
 
 \item{state}{Optional initial state, a list of \verb{[B, N]} tensors (\code{Cf},
 \code{Cs}, \code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
-kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides). Missing variables are taken
+kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides and \code{Fp} for the
+iron of resistant primary minerals such as magnetite). Missing variables are taken
 from \code{\link[=pg_initial_state]{pg_initial_state()}} (fresh parent material without carbon); a
 missing \code{Bx} is the CEC of the initial state (full base saturation).}
 
@@ -46,7 +47,7 @@ missing \code{Bx} is the CEC of the initial state (full base saturation).}
 \code{"biocycling"}, \code{"leaching"}, \code{"bioturbation"}. Iron oxides,
 kaolinisation and gibbsite (\code{design/design.md}, sections 4.4.3-4.4.5),
 leaching of base cations and their biocycling by plants (sections 4.5
-and 4.6) are not run by default. Missing \code{Kc}, \code{Gb} and \code{Fo} start at 0.}
+and 4.6) are not run by default. Missing \code{Kc}, \code{Gb}, \code{Fo} and \code{Fp} start at 0.}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}

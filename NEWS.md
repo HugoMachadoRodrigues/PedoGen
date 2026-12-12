@@ -30,7 +30,9 @@
   Ki (SiO2 / Al2O3 of the clay), `kaolinite_pct` and `gibbsite_pct`.
 * Iron oxides (`processes = "iron_oxides"`): iron released by weathering
   is kept as oxides (state `Fo`) and moves with clay; the hematite share
-  depends on temperature and percolation (`yfe`, `t_hm`). Horizons report
+  depends on temperature and percolation (`yfe`, `t_hm`). Iron of resistant
+  minerals such as magnetite (optional state `Fp`) turns into oxides at
+  `rfe` times the weathering rate. Horizons report
   `fe_dcb_pct`, `hematite_pct` and a Munsell hue. All passed to soilKey.
 * Package data: `usgs1590_horizons` gains pH (water), exchangeable cations,
   base saturation by sum of cations, oxalate Fe and Al, and the moist

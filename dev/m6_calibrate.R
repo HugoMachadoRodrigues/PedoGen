@@ -54,22 +54,38 @@ Gh <- expand.grid(t_hm = seq(0, 40, 1), hm_perc = c(0, 0.1, 0.2, 0.3, 0.5, 0.75,
 hm_all <- grid_fit(e, hue_mae, Gh)
 hm_cv <- loso(e, hue_mae, Gh, c(15, 1))
 
-# ---- iron yield: yfe = fe_yield x total Fe of the parent material -------------
+# ---- parent-material iron: labile share fe_yield, resistant rate rfe ----------
 # chronosequences with total Fe; error: RMSE of dithionite Fe (g kg-1) over
 # the horizons
 source("dev/m4_prepare.R")
 source("dev/m6_iron.R")
-Gi <- seq(0.1, 1, 0.05)
-fe <- do.call(rbind, lapply(c("Cowlitz River", "Merced", "Ventura"), simulate_iron, fe_yields = Gi))
-fe_rmse <- function(d, f) sqrt(mean((d$sim[d$fe_yield == f] - d$obs[d$fe_yield == f])^2))
-fe_best <- function(d) Gi[which.min(sapply(Gi, fe_rmse, d = d))]
+# the last pair (rfe = 1e-6) is labile iron alone, the previous model
+Gi <- rbind(expand.grid(fe_yield = seq(0, 0.6, 0.1), rfe = c(0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1, 0.15, 0.25)),
+            data.frame(fe_yield = 0.4, rfe = 1e-6))
+fe <- do.call(rbind, lapply(c("Cowlitz River", "Merced", "Ventura"), simulate_iron, pairs = Gi))
+fe_rmse <- function(d, f, r) {
+  k <- abs(d$fe_yield - f) < 1e-9 & abs(d$rfe - r) < 1e-9
+  sqrt(mean((d$sim[k] - d$obs[k])^2))
+}
+fe_best <- function(d) Gi[which.min(mapply(fe_rmse, Gi$fe_yield, Gi$rfe, MoreArgs = list(d = d))), ]
 fe_all <- fe_best(fe)
 fe_cv <- do.call(rbind, lapply(sort(unique(fe$chronosequence)), function(s) {
   te <- fe[fe$chronosequence == s, ]
   b <- fe_best(fe[fe$chronosequence != s, ])
-  data.frame(held_out = s, n = nrow(te) / length(Gi), fe_yield = b, rmse_fitted = round(fe_rmse(te, b), 2),
-             rmse_best_alone = round(min(sapply(Gi, fe_rmse, d = te)), 2),
-             best_alone = fe_best(te))
+  a <- fe_best(te)
+  data.frame(held_out = s, n = nrow(te) / nrow(Gi), fe_yield = b$fe_yield, rfe = b$rfe,
+             rmse_fitted = round(fe_rmse(te, b$fe_yield, b$rfe), 2),
+             rmse_old = round(fe_rmse(te, 0.4, 1e-6), 2),
+             rmse_best_alone = round(fe_rmse(te, a$fe_yield, a$rfe), 2),
+             best_alone = sprintf("%g / %g", a$fe_yield, a$rfe))
+}))
+# the oldest profile of each chronosequence (mean over its horizons)
+fe_old <- do.call(rbind, lapply(split(fe, fe$chronosequence), function(d) {
+  d <- d[d$age == max(d$age), ]
+  k <- abs(d$fe_yield - fe_all$fe_yield) < 1e-9 & abs(d$rfe - fe_all$rfe) < 1e-9
+  data.frame(chronosequence = d$chronosequence[1], age = d$age[1], observed = round(mean(d$obs[k]), 1),
+             fitted = round(mean(d$sim[k]), 1),
+             labile_alone = round(mean(d$sim[abs(d$fe_yield - 0.4) < 1e-9 & d$rfe < 1e-5]), 1))
 }))
 
 md <- c(
@@ -85,10 +101,12 @@ md <- c(
           nrow(e), hm_all$t_hm, hm_all$hm_perc, hue_mae(e, hm_all$t_hm, hm_all$hm_perc), hue_mae(e, 15, 1)), "",
   block(stats::aggregate(cbind(mat, perc, hobs) ~ chronosequence, e, function(x) round(mean(x), 3))),
   "Leaving one chronosequence out (mean absolute hue error):", "", block(hm_cv),
-  "## Iron yield", "",
-  "The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles; the inherited iron oxides are the dithionite / total Fe ratio of the youngest profiles times that total Fe, and `yfe` = `fe_yield` x total Fe / 100. Honcut has no total Fe and keeps one parent material (`yfe` = 0.03).", "",
-  sprintf("Fitted on simulated against measured dithionite Fe (full scenario; %d horizons at Cowlitz River, Merced and Ventura): `fe_yield` = %.2f, RMSE %.2f g kg-1. The constant `FE_YIELD` in `dev/m6_iron.R` holds the rounded value.",
-          nrow(fe) / length(Gi), fe_all, fe_rmse(fe, fe_all)), "",
-  "Leaving one chronosequence out (RMSE, g kg-1; `best_alone`: the value that chronosequence alone would choose):", "", block(fe_cv))
+  "## Parent-material iron", "",
+  "The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in three parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times the weathering rate of the bulk primary minerals. With labile iron alone (`rfe` near 0) dithionite Fe cannot pass `fe_yield` of the total Fe, and the oldest profiles stay too poor. Honcut has no total Fe and keeps one parent material (`yfe` = 0.03, no resistant iron).", "",
+  sprintf("Fitted on simulated against measured dithionite Fe (full scenario; %d horizons at Cowlitz River, Merced and Ventura): `fe_yield` = %.2f, `rfe` = %.2f, RMSE %.2f g kg-1 (labile iron alone, `fe_yield` = 0.4: %.2f). The constants `FE_YIELD` and `FE_RFE` in `dev/m6_iron.R` hold the values.",
+          nrow(fe) / nrow(Gi), fe_all$fe_yield, fe_all$rfe, fe_rmse(fe, fe_all$fe_yield, fe_all$rfe),
+          fe_rmse(fe, 0.4, 1e-6)), "",
+  "Leaving one chronosequence out (RMSE, g kg-1; `rmse_old`: labile iron alone; `best_alone`: `fe_yield` / `rfe` that chronosequence alone would choose):", "", block(fe_cv),
+  "Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `labile_alone`: `fe_yield` = 0.4 without resistant iron):", "", block(fe_old))
 writeLines(md, "design/m6-calibration-results.md")
 print(ph_all); print(ph_cv); print(hm_all); print(hm_cv); print(fe_all); print(fe_cv)

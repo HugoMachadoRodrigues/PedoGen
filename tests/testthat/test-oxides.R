@@ -153,3 +153,53 @@ test_that("the hematite fraction is differentiable in t_hm and hm_perc", {
     expect_equal(raw[[nm]]$grad$sum()$item(), fd, tolerance = 1e-6)
   }
 })
+
+test_that("resistant iron turns into oxides at rfe times the weathering rate", {
+  g <- pg_grid(1, 0.1)
+  st <- pg_initial_state(g, clay = 50, primary = 600)
+  st$Fp <- st$Cl * 0 + 20
+  hot <- pg_forcing(temp = 20, perc = 0.3)
+  run <- function(rfe, pr = c("weathering", "iron_oxides")) {
+    pg_simulate(pg_params(kw = 5e-5, yfe = 0.02, rfe = rfe), g, years = 1e5, steps = 50,
+                forcing = hot, state = st, processes = pr)
+  }
+  slow <- run(0.05)
+  fast <- run(0.5)
+  # iron is conserved: the oxides gain what the resistant minerals lose plus
+  # the labile iron of the weathered primary minerals
+  for (s in list(slow, fast)) {
+    expect_equal(num(s$state$Fo + s$state$Fp), 20 + 0.02 * (600 - num(s$state$P)), tolerance = 1e-10)
+  }
+  # exact over the step: Fp = Fp0 exp(-rfe w t)
+  w <- num(pg_weathering_rate(pg_params(kw = 5e-5), hot, g))
+  expect_equal(num(slow$state$Fp), 20 * exp(-0.05 * w * 1e5), tolerance = 1e-10)
+  expect_true(all(num(fast$state$Fo) > num(slow$state$Fo)))
+  # the dissolved budget loses only the labile iron
+  w0 <- pg_simulate(pg_params(kw = 5e-5), g, years = 1e5, steps = 50, forcing = hot, state = st,
+                    processes = "weathering")
+  expect_equal(num(slow$dissolved) + 0.02 * (600 * g$n - sum(num(slow$state$P))) * g$dz,
+               num(w0$dissolved), tolerance = 1e-10)
+  # without weathering, nothing is released; without Fp, rfe has no effect
+  expect_equal(num(run(0.5, "iron_oxides")$state$Fp), rep(20, g$n))
+  st$Fp <- NULL
+  a <- pg_simulate(pg_params(kw = 5e-5, rfe = 0.05), g, years = 1e5, steps = 50, forcing = hot,
+                   state = st, processes = c("weathering", "iron_oxides"))
+  b <- pg_simulate(pg_params(kw = 5e-5, rfe = 0.5), g, years = 1e5, steps = 50, forcing = hot,
+                   state = st, processes = c("weathering", "iron_oxides"))
+  expect_equal(num(a$state$Fo), num(b$state$Fo))
+  # differentiable in rfe
+  loss_at <- function(raw) {
+    pg_simulate(pg_constrain(raw), g, years = 5e4, steps = 20, forcing = hot,
+                state = utils::modifyList(st, list(Fp = st$Cl * 0 + 20)),
+                processes = c("weathering", "iron_oxides"))$state$Fo$mean()
+  }
+  raw <- pg_unconstrain(pg_params(kw = 5e-5, rfe = 0.2))
+  raw$rfe$requires_grad_(TRUE)
+  loss_at(raw)$backward()
+  eps <- 1e-6
+  up <- lapply(raw, function(x) x$detach()$clone())
+  dn <- lapply(raw, function(x) x$detach()$clone())
+  up$rfe <- up$rfe + eps
+  dn$rfe <- dn$rfe - eps
+  expect_equal(raw$rfe$grad$item(), (loss_at(up)$item() - loss_at(dn)$item()) / (2 * eps), tolerance = 1e-5)
+})

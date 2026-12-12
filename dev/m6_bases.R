@@ -58,9 +58,11 @@ if (minerals) {
   # iron of the parent material (dev/m6_iron.R): one per observed age for the
   # iron oxides at those ages, their mean for the trajectories
   source("dev/m6_iron.R")
-  fe_parent <- parent_iron(pr, hz_obs, sort(unique(pr$age)))
+  fe_parent <- parent_iron(pr, hz_obs, sort(unique(pr$age)), fit$initial$primary[1])
   vals$yfe <- mean(fe_parent$yfe)
+  vals$rfe <- FE_RFE
   state$Fo <- state$Cl * 0 + mean(fe_parent$fe0) * 1.4 # g kg-1 x 1400 kg m-3 / 1000
+  state$Fp <- state$Cl * 0 + mean(fe_parent$fp0) * 1.4
 }
 procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),
            "illuviation", if (!is.na(kb)) "biocycling", "leaching", "bioturbation")
@@ -83,7 +85,7 @@ if (minerals) {
   A <- length(obs_ages)
   pA <- do.call(pg_params, c(utils::modifyList(vals, list(yfe = fe_parent$yfe)), list(B = A)))
   stA <- lapply(state, function(x) x$expand(c(A, grid$n))$contiguous())
-  stA$Fo <- stA$Cl * 0 + torch::torch_tensor(fe_parent$fe0 * 1.4, dtype = torch::torch_float64())$unsqueeze(2)
+  stA <- iron_state(stA, fe_parent)
   simA <- pg_simulate(pA, grid, years = obs_ages, steps = 200,
                       forcing = pg_forcing(temp = cs$mat, perc = perc, B = A), state = stA,
                       processes = procs)
