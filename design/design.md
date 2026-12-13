@@ -247,15 +247,26 @@ and `Fg`.
   chronosequences); held out, Merced 3.4 and Ventura 2.7 g kg-1. With
   every oxide moving, the oldest surfaces lost their iron (China Hat 8-12
   against 14-17 g kg-1 in its upper horizons) and the subsoil had too much.
-  Honcut, outside every iron fit, gains most from `fmo` (RMSE 7.2 to 6.0).
+  Honcut gained most from `fmo` (RMSE 7.2 to 6.0) while it was outside
+  every iron fit.
   Volcanic (Cowlitz River, andesitic drift, the only volcanic
   chronosequence; 66 horizons): its iron oxides double in the first 25 ka,
   which no slow release reproduces; `fast` = 0.2, `rfg` = 5 and `rfe` =
   0.07, RMSE 6.2 g kg-1 (7.3 with the shared setting, 11.6 with the
   granitic one). This is a calibration on one site, with nothing held out,
-  and `rfg` is weakly constrained (3-20 within 0.11 g kg-1). Without total Fe
-  (Honcut) one parent material, `yfe` = 0.03 and no fast or resistant
-  iron are kept.
+  and `rfg` is weakly constrained (3-20 within 0.11 g kg-1). Honcut has
+  no bulk total Fe but the total Fe of its silt and clay (< 50 um): the
+  bulk value is estimated as fine Fe x (silt + clay + 0.45 x sand) / 100,
+  0.45 being the median ratio of sand to fine-fraction Fe over 63 Merced
+  horizons. Its 40 ka terrace, sandier and poorer in iron (4.3 against
+  5.5-6.2 % total Fe), is no longer simulated as rich as its neighbours.
+  Its alluvium is recorded as sedimentary, but its silt and clay carry
+  7-8 % Fe against 4 % at Merced and Ventura, a mafic source; with the
+  granitic setting it gains too little iron by 1.6 Ma (25 against 42
+  g kg-1). Its own setting, keyed to the chronosequence and fitted on its
+  146 horizons: no labile or fast iron, `rfe` = 0.2, RMSE 4.3 g kg-1 (6.0
+  with one parent material and labile iron, 7.5 with the granitic
+  setting). Like the volcanic one it rests on one site.
 
 Simplifications: no Fe reduction and redistribution under waterlogging; no
 ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
@@ -692,3 +703,12 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   Hat 15.5 against 21 g kg-1 over 0-100 cm) and overloaded the subsoil;
   iron oxides also coat silt and sand and cement aggregates. Fitted on
   Merced and Ventura; Honcut, outside the fit, improves the most.
+- 2026-12-12 — M6: Honcut gets a total Fe and its own iron setting
+  (section 4.4.5). Its one parent material made the sandy, iron-poor 40 ka
+  terrace as rich as the others (24 against 13 g kg-1) and its labile iron
+  left the 250 ka profiles too rich and the 1.6 Ma ones too poor. The total
+  Fe of its silt and clay gives the bulk total Fe; a resistant rate of 0.2,
+  fitted on Honcut, gives its mafic iron. The setting is keyed to the
+  chronosequence, not to a recorded parent material (recorded as
+  sedimentary), so it does not carry to other sites; and no chronosequence
+  is left outside every iron fit.

@@ -48,7 +48,7 @@ Leaving one chronosequence out (mean absolute hue error):
 
 ## Parent-material iron
 
-The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in four parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; fast iron (`Fg`: volcanic glass, olivine, pyroxene), a share `fast` of the iron not inherited as oxides, released at `rfg` times the weathering rate of the bulk primary minerals; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times that rate. Iron oxides coat the clay and move down with it, but they also coat silt and sand and cement aggregates: only a share `fmo` of them moves with the mobilised clay. The settings depend on the parent material (`parent_material` of `usgs1590_profiles`); `fmo` is one value for all. Honcut has no total Fe and keeps one parent material (`yfe` = 0.03, no fast or resistant iron).
+The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in four parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; fast iron (`Fg`: volcanic glass, olivine, pyroxene), a share `fast` of the iron not inherited as oxides, released at `rfg` times the weathering rate of the bulk primary minerals; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times that rate. Iron oxides coat the clay and move down with it, but they also coat silt and sand and cement aggregates: only a share `fmo` of them moves with the mobilised clay. The settings depend on the parent material (`parent_material` of `usgs1590_profiles`); `fmo` is one value for all. Honcut has no bulk total Fe, but the total Fe of its silt and clay (< 50 um): the bulk value of each horizon is estimated as fine Fe x (silt + clay + k x sand) / 100, with k = 0.45 the ratio of the Fe of the sand to that of the silt and clay, the median over 63 Merced horizons that have both (interquartile range 0.33-0.56).
 
 ### Granitic and sedimentary parent materials
 
@@ -128,6 +128,43 @@ Mean dithionite Fe per age at Cowlitz River (g kg-1, horizons 0-300 cm):
  1200000     33.9   32.0            32.8            27.5
 ```
 
+### Mafic alluvium (Honcut)
+
+Honcut's alluvium is recorded as sedimentary, but its silt and clay carry 7-8 % Fe against 4 % at Merced and Ventura: a mafic source, whose iron is held in silicates that weather faster than the magnetite and ilmenite of granite. Its estimated total Fe ranges from 4.3 % (the sandy 40 ka terrace) to 6.2 %. With the granitic and sedimentary setting it gains too little iron by 1.6 Ma. Fitted on its 146 horizons with `fe_yield` = 0.00 and `fmo` = 0.35 as on the granitic and sedimentary sites: `fast` = 0.00, `rfe` = 0.20, RMSE 4.32 g kg-1 (5.99 with one parent material and labile iron in the previous version). Honcut was the one chronosequence outside every iron fit; it is no longer, and its setting rests on one site, like the volcanic one.
+
+```
+                        setting fast rfg  rfe rmse  bias    r
+                fitted (Honcut)  0.0  10 0.20 4.32  0.38 0.87
+ granitic / sedimentary setting  0.0  10 0.03 7.52 -3.44 0.76
+               volcanic setting  0.2   5 0.07 5.05  1.25 0.84
+```
+
+Resistant rate without fast iron (g kg-1):
+
+```
+  rfe rmse  bias    r
+ 0.03 7.52 -3.44 0.76
+ 0.05 6.58 -2.84 0.83
+ 0.07 5.82 -2.29 0.86
+ 0.10 5.01 -1.55 0.87
+ 0.15 4.36 -0.50 0.87
+ 0.20 4.32  0.38 0.87
+ 0.25 4.61  1.13 0.87
+ 0.30 5.04  1.79 0.87
+```
+
+Mean dithionite Fe per age at Honcut (g kg-1, horizons 0-300 cm):
+
+```
+     age observed fitted granitic_setting
+     600     20.0   20.6             20.6
+   10000     23.9   21.5             21.2
+   40000     13.1   15.4             14.7
+  130000     22.9   22.0             19.4
+  250000     22.7   25.5             20.9
+ 1600000     42.2   42.5             25.4
+```
+
 Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `all_oxides_move`: the fitted setting of its parent material with `fmo` = 0.99; `labile_alone`: `fe_yield` = 0.4 without resistant iron):
 
 ```
@@ -135,9 +172,11 @@ Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizo
          Merced 3000000     24.1   23.0            20.9            24.4
         Ventura   80000     11.5   13.9            13.6            16.8
   Cowlitz River 1200000     33.9   32.0            32.8            27.5
+         Honcut 1600000     42.2   42.5            39.6            32.4
  labile_alone
          16.1
          17.4
          26.5
+         32.3
 ```
 

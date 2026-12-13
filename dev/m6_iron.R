@@ -17,26 +17,63 @@
 #        rfe times that rate.
 # The total Fe is thickness-weighted over each profile (0-300 cm) and averaged
 # over the profiles of each age (the chronosequence mean where an age has
-# none). Chronosequences without total Fe (Honcut) keep one parent material:
-# fe0 is the dithionite Fe of the youngest profiles, yfe the package default
-# and no fast or resistant iron.
+# none). Honcut has no bulk total Fe, but the total Fe of its silt and clay
+# (< 50 um, XRF): fine_fe_total() estimates the bulk total Fe of each horizon
+# from it and the sand content. Chronosequences with neither keep one parent
+# material: fe0 is the dithionite Fe of the youngest profiles, yfe the
+# package default and no fast or resistant iron.
 #
 # How the iron is held depends on the parent material (`parent_material` of
 # usgs1590_profiles): only volcanic rocks ("igneous extrusive", the Cowlitz
 # River drift) carry glass and the mafic minerals that release their iron
 # fast. FE_IRON holds the settings fitted in dev/m6_calibrate.R: `default`
 # on Merced and Ventura (granitic and sedimentary), `igneous extrusive` on
-# Cowlitz River, the only volcanic chronosequence with dithionite Fe. `fmo`,
+# Cowlitz River, the only volcanic chronosequence with dithionite Fe, and
+# `Honcut` on Honcut, whose alluvium is recorded as sedimentary but whose
+# silt and clay carry 7-8 % Fe against 4 % at Merced and Ventura: a mafic
+# source, with more iron in silicates that weather. A setting named after a
+# chronosequence comes before one named after its parent material. `fmo`,
 # the share of the iron oxides that moves with the mobilised clay, is one
 # value for all parent materials, fitted on Merced and Ventura.
 FE_IRON <- list(
   default = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.03, fmo = 0.35),
-  "igneous extrusive" = c(fe_yield = 0, fast = 0.2, rfg = 5, rfe = 0.07, fmo = 0.35)
+  "igneous extrusive" = c(fe_yield = 0, fast = 0.2, rfg = 5, rfe = 0.07, fmo = 0.35),
+  Honcut = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.2, fmo = 0.35)
 )
 iron_set <- function(pr) {
-  m <- pr$parent_material[1]
-  if (!is.null(m) && m %in% names(FE_IRON)) FE_IRON[[m]] else FE_IRON$default
+  for (m in c(pr$chronosequence[1], pr$parent_material[1])) {
+    if (!is.null(m) && m %in% names(FE_IRON)) return(FE_IRON[[m]])
+  }
+  FE_IRON$default
 }
+
+# Bulk total Fe (%) of the horizons that have none, from the total Fe of
+# their silt and clay (< 50 um, XRF) in the data release: fine Fe x (silt +
+# clay + k x sand) / 100, with k the ratio of the Fe of the sand to that of
+# the silt and clay, the median over the Merced horizons that have both bulk
+# and fine-fraction Fe (Merced is the other alluvium from the Sierra Nevada).
+# The sand of the oldest profiles has partly weathered to clay, so their
+# total Fe is slightly overestimated. NA where the fraction was not analysed.
+fine_fe_total <- local({
+  fine <- NULL
+  k <- NULL
+  function(hz_obs) {
+    if (is.null(fine)) {
+      d <- utils::read.csv("data-raw/usgs-bulletin-1590/1590_dataset.csv", check.names = FALSE)
+      d$profile_id <- paste(d$pro_chrono_name, d$site_name, d$pro_name, sep = "|")
+      f <- d[!is.na(d$frc_maj_fe) & d$frc_property %in% "silt+clay", ]
+      fine <<- stats::aggregate(frc_maj_fe ~ profile_id + lyr_top, f, mean)
+      b <- unique(d[!is.na(d$lyr_maj_fe) & d$pro_chrono_name %in% "Merced" & d$lyr_sand_tot_psa > 10,
+                    c("profile_id", "lyr_top", "lyr_maj_fe", "lyr_sand_tot_psa")])
+      m <- merge(b, fine)
+      s <- m$lyr_sand_tot_psa / 100
+      k <<- stats::median((m$lyr_maj_fe - (1 - s) * m$frc_maj_fe) / (s * m$frc_maj_fe))
+    }
+    i <- match(paste(hz_obs$profile_id, hz_obs$top), paste(fine$profile_id, fine$lyr_top))
+    est <- fine$frc_maj_fe[i] * (100 - hz_obs$sand_pct + k * hz_obs$sand_pct) / 100
+    ifelse(is.na(hz_obs$fe_total), est, hz_obs$fe_total)
+  }
+})
 
 parent_iron <- function(pr, hz_obs, ages, primary, set = iron_set(pr)) {
   wmean <- function(x, top, bottom, zmax) {
@@ -54,6 +91,10 @@ parent_iron <- function(pr, hz_obs, ages, primary, set = iron_set(pr)) {
   }
   fed <- by_age(per_profile("fe_dith", 100))
   fet_p <- per_profile("fe_total", 300)
+  if (!length(fet_p)) {
+    hz_obs$fe_total <- fine_fe_total(hz_obs)
+    fet_p <- per_profile("fe_total", 300)
+  }
   young <- min(pr$age)
   if (!length(fet_p)) {
     return(data.frame(age = ages, fe_total = NA, fe0 = fed[[as.character(young)]],

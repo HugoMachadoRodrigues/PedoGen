@@ -79,24 +79,24 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
   Cowlitz River CW12_1978  300000   15.8   22.3    10YR              25.8
   Cowlitz River  CW2_1978  500000   22.7   26.6    10YR              38.4
   Cowlitz River CW11_1978 1200000   31.5   32.6    10YR              60.9
-         Honcut     Hon-1     600   20.1   20.7     5YR               0.0
-         Honcut     Hon-4     600   20.1   20.7     5YR               0.0
-         Honcut     Hon-2     600   20.7   20.7     5YR               0.0
-         Honcut     Hon-3     600   21.5   20.7     5YR               0.0
-         Honcut     Hon-5   10000   28.0   21.6     5YR               0.2
-         Honcut     Hon-6   10000   26.0   21.6     5YR               0.2
-         Honcut     Hon-7   10000   25.8   21.6     5YR               0.2
-         Honcut     Hon-8   10000   25.4   21.6     5YR               0.2
-         Honcut    Hon-11   40000   13.5   24.3     5YR               0.8
-         Honcut    Hon-10   40000   13.2   24.3     5YR               0.8
-         Honcut    Hon-13  130000   25.8   29.4     5YR               2.2
-         Honcut    Hon-14  130000   26.6   29.4     5YR               2.2
-         Honcut    Hon-18  250000   25.6   32.7     5YR               3.8
-         Honcut    Hon-19  250000   24.7   32.7     5YR               3.8
-         Honcut    Hon-17  250000   26.5   32.7     5YR               3.8
-         Honcut    Hon-20  250000   25.0   32.7     5YR               3.8
-         Honcut    Hon-21 1600000   37.7   34.3     5YR              19.1
-         Honcut    Hon-22 1600000   39.9   34.3     5YR              19.1
+         Honcut     Hon-1     600   20.1   20.6     5YR               0.0
+         Honcut     Hon-4     600   20.1   20.6     5YR               0.0
+         Honcut     Hon-2     600   20.7   20.6     5YR               0.0
+         Honcut     Hon-3     600   21.5   20.6     5YR               0.0
+         Honcut     Hon-5   10000   28.0   21.7     5YR               0.2
+         Honcut     Hon-6   10000   26.0   21.7     5YR               0.2
+         Honcut     Hon-7   10000   25.8   21.7     5YR               0.2
+         Honcut     Hon-8   10000   25.4   21.7     5YR               0.2
+         Honcut    Hon-11   40000   13.5   15.8   7.5YR               0.8
+         Honcut    Hon-10   40000   13.2   15.8   7.5YR               0.8
+         Honcut    Hon-13  130000   25.8   22.7     5YR               2.2
+         Honcut    Hon-14  130000   26.6   22.7     5YR               2.2
+         Honcut    Hon-18  250000   25.6   28.0     5YR               3.8
+         Honcut    Hon-19  250000   24.7   28.0     5YR               3.8
+         Honcut    Hon-17  250000   26.5   28.0     5YR               3.8
+         Honcut    Hon-20  250000   25.0   28.0     5YR               3.8
+         Honcut    Hon-21 1600000   37.7   43.2   2.5YR              19.1
+         Honcut    Hon-22 1600000   39.9   43.2   2.5YR              19.1
          Merced      PM15     200    5.6    7.0    10YR               0.0
          Merced      PM19     200    8.5    7.0    10YR               0.0
          Merced      PM13    3000    8.8    7.7    10YR               0.0
@@ -185,7 +185,7 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
           2.5e-05
 ```
 
-Correlation between observed and simulated Fe over 57 profiles: 0.92.
+Correlation between observed and simulated Fe over 57 profiles: 0.95.
 
 ## Interpretation: the three scenarios
 
@@ -195,4 +195,4 @@ Same M4 rates, three process sets: leaching only (`design/m6-bases-results.md`, 
 - **Biocycling** lifts the surface of the oldest profiles above the subsoil (base saturation 30 % against 7 % at Honcut, 90 % against 47 % at Merced), the inverted profile of base saturation observed under forest and grassland. With leaching alone the surface is the poorest layer.
 - **WRB.** Cowlitz River goes Regosol > Alisol with leaching, and Regosol > Alisol > Acrisol when clay minerals are simulated: kaolinite reaches 63 % of the clay at 1.2 Myr and lowers the CEC of the clay below the 24 cmolc kg-1 that separates Alisols (high-activity clay) from Acrisols. Honcut reaches 20 % kaolinite and stays an Alisol.
 - **pH** of the oldest profiles: 3.6-4.0 at Cowlitz River and 4.5-5.7 at Honcut (calibrated `ph50` = 5.25, `ph_slope` = 0.65).
-- **Iron**: each observed age starts from the iron of its own parent material (measured total Fe, `dev/m6_iron.R`), split into inherited oxides, labile iron released with the bulk primary minerals, fast iron (volcanic glass, olivine, pyroxene) and resistant iron (magnetite, ilmenite), each released at its own multiple of the weathering rate of the bulk primary minerals. The settings depend on the parent material and are fitted on measured dithionite Fe: on granite and sediments (Merced, Ventura) only resistant iron, at `rfe` = 0.03; on the andesitic drift of Cowlitz River 20 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.07. Only 35 % of the iron oxides move down with the mobilised clay (`fmo`). Dithionite Fe then correlates at 0.92 with the observed values per profile (0.76 with one parent material per chronosequence, 0.88 with one iron setting for all sites, 0.90 with every oxide moving with the clay). China Hat, whose surface was stripped of iron when every oxide followed the clay, reaches 20.8 against 21 g kg-1 in its upper metre (15.5 then). Cowlitz River gains its iron oxides as fast as measured on the young terraces (16.1 against 15.9-20.6 g kg-1 at 24 kyr) and reaches 32.6 against 31.5 at 1.2 Myr; its 60 and 300 kyr profiles stay overestimated (21-22 against 14-16). Merced between 40 and 600 kyr, on alluvium with about 2 % total Fe, is simulated at 5-7 g kg-1 (observed 3-7, 14 in T2), and Ventura at 40 kyr at 9.7 against 6-11. Honcut, without total Fe, has no fast or resistant iron; keeping more iron near the surface brings its 1.6 Myr profiles to 34 against 38-40 g kg-1 (27 before) but its 250 kyr ones to 33 against 25-27 (29). The horizon-by-horizon comparison, with colour and clay mineralogy, is in `design/m6-validation-results.md`.
+- **Iron**: each observed age starts from the iron of its own parent material (measured total Fe, `dev/m6_iron.R`), split into inherited oxides, labile iron released with the bulk primary minerals, fast iron (volcanic glass, olivine, pyroxene) and resistant iron (magnetite, ilmenite), each released at its own multiple of the weathering rate of the bulk primary minerals. The settings depend on the parent material and are fitted on measured dithionite Fe: on granite and sediments (Merced, Ventura) only resistant iron, at `rfe` = 0.03; on the andesitic drift of Cowlitz River 20 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.07; on the mafic alluvium of Honcut, whose total Fe is estimated from that of its silt and clay, resistant iron at `rfe` = 0.2. Only 35 % of the iron oxides move down with the mobilised clay (`fmo`). Dithionite Fe then correlates at 0.95 with the observed values per profile (0.76 with one parent material per chronosequence, 0.88 with one iron setting for all sites, 0.90 with every oxide moving with the clay, 0.92 with one parent material at Honcut). China Hat, whose surface was stripped of iron when every oxide followed the clay, reaches 20.8 against 21 g kg-1 in its upper metre (15.5 then). Cowlitz River gains its iron oxides as fast as measured on the young terraces (16.1 against 15.9-20.6 g kg-1 at 24 kyr) and reaches 32.6 against 31.5 at 1.2 Myr; its 60 and 300 kyr profiles stay overestimated (21-22 against 14-16). Merced between 40 and 600 kyr, on alluvium with about 2 % total Fe, is simulated at 5-7 g kg-1 (observed 3-7, 14 in T2), and Ventura at 40 kyr at 9.7 against 6-11. Honcut is simulated at 15.8 against 13.2-13.5 g kg-1 on its sandy, iron-poor 40 kyr terrace (24.3 with one parent material), 28 against 25-27 at 250 kyr (32.7) and 43 against 38-40 at 1.6 Myr (34.3); its 10 kyr profiles stay low (21.7 against 25-28). The horizon-by-horizon comparison, with colour and clay mineralogy, is in `design/m6-validation-results.md`.
