@@ -40,6 +40,7 @@
   base saturation by sum of cations, oxalate Fe and Al, and the moist
   Munsell hue, value and chroma, and total Fe (`fe_total`); new
   `usgs1590_clay_minerals` (X-ray clay mineralogy, 0-3 classes).
+  Dithionite Fe recorded as 0 (two Cowlitz River horizons) is missing.
 * Calibrated defaults from those data: `ph50` = 5.25, `ph_slope` = 0.65,
   `t_hm` = 20 degC; new parameter `hm_perc` (weight of percolation in the
   hematite fraction, default 0).

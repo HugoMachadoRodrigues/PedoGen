@@ -37,7 +37,7 @@
 # value for all parent materials, fitted on Merced and Ventura.
 FE_IRON <- list(
   default = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.03, fmo = 0.35),
-  "igneous extrusive" = c(fe_yield = 0, fast = 0.2, rfg = 5, rfe = 0.07, fmo = 0.35),
+  "igneous extrusive" = c(fe_yield = 0, fast = 0.25, rfg = 5, rfe = 0.07, fmo = 0.35),
   Honcut = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.2, fmo = 0.35)
 )
 iron_set <- function(pr) {

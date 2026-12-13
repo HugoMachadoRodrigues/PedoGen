@@ -24,12 +24,12 @@ Leaving one chronosequence out (RMSE, pH units):
 
 ## Hematite and hue
 
-364 horizons with a moist Munsell hue and dithionite Fe. Fitted: `t_hm` = 20 degC, `hm_perc` = 0; mean absolute hue error 1.70 steps (old 15 degC and 1: 3.34).
+362 horizons with a moist Munsell hue and dithionite Fe. Fitted: `t_hm` = 20 degC, `hm_perc` = 0; mean absolute hue error 1.69 steps (old 15 degC and 1: 3.34).
 
 ```
          chronosequence  mat  perc  hobs
  Colorado alpine gneiss -3.8 0.821 9.271
-          Cowlitz River 10.6 0.801 7.222
+          Cowlitz River 10.6 0.801 7.267
                  Honcut 16.7 0.074 5.862
                  Merced 16.0 0.001 8.365
                 Ventura 15.0 0.014 9.511
@@ -40,7 +40,7 @@ Leaving one chronosequence out (mean absolute hue error):
 ```
                held_out   n fit_1 fit_2 error_fitted error_old_default
  Colorado alpine gneiss  24    20   0.0         0.73              0.73
-          Cowlitz River  45    20   0.0         2.78              2.17
+          Cowlitz River  43    20   0.0         2.73              2.09
                  Honcut 145    23   0.1         2.43              3.55
                  Merced 104    19   0.0         1.97              3.51
                 Ventura  46    21   0.0         0.49              4.84
@@ -79,53 +79,53 @@ Leaving one chronosequence out (RMSE, g kg-1; `best_alone`: `fe_yield` / `rfe` /
 
 ### Volcanic parent material
 
-Cowlitz River (66 horizons), the only volcanic chronosequence (andesitic drift) with dithionite Fe, gains iron oxides much faster in its first 25 ka than the granitic and sedimentary settings allow, and keeps gaining them to 1.2 Ma. Fitted with `fe_yield` = 0.00 and `fmo` = 0.35 as on the granitic and sedimentary sites: `fast` = 0.20, `rfg` = 5, `rfe` = 0.07, RMSE 6.17 g kg-1 (6.55 with the previous volcanic setting, every oxide moving with the clay). With one volcanic chronosequence there is nothing to hold out, and `rfg` is weakly constrained: the eight best settings below lie within 0.11 g kg-1 of each other with `rfg` from 3 to 20. The fast share and the faster resistant rate (titanomagnetite of volcanic rocks against the magnetite and ilmenite of granite) stay a calibration on one site.
+Cowlitz River (64 horizons), the only volcanic chronosequence (andesitic drift) with dithionite Fe, gains iron oxides much faster in its first 25 ka than the granitic and sedimentary settings allow, and keeps gaining them to 1.2 Ma. Fitted with `fe_yield` = 0.00 and `fmo` = 0.35 as on the granitic and sedimentary sites: `fast` = 0.25, `rfg` = 5, `rfe` = 0.07, RMSE 4.73 g kg-1 (5.08 with the previous volcanic setting, every oxide moving with the clay). With one volcanic chronosequence there is nothing to hold out, and `rfg` is weakly constrained: the eight best settings below lie within 0.19 g kg-1 of each other with `rfg` from 3 to 10. The fast share and the faster resistant rate (titanomagnetite of volcanic rocks against the magnetite and ilmenite of granite) stay a calibration on one site.
 
 ```
                                      setting fe_yield fast rfg     rfe  fmo
-                           fitted (volcanic)      0.0 0.20   5 7.0e-02 0.35
+                           fitted (volcanic)      0.0 0.25   5 7.0e-02 0.35
                           no fast iron, best      0.0 0.00  NA 1.5e-01 0.35
               granitic / sedimentary setting      0.0 0.00  NA 3.0e-02 0.35
  previous volcanic setting (all oxides move)      0.0 0.15  10 1.0e-01 0.99
                      previous shared setting      0.3 0.00  NA 3.0e-02 0.99
                            labile iron alone      0.4 0.00  NA 1.0e-06 0.99
   rmse
-  6.17
-  7.95
- 11.58
-  6.55
-  7.28
-  7.26
+  4.73
+  7.48
+ 11.60
+  5.08
+  6.21
+  5.87
 ```
 
 Best settings with fast iron (RMSE, g kg-1):
 
 ```
  fast rfg  rfe rmse
- 0.20   5 0.07 6.17
- 0.20  10 0.07 6.19
- 0.15  20 0.10 6.22
- 0.15  10 0.10 6.23
- 0.15  20 0.07 6.24
- 0.15  10 0.07 6.26
- 0.25   5 0.05 6.27
- 0.25   3 0.05 6.28
+ 0.25   5 0.05 4.73
+ 0.25   5 0.07 4.73
+ 0.20  10 0.07 4.74
+ 0.30   3 0.05 4.80
+ 0.20   5 0.07 4.83
+ 0.25   3 0.07 4.89
+ 0.30   3 0.03 4.92
+ 0.30   5 0.05 4.92
 ```
 
 Mean dithionite Fe per age at Cowlitz River (g kg-1, horizons 0-300 cm):
 
 ```
      age observed fitted all_oxides_move previous_shared
-     250      6.4    6.3             6.4             6.2
-   11000     12.4   10.6            11.4             8.6
-   14000     13.5   11.9            12.6             9.1
-   24000     17.8   14.8            14.7            10.9
-   60000     15.2   20.2            19.7            16.3
-  150000     15.9   17.5            15.1            14.8
-  225000     21.2   19.2            17.1            16.6
-  300000     20.1   20.2            19.4            18.4
-  500000     25.5   24.6            23.1            21.7
- 1200000     33.9   32.0            32.8            27.5
+     250      6.4    6.4             6.4             6.2
+   11000     12.4   11.4            11.4             8.6
+   14000     13.5   12.9            12.6             9.1
+   24000     17.8   16.2            14.7            10.9
+   60000     17.4   22.4            19.2            16.0
+  150000     15.9   19.4            15.1            14.8
+  225000     21.2   21.1            17.1            16.6
+  300000     23.5   21.6            18.3            17.1
+  500000     25.5   26.5            23.1            21.7
+ 1200000     33.9   33.5            32.8            27.5
 ```
 
 ### Mafic alluvium (Honcut)
@@ -171,7 +171,7 @@ Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizo
  chronosequence     age observed fitted all_oxides_move previous_shared
          Merced 3000000     24.1   23.0            20.9            24.4
         Ventura   80000     11.5   13.9            13.6            16.8
-  Cowlitz River 1200000     33.9   32.0            32.8            27.5
+  Cowlitz River 1200000     33.9   33.5            32.8            27.5
          Honcut 1600000     42.2   42.5            39.6            32.4
  labile_alone
          16.1

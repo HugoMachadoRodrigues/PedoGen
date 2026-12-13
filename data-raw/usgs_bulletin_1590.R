@@ -52,6 +52,11 @@ num_cols <- c(
   fe_ox = "lyr_fe_ox", al_ox = "lyr_al_ox"
 )
 hz <- raw[raw$profile_id %in% usgs1590_profiles$profile_id & raw$lyr_bot > raw$lyr_top, ]
+# Dithionite Fe of 0 is a missing value: the release has it on two Cowlitz
+# River horizons only (CW7_1978 70-101 cm, not analysed, with no texture and
+# dithionite Al also 0; CW12_1978 66-137 cm, a B2 with 49 % clay between
+# horizons of 24.5 and 30 g kg-1), and the lowest other value is 2.4.
+hz$lyr_fe_dith[hz$lyr_fe_dith %in% 0] <- NA
 # Some profiles (Honcut) repeat each horizon on several rows: average them.
 key <- paste(hz$profile_id, hz$lyr_top, hz$lyr_bot, sep = "#")
 agg <- lapply(num_cols, function(col) {

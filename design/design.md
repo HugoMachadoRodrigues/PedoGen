@@ -250,13 +250,14 @@ and `Fg`.
   Honcut gained most from `fmo` (RMSE 7.2 to 6.0) while it was outside
   every iron fit.
   Volcanic (Cowlitz River, andesitic drift, the only volcanic
-  chronosequence; 66 horizons): its iron oxides double in the first 25 ka,
-  which no slow release reproduces; `fast` = 0.2, `rfg` = 5 and `rfe` =
-  0.07, RMSE 6.2 g kg-1 (7.3 with the shared setting, 11.6 with the
+  chronosequence; 64 horizons): its iron oxides double in the first 25 ka,
+  which no slow release reproduces; `fast` = 0.25, `rfg` = 5 and `rfe` =
+  0.07, RMSE 4.7 g kg-1 (6.2 with the shared setting, 11.6 with the
   granitic one). This is a calibration on one site, with nothing held out,
-  and `rfg` is weakly constrained (3-20 within 0.11 g kg-1). Honcut has
-  no bulk total Fe but the total Fe of its silt and clay (< 50 um): the
-  bulk value is estimated as fine Fe x (silt + clay + 0.45 x sand) / 100,
+  and `rfg` is weakly constrained (3-10 within 0.19 g kg-1). Two of its
+  horizons are recorded with 0 dithionite Fe, read as missing (decision
+  log, 2026-12-13). Honcut has no bulk total Fe but the total Fe of its
+  silt and clay (< 50 um): the bulk value is estimated as fine Fe x (silt + clay + 0.45 x sand) / 100,
   0.45 being the median ratio of sand to fine-fraction Fe over 63 Merced
   horizons. Its 40 ka terrace, sandier and poorer in iron (4.3 against
   5.5-6.2 % total Fe), is no longer simulated as rich as its neighbours.
@@ -712,3 +713,10 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   chronosequence, not to a recorded parent material (recorded as
   sedimentary), so it does not carry to other sites; and no chronosequence
   is left outside every iron fit.
+- 2026-12-13 — Package data: dithionite Fe recorded as 0 is missing. The
+  release has it on two Cowlitz River horizons only (CW7_1978 70-101 cm,
+  not analysed; CW12_1978 66-137 cm, between horizons of 24.5 and 30
+  g kg-1); the lowest other value is 2.4. As zeros they made the 60 and
+  300 ka profiles look iron-poor (14 and 16 against 20 and 24 g kg-1) and
+  pulled the volcanic fit to 20 % fast iron (RMSE 6.2); without them
+  `fast` = 0.25 and the RMSE is 4.7.
