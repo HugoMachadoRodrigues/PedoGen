@@ -217,3 +217,23 @@ test_that("illuviated clay carries its bases", {
   expect_gt(bx_clay_moved[1], 0)
   expect_lt(bx_clay_moved[1], num(st2$Bx)[1] * (1 - num(sim2$state$Cl)[1] / 150) + 1e-9)
 })
+
+test_that("atmospheric deposition is conserved and holds a base-saturation floor", {
+  g <- pg_grid(1, 0.05)
+  # no weathering: without deposition the column empties; with it, the base
+  # saturation tends to bdep / (perc cb) wherever it is below saturation
+  p <- pg_params(kw = 1e-12, cb = 0.1, bdep = c(0, 0.02), B = 2)
+  f <- pg_forcing(perc = 0.8, B = 2)
+  sim <- pg_simulate(p, g, years = c(1e6, 1e6), steps = 400, forcing = f,
+                     processes = c("weathering", "leaching"))
+  start <- num(sim$initial$Bx$sum(dim = 2)) * g$dz
+  end <- num(sim$state$Bx$sum(dim = 2)) * g$dz
+  expect_equal(end + num(sim$bases_leached),
+               start + num(sim$bases_released) + num(sim$bases_deposited), tolerance = 1e-10)
+  expect_equal(num(sim$bases_deposited), c(0, 0.02 * 1e6), tolerance = 1e-10)
+  bs <- torch::as_array(pg_base_saturation(sim)) # [B, N]
+  expect_true(all(bs[1, ] < 0.01))
+  expect_equal(bs[2, ], rep(0.02 / (0.8 * 0.1), g$n), tolerance = 1e-3)
+  # the default is no deposition
+  expect_equal(num(pg_params()$bdep), 0)
+})

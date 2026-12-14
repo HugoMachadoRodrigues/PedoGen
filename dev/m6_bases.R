@@ -21,6 +21,7 @@ devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
 options(soilKey.warn_unrecognised = FALSE)
 source("dev/m4_prepare.R")
+source("dev/m6_deposition.R")
 
 fit <- readRDS(file.path("dev/output", paste0("m4_", gsub("[^A-Za-z]", "_", name), ".rds")))$fit
 cs <- prepare_chrono(name)
@@ -30,6 +31,7 @@ hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
 perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat)))
 vals <- lapply(fit$params, function(x) x[1])
 vals$kd <- vals$kd * 0.3 / perc # same illuviation as M4 (fitted with perc = 0.3)
+vals$bdep <- base_deposition(name)
 if (!is.na(kb)) vals$kb <- kb
 if (!is.na(kk)) vals$kk <- kk
 

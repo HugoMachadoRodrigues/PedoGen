@@ -10,22 +10,22 @@ pH in water:
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  61 5.62 4.55 -1.07 1.17 0.49
+ Cowlitz River  61 5.62 5.44 -0.19 0.35 0.37
         Honcut   0   NA   NA    NA   NA   NA
-        Merced 126 6.33 6.86  0.53 1.08 0.62
-       Ventura  52 7.46 7.31 -0.15 0.68 0.37
-           all 239 6.40 6.37 -0.03 1.03 0.65
+        Merced 126 6.33 6.93  0.60 1.10 0.62
+       Ventura  52 7.46 7.33 -0.14 0.66 0.37
+           all 239 6.40 6.64  0.24 0.88 0.68
 ```
 
 Base saturation by sum of cations (%; Merced and Ventura only):
 
 ```
           site   n   obs   sim bias  rmse    r
- Cowlitz River   0    NA    NA   NA    NA   NA
+ Cowlitz River  58 34.67 37.01 2.35 16.32 0.48
         Honcut   0    NA    NA   NA    NA   NA
         Merced  95 88.16 91.53 3.37 14.31 0.65
        Ventura  52 94.50 98.02 3.52  7.45 0.63
-           all 147 90.40 93.83 3.42 12.32 0.66
+           all 205 74.63 77.75 3.12 13.58 0.90
 ```
 
 ## cb = 0.1, kb = 0.01
@@ -34,22 +34,22 @@ pH in water:
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  61 5.62 4.70 -0.92 1.00 0.53
+ Cowlitz River  61 5.62 5.42 -0.20 0.38 0.29
         Honcut   0   NA   NA    NA   NA   NA
-        Merced 126 6.33 7.03  0.69 1.21 0.56
-       Ventura  52 7.46 7.42 -0.04 0.59 0.47
-           all 239 6.40 6.52  0.12 1.05 0.61
+        Merced 126 6.33 7.05  0.72 1.21 0.57
+       Ventura  52 7.46 7.42 -0.04 0.59 0.48
+           all 239 6.40 6.72  0.32 0.94 0.64
 ```
 
 Base saturation by sum of cations (%; Merced and Ventura only):
 
 ```
           site   n   obs   sim bias  rmse    r
- Cowlitz River   0    NA    NA   NA    NA   NA
+ Cowlitz River  58 34.67 36.21 1.55 23.22 0.03
         Honcut   0    NA    NA   NA    NA   NA
         Merced  95 88.16 94.73 6.57 20.47 0.27
        Ventura  52 94.50 99.79 5.30  8.40 0.67
-           all 147 90.40 96.52 6.12 17.20 0.30
+           all 205 74.63 79.46 4.82 19.10 0.81
 ```
 
 ## cb = 0.1, kb = 0.01, kk = 1e-06 (minerals and iron)
@@ -58,22 +58,22 @@ pH in water:
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  61 5.62 4.68 -0.94 1.02 0.53
+ Cowlitz River  61 5.62 5.41 -0.21 0.38 0.32
         Honcut   0   NA   NA    NA   NA   NA
-        Merced 126 6.33 7.03  0.69 1.21 0.56
-       Ventura  52 7.46 7.42 -0.04 0.59 0.47
-           all 239 6.40 6.51  0.12 1.06 0.61
+        Merced 126 6.33 7.05  0.72 1.21 0.57
+       Ventura  52 7.46 7.42 -0.04 0.59 0.48
+           all 239 6.40 6.71  0.31 0.94 0.64
 ```
 
 Base saturation by sum of cations (%; Merced and Ventura only):
 
 ```
           site   n   obs   sim bias  rmse    r
- Cowlitz River   0    NA    NA   NA    NA   NA
+ Cowlitz River  58 34.67 35.14 0.47 22.90 0.06
         Honcut   0    NA    NA   NA    NA   NA
         Merced  95 88.16 94.74 6.58 20.47 0.27
        Ventura  52 94.50 99.79 5.30  8.40 0.67
-           all 147 90.40 96.53 6.12 17.20 0.30
+           all 205 74.63 79.16 4.52 18.98 0.81
 ```
 
 Dithionite Fe (g kg-1):
@@ -127,14 +127,14 @@ Mean simulated kaolinite fraction by observed class:
 
 ## pH against base saturation in the measured horizons
 
-Over 72 horizons with BS < 99 %: pH = 4.59 + 1.95 log10(BS / (100 - BS)), R2 = 0.66. The calibrated defaults are `ph50` = 5.25 and `ph_slope` = 0.65 (`design/m6-calibration-results.md`), fitted with the 3.5-7.5 limits on all non-calcareous horizons.
+Over 128 horizons with BS < 99 %: pH = 5.64 + 0.89 log10(BS / (100 - BS)), R2 = 0.40. The calibrated defaults are `ph50` = 5.55 and `ph_slope` = 0.50 (`design/m6-calibration-results.md`), fitted with the 3.5-7.5 limits on all non-calcareous horizons.
 
 ![validation](figures/m6_validation.png)
 
 ## Interpretation
 
-- **pH.** Simulated pH follows the observed one (r = 0.61-0.65 over 239 horizons, mean bias within 0.12 pH units in all scenarios). The errors are site-wide offsets: about 1 unit too acid at Cowlitz River, 0.5-0.7 too alkaline at Merced. Horizons above pH 7.5 (calcareous or sodic, mostly at Ventura and Merced) are out of reach: the model has no carbonates. With the first-guess pH relation (5.5 and 1) the full scenario had a bias of +0.75 and an RMSE of 1.36; the calibrated one (fitted on measured pH and base saturation, not on simulations) brings them to +0.12 and 1.06.
-- **Base saturation** (Merced and Ventura only): simulated slightly high (bias 3-6 points); leaching alone follows the horizon-to-horizon pattern better (r = 0.66) than with biocycling (0.30), whose surface enrichment is stronger than measured at Merced.
+- **pH.** Simulated pH follows the observed one (r = 0.64-0.68 over 239 horizons, mean bias +0.24 to +0.32 pH units across the scenarios). The errors are site-wide offsets: 0.2 units too acid at Cowlitz River, 0.6-0.7 too alkaline at Merced. Horizons above pH 7.5 (calcareous or sodic, mostly at Ventura and Merced) are out of reach: the model has no carbonates. The pH relation is now calibrated on 198 horizons, Cowlitz River included (`ph50` = 5.55, `ph_slope` = 0.50); with the relation calibrated without it (5.25 and 0.65) and no deposition of bases, Cowlitz River was 0.9-1.1 units too acid and the full scenario had a bias of +0.12 and an RMSE of 1.06 (0.94 now); with the first guess (5.5 and 1), +0.75 and 1.36.
+- **Base saturation.** At Merced and Ventura simulated slightly high (bias 3-6 points); leaching alone follows the horizon-to-horizon pattern better (r = 0.63-0.65) than with biocycling (0.27-0.67), whose surface enrichment is stronger than measured at Merced. Cowlitz River (58 horizons) has base saturation since missing exchangeable Na counts as 0. Its measured base saturation stays at 30-40 % from 11 to 500 kyr: with the atmospheric deposition fitted on it the mean bias is +0.5 to +2.4 points (-15.8 without deposition in the full scenario), but the pattern within profiles is not reproduced (r = 0.03-0.06 with biocycling, 0.48 with leaching alone): the measured base saturation is lowest in the clay-rich Bt, the simulated one nearly uniform.
 - **Iron.** Dithionite Fe correlates at 0.95 over 375 horizons (RMSE 3.4 g kg-1). Each age starts from the iron of its own parent material: the measured total Fe of the upper metre of its profiles is split into inherited oxides, labile iron released with the bulk primary minerals, fast iron (volcanic glass, olivine, pyroxene) and resistant iron (magnetite, ilmenite), each released at its own multiple of their weathering rate (`dev/m6_iron.R`). The settings depend on the parent material and are fitted on these data: granite and sediments (Merced, Ventura) take only resistant iron at `rfe` = 0.05; the andesitic drift of Cowlitz River 30 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.07; the alluvium of Honcut, mafic (7-8 % Fe in its silt and clay against 4 % at Merced and Ventura), 10 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.2. Honcut has no bulk total Fe: it is estimated from the total Fe of its silt and clay and the sand content. Only 35 % of the iron oxides move down with the mobilised clay (`fmo`, fitted on Merced and Ventura); the rest coats silt and sand or cements aggregates and stays. With one parent material per chronosequence and `yfe` = 0.03 the correlation was 0.73, and Merced was the weak site (r = 0.20, simulated 12 against 7 g kg-1): its Modesto, Riverbank and Turlock Lake terraces are cut in alluvium with about 2 % total Fe, against 3-5 % in the youngest and oldest deposits. With one iron setting for all sites (labile share 0.3, `rfe` = 0.03) the correlation was 0.83: Cowlitz River was too poor (bias -3.3) and Ventura too rich (+3.3). With every oxide moving with the clay (r = 0.86, RMSE 5.6) the surface of the oldest profiles was stripped of its iron and the subsoil overloaded: China Hat had 8 and 12 g kg-1 in its upper horizons against 14 and 17 measured, and 29 against 23 at 3 m. The total Fe is averaged over 0-100 cm, where the inherited oxide ratio is measured: deeper, the profiles often reach other deposits, and at Cowlitz River the 60 ka profile ends in a sand with 7 % total Fe (145-250 cm) that made its parent material richer than its soil. With the total Fe of 0-300 cm (and the settings refitted on it: `rfe` = 0.03, 25 % fast iron at Cowlitz River, no fast iron at Honcut) the RMSE was 3.7 (r 0.94); Merced was slightly better then (2.3), the other three worse. Now the biases are +0.5 at Cowlitz River, +0.4 at Merced and +0.6 at Ventura, and the RMSE 4.5, 2.4 and 2.2 (5.5, 2.8 and 2.2 with every oxide moving). Two Cowlitz River horizons recorded with 0 dithionite Fe (CW7_1978 at 70-101 cm, not analysed; CW12_1978 at 66-137 cm, a B2 between horizons of 24.5 and 30 g kg-1) are missing values; counted as zeros they made the 60 and 300 ka profiles look iron-poor (14 and 16 against 20 and 24 g kg-1 per profile), the fit settled on 20 % fast iron and the Cowlitz River RMSE was 6.2 (r 0.72, now 0.85). Honcut, then outside every iron fit, improved the most (RMSE 7.2 to 6.0, r 0.65 to 0.77). With one parent material and labile iron it still made its sandy, iron-poor 40 ka terrace as rich as the others (24 against 13 g kg-1), its 250 ka profiles too rich (33 against 25) and its 1.6 Ma ones too poor (34 against 39); with its estimated total Fe and its own setting they are at 17, 26 and 42, and its RMSE 3.8 (r 0.90). The volcanic and the Honcut settings each rest on one chronosequence, with nothing to hold out, and no chronosequence is now left outside every iron fit.
 - **Colour.** With the calibrated hematite fraction (`t_hm` = 20 degC, fitted on measured Fe and hue), 45 % of the simulated hues are exact and 84 % within one Munsell page (16 % and 39 % before), with a small yellow bias (+0.4 steps); with one parent material at Honcut 40 % and 81 %. The middle Merced terraces, on alluvium with about 2 % total Fe, are 10YR, yellower than observed (7.5-10YR); with one iron setting for all sites 43 % and 82 % were right, with one parent material 44 % and 82 %. The reddest site (Honcut) is the reddest in the model, its 1.6 Ma profiles 2.5YR; Cowlitz River is simulated 10YR throughout, while its older horizons are 7.5YR (goethite-rich, which the hue rule does not redden).
 - **Clay minerals.** The simulated kaolinite fraction ranks with the X-ray kaolinite classes (Spearman 0.35 over 93 horizons): highest in the horizons rated +++ at Cowlitz River. The 2:1 fraction does not rank with smectite and vermiculite (0.12): these profiles inherit 2:1 clay from their parent material in amounts the model does not know, and the X-ray classes are semi-quantitative.

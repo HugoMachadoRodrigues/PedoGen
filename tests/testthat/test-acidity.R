@@ -70,7 +70,7 @@ test_that("horizons and pedons carry the simulated pH and Al", {
   expect_equal(hz$al_cmol, 100 * hz$al / 1400)
   h <- pg_horizonate(sim, k = 4)
   # a horizon's pH follows from its own base saturation
-  expect_equal(h$ph_h2o, pmin(pmax(5.25 + 0.65 * log10(h$bs_pct / (100 - h$bs_pct)), 3.5), 7.5),
+  expect_equal(h$ph_h2o, pmin(pmax(5.55 + 0.50 * log10(h$bs_pct / (100 - h$bs_pct)), 3.5), 7.5),
                tolerance = 1e-10)
   expect_true(all(h$al_cmol <= h$cec_cmol - h$bases_cmol + 1e-10))
   skip_if_not_installed("soilKey")

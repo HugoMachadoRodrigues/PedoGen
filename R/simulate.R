@@ -43,7 +43,8 @@
 #'   profile: `input` and `respired` carbon (kg C m-2), `dissolved` mineral
 #'   mass lost by weathering and clay `leached` below the column (kg m-2);
 #'   with leaching or biocycling, `bases_released` by weathering and
-#'   `bases_leached` below the column, and with biocycling `bases_cycled`
+#'   `bases_leached` below the column, with leaching `bases_deposited`
+#'   from the atmosphere (`bdep`), and with biocycling `bases_cycled`
 #'   (taken up by roots and returned with litter) (molc m-2). `params` and
 #'   `forcing` keep the parameters and forcing.
 #' @export
@@ -115,6 +116,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (bases) {
     budget$bases_released <- zero_b
     budget$bases_leached <- zero_b
+    if (run[["leaching"]]) budget$bases_deposited <- zero_b
   }
   if (run[["biocycling"]]) budget$bases_cycled <- zero_b
 
@@ -182,8 +184,12 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       budget$bases_leached <- budget$bases_leached + out$out * grid$dz
     }
     if (run[["leaching"]]) {
-      out <- pg_leaching_step(state$Bx, torch::torch_zeros_like(state$Bx),
-                              pg_cec(state, params), params, forcing, grid, dt_step)
+      # atmospheric deposition enters the surface layer
+      dep_top <- params$bdep$unsqueeze(2) * dt_step # [B, 1], molc m-2
+      dep <- torch::torch_cat(list(dep_top / grid$dz,
+                                   torch::torch_zeros_like(state$Bx)[, 2:grid$n, drop = FALSE]), dim = 2)
+      budget$bases_deposited <- budget$bases_deposited + dep_top$squeeze(2)
+      out <- pg_leaching_step(state$Bx, dep, pg_cec(state, params), params, forcing, grid, dt_step)
       state$Bx <- out$Bx
       budget$bases_leached <- budget$bases_leached + out$leached
     }

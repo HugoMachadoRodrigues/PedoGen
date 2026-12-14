@@ -26,9 +26,13 @@ for (r in runs) {
   }
 }
 pb <- runs[[1]]$ph_bs
+pdef <- local({
+  t <- pkgload::load_all(quiet = TRUE, export_all = FALSE)$env$pg_param_table()
+  function(n) t$default[t$name == n]
+})
 md <- c(md, "## pH against base saturation in the measured horizons", "",
-        sprintf("Over %d horizons with BS < 99 %%: pH = %.2f + %.2f log10(BS / (100 - BS)), R2 = %.2f. The calibrated defaults are `ph50` = 5.25 and `ph_slope` = 0.65 (`design/m6-calibration-results.md`), fitted with the 3.5-7.5 limits on all non-calcareous horizons.",
-                pb$n, pb$coef[1], pb$coef[2], pb$r2), "",
+        sprintf("Over %d horizons with BS < 99 %%: pH = %.2f + %.2f log10(BS / (100 - BS)), R2 = %.2f. The calibrated defaults are `ph50` = %.2f and `ph_slope` = %.2f (`design/m6-calibration-results.md`), fitted with the 3.5-7.5 limits on all non-calcareous horizons.",
+                pb$n, pb$coef[1], pb$coef[2], pb$r2, pdef("ph50"), pdef("ph_slope")), "",
         "![validation](figures/m6_validation.png)", "")
 
 if (!is.null(full)) {

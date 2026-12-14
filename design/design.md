@@ -286,7 +286,7 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
     CEC = 0.01 (a_clay Cl + a_om C)              [molc m^-3]
     BS  = Bx / CEC
     F_i = q cb BS_i                              [molc m^-2 yr^-1]
-    dBx_i/dt = yb w_i + (F_{i-1} - F_i) / dz,   F_0 = 0
+    dBx_i/dt = yb w_i + (F_{i-1} - F_i) / dz,   F_0 = bdep
 
 - `a_clay`, `a_om` [cmolc kg^-1]: exchange capacity of clay and organic
   carbon (defaults 40 and 300); CEC follows the simulated clay and carbon.
@@ -298,6 +298,19 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   base saturation, `cb` [molc m^-3] at full saturation. What leaves a layer
   enters the one below and is re-adsorbed, so a depletion front moves down
   with time: the mechanism of the Alfisol-to-Ultisol transition.
+- `bdep` [molc m^-2 yr^-1]: atmospheric deposition of bases (dust, sea
+  salt) into the surface layer (default 0). Weathering is the only other
+  source, and it fades as the primary minerals run out; deposition holds
+  a floor: where weathering no longer supplies bases, BS tends to
+  `bdep / (q cb)`. At Cowlitz River (801 mm percolation, 1375 mm of rain
+  150 km from the Pacific) the simulated base saturation fell to 3 % at
+  500 ka and 0.4 % at 1.2 Ma against 30-40 % and 16 % measured; `bdep` =
+  0.01 (7 ueq L-1 of base cations in the rain), fitted on its 58 horizons
+  (`dev/m6_deposition.R`, `design/m6-calibration-results.md`), keeps the
+  means per age within a few points. The depth pattern is not reproduced:
+  the measured base saturation is lowest in the clay-rich Bt, the
+  simulated one nearly uniform. The other chronosequences keep none
+  (Merced and Ventura are nearly saturated; Honcut has no exchange data).
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -362,13 +375,19 @@ simulated exchange complex, computed when bases are simulated
 
 - The pH relation has the form of Henderson-Hasselbalch for a weak acid
   exchanger (the empirical pH-base saturation curves of non-calcareous
-  soils). Defaults calibrated with the 3.5-7.5 limits on 142
-  non-calcareous horizons of three USGS chronosequences with pH and base
+  soils). Defaults calibrated with the 3.5-7.5 limits on 198
+  non-calcareous horizons of four USGS chronosequences with pH and base
   saturation by sum of cations (`design/m6-calibration-results.md`):
-  `ph50` = 5.25, `ph_slope` = 0.65 (pH 4.6 at 9 % and 5.9 at 91 % base
-  saturation; RMSE 0.77 against 0.96 for the first guess, 5.5 and 1). The
-  relation differs between chronosequences: leaving one out, the fitted
-  values beat the first guess at one of the three, so `ph50` is better
+  `ph50` = 5.55, `ph_slope` = 0.50 (pH 5.05 at 9 % and 6.05 at 91 % base
+  saturation; RMSE 0.70 against 0.88 for the first guess, 5.5 and 1).
+  Cowlitz River (56 horizons) entered once its base saturation counted
+  the missing exchangeable Na as 0 (its CEC by sum is Ca + Mg + K + H);
+  with the three other chronosequences alone the fit was 5.25 and 0.65,
+  and Cowlitz River was simulated 0.9 pH units too acid. The relation
+  differs between chronosequences: leaving one out, the fitted values beat
+  the first guess at two of the four (not at Ventura, nor at Cowlitz
+  River, whose pH hardly changes with base saturation, 5.7 at 50 %), so
+  `ph50` is better
   treated as site-specific when data allow. The upper limit stands for the absence of
   carbonates.
 - Exchangeable acidity (CEC - bases) is Al below `ph_al` (default 5) and H
@@ -734,3 +753,18 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   0.95); better at Cowlitz River, Honcut and Ventura, slightly worse at
   Merced (2.3 to 2.4). The 60 ka profile stays overestimated: the higher
   fast share takes back what its lower total Fe gave.
+- 2026-12-14 — Package data: base saturation counts missing exchangeable
+  Na as 0. Cowlitz River has no Na in the release, and its CEC by sum is
+  Ca + Mg + K + H (median ratio 0.98), so its 58 horizons had no base
+  saturation and stayed out of the pH calibration. With them `ph50` =
+  5.55 and `ph_slope` = 0.50 (198 horizons, RMSE 0.70; 5.25 and 0.65 on
+  the other three).
+- 2026-12-14 — M6: atmospheric deposition of bases (`bdep`, section 4.5).
+  Weathering was the only source of bases, and it fades: Cowlitz River
+  fell to 3 % base saturation at 500 ka and 0.4 % at 1.2 Ma against 38 %
+  and 16 % measured, and its pH was 0.9-1.1 units too acid. With `bdep` =
+  0.01 molc m-2 yr-1 there (sea salt in 1375 mm of rain), fitted on its
+  base saturation, the bias is +0.5 points and the pH bias -0.2 (RMSE 1.02
+  to 0.38). Fitted on one site; the other chronosequences keep none. With
+  leaching alone, `cb` chosen on the published orders moves from 0.056 to
+  0.1, and Cowlitz River held out gets 3 of its 6 orders right (5 before).

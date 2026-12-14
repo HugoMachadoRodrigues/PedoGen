@@ -15,6 +15,9 @@
   roots take up exchangeable bases and litter returns them at the surface.
   New parameters `kb` and `zr`; budget `bases_cycled`. Bases above the CEC
   now move down to layers with room instead of leaving the column.
+* Atmospheric deposition of bases into the surface layer (parameter
+  `bdep`, default 0; budget `bases_deposited`): a floor of base saturation
+  where weathering no longer supplies bases.
 * Illuviated clay carries its exchangeable bases (in proportion to the
   clay share of the CEC) when bases are simulated.
 * pH (H2O) and exchangeable Al from the simulated exchange complex:
@@ -41,7 +44,9 @@
   Munsell hue, value and chroma, and total Fe (`fe_total`); new
   `usgs1590_clay_minerals` (X-ray clay mineralogy, 0-3 classes).
   Dithionite Fe recorded as 0 (two Cowlitz River horizons) is missing.
-* Calibrated defaults from those data: `ph50` = 5.25, `ph_slope` = 0.65,
+  Base saturation counts missing exchangeable Na as 0 (Cowlitz River has
+  none), so Cowlitz River now has base saturation.
+* Calibrated defaults from those data: `ph50` = 5.55, `ph_slope` = 0.50,
   `t_hm` = 20 degC; new parameter `hm_perc` (weight of percolation in the
   hematite fraction, default 0).
 

@@ -19,7 +19,8 @@
 # the inherited oxide ratio) and averaged over the profiles of each age (the
 # chronosequence mean where an age has none). Deeper, the profiles often reach
 # other deposits: at Cowlitz River the 60 ka profile ends in a sand with 7 %
-# total Fe (145-250 cm) that made its parent material richer than its soil. Honcut has no bulk total Fe, but the total Fe of its silt and clay
+# total Fe (145-250 cm) that made its parent material richer than its soil.
+# Honcut has no bulk total Fe, but the total Fe of its silt and clay
 # (< 50 um, XRF): fine_fe_total() estimates the bulk total Fe of each horizon
 # from it and the sand content. Chronosequences with neither keep one parent
 # material: fe0 is the dithionite Fe of the youngest profiles, yfe the

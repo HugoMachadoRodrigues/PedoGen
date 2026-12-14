@@ -77,8 +77,11 @@ usgs1590_horizons <- data.frame(
   munsell_moist = first_non_na("lyr_color_primary"),
   stringsAsFactors = FALSE
 )
-# base saturation by sum of cations, and Munsell hue / value / chroma (moist)
-bases <- with(usgs1590_horizons, ca_exch + mg_exch + k_exch + na_exch)
+# base saturation by sum of cations, and Munsell hue / value / chroma (moist).
+# Cowlitz River has no exchangeable Na: its CEC by sum is Ca + Mg + K + H
+# (median ratio 0.98), and Na is 0.4 % of the CEC at the other humid site of
+# the release (Colorado alpine gneiss), so missing Na counts as 0.
+bases <- with(usgs1590_horizons, ca_exch + mg_exch + k_exch + ifelse(is.na(na_exch), 0, na_exch))
 usgs1590_horizons$bs_sum_pct <- ifelse(usgs1590_horizons$cec_sum > 0,
                                        pmin(100, 100 * bases / usgs1590_horizons$cec_sum), NA)
 # typos in the release: "5YRR4/4" is 5YR4/4; "7.5Y64.5/4" and "10YJ15/2"

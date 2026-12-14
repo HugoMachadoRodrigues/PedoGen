@@ -18,6 +18,7 @@ devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
 source("dev/m4_prepare.R")
 source("dev/m6_iron.R")
+source("dev/m6_deposition.R")
 minerals <- !is.na(kk)
 
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
@@ -40,6 +41,7 @@ sim_site <- function(name) {
   vals <- lapply(fit$params, function(x) x[1])
   vals$kd <- vals$kd * 0.3 / perc
   vals$cb <- cb
+  vals$bdep <- base_deposition(name)
   if (!is.na(kb)) vals$kb <- kb
   if (!is.na(kk)) vals$kk <- kk
   ages <- sort(unique(pr$age))

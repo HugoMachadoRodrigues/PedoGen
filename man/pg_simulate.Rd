@@ -59,7 +59,8 @@ A list of class \code{pg_sim} with the final \code{state}, the recorded
 profile: \code{input} and \code{respired} carbon (kg C m-2), \code{dissolved} mineral
 mass lost by weathering and clay \code{leached} below the column (kg m-2);
 with leaching or biocycling, \code{bases_released} by weathering and
-\code{bases_leached} below the column, and with biocycling \code{bases_cycled}
+\code{bases_leached} below the column, with leaching \code{bases_deposited}
+from the atmosphere (\code{bdep}), and with biocycling \code{bases_cycled}
 (taken up by roots and returned with litter) (molc m-2). \code{params} and
 \code{forcing} keep the parameters and forcing.
 }
