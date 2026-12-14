@@ -782,4 +782,6 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   exact, 84 % to 88 % within one page; Cowlitz River bias +2.8 to +0.9.
   Fewer simulated hues are redder than 7.5YR (11 % against 30 % observed,
   38 % before): the 1.6 Ma Honcut profiles are 5YR against mostly 10R and
-  2.5YR.
+  2.5YR. Leaving one chronosequence out, the hue error is worse than with
+  hematite alone at Honcut and Merced (2.24 and 2.04 against 2.00 and
+  1.63): the gain is at Cowlitz River only.
