@@ -18,7 +18,9 @@ A \verb{[B, N]} tensor.
 }
 \description{
 pH (H2O) from base saturation with a Henderson-Hasselbalch-type relation,
-\code{pH = ph50 + ph_slope * log10(BS / (1 - BS))}, limited to 3.5-7.5
-(non-calcareous soils). Needs exchangeable bases (\code{"leaching"} or
+\code{pH = ph50 + ph_slope * log10(BS / (1 - BS))}, with BS up to 99.5 \%
+and pH limited to 3.5-7.5 (non-calcareous soils); with calcite (\code{Cc},
+process \code{"carbonates"}) it tends to \code{ph_cal}, with weight
+\code{1 - exp(-Cc / 28)} (Cc in molc m-3; 28 is 0.1 \% CaCO3). Needs exchangeable bases (\code{"leaching"} or
 \code{"biocycling"} in \code{\link[=pg_simulate]{pg_simulate()}}).
 }

@@ -8,6 +8,7 @@ pg_forcing(
   temp = 15,
   perc = 0.3,
   B = 1L,
+  prec = NULL,
   dtype = torch::torch_float64(),
   device = "cpu"
 )
@@ -19,6 +20,10 @@ pg_forcing(
 \code{B}.}
 
 \item{B}{Number of profiles in the batch.}
+
+\item{prec}{Annual precipitation (m yr-1), length 1 or \code{B}; needed by the
+\code{"carbonates"} process (water entering the soil, taken up by roots with
+depth down to the percolation).}
 
 \item{dtype, device}{Torch dtype and device.}
 }

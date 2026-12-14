@@ -10,7 +10,7 @@
 # dithionite Fe. Each fit is checked by leaving one chronosequence out, but
 # for the iron of volcanic parent material, fitted on its only chronosequence.
 devtools::load_all(quiet = TRUE)
-h <- merge(usgs1590_horizons, usgs1590_profiles[, c("profile_id", "chronosequence", "mat", "map")])
+h <- merge(usgs1590_horizons, usgs1590_profiles[, c("profile_id", "chronosequence", "mat", "map", "age")])
 fmt <- function(x) paste(utils::capture.output(print(x, row.names = FALSE)), collapse = "\n")
 block <- function(x) c("```", fmt(x), "```", "")
 grid_fit <- function(d, loss, G) G[which.min(mapply(function(...) loss(d, ...), G[[1]], G[[2]])), ]
@@ -28,14 +28,15 @@ loso <- function(d, loss, G, old) {
 # ---- pH = ph50 + ph_slope log10(BS / (1 - BS)), limited to 3.5-7.5 ----------
 # non-calcareous horizons (pH <= 7.5) with pH and BS by sum of cations
 d <- h[!is.na(h$ph_h2o) & !is.na(h$bs_sum_pct) & h$ph_h2o <= 7.5, ]
-d$bs <- pmin(d$bs_sum_pct, 99.5) / 100
+d$bs <- d$bs_sum_pct / 100 # ph_from_bs() limits it to 99.5 % (.BS_MAX_PH)
 ph_rmse <- function(d, a, b) sqrt(mean((ph_from_bs(d$bs, a, b) - d$ph_h2o)^2))
 Gp <- expand.grid(ph50 = seq(4, 7, 0.05), ph_slope = seq(0.25, 2.5, 0.05))
 ph_all <- grid_fit(d, ph_rmse, Gp)
 ph_cv <- loso(d, ph_rmse, Gp, c(5.5, 1))
 
 # ---- hematite fraction f = sigmoid((T - t_hm) / 3 - hm_perc log(q / q_ref)) ---
-# and reddening power of goethite w_gt: the hue follows hematite + w_gt x
+# times (1 - exp(-age / tau_hm)) (hematite ripens from ferrihydrite), and
+# reddening power of goethite w_gt: the hue follows hematite + w_gt x
 # goethite (Fe2O3, %), predicted from the measured dithionite Fe and the
 # climate of each chronosequence (Turc percolation); Y hues (yellower than
 # any prediction) are counted as 10YR. Error: mean absolute difference in hue
@@ -48,19 +49,38 @@ e <- h[!is.na(h$hue_moist) & !is.na(h$fe_dith), ]
 e$perc <- as.numeric(torch::as_array(pg_percolation(e$map, e$mat)))
 e$hobs <- pmin(hue_index(e$hue_moist), 10)
 e <- e[!is.na(e$hobs), ]
-hue_mae <- function(d, t, w, hp = 0) {
+hue_mae <- function(d, t, w, tau = Inf, hp = 0) {
   f <- stats::plogis((d$mat - t) / 3 - hp * log(d$perc / .Q_REF))
+  if (is.finite(tau)) f <- f * (1 - exp(-d$age / tau))
   mean(abs(hue_index(hue_from_hematite(d$fe_dith / 10 * .FE2O3_PER_FE * (f + w * (1 - f)))) - d$hobs))
 }
-Gh <- expand.grid(t_hm = seq(0, 40, 1), w_gt = c(0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3))
-hm_all <- grid_fit(e, hue_mae, Gh)
-hm_cv <- loso(e, hue_mae, Gh, c(20, 0)) # old: hematite alone, t_hm = 20
-# the dryness weight hm_perc at the fitted t_hm and w_gt
+Gh <- expand.grid(t_hm = seq(0, 30, 1), w_gt = c(0, 0.02, 0.04, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.15, 0.2),
+                  tau_hm = c(1e4, 3e4, 1e5, 1.5e5, 2e5, 3e5, 5e5, 7e5, 1e6, Inf))
+hue_fit <- function(d, G) G[which.min(mapply(function(t, w, tau) hue_mae(d, t, w, tau), G$t_hm, G$w_gt, G$tau_hm)), ]
+hm_all <- hue_fit(e, Gh)
+hm_noage <- hue_fit(e, Gh[!is.finite(Gh$tau_hm), ])
+hm_cv <- do.call(rbind, lapply(sort(unique(e$chronosequence)), function(s) {
+  tr <- e[e$chronosequence != s, ]; te <- e[e$chronosequence == s, ]
+  b <- hue_fit(tr, Gh); b0 <- hue_fit(tr, Gh[!is.finite(Gh$tau_hm), ])
+  data.frame(held_out = s, n = nrow(te), t_hm = b$t_hm, w_gt = b$w_gt, tau_hm = b$tau_hm,
+             error_fitted = round(hue_mae(te, b$t_hm, b$w_gt, b$tau_hm), 2),
+             error_no_ripening = round(hue_mae(te, b0$t_hm, b0$w_gt), 2),
+             error_hematite_alone = round(hue_mae(te, 20, 0), 2))
+}))
+# the ripening time and the dryness weight hm_perc at the fitted values
+tau_tab <- do.call(rbind, lapply(unique(Gh$tau_hm), function(x) {
+  b <- hue_fit(e, Gh[Gh$tau_hm == x, ])
+  data.frame(tau_hm = x, t_hm = b$t_hm, w_gt = b$w_gt, mae = round(hue_mae(e, b$t_hm, b$w_gt, x), 3))
+}))
 hp_tab <- data.frame(hm_perc = c(0, 0.1, 0.2, 0.3, 0.5, 1))
-hp_tab$mae <- round(vapply(hp_tab$hm_perc, function(x) hue_mae(e, hm_all$t_hm, hm_all$w_gt, x), numeric(1)), 3)
+hp_tab$mae <- round(vapply(hp_tab$hm_perc, function(x) hue_mae(e, hm_all$t_hm, hm_all$w_gt, hm_all$tau_hm, x), numeric(1)), 3)
 hue_site <- do.call(rbind, lapply(split(e, e$chronosequence), function(d)
-  data.frame(chronosequence = d$chronosequence[1], n = nrow(d), mae_fitted = round(hue_mae(d, hm_all$t_hm, hm_all$w_gt), 2),
+  data.frame(chronosequence = d$chronosequence[1], n = nrow(d),
+             mae_fitted = round(hue_mae(d, hm_all$t_hm, hm_all$w_gt, hm_all$tau_hm), 2),
+             mae_no_ripening = round(hue_mae(d, hm_noage$t_hm, hm_noage$w_gt), 2),
              mae_hematite_alone = round(hue_mae(d, 20, 0), 2))))
+hue_honcut <- with(e[e$chronosequence == "Honcut", ], as.data.frame.matrix(table(age, hue_moist)))
+hue_honcut$fe_dith <- round(tapply(e$fe_dith[e$chronosequence == "Honcut"], e$age[e$chronosequence == "Honcut"], mean), 1)
 
 # ---- parent-material iron (dev/m6_iron.R) -----------------------------------
 # chronosequences with total Fe; error: RMSE of dithionite Fe (g kg-1) over
@@ -201,12 +221,15 @@ md <- c(
   block(as.data.frame(table(chronosequence = d$chronosequence))),
   "Leaving one chronosequence out (RMSE, pH units):", "", block(ph_cv),
   "## Hematite, goethite and hue", "",
-  sprintf("%d horizons with a moist Munsell hue and dithionite Fe. The hue follows the hematite content plus `w_gt` times the goethite content (Fe2O3): hematite reddens a soil far more than goethite, but at Cowlitz River, where the cool climate leaves about 2 %% of the oxides as hematite, the hue reddens with the amount of oxides (10YR horizons have 13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). Fitted: `t_hm` = %g degC, `w_gt` = %g; mean absolute hue error %.2f steps (hematite alone, `t_hm` = 20 degC: %.2f; first guess 15 degC and `hm_perc` = 1: %.2f). With these, the dryness weight `hm_perc` stays at 0 (table below).",
-          nrow(e), hm_all$t_hm, hm_all$w_gt, hue_mae(e, hm_all$t_hm, hm_all$w_gt), hue_mae(e, 20, 0), hue_mae(e, 15, 0, 1)), "",
+  sprintf("%d horizons with a moist Munsell hue and dithionite Fe. The hue follows the hematite content plus `w_gt` times the goethite content (Fe2O3): hematite reddens a soil far more than goethite, but at Cowlitz River, where the cool climate leaves little hematite, the hue reddens with the amount of oxides (10YR horizons have 13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). The hematite share ripens with soil age, `f (1 - exp(-age / tau_hm))`: at Honcut, horizons with the same dithionite Fe (about 21-25 g kg-1) are 10YR at 600 yr, 7.5YR at 10 kyr, 5YR at 130 kyr and 2.5YR at 250 kyr (table below), as ferrihydrite and goethite give way to hematite. Fitted: `t_hm` = %g degC, `w_gt` = %g, `tau_hm` = %g yr; mean absolute hue error %.2f steps (without ripening, `t_hm` = %g degC and `w_gt` = %g: %.2f; hematite alone, `t_hm` = 20 degC: %.2f; first guess 15 degC and `hm_perc` = 1: %.2f). With these, the dryness weight `hm_perc` stays at 0 (table below).",
+          nrow(e), hm_all$t_hm, hm_all$w_gt, hm_all$tau_hm, hue_mae(e, hm_all$t_hm, hm_all$w_gt, hm_all$tau_hm),
+          hm_noage$t_hm, hm_noage$w_gt, hue_mae(e, hm_noage$t_hm, hm_noage$w_gt), hue_mae(e, 20, 0), hue_mae(e, 15, 0, Inf, 1)), "",
+  "Honcut: moist hue of the horizons by age (counts) and mean dithionite Fe (g kg-1):", "", block(hue_honcut),
   block(stats::aggregate(cbind(mat, perc, hobs) ~ chronosequence, e, function(x) round(mean(x), 3))),
   "Per chronosequence (mean absolute hue error, steps):", "", block(hue_site),
-  "Leaving one chronosequence out (`fit_1` = `t_hm`, `fit_2` = `w_gt`; `error_old_default`: hematite alone at 20 degC):", "", block(hm_cv),
-  "Dryness weight at the fitted `t_hm` and `w_gt`:", "", block(hp_tab),
+  "Leaving one chronosequence out (refitted on the others: with ripening, without it, and hematite alone at 20 degC):", "", block(hm_cv),
+  "Best fit for each ripening time (`Inf`: no ripening):", "", block(tau_tab),
+  "Dryness weight at the fitted `t_hm`, `w_gt` and `tau_hm`:", "", block(hp_tab),
   "## Parent-material iron", "",
   "The terraces of a chronosequence are not cut in one alluvium: total Fe ranges from about 2 % (Modesto, Riverbank and Turlock Lake deposits at Merced) to 3-5 % (post-Modesto, China Hat). `dev/m6_iron.R` gives each simulated age the measured total Fe of its profiles and splits it in four parts: inherited iron oxides (the dithionite / total Fe ratio of the youngest profiles times that total Fe); labile iron released with the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100 per kg of them; fast iron (`Fg`: volcanic glass, olivine, pyroxene), a share `fast` of the iron not inherited as oxides, released at `rfg` times the weathering rate of the bulk primary minerals; and the rest, resistant iron (`Fp`, magnetite and ilmenite) released at `rfe` times that rate. Iron oxides coat the clay and move down with it, but they also coat silt and sand and cement aggregates: only a share `fmo` of them moves with the mobilised clay. The settings depend on the parent material (`parent_material` of `usgs1590_profiles`); `fmo` is one value for all. Honcut has no bulk total Fe, but the total Fe of its silt and clay (< 50 um): the bulk value of each horizon is estimated as fine Fe x (silt + clay + k x sand) / 100, with k = 0.45 the ratio of the Fe of the sand to that of the silt and clay, the median over 63 Merced horizons that have both (interquartile range 0.33-0.56).", "",
   "### Granitic and sedimentary parent materials", "",

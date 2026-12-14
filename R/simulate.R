@@ -27,15 +27,20 @@
 #'   `Cs`, `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
 #'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
 #'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
-#'   of fast-weathering ones such as volcanic glass). Missing variables are taken
+#'   of fast-weathering ones such as volcanic glass, `Cc` for calcite (with
+#'   any sodium salts, molc m-3), `Na` for exchangeable sodium (part of `Bx`)
+#'   and `Ns` for sodium salts (part of `Cc`)). Missing variables are taken
 #'   from [pg_initial_state()] (fresh parent material without carbon); a
 #'   missing `Bx` is the CEC of the initial state (full base saturation).
 #' @param processes Processes to run: any of `"carbon"`, `"weathering"`,
 #'   `"iron_oxides"`, `"kaolinisation"`, `"gibbsite"`, `"illuviation"`,
-#'   `"biocycling"`, `"leaching"`, `"bioturbation"`. Iron oxides,
-#'   kaolinisation and gibbsite (`design/design.md`, sections 4.4.3-4.4.5),
-#'   leaching of base cations and their biocycling by plants (sections 4.5
-#'   and 4.6) are not run by default. Missing `Kc`, `Gb`, `Fo`, `Fp` and `Fg` start at 0.
+#'   `"biocycling"`, `"leaching"`, `"carbonates"`, `"sodium"`,
+#'   `"bioturbation"`. Iron oxides, kaolinisation and gibbsite
+#'   (`design/design.md`, sections 4.4.3-4.4.5), leaching of base cations and
+#'   their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
+#'   `leaching` and precipitation in the forcing) and sodium (4.9, needs
+#'   `leaching`) are not run by default. Missing `Kc`, `Gb`, `Fo`, `Fp`, `Fg`,
+#'   `Cc`, `Na` and `Ns` start at 0.
 #' @param record_every Record the state every this many years (`NULL`: only
 #'   the final state). With `steps`, measured on the oldest profile.
 #' @return A list of class `pg_sim` with the final `state`, the recorded
@@ -45,7 +50,9 @@
 #'   with leaching or biocycling, `bases_released` by weathering and
 #'   `bases_leached` below the column, with leaching `bases_deposited`
 #'   from the atmosphere (`bdep`), and with biocycling `bases_cycled`
-#'   (taken up by roots and returned with litter) (molc m-2). `params` and
+#'   (taken up by roots and returned with litter), with sodium
+#'   `sodium_released`, `sodium_deposited` (`ndep`, part of
+#'   `bases_deposited`) and `sodium_leached` (molc m-2). `params` and
 #'   `forcing` keep the parameters and forcing.
 #' @export
 #' @examples
@@ -56,7 +63,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
                         processes = c("carbon", "weathering", "illuviation", "bioturbation"),
                         record_every = NULL) {
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
-                     "illuviation", "biocycling", "leaching", "bioturbation")
+                     "illuviation", "biocycling", "leaching", "carbonates", "sodium",
+                     "bioturbation")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -86,6 +94,12 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   state <- utils::modifyList(init, as.list(state))
   run <- stats::setNames(all_processes %in% processes, all_processes)
   bases <- run[["leaching"]] || run[["biocycling"]]
+  if ((run[["carbonates"]] || run[["sodium"]]) && !run[["leaching"]]) {
+    stop("`carbonates` and `sodium` need `leaching`.", call. = FALSE)
+  }
+  if (run[["carbonates"]] && is.null(forcing$prec)) {
+    stop("`carbonates` needs precipitation in the forcing (`pg_forcing(prec = )`).", call. = FALSE)
+  }
   if ((run[["kaolinisation"]] || run[["gibbsite"]]) && is.null(state$Kc)) {
     state$Kc <- torch::torch_zeros_like(state$Cl)
   }
@@ -95,6 +109,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["iron_oxides"]] && is.null(state$Fg)) state$Fg <- torch::torch_zeros_like(state$Cl)
   # exchangeable bases: fully saturated parent material unless given
   if (bases && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
+  if (run[["carbonates"]] && is.null(state$Cc)) state$Cc <- torch::torch_zeros_like(state$Cl)
+  if (run[["sodium"]] && is.null(state$Na)) state$Na <- torch::torch_zeros_like(state$Cl)
+  if (run[["sodium"]] && run[["carbonates"]] && is.null(state$Ns)) {
+    state$Ns <- torch::torch_zeros_like(state$Cl)
+  }
   initial <- state
   if (run[["carbon"]]) input_w <- pg_carbon_input_profile(params$lambda, grid)
   # litterfall returns the bases taken up by roots to the surface layer
@@ -106,6 +125,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
+  # what the water can carry out of each layer as calcite (molc m-3 per step)
+  if (run[["carbonates"]]) {
+    cal_cap <- params$c_cal$unsqueeze(2) * pg_water_flux(params, forcing, grid) * dt_step / grid$dz
+  }
 
   every <- if (is.null(record_every)) n_steps else
     max(1L, as.integer(round(record_every / max(dt_num))))
@@ -117,6 +140,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     budget$bases_released <- zero_b
     budget$bases_leached <- zero_b
     if (run[["leaching"]]) budget$bases_deposited <- zero_b
+  }
+  if (run[["sodium"]]) {
+    budget$sodium_released <- zero_b
+    budget$sodium_deposited <- zero_b
+    budget$sodium_leached <- zero_b
   }
   if (run[["biocycling"]]) budget$bases_cycled <- zero_b
 
@@ -135,6 +163,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       if (bases) {
         released <- params$yb$unsqueeze(2) * out$weathered
         state$Bx <- state$Bx + released
+        if (run[["sodium"]]) {
+          na_rel <- params$f_na$unsqueeze(2) * released
+          state$Na <- state$Na + na_rel
+          budget$sodium_released <- budget$sodium_released + na_rel$sum(dim = 2) * grid$dz
+        }
         budget$bases_released <- budget$bases_released + released$sum(dim = 2) * grid$dz
       }
       if (run[["iron_oxides"]]) {
@@ -168,30 +201,57 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
         state[[v]] <- state[[v]] - M_v + pg_route_mobile(M_v, illu, grid)$deposited
       }
       if (bases) { # bases held on the mobilised clay move with it
-        out <- pg_bases_with_clay(state$Bx, state, params, illu, grid)
+        out <- pg_bases_with_clay(state$Bx, state, params, illu, grid, Na = state$Na)
         state$Bx <- out$Bx
         budget$bases_leached <- budget$bases_leached + out$out
+        if (run[["sodium"]]) {
+          state$Na <- out$Na
+          budget$sodium_leached <- budget$sodium_leached + out$na_out
+        }
       }
       out <- pg_illuviation_step(state$Cl, illu, grid)
       state$Cl <- out$Cl
       budget$leached <- budget$leached + out$leached
     }
     if (run[["biocycling"]]) {
-      out <- pg_biocycling_step(state$Bx, params, litter_w, grid, dt_step)
+      # plants take up Ca, Mg and K, not sodium
+      na <- if (run[["sodium"]]) state$Na else NULL
+      out <- pg_biocycling_step(if (is.null(na)) state$Bx else state$Bx - na, params, litter_w, grid, dt_step)
       budget$bases_cycled <- budget$bases_cycled + out$uptake
-      out <- pg_cascade_excess(out$Bx, pg_cec(state, params))
+      # litter returns Ca, Mg and K to the surface; they refill the root zone
+      # (the cascade) and leave the sodium where it is
+      x <- if (is.null(na)) out$Bx else out$Bx + na
+      out <- pg_cascade_excess(x, pg_cec(state, params))
       state$Bx <- out$Bx
       budget$bases_leached <- budget$bases_leached + out$out * grid$dz
     }
     if (run[["leaching"]]) {
       # atmospheric deposition enters the surface layer
+      # atmospheric deposition enters the surface layer (sodium: sea salt)
+      top <- function(v) torch::torch_cat(list(v / grid$dz,
+                                               torch::torch_zeros_like(state$Bx)[, 2:grid$n, drop = FALSE]), dim = 2)
       dep_top <- params$bdep$unsqueeze(2) * dt_step # [B, 1], molc m-2
-      dep <- torch::torch_cat(list(dep_top / grid$dz,
-                                   torch::torch_zeros_like(state$Bx)[, 2:grid$n, drop = FALSE]), dim = 2)
+      na_dep <- NULL
+      if (run[["sodium"]]) {
+        na_top <- params$ndep$unsqueeze(2) * dt_step
+        na_dep <- top(na_top)
+        dep_top <- dep_top + na_top
+        budget$sodium_deposited <- budget$sodium_deposited + na_top$squeeze(2)
+      }
+      dep <- top(dep_top)
       budget$bases_deposited <- budget$bases_deposited + dep_top$squeeze(2)
-      out <- pg_leaching_step(state$Bx, dep, pg_cec(state, params), params, forcing, grid, dt_step)
+      out <- pg_leaching_step(state$Bx, dep, pg_cec(state, params), params, forcing, grid, dt_step,
+                              Cc = state$Cc, Na = state$Na, Ns = state$Ns,
+                              na_released = na_dep,
+                              cap = if (run[["carbonates"]]) cal_cap)
       state$Bx <- out$Bx
       budget$bases_leached <- budget$bases_leached + out$leached
+      if (run[["carbonates"]]) state$Cc <- out$Cc
+      if (run[["sodium"]]) {
+        state$Na <- out$Na
+        if (!is.null(state$Ns)) state$Ns <- out$Ns
+        budget$sodium_leached <- budget$sodium_leached + out$na_leached
+      }
     }
     if (run[["bioturbation"]]) {
       state <- lapply(state, function(x) pg_apply_transport(mix, x))

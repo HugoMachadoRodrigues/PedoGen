@@ -32,6 +32,9 @@ perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat)))
 vals <- lapply(fit$params, function(x) x[1])
 vals$kd <- vals$kd * 0.3 / perc # same illuviation as M4 (fitted with perc = 0.3)
 vals$bdep <- base_deposition(name)
+vals$f_na <- sodium_share(hz_obs)
+vals$ndep <- sodium_deposition(name)
+if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
 if (!is.na(kb)) vals$kb <- kb
 if (!is.na(kk)) vals$kk <- kk
 
@@ -45,7 +48,7 @@ site <- list(soil_moisture_regime = "xeric",
              soil_temperature_regime = if (cs$mat >= 15) "thermic" else "mesic")
 
 grid <- pg_grid(3, 0.05)
-forcing <- pg_forcing(temp = cs$mat, perc = perc)
+forcing <- pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000)
 state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1])
 minerals <- !is.na(kk)
 # observed dithionite Fe (mg g-1 = g kg-1), thickness-weighted over 0-100 cm
@@ -69,8 +72,9 @@ if (minerals) {
   state$Fp <- state$Cl * 0 + mean(fe_parent$fp0) * 1.4
   state$Fg <- state$Cl * 0 + mean(fe_parent$fg0) * 1.4
 }
+state <- with_sodium(state, do.call(pg_params, c(vals, list(B = 1))), sodium_initial(pr, hz_obs))
 procs <- c("carbon", "weathering", if (minerals) c("iron_oxides", "kaolinisation", "gibbsite"),
-           "illuviation", if (!is.na(kb)) "biocycling", "leaching", "bioturbation")
+           "illuviation", if (!is.na(kb)) "biocycling", CHEM, "bioturbation")
 cb_grid <- 10^seq(-3, 0.5, by = 0.25)
 obs_ages <- sort(unique(pr$age))
 
@@ -91,8 +95,9 @@ if (minerals) {
   pA <- do.call(pg_params, c(utils::modifyList(vals, list(yfe = fe_parent$yfe)), list(B = A)))
   stA <- lapply(state, function(x) x$expand(c(A, grid$n))$contiguous())
   stA <- iron_state(stA, fe_parent)
+  stA <- with_sodium(stA, pA, sodium_initial(pr, hz_obs))
   simA <- pg_simulate(pA, grid, years = obs_ages, steps = 200,
-                      forcing = pg_forcing(temp = cs$mat, perc = perc, B = A), state = stA,
+                      forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, B = A), state = stA,
                       processes = procs)
   hA <- pg_as_horizons(simA, spc = FALSE)
   hA <- hA[hA$top < 100, ]
@@ -118,7 +123,7 @@ dense <- lapply(cb_grid, function(cb) {
   list(cb = cb, trajectory = as.data.frame(tr),
        bs_profile = hz[, intersect(c("top", "bottom", "clay_pct", "cec_cmol", "bs_pct", "ph_h2o",
                                      "al_cmol", "kaolinite_frac", "gibbsite_pct", "fe_dcb_pct",
-                                     "munsell_hue_moist"), names(hz))])
+                                     "munsell_hue_moist", "caco3_pct", "esp_pct"), names(hz))])
 })
 message(name, ": dense ", format(Sys.time() - t0))
 

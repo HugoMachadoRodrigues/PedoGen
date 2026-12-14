@@ -9,35 +9,40 @@
     "kw", "Ea", "zw", "y", "kd", "zd", "phi",
     "yb", "cb", "a_clay", "a_om", "kb", "zr",
     "ph50", "ph_slope", "ph_al", "kk", "a_kaol",
-    "kgb", "a_gib", "yfe", "rfe", "rfg", "fmo", "t_hm", "hm_perc", "bdep", "w_gt"
+    "kgb", "a_gib", "yfe", "rfe", "rfg", "fmo", "t_hm", "hm_perc", "bdep", "w_gt", "tau_hm",
+    "c_cal", "ph_cal", "f_na", "s_na", "ndep"
   ),
   process = c(
     rep("carbon", 5), rep("bioturbation", 2),
     rep("weathering", 4), rep("illuviation", 3),
     rep("leaching", 4), rep("biocycling", 2),
     rep("acidity", 3), rep("kaolinisation", 2),
-    rep("gibbsite", 2), rep("iron_oxides", 6), "leaching", "iron_oxides"
+    rep("gibbsite", 2), rep("iron_oxides", 6), "leaching", "iron_oxides", "iron_oxides",
+    "carbonates", "carbonates", "sodium", "sodium", "sodium"
   ),
   transform = c(
     "log", "log", "log", "log", "logit", "log", "log",
     "log", "log", "log", "logit", "log", "log", "log",
     "log", "log", "log", "log", "log", "log",
     "log", "log", "log", "log", "log",
-    "log", "log", "logit", "log", "log", "logit", "log", "identity", "identity", "logit"
+    "log", "log", "logit", "log", "log", "logit", "log", "identity", "identity", "logit", "log",
+    "log", "identity", "logit", "log", "identity"
   ),
   default = c(
     0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
     2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3,
     2, 0.1, 40, 300, 0.01, 0.3,
     5.55, 0.50, 5, 1e-6, 8,
-    2e-7, 1, 0.03, 1, 10, 0.35, 23, 0, 0, 0.1
+    2e-7, 1, 0.03, 1, 10, 0.35, 14, 0, 0, 0.08, 3e5,
+    3, 8.05, 0.2, 300, 0
   ),
   unit = c(
     "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
     "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1",
     "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1", "yr-1", "m",
     "-", "-", "-", "yr-1", "cmolc kg-1",
-    "yr-1", "cmolc kg-1", "-", "-", "-", "-", "degC", "-", "molc m-2 yr-1", "-"
+    "yr-1", "cmolc kg-1", "-", "-", "-", "-", "degC", "-", "molc m-2 yr-1", "-", "yr",
+    "molc m-3", "-", "-", "-", "molc m-2 yr-1"
   ),
   description = c(
     "Total carbon input to the column",
@@ -74,7 +79,13 @@
     "Temperature at which hematite and goethite are equally likely at reference percolation",
     "Weight of log(percolation / reference) against hematite (drier soils redder)",
     "Atmospheric deposition of base cations (dust, sea salt) onto the surface layer",
-    "Reddening power of goethite relative to hematite (per unit Fe2O3), for the Munsell hue"
+    "Reddening power of goethite relative to hematite (per unit Fe2O3), for the Munsell hue",
+    "Time scale over which the iron oxides ripen to hematite (ferrihydrite and goethite give way to it)",
+    "Calcite solubility in the soil water (Ca, at soil CO2): what the percolating water carries",
+    "pH (water) of a calcareous layer",
+    "Share of sodium in the bases released by weathering",
+    "Mobility of sodium relative to the other bases in the percolating water",
+    "Atmospheric deposition of sodium (sea salt) onto the surface layer"
   ),
   stringsAsFactors = FALSE
 )
@@ -88,23 +99,29 @@
 #' @param temp Mean annual temperature (degC), length 1 or `B`.
 #' @param perc Annual percolation below the root zone (m yr-1), length 1 or
 #'   `B`.
+#' @param prec Annual precipitation (m yr-1), length 1 or `B`; needed by the
+#'   `"carbonates"` process (water entering the soil, taken up by roots with
+#'   depth down to the percolation).
 #' @inheritParams pg_param_table
 #' @return A named list of tensors of class `pg_forcing`.
 #' @export
 #' @examples
 #' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
-pg_forcing <- function(temp = 15, perc = 0.3, B = 1L,
+pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL,
                        dtype = torch::torch_float64(), device = "cpu") {
-  if (!length(temp) %in% c(1L, B) || !length(perc) %in% c(1L, B)) {
-    stop("`temp` and `perc` must have length 1 or B.", call. = FALSE)
+  if (!length(temp) %in% c(1L, B) || !length(perc) %in% c(1L, B) ||
+      (!is.null(prec) && !length(prec) %in% c(1L, B))) {
+    stop("`temp`, `perc` and `prec` must have length 1 or B.", call. = FALSE)
   }
-  structure(
-    list(
-      temp = new_tensor(rep_len(temp, B), dtype = dtype, device = device),
-      perc = new_tensor(rep_len(perc, B), dtype = dtype, device = device)
-    ),
-    class = "pg_forcing"
+  out <- list(
+    temp = new_tensor(rep_len(temp, B), dtype = dtype, device = device),
+    perc = new_tensor(rep_len(perc, B), dtype = dtype, device = device)
   )
+  if (!is.null(prec)) {
+    if (any(prec < perc)) stop("`prec` must be at least `perc`.", call. = FALSE)
+    out$prec <- new_tensor(rep_len(prec, B), dtype = dtype, device = device)
+  }
+  structure(out, class = "pg_forcing")
 }
 
 #' Initial state of a soil column (fresh parent material)

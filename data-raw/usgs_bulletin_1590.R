@@ -46,10 +46,11 @@ usgs1590_profiles <- usgs1590_profiles[!is.na(usgs1590_profiles$age), ]
 num_cols <- c(
   clay_pct = "lyr_clay_tot_psa", silt_pct = "lyr_silt_tot_psa", sand_pct = "lyr_sand_tot_psa",
   oc_pct = "lyr_c_org", bd = "lyr_bd_tot", coarse_pct = "lyr_coarse_tot",
-  zr_pct = "lyr_maj_zr", fe_total = "lyr_maj_fe", fe_dith = "lyr_fe_dith",
+  zr_pct = "lyr_maj_zr", fe_total = "lyr_maj_fe", ca_total = "lyr_maj_ca", mg_total = "lyr_maj_mg",
+  na_total = "lyr_maj_na", k_total = "lyr_maj_k", fe_dith = "lyr_fe_dith",
   ph_h2o = "lyr_ph_h2o", cec_sum = "lyr_cec_sum", ca_exch = "lyr_ca_exch",
   mg_exch = "lyr_mg_exch", k_exch = "lyr_k_exch", na_exch = "lyr_na_exch",
-  fe_ox = "lyr_fe_ox", al_ox = "lyr_al_ox"
+  fe_ox = "lyr_fe_ox", al_ox = "lyr_al_ox", ph_h2o_assumed = "ph_assumed"
 )
 hz <- raw[raw$profile_id %in% usgs1590_profiles$profile_id & raw$lyr_bot > raw$lyr_top, ]
 # Dithionite Fe of 0 is a missing value: the release has it on two Cowlitz
@@ -57,6 +58,17 @@ hz <- raw[raw$profile_id %in% usgs1590_profiles$profile_id & raw$lyr_bot > raw$l
 # dithionite Al also 0; CW12_1978 66-137 cm, a B2 with 49 % clay between
 # horizons of 24.5 and 30 g kg-1), and the lowest other value is 2.4.
 hz$lyr_fe_dith[hz$lyr_fe_dith %in% 0] <- NA
+# Honcut has its pH in lyr_ph, whose method the release leaves open ("1:1
+# water or 1 M KCl; the publication does not specify"). It is taken as pH in
+# water and flagged (ph_h2o_assumed): where both were measured (Colorado alpine
+# gneiss, Cowlitz River, Merced) pH in water is 1.2-1.3 units above pH in KCl,
+# so as KCl the Honcut values (median 6.6-7.2 up to 250 kyr, up to 8.2) would
+# mean pH 8 in water on soils with no carbonate recorded, while as water they
+# match Merced on the same ages and climate (6.1-7.3).
+assumed <- is.na(hz$lyr_ph_h2o) & !is.na(hz$lyr_ph) & is.na(hz$lyr_ph_method) &
+  grepl("does not specify", hz$lyr_note, fixed = TRUE)
+hz$lyr_ph_h2o[assumed] <- hz$lyr_ph[assumed]
+hz$ph_assumed <- as.numeric(assumed)
 # Some profiles (Honcut) repeat each horizon on several rows: average them.
 key <- paste(hz$profile_id, hz$lyr_top, hz$lyr_bot, sep = "#")
 agg <- lapply(num_cols, function(col) {
@@ -98,6 +110,7 @@ usgs1590_horizons$value_moist[bad] <- NA
 usgs1590_horizons$chroma_moist <- as.numeric(part(5))
 usgs1590_horizons$chroma_moist[bad] <- NA
 usgs1590_horizons$munsell_moist <- NULL
+usgs1590_horizons$ph_h2o_assumed <- usgs1590_horizons$ph_h2o_assumed > 0 & !is.na(usgs1590_horizons$ph_h2o_assumed)
 usgs1590_horizons <- usgs1590_horizons[order(usgs1590_horizons$profile_id, usgs1590_horizons$top), ]
 
 # Drop horizons overlapping the previous one in the same profile (keep the

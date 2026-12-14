@@ -18,6 +18,22 @@
 * Atmospheric deposition of bases into the surface layer (parameter
   `bdep`, default 0; budget `bases_deposited`): a floor of base saturation
   where weathering no longer supplies bases.
+* Calcite (`processes = "carbonates"`, with `leaching`; state `Cc`):
+  bases above the CEC move down with the water, which carries at most the
+  calcite solubility (`c_cal`) times its flux; the flux falls with depth as
+  roots take up the water, so calcite settles as a calcic horizon. Needs
+  precipitation in the forcing (`pg_forcing(prec = )`). Calcareous layers
+  have pH near `ph_cal`; horizons report `calcite` and `caco3_pct`, passed
+  to soilKey.
+* Exchangeable sodium (`processes = "sodium"`, with `leaching`; states
+  `Na` and `Ns`): a share `f_na` of the weathered bases, carried by the
+  water `s_na` times faster than the other bases, deposition `ndep`;
+  budgets `sodium_released`, `sodium_deposited`, `sodium_leached`.
+  Horizons report `na_cmol` and `esp_pct`; soilKey receives sodium.
+* Base saturation enters the pH relation up to 99.5 %, as in its
+  calibration.
+* The hematite share ripens with soil age (new parameter `tau_hm`, 300
+  kyr; `pg_hematite_fraction(age = )`).
 * Illuviated clay carries its exchangeable bases (in proportion to the
   clay share of the CEC) when bases are simulated.
 * pH (H2O) and exchangeable Al from the simulated exchange complex:
@@ -46,10 +62,13 @@
   Dithionite Fe recorded as 0 (two Cowlitz River horizons) is missing.
   Base saturation counts missing exchangeable Na as 0 (Cowlitz River has
   none), so Cowlitz River now has base saturation.
+  Honcut pH, recorded under a method the release leaves open (water or
+  KCl), is taken as pH in water and flagged (`ph_h2o_assumed`). Total Ca,
+  Mg, Na and K (`ca_total`, `mg_total`, `na_total`, `k_total`).
 * Calibrated defaults from those data: `ph50` = 5.55, `ph_slope` = 0.50,
-  `t_hm` = 23 degC; new parameters `hm_perc` (weight of percolation in the
+  `t_hm` = 14 degC; new parameters `hm_perc` (weight of percolation in the
   hematite fraction, default 0) and `w_gt` (reddening power of goethite
-  relative to hematite, default 0.1): the Munsell hue follows hematite plus
+  relative to hematite, default 0.08): the Munsell hue follows hematite plus
   `w_gt` times goethite, and horizons report `goethite_pct` and
   `redness_pct`.
 

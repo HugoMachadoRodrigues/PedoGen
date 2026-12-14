@@ -39,16 +39,21 @@ of percolation for every profile.}
 \code{Cs}, \code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
 kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the
 iron of resistant primary minerals such as magnetite and \code{Fg} for the iron
-of fast-weathering ones such as volcanic glass). Missing variables are taken
+of fast-weathering ones such as volcanic glass, \code{Cc} for calcite (with
+any sodium salts, molc m-3), \code{Na} for exchangeable sodium (part of \code{Bx})
+and \code{Ns} for sodium salts (part of \code{Cc})). Missing variables are taken
 from \code{\link[=pg_initial_state]{pg_initial_state()}} (fresh parent material without carbon); a
 missing \code{Bx} is the CEC of the initial state (full base saturation).}
 
 \item{processes}{Processes to run: any of \code{"carbon"}, \code{"weathering"},
 \code{"iron_oxides"}, \code{"kaolinisation"}, \code{"gibbsite"}, \code{"illuviation"},
-\code{"biocycling"}, \code{"leaching"}, \code{"bioturbation"}. Iron oxides,
-kaolinisation and gibbsite (\code{design/design.md}, sections 4.4.3-4.4.5),
-leaching of base cations and their biocycling by plants (sections 4.5
-and 4.6) are not run by default. Missing \code{Kc}, \code{Gb}, \code{Fo}, \code{Fp} and \code{Fg} start at 0.}
+\code{"biocycling"}, \code{"leaching"}, \code{"carbonates"}, \code{"sodium"},
+\code{"bioturbation"}. Iron oxides, kaolinisation and gibbsite
+(\code{design/design.md}, sections 4.4.3-4.4.5), leaching of base cations and
+their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
+\code{leaching} and precipitation in the forcing) and sodium (4.9, needs
+\code{leaching}) are not run by default. Missing \code{Kc}, \code{Gb}, \code{Fo}, \code{Fp}, \code{Fg},
+\code{Cc}, \code{Na} and \code{Ns} start at 0.}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}
@@ -61,7 +66,9 @@ mass lost by weathering and clay \code{leached} below the column (kg m-2);
 with leaching or biocycling, \code{bases_released} by weathering and
 \code{bases_leached} below the column, with leaching \code{bases_deposited}
 from the atmosphere (\code{bdep}), and with biocycling \code{bases_cycled}
-(taken up by roots and returned with litter) (molc m-2). \code{params} and
+(taken up by roots and returned with litter), with sodium
+\code{sodium_released}, \code{sodium_deposited} (\code{ndep}, part of
+\code{bases_deposited}) and \code{sodium_leached} (molc m-2). \code{params} and
 \code{forcing} keep the parameters and forcing.
 }
 \description{

@@ -63,9 +63,9 @@ test_that("iron oxides come from weathering, move with clay and redden the soil"
                tolerance = 1e-12)
   expect_equal(num(w1$state$Fo), 0.05 * (600 - num(w0$state$P)), tolerance = 1e-10)
   expect_true(all(num(sim$state$Fo) >= 0))
-  # hematite: warm vs cool (defaults: t_hm = 23 degC, no percolation effect)
+  # hematite: warm vs cool (defaults: t_hm = 14 degC, no percolation effect)
   expect_gt(num(pg_hematite_fraction(p, pg_forcing(temp = 30, perc = 0.2))), 0.8)
-  expect_lt(num(pg_hematite_fraction(p, pg_forcing(temp = 8, perc = 1))), 0.1)
+  expect_lt(num(pg_hematite_fraction(p, pg_forcing(temp = 5, perc = 1))), 0.1)
   expect_equal(num(pg_hematite_fraction(p, pg_forcing(temp = 25, perc = 0.01))),
                num(pg_hematite_fraction(p, hot)))
   # with hm_perc > 0, drier soils are redder
@@ -75,9 +75,15 @@ test_that("iron oxides come from weathering, move with clay and redden the soil"
   hz <- pg_as_horizons(sim, spc = FALSE)
   expect_equal(hz$fe_dcb_pct, 100 * hz$iron / 1400, tolerance = 1e-12)
   expect_true(all(hz$munsell_hue_moist %in% c("10YR", "7.5YR", "5YR", "2.5YR", "10R")))
-  # the hue follows hematite plus w_gt (default 0.1) times goethite
+  # the hue follows hematite plus w_gt (default 0.08) times goethite
   expect_equal(hz$hematite + hz$goethite, hz$iron * PedoGen:::.FE2O3_PER_FE, tolerance = 1e-12)
-  expect_equal(hz$redness, hz$hematite + 0.1 * hz$goethite, tolerance = 1e-12)
+  expect_equal(hz$redness, hz$hematite + 0.08 * hz$goethite, tolerance = 1e-12)
+  # the hematite share ripens with soil age (tau_hm = 3e5 yr)
+  f_old <- pg_hematite_fraction(p, hot)
+  expect_equal(num(pg_hematite_fraction(p, hot, age = 3e5)), num(f_old) * (1 - exp(-1)), tolerance = 1e-10)
+  expect_equal(num(pg_hematite_fraction(p, hot, age = 0)), 0)
+  expect_equal(hz$hematite / (hz$iron * PedoGen:::.FE2O3_PER_FE),
+               rep(num(f_old) * (1 - exp(-5e4 / 3e5)), nrow(hz)), tolerance = 1e-10)
   expect_equal(PedoGen:::hue_from_hematite(c(0, 0.5, 1, 2, 8)),
                c("10YR", "7.5YR", "5YR", "2.5YR", "10R"))
   cool <- pg_simulate(p, g, years = 5e4, steps = 50, forcing = pg_forcing(temp = 8, perc = 1),

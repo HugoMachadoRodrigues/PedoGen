@@ -17,7 +17,11 @@ test_that("pH follows base saturation and stays within range", {
   expect_equal(ph[2], 5.4 + 0.8 * log10(0.1 / 0.9), tolerance = 1e-12)
   expect_true(all(diff(ph) >= 0))
   expect_true(all(ph >= 3.5 & ph <= 7.5))
-  expect_equal(ph[6], 7.5)
+  # base saturation counts up to 99.5 %: a saturated soil stays below 7.5
+  expect_equal(ph[6], 5.4 + 0.8 * log10(0.995 / 0.005), tolerance = 1e-12)
+  expect_equal(ph[6], num(pg_ph(state_bs(g, p, rep(0.999, 6)), p))[1], tolerance = 1e-12)
+  p2 <- pg_params(ph50 = 6, ph_slope = 1)
+  expect_equal(num(pg_ph(state_bs(g, p2, rep(0.999, 6)), p2))[1], 7.5)
 })
 
 test_that("exchangeable Al is the acid part of the CEC at low pH only", {
@@ -70,7 +74,8 @@ test_that("horizons and pedons carry the simulated pH and Al", {
   expect_equal(hz$al_cmol, 100 * hz$al / 1400)
   h <- pg_horizonate(sim, k = 4)
   # a horizon's pH follows from its own base saturation
-  expect_equal(h$ph_h2o, pmin(pmax(5.55 + 0.50 * log10(h$bs_pct / (100 - h$bs_pct)), 3.5), 7.5),
+  bs <- pmin(h$bs_pct, 99.5)
+  expect_equal(h$ph_h2o, pmin(pmax(5.55 + 0.50 * log10(bs / (100 - bs)), 3.5), 7.5),
                tolerance = 1e-10)
   expect_true(all(h$al_cmol <= h$cec_cmol - h$bases_cmol + 1e-10))
   skip_if_not_installed("soilKey")

@@ -18,14 +18,18 @@
 #'   and gibbsite `kaolinite`, `gibbsite` (kg m-3), `kaolinite_frac` (of the
 #'   clay), `kaolinite_pct` (% of the clay), `gibbsite_pct` (% of the fine
 #'   earth) and `ki` (molar SiO2 / Al2O3 of the clay); with iron oxides
-#'   `iron` (Fe), `hematite`, `goethite` and `redness` (Fe2O3; hematite
-#'   plus `w_gt` times goethite) (kg m-3), `fe_dcb_pct` (Fe, %),
+#'   `iron` (Fe), `hematite` (its share ripening with the soil age, see
+#'   `tau_hm`), `goethite` and `redness` (Fe2O3; hematite plus `w_gt` times
+#'   goethite) (kg m-3), `fe_dcb_pct` (Fe, %),
 #'   `hematite_pct`, `goethite_pct`, `redness_pct` (%) and
 #'   `munsell_hue_moist` (from the redness); with base-cation
 #'   exchangeable bases (leaching or biocycling) also `bases`, `cec` and
 #'   `al` (molc m-3), `bases_cmol`, `cec_cmol` and `al_cmol` (cmolc kg-1),
 #'   `bs_pct` (base saturation, %) and `ph_h2o` ([pg_ph()],
-#'   [pg_exchangeable_al()]).
+#'   [pg_exchangeable_al()]); with calcite `calcite` (molc m-3) and
+#'   `caco3_pct` (CaCO3, %, sodium salts included); with sodium `na` (molc
+#'   m-3), `na_cmol` (cmolc kg-1) and `esp_pct` (exchangeable sodium, % of
+#'   the CEC).
 #' @export
 pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
                            spc = requireNamespace("aqp", quietly = TRUE)) {
@@ -50,7 +54,8 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
   if (!is.null(s$Gb)) h$gibbsite <- as_vec(s$Gb)
   if (!is.null(s$Fo)) {
     h$iron <- as_vec(s$Fo)
-    f_hm <- as.numeric(torch::as_array(pg_hematite_fraction(sim$params, sim$forcing)$detach()$cpu()))
+    f_hm <- as.numeric(torch::as_array(pg_hematite_fraction(sim$params, sim$forcing,
+                                                        age = if (is.null(sim$params$tau_hm)) NULL else as.numeric(sim$times[time, ]))$detach()$cpu()))
     h$hematite <- h$iron * .FE2O3_PER_FE * rep(f_hm, each = g$n)
     w_gt <- if (is.null(sim$params$w_gt)) 0 else as.numeric(torch::as_array(sim$params$w_gt$detach()$cpu()))
     h$goethite <- h$iron * .FE2O3_PER_FE * rep(1 - f_hm, each = g$n)
@@ -63,6 +68,15 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
     h$cec_cmol <- 100 * h$cec / rho
     h$bases_cmol <- 100 * h$bases / rho
     h$bs_pct <- 100 * h$bases / pmax(h$cec, 1e-12)
+    if (!is.null(s$Cc)) {
+      h$calcite <- as_vec(s$Cc)
+      h$caco3_pct <- 100 * h$calcite * .CACO3_PER_MOLC / rho
+    }
+    if (!is.null(s$Na)) {
+      h$na <- as_vec(s$Na)
+      h$na_cmol <- 100 * h$na / rho
+      h$esp_pct <- 100 * h$na / pmax(h$cec, 1e-12)
+    }
     h$ph_h2o <- as_vec(pg_ph(s, sim$params))
     h$al <- as_vec(pg_exchangeable_al(s, sim$params))
     h$al_cmol <- 100 * h$al / rho

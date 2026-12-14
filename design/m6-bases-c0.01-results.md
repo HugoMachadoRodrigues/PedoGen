@@ -10,9 +10,9 @@ Cowlitz River 6, Honcut 10, Merced 9
 
 ```
       cb Cowlitz River Honcut Merced total
- 0.00100             0      8      9    17
- 0.00178             0      8      9    17
- 0.00316             0      8      9    17
+ 0.00100             0      8      5    13
+ 0.00178             0      8      5    13
+ 0.00316             0      8      5    13
  0.00562             0      8      9    17
  0.01000             0      8      9    17
  0.01780             0      8      9    17
@@ -20,7 +20,7 @@ Cowlitz River 6, Honcut 10, Merced 9
  0.05620             2     10      9    21
  0.10000             5     10      9    24
  0.17800             5     10      9    24
- 0.31600             5     10      5    20
+ 0.31600             5      8      5    18
  0.56200             5      2      5    12
  1.00000             5      2      5    12
  1.78000             5      2      5    12
@@ -31,9 +31,9 @@ Leave one chronosequence out (`cb` chosen on the other sites, scored on the held
 
 ```
       held_out cb_from_others correct  n
- Cowlitz River      0.1000000       5  6
-        Honcut      0.1000000      10 10
-        Merced      0.1778279       9  9
+ Cowlitz River            0.1       5  6
+        Honcut            0.1      10 10
+        Merced            0.1       9  9
 ```
 
 `cb` chosen on all sites: 0.1 molc m-3.
@@ -47,15 +47,15 @@ Leave one chronosequence out (`cb` chosen on the other sites, scored on the held
          Merced     1.5     23713.74           NA        40000           NA
         Ventura    13.9     31622.78           NA           NA           NA
                     wrb_sequence bs_min_oldest bs_surface_oldest
-   Regosols > Luvisols > Alisols          13.2              17.3
-   Regosols > Luvisols > Alisols           7.3              30.4
- Arenosols > Regosols > Luvisols          47.1              89.7
-             Regosols > Luvisols          94.2              94.2
+   Regosols > Luvisols > Alisols          13.0              17.2
+   Regosols > Luvisols > Alisols           6.1              30.3
+ Arenosols > Regosols > Luvisols          43.4              89.7
+  Regosols > Luvisols > Solonetz          97.7             100.0
  ph_range_oldest kaolinite_max_oldest
          5.1-5.3                   NA
-         5.0-6.0                   NA
-         5.5-6.9                   NA
-         6.2-7.5                   NA
+         5.0-5.9                   NA
+         5.5-6.7                   NA
+         6.4-8.1                   NA
 ```
 
 `sim_*`, `obs_*`: youngest simulated age, and youngest observed profile, in Alfisols and Ultisols; `bs_min_oldest`, `bs_surface_oldest`, `ph_range_oldest`: lowest and surface simulated base saturation (%), and range of pH, at the age of the oldest observed profile.

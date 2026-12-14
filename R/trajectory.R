@@ -42,7 +42,7 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
   if (k < 1L) stop("`k` must be at least 1.", call. = FALSE)
   avg <- intersect(c("soc", "primary", "clay", "soc_pct", "clay_pct", "bases", "cec",
                      "cec_cmol", "bases_cmol", "kaolinite", "gibbsite", "iron", "hematite",
-                     "goethite", "redness", "age"), names(hz))
+                     "goethite", "redness", "calcite", "na", "age"), names(hz))
   # pH and Al of a horizon follow from its own base saturation and acidity
   # (the relations are not linear, so layer values are not averaged)
   acid <- NULL
@@ -50,7 +50,8 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
     num <- function(v) as.numeric(torch::as_array(v$detach()$cpu()))
     acid <- data.frame(id = sprintf("p%03d", seq_along(num(x$params$ph50))),
                        ph50 = num(x$params$ph50), slope = num(x$params$ph_slope),
-                       ph_al = num(x$params$ph_al))
+                       ph_al = num(x$params$ph_al),
+                       ph_cal = if (is.null(x$params$ph_cal)) NA else num(x$params$ph_cal))
   } else {
     avg <- c(avg, intersect(c("ph_h2o", "al", "al_cmol"), names(hz)))
   }
@@ -68,10 +69,16 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
     for (v in avg) res[[v]] <- mapply(function(i, j) mean(p[[v]][i:j]), starts, ends)
     # base saturation of a horizon: its bases over its CEC
     if (all(c("bases", "cec") %in% avg)) res$bs_pct <- 100 * res$bases / pmax(res$cec, 1e-12)
+    if ("calcite" %in% avg) res$caco3_pct <- res$calcite * .CACO3_PER_MOLC * res$clay_pct / pmax(res$clay, 1e-12)
+    if ("na" %in% avg) {
+      res$na_cmol <- res$na * res$clay_pct / pmax(res$clay, 1e-12)
+      res$esp_pct <- 100 * res$na / pmax(res$cec, 1e-12)
+    }
     res <- mineral_columns(res)
     if (!is.null(acid)) {
       a <- acid[acid$id == p$id[1], ]
-      res$ph_h2o <- ph_from_bs(res$bs_pct / 100, a$ph50, a$slope)
+      res$ph_h2o <- if ("calcite" %in% avg) ph_from_bs(res$bs_pct / 100, a$ph50, a$slope, res$calcite, a$ph_cal) else
+        ph_from_bs(res$bs_pct / 100, a$ph50, a$slope)
       res$al <- al_from_acidity(res$cec - res$bases, res$ph_h2o, a$ph_al)
       res$al_cmol <- res$al * res$cec_cmol / pmax(res$cec, 1e-12)
     }
@@ -169,15 +176,17 @@ pg_as_pedons <- function(x, static = list(), site = list(), k = 5L, min_thicknes
     tab <- data.frame(top_cm = h$top, bottom_cm = h$bottom, clay_pct = h$clay_pct,
                       oc_pct = h$soc_pct)
     for (v in c("cec_cmol", "bs_pct", "ph_h2o", "al_cmol", "kaolinite_pct", "gibbsite_pct",
-                "fe_dcb_pct", "munsell_hue_moist")) {
+                "fe_dcb_pct", "munsell_hue_moist", "caco3_pct")) {
       if (v %in% names(h)) tab[[v]] <- h[[v]]
     }
     if ("ki" %in% names(h)) tab$sio2_al2o3_clay <- h$ki
     # the simulated sum of exchangeable bases, reported as Ca (soilKey keys
     # compare the sum Ca + Mg + K + Na with Al)
     if ("bases_cmol" %in% names(h)) {
-      tab$ca_cmol <- h$bases_cmol
-      tab$mg_cmol <- tab$k_cmol <- tab$na_cmol <- 0
+      na <- if ("na_cmol" %in% names(h)) h$na_cmol else 0
+      tab$ca_cmol <- h$bases_cmol - na
+      tab$mg_cmol <- tab$k_cmol <- 0
+      tab$na_cmol <- na
     }
     simulated <- setdiff(names(tab)[-(1:2)], names(static))
     for (nm in names(static)) {

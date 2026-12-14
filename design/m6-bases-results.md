@@ -15,23 +15,23 @@ Cowlitz River 6, Honcut 10, Merced 9
  0.00316             0      8      9    17
  0.00562             0      8      9    17
  0.01000             0      8      9    17
- 0.01780             0      8      9    17
+ 0.01780             0     10      9    19
  0.03160             0     10      9    19
- 0.05620             3     10      9    22
+ 0.05620             4     10      9    23
  0.10000             5     10      9    24
- 0.17800             5      6      9    20
- 0.31600             5      6      5    16
+ 0.17800             5      6      5    16
+ 0.31600             5      4      5    14
  0.56200             5      2      5    12
  1.00000             5      2      5    12
- 1.78000             5      2      5    12
- 3.16000             5      2      3    10
+ 1.78000             5      2      3    10
+ 3.16000             5      2      2     9
 ```
 
 Leave one chronosequence out (`cb` chosen on the other sites, scored on the held-out one):
 
 ```
       held_out cb_from_others correct  n
- Cowlitz River     0.05623413       3  6
+ Cowlitz River     0.03162278       0  6
         Honcut     0.10000000      10 10
         Merced     0.10000000       9  9
 ```
@@ -47,15 +47,15 @@ Leave one chronosequence out (`cb` chosen on the other sites, scored on the held
          Merced     1.5     23713.74   5623413.25        40000           NA
         Ventura    13.9     31622.78           NA           NA           NA
                               wrb_sequence bs_min_oldest bs_surface_oldest
-             Regosols > Luvisols > Alisols          12.5              12.5
+                        Regosols > Alisols          12.4              12.4
              Regosols > Luvisols > Alisols           0.2               0.2
- Arenosols > Regosols > Luvisols > Alisols          37.7              37.7
-                       Regosols > Luvisols          25.1              25.1
+ Arenosols > Regosols > Luvisols > Alisols          35.7              35.7
+           Regosols > Calcisols > Luvisols         100.0             100.0
  ph_range_oldest kaolinite_max_oldest
          5.1-5.1                   NA
-         4.2-5.1                   NA
-         5.4-5.8                   NA
-         5.3-7.5                   NA
+         4.2-5.0                   NA
+         5.4-5.7                   NA
+         6.7-8.1                   NA
 ```
 
 `sim_*`, `obs_*`: youngest simulated age, and youngest observed profile, in Alfisols and Ultisols; `bs_min_oldest`, `bs_surface_oldest`, `ph_range_oldest`: lowest and surface simulated base saturation (%), and range of pH, at the age of the oldest observed profile.

@@ -75,9 +75,13 @@ pg_gibbsite_step <- function(Kc, Gb, Cl, rate, dt) {
 
 # Share of the iron oxides that is hematite (design.md, section 4.4.5):
 # hematite is favoured by warmth and dryness, goethite by cool, wet soils,
-# f = 1 / (1 + exp(-((T - t_hm) / 3 - hm_perc log(q / q_ref)))). Length B.
-pg_hematite_fraction <- function(p, forcing) {
-  torch::torch_sigmoid((forcing$temp - p$t_hm) / 3 - p$hm_perc * torch::torch_log(forcing$perc / .Q_REF))
+# f = 1 / (1 + exp(-((T - t_hm) / 3 - hm_perc log(q / q_ref)))); given the
+# soil age (yr, length B), it ripens towards f as ferrihydrite and goethite
+# give way to hematite: f (1 - exp(-age / tau_hm)). Length B.
+pg_hematite_fraction <- function(p, forcing, age = NULL) {
+  f <- torch::torch_sigmoid((forcing$temp - p$t_hm) / 3 - p$hm_perc * torch::torch_log(forcing$perc / .Q_REF))
+  if (is.null(age)) return(f)
+  f * (1 - torch::torch_exp(-new_tensor(age, dtype = p$tau_hm$dtype, device = p$tau_hm$device) / p$tau_hm))
 }
 
 #' Clay illuviation operators

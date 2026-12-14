@@ -30,12 +30,17 @@
 #'   \item{coarse_pct}{Coarse fragments (%).}
 #'   \item{zr_pct}{Total zirconium (%), an immobile element.}
 #'   \item{fe_total}{Total iron (%), by X-ray fluorescence or ICP.}
+#'   \item{ca_total, mg_total, na_total, k_total}{Total calcium, magnesium,
+#'     sodium and potassium (%), as iron.}
 #'   \item{fe_dith}{Dithionite-extractable iron (mg g-1).}
 #'   \item{ph_h2o}{pH in water (1:1).}
 #'   \item{cec_sum}{Sum of exchangeable cations (cmolc kg-1).}
 #'   \item{ca_exch, mg_exch, k_exch, na_exch}{Exchangeable cations
 #'     (cmolc kg-1).}
 #'   \item{fe_ox, al_ox}{Oxalate-extractable iron and aluminium.}
+#'   \item{ph_h2o_assumed}{`TRUE` where `ph_h2o` is a pH whose method the
+#'     release leaves open (water or KCl, all of Honcut), taken as pH in
+#'     water (see `data-raw/usgs_bulletin_1590.R`).}
 #'   \item{bs_sum_pct}{Base saturation, the four bases over `cec_sum` (%).}
 #'   \item{hue_moist, value_moist, chroma_moist}{Munsell colour of the moist
 #'     soil (primary colour); three typos of the source are corrected or

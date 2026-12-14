@@ -211,11 +211,16 @@ and `Fg`.
   (Schwertmann), so its share of the oxides is
   `f_hm = 1 / (1 + exp(-((T - t_hm) / 3 - hm_perc log(q / q_ref))))`,
   with `t_hm` the temperature at which they are equally likely at
-  reference percolation. Calibrated on the observed hue and dithionite Fe
-  of the USGS data (`design/m6-calibration-results.md`), with the goethite
-  weight below: `t_hm` = 23 degC and `hm_perc` = 0. The dryness effect is
-  kept as a parameter but these western US chronosequences do not support
-  it (their warm sites are also their dry ones).
+  reference percolation. Hematite forms slowly, from ferrihydrite and at
+  the expense of goethite, so the share ripens with soil age t:
+  `f_hm (1 - exp(-t / tau_hm))`. At Honcut, horizons with the same
+  dithionite Fe (21-25 g kg-1) are 10YR at 600 yr, 7.5YR at 10 kyr, 5YR at
+  130 kyr and 2.5YR at 250 kyr. Calibrated on the observed hue and
+  dithionite Fe of the USGS data (`design/m6-calibration-results.md`), with
+  the goethite weight below: `t_hm` = 14 degC, `tau_hm` = 300 kyr,
+  `hm_perc` = 0. The dryness effect is kept as a parameter but these
+  western US chronosequences do not support it (their warm sites are also
+  their dry ones).
 - Colour: Munsell hue (moist) from the redness, hematite plus `w_gt` times
   goethite (% Fe2O3 of the fine earth): < 0.3 % 10YR, < 0.7 % 7.5YR,
   < 1.5 % 5YR, < 5 % 2.5YR, 10R above (a few per mille of hematite redden
@@ -224,10 +229,14 @@ and `Fg`.
   hematite, the hue reddens with the amount of oxides (10YR horizons have
   13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). With
   hematite alone every Cowlitz River horizon was 10YR (hue error 2.7
-  steps). `w_gt` = 0.1, fitted with `t_hm` on all chronosequences: the hue
-  error at Cowlitz River falls to 1.3 steps (1.7 with `w_gt` fitted
-  without it) and is unchanged elsewhere; over all 362 horizons 1.69 to
-  1.51 steps. Value and chroma are not simulated.
+  steps). `w_gt` = 0.08, fitted with `t_hm` and `tau_hm` on all
+  chronosequences. Over 362 horizons the hue error on measured Fe falls
+  from 1.69 steps (hematite alone, no ripening) to 1.51 (goethite weight)
+  and 0.85 (with ripening); Honcut 2.00 to 0.64 (0.79 held out), Merced
+  1.63 to 0.99 (1.27 held out), Cowlitz River 2.73 to 1.69 (as held out),
+  Ventura 0.38 to 0.49, the Colorado alpine site unchanged at 0.73 (its
+  7.5YR horizons, mostly organic A horizons at 11 kyr, do not follow the
+  oxides at -3.8 degC). Value and chroma are not simulated.
 
 - Parent-material iron (applications, `dev/m6_iron.R`): the terraces of a
   chronosequence are not all cut in one alluvium. At Merced the Modesto,
@@ -374,7 +383,8 @@ Diagnostic, not state: pH and exchangeable Al are functions of the
 simulated exchange complex, computed when bases are simulated
 (`pg_ph()`, `pg_exchangeable_al()`), differentiable in the parameters.
 
-    pH = ph50 + ph_slope log10(BS / (1 - BS)),   limited to 3.5-7.5
+    pH = ph50 + ph_slope log10(BS / (1 - BS)),   BS up to 99.5 %, pH 3.5-7.5
+    pH -> pH + (1 - exp(-Cc / 28)) (ph_cal - pH)  with calcite (section 4.8)
     Al = (CEC - Bx) / (1 + exp((pH - ph_al) / 0.25))
 
 - The pH relation has the form of Henderson-Hasselbalch for a weak acid
@@ -394,19 +404,121 @@ simulated exchange complex, computed when bases are simulated
   `ph50` is better
   treated as site-specific when data allow. The upper limit stands for the absence of
   carbonates.
+- Base saturation enters the relation up to 99.5 %, the limit the
+  calibration applies to the measured values (base saturation by sum of
+  cations does not resolve the last half per cent). A saturated,
+  non-calcareous soil then has pH `ph50 + 2.3 ph_slope` = 6.70 with the
+  defaults; the 55 measured horizons with base saturation above 99.5 %,
+  neither calcareous nor sodic, have pH 6.74 on average. Without the limit
+  the dry sites, simulated at 99.8-100 % base saturation, reached 7.3-7.5
+  (Merced bias +0.7).
+- Calcareous and sodic horizons: their pH is set by calcite (section 4.8)
+  or by sodium, not by the base saturation. The validation reports them
+  apart (designation "ca"; exchangeable Na at least 15 % of the CEC, or
+  the "n" suffix). The sodic ones are out of reach: Merced M31 (10 kyr, Na
+  80-120 % of the CEC, pH 9.6-10) is local sodium, from groundwater or
+  its landscape position (the other 10 kyr profiles have 3.5 %), and the
+  model has no sodium effect on pH.
+- Merced 3 Myr (China Hat, pH 3.9-4.9 at base saturation 40-76 %) is
+  simulated 1.7 units too alkaline, for two reasons the model does not
+  remove: its own pH-base saturation relation is steeper than the common
+  one (about `ph50` 4.1 and `ph_slope` 1.1, while Cowlitz River at the
+  same base saturation follows the common one), with 12-20 % exchangeable
+  Na in CH2 and CH3, whose salts lower the pH in water; and its simulated
+  base saturation is 85 % against 61 %, because the annual (Turc)
+  percolation, 1.5 mm, misses the winter leaching of a Mediterranean
+  climate. A monthly water balance would change the percolation of every
+  site and with it the clay fits of M4.
 - Exchangeable acidity (CEC - bases) is Al below `ph_al` (default 5) and H
   above, with a transition 0.25 pH units wide: Al3+ hydrolyses and leaves
   the exchange complex as the pH rises above about 5.5.
 - Horizons: pH and Al of a horizon are computed from its own base
   saturation and acidity (the relations are not linear, so layer values
   are not averaged).
-- To soilKey: `ph_h2o`, `al_cmol`, and the sum of exchangeable bases as
-  `ca_cmol` with Mg, K and Na set to 0 (the keys compare their sum with Al;
-  the split among cations is not simulated).
+- To soilKey: `ph_h2o`, `al_cmol`, the exchangeable bases other than
+  sodium as `ca_cmol` with Mg and K set to 0 (the keys compare their sum
+  with Al), exchangeable sodium as `na_cmol` (0 without the `"sodium"`
+  process) and `caco3_pct` with calcite.
 
-### 4.8 v2 candidates
+### 4.8 Calcite (M6)
 
-pH buffering by organic acids and carbonates; colour value and chroma
+State `Cc` (molc m-3 of base equivalents; CaCO3 = 0.05 kg per molc),
+process `"carbonates"` (needs `"leaching"` and precipitation in the
+forcing). Bases above the CEC (released by weathering or deposited) move
+down with the water, which carries at most the calcite solubility `c_cal`
+(Ca at soil CO2, default 3 molc m-3) times its flux. The flux leaving a
+layer falls with depth as roots take the water up,
+
+    w(z) = q + (P - q) exp(-z / zr)
+
+(P precipitation, q percolation below the root zone, zr the rooting depth
+of section 4.6). In each layer the exchange complex, its calcite and what
+arrives from above fill the CEC; the rest r_i goes down, at most cap_i =
+c_cal w_i dt / dz:
+
+    c_i = min(cap_i, max(0, c_{i-1} + x_i + Cc_i - cec_i))
+    Cc_i <- r_i - c_i
+
+The surface layers, where much water passes, are washed of calcite and it
+accumulates where the water stops, as a calcic horizon; calcite dissolves
+again wherever the water can carry it or the exchange complex has room.
+The recursion is a composition of clamps, which compose into clamps, so a
+log-step scan computes it for all layers at once (differentiable almost
+everywhere). Calcite sets the pH of a layer: it tends to `ph_cal` (8.05,
+the mean of the 12 Ventura horizons designated "ca"), with weight
+1 - exp(-Cc / 28), 28 molc m-3 being 0.1 % CaCO3.
+
+The calcium comes from the atmosphere. Merced (granitic alluvium, 300 mm
+of rain, 1.5 mm percolation) and Ventura (marine sandstone, 360 mm, 14 mm)
+have the same total Ca (about 1.5 %), yet only Ventura has calcic
+horizons: weathering alone leaves none at either. At Ventura, dust and sea
+spray: `bdep` = 0.1 molc m-2 yr-1, scanned on the validation (0.02-1), puts
+calcite at 80-120 cm at 2 kyr and from 90 cm at 80 kyr, as measured
+(C1ca from 60 and 120 cm; 4B22tca from 90 cm); the horizons it makes
+calcareous without the "ca" suffix have measured pH 7.9-8.7 but one. A
+setting fitted on one chronosequence, like the base deposition at Cowlitz
+River.
+
+### 4.9 Exchangeable sodium (M6)
+
+State `Na` (molc m-3, part of `Bx`), process `"sodium"` (needs
+`"leaching"`). Weathering releases a share `f_na` of its bases as sodium:
+Na / (Na + K + 2 Ca + 2 Mg) in molc of the total analyses of each
+chronosequence (Merced 0.35, Ventura 0.29, Cowlitz River 0.23; default
+0.2). Sodium is held far more weakly than Ca and Mg: the percolating water
+carries it at `s_na` times the concentration of the other bases (two
+pools, each solved implicitly), and of the bases above the CEC it carries
+the share s_na c_i / (total_i + (s_na - 1) Na_i), at most all the sodium
+of the layer (an affine-min recursion, also a log-step scan). Sodium the
+water leaves behind beyond the bases of a layer is sodium salt (`Ns`, part
+of `Cc`). Plants take up Ca, Mg and K, not sodium, and the litter bases
+that refill the root zone leave the sodium in place; bases on mobilised
+clay take their sodium with them. `ndep` adds sea-salt sodium to the
+surface layer (default 0).
+
+The parent material keeps the exchangeable sodium of the youngest
+profiles (Merced 8.5 %, Ventura 5.3 % of the CEC): at Merced the measured
+exchangeable sodium stays at 2-7 % from the youngest to the oldest
+terraces, a stock, not a supply. `s_na` = 300 is scanned on the non-sodic
+horizons of Merced (3-500): with less, the sodium released by weathering
+stays in a profile that 1.5 mm of annual percolation hardly washes
+(exchangeable Na 51 % at `s_na` = 10, 3.0 % at 300 against 4.6 %). Sodium
+deposition at Merced was rejected: even 0.002 molc m-2 yr-1 piles up where
+the water stops and doubles the error. Ventura, on the coast, is the
+opposite: its calcic horizons are also sodic (15-22 % in V8, 80 kyr), and
+without a supply the water and the deposited calcium take its sodium out
+(0 %). Sea salt, `ndep` = 0.08 molc m-2 yr-1 there (18 kg Na ha-1 yr-1),
+gives 10.0 % against 10.9 % (r 0.64, against -0.19 without). The cost:
+sodium salts share the calcite-limited carrying capacity of the water, so
+the calcite settles above the sodic zone, and the pH of the "ca" horizons
+is 6.9 against 8.05 (RMSE 1.26, 0.43 without sea salt). A carrying
+capacity of its own for the soluble sodium salts would remove this. At
+Merced the level is right but not the pattern (r 0.0): what sets the
+sodium of a horizon there is not in the model.
+
+### 4.10 v2 candidates
+
+pH buffering by organic acids; sodium effects on pH; colour value and chroma
 (organic matter); redox and Fe redistribution; decalcification; lateral transport on
 hillslopes (catena).
 
@@ -785,3 +897,31 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   2.5YR. Leaving one chronosequence out, the hue error is worse than with
   hematite alone at Honcut and Merced (2.24 and 2.04 against 2.00 and
   1.63): the gain is at Cowlitz River only.
+- 2026-12-14 — M6: the hematite share ripens with soil age,
+  `f_hm (1 - exp(-t / tau_hm))` (new `tau_hm` = 300 kyr; `t_hm` 14 degC,
+  `w_gt` 0.08). At Honcut the hue reddens with age at the same dithionite
+  Fe; with a share set by climate alone its 1.6 Ma profiles were 5YR
+  against mostly 10R and 2.5YR. Hue error on measured Fe 1.51 to 0.85
+  steps; held out, Honcut 2.24 to 0.79 and Merced 2.04 to 1.27, Ventura
+  0.38 to 0.49. This also removes the out-of-sample cost of the goethite
+  weight noted in the entry above.
+- 2026-12-14 — M6: base saturation enters the pH relation up to 99.5 %,
+  as in its calibration; a saturated, non-calcareous soil is at pH 6.70
+  (6.74 measured on 55 such horizons) instead of 7.5. Merced pH bias +0.7
+  to +0.3.
+- 2026-12-14 — Package data: Honcut pH. The release records it in a
+  column whose method it leaves open (water or KCl, "the publication does
+  not specify"). It is taken as pH in water and flagged
+  (`ph_h2o_assumed`): pH in water is 1.2-1.3 units above pH in KCl where
+  both were measured, so as KCl the Honcut values would mean pH 8 in water
+  without carbonate, while as water they match Merced on the same ages and
+  climate. 153 horizons; Honcut enters the pH validation.
+- 2026-12-14 — M6: calcite (section 4.8, process `"carbonates"`, state
+  `Cc`, parameters `c_cal` and `ph_cal`; precipitation in the forcing)
+  and exchangeable sodium (section 4.9, process `"sodium"`, states `Na`
+  and `Ns`, parameters `f_na`, `s_na` and `ndep`). Calcite reproduces the
+  calcic horizons of Ventura with calcium dust (`bdep` = 0.1 there) and
+  forms nowhere else; sodium reproduces the level of the exchangeable
+  sodium of Merced, and at Ventura, with sea salt (`ndep` = 0.08), its
+  level and its sodic calcic horizons, at the cost of the calcite depth. The validation now
+  reports the pH of calcareous and sodic horizons apart from the others.

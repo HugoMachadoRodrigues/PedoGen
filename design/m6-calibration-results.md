@@ -26,7 +26,19 @@ Leaving one chronosequence out (RMSE, pH units):
 
 ## Hematite, goethite and hue
 
-362 horizons with a moist Munsell hue and dithionite Fe. The hue follows the hematite content plus `w_gt` times the goethite content (Fe2O3): hematite reddens a soil far more than goethite, but at Cowlitz River, where the cool climate leaves about 2 % of the oxides as hematite, the hue reddens with the amount of oxides (10YR horizons have 13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). Fitted: `t_hm` = 23 degC, `w_gt` = 0.1; mean absolute hue error 1.51 steps (hematite alone, `t_hm` = 20 degC: 1.69; first guess 15 degC and `hm_perc` = 1: 3.34). With these, the dryness weight `hm_perc` stays at 0 (table below).
+362 horizons with a moist Munsell hue and dithionite Fe. The hue follows the hematite content plus `w_gt` times the goethite content (Fe2O3): hematite reddens a soil far more than goethite, but at Cowlitz River, where the cool climate leaves little hematite, the hue reddens with the amount of oxides (10YR horizons have 13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). The hematite share ripens with soil age, `f (1 - exp(-age / tau_hm))`: at Honcut, horizons with the same dithionite Fe (about 21-25 g kg-1) are 10YR at 600 yr, 7.5YR at 10 kyr, 5YR at 130 kyr and 2.5YR at 250 kyr (table below), as ferrihydrite and goethite give way to hematite. Fitted: `t_hm` = 14 degC, `w_gt` = 0.08, `tau_hm` = 300000 yr; mean absolute hue error 0.85 steps (without ripening, `t_hm` = 23 degC and `w_gt` = 0.1: 1.51; hematite alone, `t_hm` = 20 degC: 1.69; first guess 15 degC and `hm_perc` = 1: 3.34). With these, the dryness weight `hm_perc` stays at 0 (table below).
+
+Honcut: moist hue of the horizons by age (counts) and mean dithionite Fe (g kg-1):
+
+```
+ 10R 10YR 2.5Y 2.5YR 5YR 7.5YR fe_dith
+   0   19    0     0   0     4    20.2
+   0    1    0     0   0    27    25.1
+   0    0    2     0   1    11    13.1
+   0    0    0     0  16     6    22.9
+   0    0    0    16  17     1    22.7
+   9    0    0    10   4     1    37.6
+```
 
 ```
          chronosequence  mat  perc  hobs
@@ -40,35 +52,57 @@ Leaving one chronosequence out (RMSE, pH units):
 Per chronosequence (mean absolute hue error, steps):
 
 ```
-         chronosequence   n mae_fitted mae_hematite_alone
- Colorado alpine gneiss  24       0.73               0.73
-          Cowlitz River  43       1.28               2.73
-                 Honcut 145       2.00               2.00
-                 Merced 104       1.59               1.63
-                Ventura  46       0.38               0.38
+         chronosequence   n mae_fitted mae_no_ripening mae_hematite_alone
+ Colorado alpine gneiss  24       0.73            0.73               0.73
+          Cowlitz River  43       1.69            1.28               2.73
+                 Honcut 145       0.64            2.00               2.00
+                 Merced 104       0.99            1.59               1.63
+                Ventura  46       0.49            0.38               0.38
 ```
 
-Leaving one chronosequence out (`fit_1` = `t_hm`, `fit_2` = `w_gt`; `error_old_default`: hematite alone at 20 degC):
+Leaving one chronosequence out (refitted on the others: with ripening, without it, and hematite alone at 20 degC):
 
 ```
-               held_out   n fit_1 fit_2 error_fitted error_old_default
- Colorado alpine gneiss  24    23  0.10         0.73              0.73
-          Cowlitz River  43    23  0.08         1.69              2.73
-                 Honcut 145    27  0.12         2.24              2.00
-                 Merced 104    20  0.08         2.04              1.63
-                Ventura  46    23  0.10         0.38              0.38
+               held_out   n t_hm w_gt tau_hm error_fitted error_no_ripening
+ Colorado alpine gneiss  24   14 0.08 300000         0.73              0.73
+          Cowlitz River  43   14 0.08 300000         1.69              1.40
+                 Honcut 145   15 0.07 150000         0.91              2.24
+                 Merced 104   18 0.08 100000         1.27              1.92
+                Ventura  46   13 0.09 300000         0.54              0.38
+ error_hematite_alone
+                 0.73
+                 2.73
+                 2.00
+                 1.63
+                 0.38
 ```
 
-Dryness weight at the fitted `t_hm` and `w_gt`:
+Best fit for each ripening time (`Inf`: no ripening):
+
+```
+  tau_hm t_hm w_gt   mae
+   10000   21 0.07 1.174
+   30000   20 0.08 1.001
+  100000   18 0.09 0.898
+  150000   17 0.09 0.870
+  200000   16 0.09 0.856
+  300000   14 0.08 0.849
+  500000    7 0.08 0.919
+  700000    4 0.15 1.022
+ 1000000    9 0.09 1.070
+     Inf   23 0.10 1.506
+```
+
+Dryness weight at the fitted `t_hm`, `w_gt` and `tau_hm`:
 
 ```
  hm_perc   mae
-     0.0 1.506
-     0.1 1.637
-     0.2 1.713
-     0.3 1.789
-     0.5 1.975
-     1.0 2.631
+     0.0 0.849
+     0.1 0.849
+     0.2 0.836
+     0.3 0.863
+     0.5 0.905
+     1.0 0.919
 ```
 
 ## Parent-material iron
@@ -200,34 +234,34 @@ Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizo
 
 ## Atmospheric deposition of bases
 
-Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (58 horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 % from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.1, `kb` = 0.01, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Fitted on the base saturation of these horizons: `bdep` = 0.01, RMSE 22.9 % (26.1 without deposition). The other chronosequences keep none (`dev/m6_deposition.R`); this rests on one site. The depth pattern is not reproduced (r close to 0): the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.
+Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (58 horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 % from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.1, `kb` = 0.01, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Fitted on the base saturation of these horizons: `bdep` = 0.01, RMSE 23.1 % (27.5 without deposition). The other chronosequences keep none (`dev/m6_deposition.R`); this rests on one site. The depth pattern is not reproduced (r close to 0): the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.
 
 ```
-   bdep  rmse   bias    r
- 0.0000 26.12 -15.81 0.17
- 0.0025 24.47 -11.27 0.13
- 0.0050 23.44  -7.13 0.10
- 0.0075 22.93  -3.20 0.07
- 0.0100 22.90   0.47 0.06
- 0.0125 23.36   4.02 0.04
- 0.0150 24.13   7.41 0.03
- 0.0200 26.76  13.94 0.02
- 0.0300 34.34  26.06 0.02
+   bdep  rmse   bias     r
+ 0.0000 27.53 -19.45  0.16
+ 0.0025 25.50 -14.68  0.10
+ 0.0050 24.14 -10.23  0.06
+ 0.0075 23.34  -6.17  0.03
+ 0.0100 23.05  -2.31  0.01
+ 0.0125 23.14   1.30 -0.01
+ 0.0150 23.71   4.79 -0.02
+ 0.0200 25.81  11.40 -0.04
+ 0.0300 32.85  23.72 -0.05
 ```
 
 Mean base saturation per age at Cowlitz River (%, horizons 0-300 cm):
 
 ```
      age observed no_deposition fitted
-     250     45.8          13.4   22.4
-   11000     55.1          33.5   48.7
-   14000     37.8          34.3   52.5
-   24000     23.2          38.5   53.3
-   60000     42.6          27.4   43.0
-  150000     35.7          20.2   39.0
-  225000     34.8          11.8   29.3
-  300000     30.1           7.6   25.6
-  500000     37.7           3.0   20.8
- 1200000     15.9           0.4   14.9
+     250     45.8          11.3   20.3
+   11000     55.1          26.5   42.9
+   14000     37.8          27.1   47.0
+   24000     23.2          32.2   48.7
+   60000     42.6          21.9   38.4
+  150000     35.7          16.4   36.9
+  225000     34.8           9.2   27.4
+  300000     30.1           5.9   24.1
+  500000     37.7           2.3   20.2
+ 1200000     15.9           0.3   14.8
 ```
 
