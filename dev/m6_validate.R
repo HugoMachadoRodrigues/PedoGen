@@ -66,7 +66,7 @@ sim_site <- function(name) {
   # each observed horizon: mean of the simulated layers within its limits
   obs <- merge(hz_obs, pr[, c("profile_id", "profile", "age")])
   obs <- obs[obs$top < 300, ]
-  cols <- intersect(c("ph_h2o", "bs_pct", "fe_dcb_pct", "hematite_pct", "kaolinite_frac", "clay",
+  cols <- intersect(c("ph_h2o", "bs_pct", "fe_dcb_pct", "hematite_pct", "redness_pct", "kaolinite_frac", "clay",
                       "kaolinite", "gibbsite"), names(hs))
   sim_at <- t(vapply(seq_len(nrow(obs)), function(i) {
     l <- hs[hs$age == obs$age[i] & hs$bottom > obs$top[i] & hs$top < min(obs$bottom[i], 300), ]
@@ -77,7 +77,7 @@ sim_site <- function(name) {
   out <- data.frame(chronosequence = name, obs[, c("profile", "age", "top", "bottom", "hzn", "ph_h2o",
                                                    "bs_sum_pct", "fe_dith", "hue_moist")], sim_at)
   if (minerals) {
-    out$sim_hue <- hue_from_hematite(out$sim_hematite_pct)
+    out$sim_hue <- hue_from_hematite(out$sim_redness_pct)
     out$sim_fe <- 10 * out$sim_fe_dcb_pct
     out$sim_2to1_frac <- 1 - (out$sim_kaolinite + out$sim_gibbsite) / pmax(out$sim_clay, 1e-12)
   }

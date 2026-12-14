@@ -24,9 +24,9 @@ Leaving one chronosequence out (RMSE, pH units):
                 Ventura 26  5.45  0.45         0.96              0.64
 ```
 
-## Hematite and hue
+## Hematite, goethite and hue
 
-362 horizons with a moist Munsell hue and dithionite Fe. Fitted: `t_hm` = 20 degC, `hm_perc` = 0; mean absolute hue error 1.69 steps (old 15 degC and 1: 3.34).
+362 horizons with a moist Munsell hue and dithionite Fe. The hue follows the hematite content plus `w_gt` times the goethite content (Fe2O3): hematite reddens a soil far more than goethite, but at Cowlitz River, where the cool climate leaves about 2 % of the oxides as hematite, the hue reddens with the amount of oxides (10YR horizons have 13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). Fitted: `t_hm` = 23 degC, `w_gt` = 0.1; mean absolute hue error 1.51 steps (hematite alone, `t_hm` = 20 degC: 1.69; first guess 15 degC and `hm_perc` = 1: 3.34). With these, the dryness weight `hm_perc` stays at 0 (table below).
 
 ```
          chronosequence  mat  perc  hobs
@@ -37,15 +37,38 @@ Leaving one chronosequence out (RMSE, pH units):
                 Ventura 15.0 0.014 9.511
 ```
 
-Leaving one chronosequence out (mean absolute hue error):
+Per chronosequence (mean absolute hue error, steps):
+
+```
+         chronosequence   n mae_fitted mae_hematite_alone
+ Colorado alpine gneiss  24       0.73               0.73
+          Cowlitz River  43       1.28               2.73
+                 Honcut 145       2.00               2.00
+                 Merced 104       1.59               1.63
+                Ventura  46       0.38               0.38
+```
+
+Leaving one chronosequence out (`fit_1` = `t_hm`, `fit_2` = `w_gt`; `error_old_default`: hematite alone at 20 degC):
 
 ```
                held_out   n fit_1 fit_2 error_fitted error_old_default
- Colorado alpine gneiss  24    20   0.0         0.73              0.73
-          Cowlitz River  43    20   0.0         2.73              2.09
-                 Honcut 145    23   0.1         2.43              3.55
-                 Merced 104    19   0.0         1.97              3.51
-                Ventura  46    21   0.0         0.49              4.84
+ Colorado alpine gneiss  24    23  0.10         0.73              0.73
+          Cowlitz River  43    23  0.08         1.69              2.73
+                 Honcut 145    27  0.12         2.24              2.00
+                 Merced 104    20  0.08         2.04              1.63
+                Ventura  46    23  0.10         0.38              0.38
+```
+
+Dryness weight at the fitted `t_hm` and `w_gt`:
+
+```
+ hm_perc   mae
+     0.0 1.506
+     0.1 1.637
+     0.2 1.713
+     0.3 1.789
+     0.5 1.975
+     1.0 2.631
 ```
 
 ## Parent-material iron

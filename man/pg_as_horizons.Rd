@@ -28,8 +28,10 @@ A data frame or a \code{SoilProfileCollection} with columns \code{id}, \code{top
 and gibbsite \code{kaolinite}, \code{gibbsite} (kg m-3), \code{kaolinite_frac} (of the
 clay), \code{kaolinite_pct} (\% of the clay), \code{gibbsite_pct} (\% of the fine
 earth) and \code{ki} (molar SiO2 / Al2O3 of the clay); with iron oxides
-\code{iron} (Fe) and \code{hematite} (Fe2O3) (kg m-3), \code{fe_dcb_pct} (Fe, \%),
-\code{hematite_pct} (\%) and \code{munsell_hue_moist}; with base-cation
+\code{iron} (Fe), \code{hematite}, \code{goethite} and \code{redness} (Fe2O3; hematite
+plus \code{w_gt} times goethite) (kg m-3), \code{fe_dcb_pct} (Fe, \%),
+\code{hematite_pct}, \code{goethite_pct}, \code{redness_pct} (\%) and
+\code{munsell_hue_moist} (from the redness); with base-cation
 exchangeable bases (leaching or biocycling) also \code{bases}, \code{cec} and
 \code{al} (molc m-3), \code{bases_cmol}, \code{cec_cmol} and \code{al_cmol} (cmolc kg-1),
 \code{bs_pct} (base saturation, \%) and \code{ph_h2o} (\code{\link[=pg_ph]{pg_ph()}},

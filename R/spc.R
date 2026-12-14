@@ -18,8 +18,10 @@
 #'   and gibbsite `kaolinite`, `gibbsite` (kg m-3), `kaolinite_frac` (of the
 #'   clay), `kaolinite_pct` (% of the clay), `gibbsite_pct` (% of the fine
 #'   earth) and `ki` (molar SiO2 / Al2O3 of the clay); with iron oxides
-#'   `iron` (Fe) and `hematite` (Fe2O3) (kg m-3), `fe_dcb_pct` (Fe, %),
-#'   `hematite_pct` (%) and `munsell_hue_moist`; with base-cation
+#'   `iron` (Fe), `hematite`, `goethite` and `redness` (Fe2O3; hematite
+#'   plus `w_gt` times goethite) (kg m-3), `fe_dcb_pct` (Fe, %),
+#'   `hematite_pct`, `goethite_pct`, `redness_pct` (%) and
+#'   `munsell_hue_moist` (from the redness); with base-cation
 #'   exchangeable bases (leaching or biocycling) also `bases`, `cec` and
 #'   `al` (molc m-3), `bases_cmol`, `cec_cmol` and `al_cmol` (cmolc kg-1),
 #'   `bs_pct` (base saturation, %) and `ph_h2o` ([pg_ph()],
@@ -50,6 +52,9 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
     h$iron <- as_vec(s$Fo)
     f_hm <- as.numeric(torch::as_array(pg_hematite_fraction(sim$params, sim$forcing)$detach()$cpu()))
     h$hematite <- h$iron * .FE2O3_PER_FE * rep(f_hm, each = g$n)
+    w_gt <- if (is.null(sim$params$w_gt)) 0 else as.numeric(torch::as_array(sim$params$w_gt$detach()$cpu()))
+    h$goethite <- h$iron * .FE2O3_PER_FE * rep(1 - f_hm, each = g$n)
+    h$redness <- h$hematite + h$goethite * rep(rep_len(w_gt, length(f_hm)), each = g$n)
   }
   h <- mineral_columns(h)
   if (!is.null(s$Bx) && !is.null(sim$params)) {
@@ -106,7 +111,9 @@ mineral_columns <- function(h) {
   if (!is.null(h$iron)) {
     h$fe_dcb_pct <- h$iron * pct
     h$hematite_pct <- h$hematite * pct
-    h$munsell_hue_moist <- hue_from_hematite(h$hematite_pct)
+    if (!is.null(h$goethite)) h$goethite_pct <- h$goethite * pct
+    h$redness_pct <- if (is.null(h$redness)) h$hematite_pct else h$redness * pct
+    h$munsell_hue_moist <- hue_from_hematite(h$redness_pct)
   }
   h
 }
@@ -119,7 +126,9 @@ clay_ki <- function(s21, kc, gb) {
 
 # Munsell hue (moist) from hematite content (% Fe2O3 of the fine earth): a
 # few per mille of hematite redden a soil past 7.5YR and about 1.5 % gives
-# 2.5YR (Torrent et al. 1983); without hematite, goethite gives 10YR.
+# 2.5YR (Torrent et al. 1983). pg_as_horizons() passes the redness, hematite
+# plus w_gt times goethite: goethite alone gives 10YR, and 7.5YR when the
+# oxides are abundant.
 hue_from_hematite <- function(hm) {
   as.character(cut(hm, c(-Inf, 0.3, 0.7, 1.5, 5, Inf),
                    labels = c("10YR", "7.5YR", "5YR", "2.5YR", "10R"), right = FALSE))

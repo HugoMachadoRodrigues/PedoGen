@@ -9,35 +9,35 @@
     "kw", "Ea", "zw", "y", "kd", "zd", "phi",
     "yb", "cb", "a_clay", "a_om", "kb", "zr",
     "ph50", "ph_slope", "ph_al", "kk", "a_kaol",
-    "kgb", "a_gib", "yfe", "rfe", "rfg", "fmo", "t_hm", "hm_perc", "bdep"
+    "kgb", "a_gib", "yfe", "rfe", "rfg", "fmo", "t_hm", "hm_perc", "bdep", "w_gt"
   ),
   process = c(
     rep("carbon", 5), rep("bioturbation", 2),
     rep("weathering", 4), rep("illuviation", 3),
     rep("leaching", 4), rep("biocycling", 2),
     rep("acidity", 3), rep("kaolinisation", 2),
-    rep("gibbsite", 2), rep("iron_oxides", 6), "leaching"
+    rep("gibbsite", 2), rep("iron_oxides", 6), "leaching", "iron_oxides"
   ),
   transform = c(
     "log", "log", "log", "log", "logit", "log", "log",
     "log", "log", "log", "logit", "log", "log", "log",
     "log", "log", "log", "log", "log", "log",
     "log", "log", "log", "log", "log",
-    "log", "log", "logit", "log", "log", "logit", "log", "identity", "identity"
+    "log", "log", "logit", "log", "log", "logit", "log", "identity", "identity", "logit"
   ),
   default = c(
     0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
     2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3,
     2, 0.1, 40, 300, 0.01, 0.3,
     5.55, 0.50, 5, 1e-6, 8,
-    2e-7, 1, 0.03, 1, 10, 0.35, 20, 0, 0
+    2e-7, 1, 0.03, 1, 10, 0.35, 23, 0, 0, 0.1
   ),
   unit = c(
     "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
     "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1",
     "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1", "yr-1", "m",
     "-", "-", "-", "yr-1", "cmolc kg-1",
-    "yr-1", "cmolc kg-1", "-", "-", "-", "-", "degC", "-", "molc m-2 yr-1"
+    "yr-1", "cmolc kg-1", "-", "-", "-", "-", "degC", "-", "molc m-2 yr-1", "-"
   ),
   description = c(
     "Total carbon input to the column",
@@ -73,7 +73,8 @@
     "Share of the iron oxides that moves with the mobilised clay (relative to the clay's mobile fraction)",
     "Temperature at which hematite and goethite are equally likely at reference percolation",
     "Weight of log(percolation / reference) against hematite (drier soils redder)",
-    "Atmospheric deposition of base cations (dust, sea salt) onto the surface layer"
+    "Atmospheric deposition of base cations (dust, sea salt) onto the surface layer",
+    "Reddening power of goethite relative to hematite (per unit Fe2O3), for the Munsell hue"
   ),
   stringsAsFactors = FALSE
 )

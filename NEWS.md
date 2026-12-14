@@ -47,8 +47,11 @@
   Base saturation counts missing exchangeable Na as 0 (Cowlitz River has
   none), so Cowlitz River now has base saturation.
 * Calibrated defaults from those data: `ph50` = 5.55, `ph_slope` = 0.50,
-  `t_hm` = 20 degC; new parameter `hm_perc` (weight of percolation in the
-  hematite fraction, default 0).
+  `t_hm` = 23 degC; new parameters `hm_perc` (weight of percolation in the
+  hematite fraction, default 0) and `w_gt` (reddening power of goethite
+  relative to hematite, default 0.1): the Munsell hue follows hematite plus
+  `w_gt` times goethite, and horizons report `goethite_pct` and
+  `redness_pct`.
 
 * Milestone M5: differentiable parameter learning across sites.
   `pg_fit_dpl()` predicts rates from site covariates (linear or a small

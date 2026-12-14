@@ -71,22 +71,22 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
   Cowlitz River  CW6_1978     250    6.2    6.4    10YR               0.0
   Cowlitz River  CW8_1978   11000   13.7   13.2    10YR               1.3
   Cowlitz River  CW3_1978   14000   12.4   13.9    10YR               1.6
-  Cowlitz River  CW4_1978   24000   15.9   19.5    10YR               2.5
-  Cowlitz River  CW5_1978   24000   20.6   19.5    10YR               2.5
-  Cowlitz River  CW7_1978   60000   19.8   24.0    10YR               5.9
-  Cowlitz River  CW9_1978  150000   18.2   19.5    10YR              13.9
-  Cowlitz River CW10_1978  225000   22.9   25.3    10YR              20.1
-  Cowlitz River CW12_1978  300000   24.0   25.5    10YR              25.8
-  Cowlitz River  CW2_1978  500000   22.7   25.6    10YR              38.4
-  Cowlitz River CW11_1978 1200000   31.5   32.6    10YR              60.9
-         Honcut     Hon-1     600   20.1   20.7     5YR               0.0
-         Honcut     Hon-4     600   20.1   20.7     5YR               0.0
-         Honcut     Hon-2     600   20.7   20.7     5YR               0.0
-         Honcut     Hon-3     600   21.5   20.7     5YR               0.0
-         Honcut     Hon-5   10000   28.0   22.9     5YR               0.2
-         Honcut     Hon-6   10000   26.0   22.9     5YR               0.2
-         Honcut     Hon-7   10000   25.8   22.9     5YR               0.2
-         Honcut     Hon-8   10000   25.4   22.9     5YR               0.2
+  Cowlitz River  CW4_1978   24000   15.9   19.5   7.5YR               2.5
+  Cowlitz River  CW5_1978   24000   20.6   19.5   7.5YR               2.5
+  Cowlitz River  CW7_1978   60000   19.8   24.0   7.5YR               5.9
+  Cowlitz River  CW9_1978  150000   18.2   19.5   7.5YR              13.9
+  Cowlitz River CW10_1978  225000   22.9   25.3   7.5YR              20.1
+  Cowlitz River CW12_1978  300000   24.0   25.5   7.5YR              25.8
+  Cowlitz River  CW2_1978  500000   22.7   25.6   7.5YR              38.4
+  Cowlitz River CW11_1978 1200000   31.5   32.6   7.5YR              60.9
+         Honcut     Hon-1     600   20.1   20.7   7.5YR               0.0
+         Honcut     Hon-4     600   20.1   20.7   7.5YR               0.0
+         Honcut     Hon-2     600   20.7   20.7   7.5YR               0.0
+         Honcut     Hon-3     600   21.5   20.7   7.5YR               0.0
+         Honcut     Hon-5   10000   28.0   22.9   7.5YR               0.2
+         Honcut     Hon-6   10000   26.0   22.9   7.5YR               0.2
+         Honcut     Hon-7   10000   25.8   22.9   7.5YR               0.2
+         Honcut     Hon-8   10000   25.4   22.9   7.5YR               0.2
          Honcut    Hon-11   40000   13.5   17.4   7.5YR               0.8
          Honcut    Hon-10   40000   13.2   17.4   7.5YR               0.8
          Honcut    Hon-13  130000   25.8   25.0     5YR               2.2
@@ -95,8 +95,8 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
          Honcut    Hon-19  250000   24.7   25.6     5YR               3.8
          Honcut    Hon-17  250000   26.5   25.6     5YR               3.8
          Honcut    Hon-20  250000   25.0   25.6     5YR               3.8
-         Honcut    Hon-21 1600000   37.7   42.2   2.5YR              19.1
-         Honcut    Hon-22 1600000   39.9   42.2   2.5YR              19.1
+         Honcut    Hon-21 1600000   37.7   42.2     5YR              19.1
+         Honcut    Hon-22 1600000   39.9   42.2     5YR              19.1
          Merced      PM15     200    5.6    7.0    10YR               0.0
          Merced      PM19     200    8.5    7.0    10YR               0.0
          Merced      PM13    3000    8.8    7.7    10YR               0.0

@@ -212,18 +212,22 @@ and `Fg`.
   `f_hm = 1 / (1 + exp(-((T - t_hm) / 3 - hm_perc log(q / q_ref))))`,
   with `t_hm` the temperature at which they are equally likely at
   reference percolation. Calibrated on the observed hue and dithionite Fe
-  of the USGS data (`design/m6-calibration-results.md`): `t_hm` = 20 degC
-  and `hm_perc` = 0. The dryness effect is kept as a parameter but these
-  western US chronosequences do not support it (their warm sites are also
-  their dry ones). Leaving one chronosequence out, the hue error falls
-  from 3.5 to 2.0-2.4 steps at Merced and Honcut and from 4.8 to 0.5 at
-  Ventura, is unchanged at the alpine site and rises from 2.2 to 2.8 at
-  Cowlitz River, whose 7.5YR hues in a cool, wet climate come from
-  goethite, which the hue rule does not redden.
-- Colour: Munsell hue (moist) from the hematite content (% Fe2O3 of the
-  fine earth): < 0.3 % 10YR, < 0.7 % 7.5YR, < 1.5 % 5YR, < 5 % 2.5YR,
-  10R above (a few per mille of hematite redden a soil, Torrent et al.
-  1983). Value and chroma are not simulated.
+  of the USGS data (`design/m6-calibration-results.md`), with the goethite
+  weight below: `t_hm` = 23 degC and `hm_perc` = 0. The dryness effect is
+  kept as a parameter but these western US chronosequences do not support
+  it (their warm sites are also their dry ones).
+- Colour: Munsell hue (moist) from the redness, hematite plus `w_gt` times
+  goethite (% Fe2O3 of the fine earth): < 0.3 % 10YR, < 0.7 % 7.5YR,
+  < 1.5 % 5YR, < 5 % 2.5YR, 10R above (a few per mille of hematite redden
+  a soil, Torrent et al. 1983). Goethite reddens far less, but at Cowlitz
+  River, where the cool climate leaves about 2 % of the oxides as
+  hematite, the hue reddens with the amount of oxides (10YR horizons have
+  13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). With
+  hematite alone every Cowlitz River horizon was 10YR (hue error 2.7
+  steps). `w_gt` = 0.1, fitted with `t_hm` on all chronosequences: the hue
+  error at Cowlitz River falls to 1.3 steps (1.7 with `w_gt` fitted
+  without it) and is unchanged elsewhere; over all 362 horizons 1.69 to
+  1.51 steps. Value and chroma are not simulated.
 
 - Parent-material iron (applications, `dev/m6_iron.R`): the terraces of a
   chronosequence are not all cut in one alluvium. At Merced the Modesto,
@@ -768,3 +772,14 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   to 0.38). Fitted on one site; the other chronosequences keep none. With
   leaching alone, `cb` chosen on the published orders moves from 0.056 to
   0.1, and Cowlitz River held out gets 3 of its 6 orders right (5 before).
+- 2026-12-14 — M6: the hue follows hematite plus `w_gt` times goethite
+  (new parameter, default 0.1; `t_hm` refitted to 23 degC). With hematite
+  alone, Cowlitz River (about 2 % of its oxides as hematite) was 10YR
+  throughout, while its hue reddens with the amount of oxides (13 g kg-1
+  dithionite Fe in 10YR horizons, 25 in 7.5YR and 5YR ones). Hue error on
+  measured Fe: 1.69 to 1.51 steps; Cowlitz River 2.73 to 1.28 (1.69 with
+  `w_gt` fitted without it). In the simulations, 45 % to 52 % of hues
+  exact, 84 % to 88 % within one page; Cowlitz River bias +2.8 to +0.9.
+  Fewer simulated hues are redder than 7.5YR (11 % against 30 % observed,
+  38 % before): the 1.6 Ma Honcut profiles are 5YR against mostly 10R and
+  2.5YR.

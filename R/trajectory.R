@@ -42,7 +42,7 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
   if (k < 1L) stop("`k` must be at least 1.", call. = FALSE)
   avg <- intersect(c("soc", "primary", "clay", "soc_pct", "clay_pct", "bases", "cec",
                      "cec_cmol", "bases_cmol", "kaolinite", "gibbsite", "iron", "hematite",
-                     "age"), names(hz))
+                     "goethite", "redness", "age"), names(hz))
   # pH and Al of a horizon follow from its own base saturation and acidity
   # (the relations are not linear, so layer values are not averaged)
   acid <- NULL
