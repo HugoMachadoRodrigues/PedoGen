@@ -10,9 +10,9 @@ Cowlitz River 6, Honcut 10, Merced 9
 
 ```
       cb Cowlitz River Honcut Merced total
- 0.00100             0      8      5    13
- 0.00178             0      8      5    13
- 0.00316             0      8      5    13
+ 0.00100             0      8      9    17
+ 0.00178             0      8      9    17
+ 0.00316             0      8      9    17
  0.00562             0      8      9    17
  0.01000             0      8      9    17
  0.01780             0      8      9    17
@@ -50,12 +50,12 @@ Leave one chronosequence out (`cb` chosen on the other sites, scored on the held
    Regosols > Luvisols > Alisols          13.0              17.2
    Regosols > Luvisols > Alisols           6.1              30.3
  Arenosols > Regosols > Luvisols          43.4              89.7
-  Regosols > Luvisols > Solonetz          97.7             100.0
+  Regosols > Luvisols > Solonetz         100.0             100.0
  ph_range_oldest kaolinite_max_oldest
          5.1-5.3                   NA
          5.0-5.9                   NA
          5.5-6.7                   NA
-         6.4-8.1                   NA
+         6.7-8.1                   NA
 ```
 
 `sim_*`, `obs_*`: youngest simulated age, and youngest observed profile, in Alfisols and Ultisols; `bs_min_oldest`, `bs_surface_oldest`, `ph_range_oldest`: lowest and surface simulated base saturation (%), and range of pH, at the age of the oldest observed profile.

@@ -86,4 +86,17 @@ test_that("sodium leaves first, is conserved, and stays part of the bases", {
   expect_equal(num(s2$sodium_deposited), 0.05 * 2e4, tolerance = 1e-10)
   expect_equal(num(s2$bases_deposited), 0.55 * 2e4, tolerance = 1e-10)
   expect_true(all(num(s2$state$Ns) <= num(s2$state$Cc) + 1e-10))
+  # sodium salts move with their own limit: the more the water carries, the
+  # less sodium stays; the calcite does not lose its room to them
+  kept <- function(c_na) {
+    x <- pg_simulate(pg_params(cb = 0.1, f_na = 0.3, s_na = 3, bdep = 0.5, ndep = 0.05, c_na = c_na),
+                     g, years = 2e4, steps = 100, forcing = f, state = st,
+                     processes = c("weathering", "leaching", "carbonates", "sodium"))
+    c(na = num(x$state$Na$sum() + x$state$Ns$sum()),
+      calcite = num((x$state$Cc - x$state$Ns)$sum()))
+  }
+  lo <- kept(0.5)
+  hi <- kept(50)
+  expect_lt(hi[["na"]], lo[["na"]])
+  expect_gt(hi[["calcite"]], 0)
 })

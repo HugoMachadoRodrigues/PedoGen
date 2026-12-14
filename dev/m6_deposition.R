@@ -33,14 +33,14 @@ base_deposition <- function(name) if (name %in% names(BASE_DEP)) BASE_DEP[[name]
 # supply the water and the calcium take the sodium out and Ventura ends at
 # 0 %. Scanned on the validation (0.005-0.6 with s_na = 300): 0.08 molc m-2
 # yr-1 (18 kg Na ha-1 yr-1, within coastal sea-salt deposition) gives
-# exchangeable Na 10.0 % against 10.9 % (r 0.64). Sodium salts share the
-# calcite-limited carrying capacity of the water in the model, so the
-# calcite then settles above the sodic zone (pH of the "ca" horizons RMSE
-# 0.43 to 1.26). Merced, inland, gets none: there even 0.002 doubles the
-# error.
+# exchangeable Na 10.0 % against 10.9 % (r 0.64) when sodium salts shared
+# the calcite limit; with their own (c_na = 1.5) 8.9 % (r 0.66), and the
+# calcite stays in the "ca" horizons. Merced, inland, gets none: there even
+# 0.002 doubles the error.
 SODIUM_DEP_VENTURA <- env_num("PG_NDEP_VENTURA", 0.08)
 sodium_deposition <- function(name) if (name == "Ventura") SODIUM_DEP_VENTURA else SODIUM_DEP
 SODIUM_MOBILITY <- env_num("PG_SNA", NA) # NA: the package default
+SODIUM_WATER <- env_num("PG_CNA", NA)
 
 # Sodium share of the bases released by weathering (f_na): Na / (Na + K +
 # 2 Ca + 2 Mg) in molc of the total analyses of the chronosequence's
@@ -92,6 +92,7 @@ simulate_bases <- function(name, bdeps, cb = 0.1, kb = 0.01, kk = 1e-6, grid = p
   vals$f_na <- sodium_share(hz_obs)
   vals$ndep <- sodium_deposition(name)
   if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
+  if (!is.na(SODIUM_WATER)) vals$c_na <- SODIUM_WATER
   ages <- sort(unique(pr$age))
   run <- expand.grid(age = ages, bdep = bdeps)
   B <- nrow(run)

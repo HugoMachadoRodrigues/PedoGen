@@ -88,7 +88,8 @@ pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
   }
   res <- list()
   if (!is.null(Na)) res$na_leached <- na_bottom
-  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na)
+  na_cap <- if (is.null(cap) || is.null(p$c_na)) NULL else cap * (p$c_na / p$c_cal)$unsqueeze(2)
+  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na, na_cap)
   res$Bx <- out$Bx
   res$leached <- bottom + out$out * grid$dz
   if (!is.null(Cc)) res$Cc <- out$Cc
@@ -214,32 +215,47 @@ affine_min_scan <- function(A, B, H) {
 # as a calcic horizon, and the upper layers are washed of it. Sodium (Na,
 # part of x) is held more weakly than Ca and Mg: of the sodium in a layer
 # (Na_i + Ns_i + m_{i-1}) the water carries the share s_na c_i / (total_i +
-# (s_na - 1) Na_i), at most all of it and at most c_i; what stays is
-# exchangeable up to the bases of the layer, the rest sodium salts (Ns, part
-# of Cc). Without cap
+# (s_na - 1) Na_i), at most all of it and at most na_cap_i (its own limit,
+# c_na times the water flux: sodium salts are soluble and do not take the
+# room of calcite). What stays takes the exchange sites first, up to the
+# CEC, the rest is sodium salts (Ns, part of Cc); the other bases fill the
+# rest of the CEC and settle with the calcite limit. Without cap
 # and calcite this is pg_cascade_excess(). Returns Bx, Cc, Na, Ns and what
 # leaves the bottom (out, na_out; molc m-3, times dz for molc m-2).
-pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL, s_na = NULL) {
+pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL, s_na = NULL,
+                             na_cap = NULL) {
   n <- x$size(2)
   zero <- torch::torch_zeros_like(x[, 1:1, drop = FALSE])
   shift <- function(v) torch::torch_cat(list(zero, v[, 1:(n - 1), drop = FALSE]), dim = 2)
   cc <- if (is.null(Cc)) torch::torch_zeros_like(x) else Cc
   hi <- if (is.null(cap)) torch::torch_full_like(x, .UNBOUNDED) else cap
   carry <- clamp_scan(x + cc - cec, torch::torch_zeros_like(x), hi)
-  total <- x + cc + shift(carry)
-  Bx <- torch::torch_minimum(total, cec)
-  out <- list(Bx = Bx, Cc = total - Bx - carry, out = carry[, n])
-  if (!is.null(Na)) {
-    ns <- if (is.null(Ns)) torch::torch_zeros_like(x) else Ns
-    s <- s_na$unsqueeze(2)
-    alpha <- (carry * s / (total + (s - 1) * Na)$clamp(min = 1e-12))$clamp(max = 1)
-    m <- affine_min_scan(alpha, alpha * (Na + ns), carry)
-    left <- Na + ns + shift(m) - m
-    out$Na <- torch::torch_minimum(left, Bx)
-    out$Ns <- left - out$Na
-    out$na_out <- m[, n]
+  if (is.null(Na)) {
+    total <- x + cc + shift(carry)
+    Bx <- torch::torch_minimum(total, cec)
+    return(list(Bx = Bx, Cc = total - Bx - carry, out = carry[, n]))
   }
-  out
+  # sodium: its salts are soluble, so the water takes its share of the
+  # excess without the calcite limit; the share follows the excess the water
+  # carries (carry) and the weaker hold of sodium (s_na)
+  ns <- if (is.null(Ns)) torch::torch_zeros_like(x) else Ns
+  s <- s_na$unsqueeze(2)
+  total0 <- x + cc + shift(carry)
+  alpha <- (carry * s / (total0 + (s - 1) * Na)$clamp(min = 1e-12))$clamp(max = 1)
+  m <- affine_min_scan(alpha, alpha * (Na + ns),
+                       if (is.null(na_cap)) torch::torch_full_like(x, .UNBOUNDED) else na_cap)
+  left <- Na + ns + shift(m) - m # sodium kept in each layer
+  na_ex <- torch::torch_minimum(left, cec)
+  # the other bases fill the rest of the CEC; what is above it goes down at
+  # most at the calcite solubility
+  xr <- x - Na
+  ccr <- cc - ns
+  room <- cec - na_ex
+  cr <- clamp_scan(xr + ccr - room, torch::torch_zeros_like(x), hi)
+  totr <- xr + ccr + shift(cr)
+  Br <- torch::torch_minimum(totr, room)
+  list(Bx = Br + na_ex, Cc = totr - Br - cr + left - na_ex, out = cr[, n] + m[, n],
+       Na = na_ex, Ns = left - na_ex, na_out = m[, n])
 }
 
 # Water leaving each layer (m yr-1): precipitation enters at the surface,

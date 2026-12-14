@@ -489,9 +489,12 @@ chronosequence (Merced 0.35, Ventura 0.29, Cowlitz River 0.23; default
 carries it at `s_na` times the concentration of the other bases (two
 pools, each solved implicitly), and of the bases above the CEC it carries
 the share s_na c_i / (total_i + (s_na - 1) Na_i), at most all the sodium
-of the layer (an affine-min recursion, also a log-step scan). Sodium the
-water leaves behind beyond the bases of a layer is sodium salt (`Ns`, part
-of `Cc`). Plants take up Ca, Mg and K, not sodium, and the litter bases
+of the layer and at most `c_na` times the water flux (an affine-min
+recursion, also a log-step scan). Sodium salts are soluble: they move
+apart from the calcite limit, with `c_na` (1.5 molc m-3) their own. The
+sodium that stays takes the exchange sites first, the rest is sodium salt
+(`Ns`, part of `Cc`); the other bases fill the rest of the CEC and settle
+with the calcite limit. Plants take up Ca, Mg and K, not sodium, and the litter bases
 that refill the root zone leave the sodium in place; bases on mobilised
 clay take their sodium with them. `ndep` adds sea-salt sodium to the
 surface layer (default 0).
@@ -507,14 +510,17 @@ deposition at Merced was rejected: even 0.002 molc m-2 yr-1 piles up where
 the water stops and doubles the error. Ventura, on the coast, is the
 opposite: its calcic horizons are also sodic (15-22 % in V8, 80 kyr), and
 without a supply the water and the deposited calcium take its sodium out
-(0 %). Sea salt, `ndep` = 0.08 molc m-2 yr-1 there (18 kg Na ha-1 yr-1),
-gives 10.0 % against 10.9 % (r 0.64, against -0.19 without). The cost:
-sodium salts share the calcite-limited carrying capacity of the water, so
-the calcite settles above the sodic zone, and the pH of the "ca" horizons
-is 6.9 against 8.05 (RMSE 1.26, 0.43 without sea salt). A carrying
-capacity of its own for the soluble sodium salts would remove this. At
-Merced the level is right but not the pattern (r 0.0): what sets the
-sodium of a horizon there is not in the model.
+(0 %). Sea salt, `ndep` = 0.08 molc m-2 yr-1 there (18 kg Na ha-1 yr-1).
+When the sodium salts shared the calcite-limited carrying capacity of the
+water, the sea salt gave 10.0 % against 10.9 % but moved the calcite above
+the sodic zone (pH of the "ca" horizons 6.85 against 8.05, RMSE 1.26).
+With a limit of their own, `c_na` scanned on Ventura (0.5-100; above 3
+the water takes all the sodium out): 1.5 molc m-3 gives 5.4 % against 5.2
+% on the non-sodic horizons and 8.9 % against 10.9 % on all (r 0.66), and
+the "ca" horizons pH 7.53 (RMSE 0.87; 7.95 and 0.43 without sea salt, the
+sodium on the exchange sites then pushing calcium higher). At Merced the
+level is right but not the pattern (r 0.0): what sets the sodium of a
+horizon there is not in the model.
 
 ### 4.10 v2 candidates
 
@@ -923,5 +929,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   calcic horizons of Ventura with calcium dust (`bdep` = 0.1 there) and
   forms nowhere else; sodium reproduces the level of the exchangeable
   sodium of Merced, and at Ventura, with sea salt (`ndep` = 0.08), its
-  level and its sodic calcic horizons, at the cost of the calcite depth. The validation now
+  level and its sodic calcic horizons. Sodium salts move with their own
+  limit (`c_na` = 1.5 molc m-3), apart from the calcite one: sharing it,
+  the sea salt moved the calcite above the sodic zone. The validation now
   reports the pH of calcareous and sodic horizons apart from the others.

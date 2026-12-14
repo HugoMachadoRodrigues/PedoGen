@@ -45,6 +45,7 @@ sim_site <- function(name) {
   vals$f_na <- sodium_share(hz_obs)
   vals$ndep <- sodium_deposition(name)
   if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
+  if (!is.na(SODIUM_WATER)) vals$c_na <- SODIUM_WATER
   if (!is.na(kb)) vals$kb <- kb
   if (!is.na(kk)) vals$kk <- kk
   ages <- sort(unique(pr$age))

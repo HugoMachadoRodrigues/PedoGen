@@ -50,7 +50,7 @@ Leave one chronosequence out (`cb` chosen on the other sites, scored on the held
                         Regosols > Alisols          12.4              12.4
              Regosols > Luvisols > Alisols           0.2               0.2
  Arenosols > Regosols > Luvisols > Alisols          35.7              35.7
-           Regosols > Calcisols > Luvisols         100.0             100.0
+            Regosols > Luvisols > Solonetz         100.0             100.0
  ph_range_oldest kaolinite_max_oldest
          5.1-5.1                   NA
          4.2-5.0                   NA

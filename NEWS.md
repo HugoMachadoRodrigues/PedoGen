@@ -27,7 +27,8 @@
   to soilKey.
 * Exchangeable sodium (`processes = "sodium"`, with `leaching`; states
   `Na` and `Ns`): a share `f_na` of the weathered bases, carried by the
-  water `s_na` times faster than the other bases, deposition `ndep`;
+  water `s_na` times faster than the other bases and as salts up to
+  `c_na` apart from the calcite limit, deposition `ndep`;
   budgets `sodium_released`, `sodium_deposited`, `sodium_leached`.
   Horizons report `na_cmol` and `esp_pct`; soilKey receives sodium.
 * Base saturation enters the pH relation up to 99.5 %, as in its
