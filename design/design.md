@@ -230,8 +230,9 @@ and `Fg`.
   Riverbank and Turlock Lake deposits carry about 2 % total Fe and the
   post-Modesto and China Hat ones 3-5 %, so a single parent material made
   the middle terraces twice as iron-rich as measured (r = 0.20). Iron is
-  nearly immobile, so the measured total Fe of each profile (`fe_total`)
-  stands for its parent material. It is split in four parts that add up
+  nearly immobile, so the measured total Fe of each profile (`fe_total`,
+  over 0-100 cm, where the inherited oxide ratio is measured) stands for
+  its parent material. It is split in four parts that add up
   to it: inherited oxides `Fo(0)` = (dithionite / total Fe of the youngest
   profiles) x total Fe; labile iron (biotite, hornblende), released with
   the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100; fast
@@ -242,19 +243,22 @@ and `Fg`.
   The settings depend on the parent material, fitted on simulated against
   measured dithionite Fe (`design/m6-calibration-results.md`). Granitic and
   sedimentary (Merced, Ventura; 165 horizons): no labile or fast iron,
-  `rfe` = 0.03 and `fmo` = 0.35, RMSE 2.4 g kg-1 (2.7 with every oxide
-  moving with the clay, 3.9 with one setting for all three
-  chronosequences); held out, Merced 3.4 and Ventura 2.7 g kg-1. With
+  `rfe` = 0.05 and `fmo` = 0.35, RMSE 2.3 g kg-1 (2.9 with every oxide
+  moving with the clay, 3.4 with one setting for all three
+  chronosequences); held out, Merced 2.5 and Ventura 2.2 g kg-1. With
   every oxide moving, the oldest surfaces lost their iron (China Hat 8-12
   against 14-17 g kg-1 in its upper horizons) and the subsoil had too much.
   Honcut gained most from `fmo` (RMSE 7.2 to 6.0) while it was outside
   every iron fit.
   Volcanic (Cowlitz River, andesitic drift, the only volcanic
   chronosequence; 64 horizons): its iron oxides double in the first 25 ka,
-  which no slow release reproduces; `fast` = 0.25, `rfg` = 5 and `rfe` =
-  0.07, RMSE 4.7 g kg-1 (6.2 with the shared setting, 11.6 with the
+  which no slow release reproduces; `fast` = 0.3, `rfg` = 5 and `rfe` =
+  0.07, RMSE 4.5 g kg-1 (6.9 with the shared setting, 10.9 with the
   granitic one). This is a calibration on one site, with nothing held out,
-  and `rfg` is weakly constrained (3-10 within 0.19 g kg-1). Two of its
+  and `rfg` is weakly constrained (3-10 within 0.13 g kg-1). Its 60 ka
+  profile stays 4 g kg-1 too rich in the upper metre: its dithionite /
+  total Fe ratio is that of the 24 ka profiles, so it has weathered less
+  than its age implies. Two of its
   horizons are recorded with 0 dithionite Fe, read as missing (decision
   log, 2026-12-13). Honcut has no bulk total Fe but the total Fe of its
   silt and clay (< 50 um): the bulk value is estimated as fine Fe x (silt + clay + 0.45 x sand) / 100,
@@ -265,9 +269,9 @@ and `Fg`.
   7-8 % Fe against 4 % at Merced and Ventura, a mafic source; with the
   granitic setting it gains too little iron by 1.6 Ma (25 against 42
   g kg-1). Its own setting, keyed to the chronosequence and fitted on its
-  146 horizons: no labile or fast iron, `rfe` = 0.2, RMSE 4.3 g kg-1 (6.0
-  with one parent material and labile iron, 7.5 with the granitic
-  setting). Like the volcanic one it rests on one site.
+  146 horizons: no labile iron, `fast` = 0.1 at `rfg` = 5 and `rfe` = 0.2,
+  RMSE 3.8 g kg-1 (6.0 with one parent material and labile iron, 7.3 with
+  the granitic setting). Like the volcanic one it rests on one site.
 
 Simplifications: no Fe reduction and redistribution under waterlogging; no
 ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
@@ -720,3 +724,13 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   300 ka profiles look iron-poor (14 and 16 against 20 and 24 g kg-1) and
   pulled the volcanic fit to 20 % fast iron (RMSE 6.2); without them
   `fast` = 0.25 and the RMSE is 4.7.
+- 2026-12-13 — M6: the total Fe of the parent material is taken over 0-100
+  cm, the depth of the inherited oxide ratio, not 0-300 cm. Deeper, the
+  profiles often reach other deposits: the Cowlitz River 60 ka profile
+  ends in a sand with 7 % total Fe (145-250 cm) that made its parent
+  material richer than its soil. Refitted: `rfe` = 0.05 on granite and
+  sediments, `fast` = 0.3 at Cowlitz River, `fast` = 0.1 at `rfg` = 5 at
+  Honcut. Dithionite Fe RMSE 3.7 to 3.4 g kg-1 over 375 horizons (r 0.94 to
+  0.95); better at Cowlitz River, Honcut and Ventura, slightly worse at
+  Merced (2.3 to 2.4). The 60 ka profile stays overestimated: the higher
+  fast share takes back what its lower total Fe gave.

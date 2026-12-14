@@ -15,9 +15,11 @@
 #        the weathering rate of the bulk primary minerals;
 #   fp0  resistant iron (magnetite, ilmenite; g kg-1), the rest, released at
 #        rfe times that rate.
-# The total Fe is thickness-weighted over each profile (0-300 cm) and averaged
-# over the profiles of each age (the chronosequence mean where an age has
-# none). Honcut has no bulk total Fe, but the total Fe of its silt and clay
+# The total Fe is thickness-weighted over each profile (0-100 cm, the depth of
+# the inherited oxide ratio) and averaged over the profiles of each age (the
+# chronosequence mean where an age has none). Deeper, the profiles often reach
+# other deposits: at Cowlitz River the 60 ka profile ends in a sand with 7 %
+# total Fe (145-250 cm) that made its parent material richer than its soil. Honcut has no bulk total Fe, but the total Fe of its silt and clay
 # (< 50 um, XRF): fine_fe_total() estimates the bulk total Fe of each horizon
 # from it and the sand content. Chronosequences with neither keep one parent
 # material: fe0 is the dithionite Fe of the youngest profiles, yfe the
@@ -36,9 +38,9 @@
 # the share of the iron oxides that moves with the mobilised clay, is one
 # value for all parent materials, fitted on Merced and Ventura.
 FE_IRON <- list(
-  default = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.03, fmo = 0.35),
-  "igneous extrusive" = c(fe_yield = 0, fast = 0.25, rfg = 5, rfe = 0.07, fmo = 0.35),
-  Honcut = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.2, fmo = 0.35)
+  default = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.05, fmo = 0.35),
+  "igneous extrusive" = c(fe_yield = 0, fast = 0.3, rfg = 5, rfe = 0.07, fmo = 0.35),
+  Honcut = c(fe_yield = 0, fast = 0.1, rfg = 5, rfe = 0.2, fmo = 0.35)
 )
 iron_set <- function(pr) {
   for (m in c(pr$chronosequence[1], pr$parent_material[1])) {
@@ -90,10 +92,10 @@ parent_iron <- function(pr, hz_obs, ages, primary, set = iron_set(pr)) {
     tapply(v, a, mean)
   }
   fed <- by_age(per_profile("fe_dith", 100))
-  fet_p <- per_profile("fe_total", 300)
+  fet_p <- per_profile("fe_total", 100)
   if (!length(fet_p)) {
     hz_obs$fe_total <- fine_fe_total(hz_obs)
-    fet_p <- per_profile("fe_total", 300)
+    fet_p <- per_profile("fe_total", 100)
   }
   young <- min(pr$age)
   if (!length(fet_p)) {

@@ -52,64 +52,57 @@ The terraces of a chronosequence are not cut in one alluvium: total Fe ranges fr
 
 ### Granitic and sedimentary parent materials
 
-Fitted on simulated against measured dithionite Fe (full scenario; 165 horizons at Merced and Ventura): `fe_yield` = 0.00, `rfe` = 0.03, `fmo` = 0.35, RMSE 2.41 g kg-1 (all oxides moving with the clay, `fmo` = 0.99 at `fe_yield` = 0 and `rfe` = 0.03: 2.71; previous shared setting, `fe_yield` = 0.3 and `rfe` = 0.03: 3.85; labile iron alone, `fe_yield` = 0.4: 4.28).
+Fitted on simulated against measured dithionite Fe (full scenario; 165 horizons at Merced and Ventura): `fe_yield` = 0.00, `rfe` = 0.05, `fmo` = 0.35, RMSE 2.32 g kg-1 (all oxides moving with the clay, `fmo` = 0.99 at `fe_yield` = 0 and `rfe` = 0.03: 2.85; previous shared setting, `fe_yield` = 0.3 and `rfe` = 0.03: 3.39; labile iron alone, `fe_yield` = 0.4: 4.05).
 
 Best setting for each `fmo` (RMSE, g kg-1):
 
 ```
   fmo fe_yield  rfe rmse merced ventura
- 0.25        0 0.03 2.46   2.33    2.71
- 0.35        0 0.03 2.41   2.30    2.65
- 0.50        0 0.03 2.43   2.34    2.60
- 0.65        0 0.03 2.49   2.44    2.59
- 0.80        0 0.03 2.58   2.56    2.61
- 0.99        0 0.03 2.71   2.73    2.66
+ 0.25        0 0.05 2.38   2.45    2.22
+ 0.35        0 0.05 2.32   2.39    2.17
+ 0.50        0 0.05 2.33   2.42    2.12
+ 0.65        0 0.05 2.39   2.51    2.10
+ 0.80        0 0.05 2.48   2.62    2.12
+ 0.99        0 0.05 2.60   2.78    2.16
 ```
 
 Leaving one chronosequence out (RMSE, g kg-1; `best_alone`: `fe_yield` / `rfe` / `fmo` that chronosequence alone would choose):
 
 ```
  held_out fe_yield  rfe  fmo rmse_fitted rmse_all_move rmse_shared
-   Merced        0 0.01 0.50        3.36          2.73        3.56
-  Ventura        0 0.03 0.35        2.65          2.66        4.42
+   Merced        0 0.05 0.65        2.51          3.11        3.51
+  Ventura        0 0.05 0.35        2.17          2.19        3.09
       best_alone
- 0 / 0.03 / 0.35
-  0 / 0.01 / 0.5
+ 0 / 0.05 / 0.35
+ 0 / 0.05 / 0.65
 ```
 
 ### Volcanic parent material
 
-Cowlitz River (64 horizons), the only volcanic chronosequence (andesitic drift) with dithionite Fe, gains iron oxides much faster in its first 25 ka than the granitic and sedimentary settings allow, and keeps gaining them to 1.2 Ma. Fitted with `fe_yield` = 0.00 and `fmo` = 0.35 as on the granitic and sedimentary sites: `fast` = 0.25, `rfg` = 5, `rfe` = 0.07, RMSE 4.73 g kg-1 (5.08 with the previous volcanic setting, every oxide moving with the clay). With one volcanic chronosequence there is nothing to hold out, and `rfg` is weakly constrained: the eight best settings below lie within 0.19 g kg-1 of each other with `rfg` from 3 to 10. The fast share and the faster resistant rate (titanomagnetite of volcanic rocks against the magnetite and ilmenite of granite) stay a calibration on one site.
+Cowlitz River (64 horizons), the only volcanic chronosequence (andesitic drift) with dithionite Fe, gains iron oxides much faster in its first 25 ka than the granitic and sedimentary settings allow, and keeps gaining them to 1.2 Ma. Fitted with `fe_yield` = 0.00 and `fmo` = 0.35 as on the granitic and sedimentary sites: `fast` = 0.30, `rfg` = 5, `rfe` = 0.07, RMSE 4.50 g kg-1 (5.51 with the previous volcanic setting, every oxide moving with the clay). With one volcanic chronosequence there is nothing to hold out, and `rfg` is weakly constrained: the eight best settings below lie within 0.13 g kg-1 of each other with `rfg` from 3 to 10. The fast share and the faster resistant rate (titanomagnetite of volcanic rocks against the magnetite and ilmenite of granite) stay a calibration on one site.
 
 ```
-                                     setting fe_yield fast rfg     rfe  fmo
-                           fitted (volcanic)      0.0 0.25   5 7.0e-02 0.35
-                          no fast iron, best      0.0 0.00  NA 1.5e-01 0.35
-              granitic / sedimentary setting      0.0 0.00  NA 3.0e-02 0.35
- previous volcanic setting (all oxides move)      0.0 0.15  10 1.0e-01 0.99
-                     previous shared setting      0.3 0.00  NA 3.0e-02 0.99
-                           labile iron alone      0.4 0.00  NA 1.0e-06 0.99
-  rmse
-  4.73
-  7.48
- 11.60
-  5.08
-  6.21
-  5.87
+                                     setting fe_yield fast rfg   rfe  fmo  rmse
+                           fitted (volcanic)      0.0 0.30   5 7e-02 0.35  4.50
+                          no fast iron, best      0.0 0.00  NA 2e-01 0.35  7.31
+              granitic / sedimentary setting      0.0 0.00  NA 5e-02 0.35 10.93
+ previous volcanic setting (all oxides move)      0.0 0.15  10 1e-01 0.99  5.51
+                     previous shared setting      0.3 0.00  NA 3e-02 0.99  6.88
+                           labile iron alone      0.4 0.00  NA 1e-06 0.99  6.39
 ```
 
 Best settings with fast iron (RMSE, g kg-1):
 
 ```
  fast rfg  rfe rmse
- 0.25   5 0.05 4.73
- 0.25   5 0.07 4.73
- 0.20  10 0.07 4.74
- 0.30   3 0.05 4.80
- 0.20   5 0.07 4.83
- 0.25   3 0.07 4.89
- 0.30   3 0.03 4.92
- 0.30   5 0.05 4.92
+ 0.30   5 0.07 4.50
+ 0.35   3 0.05 4.52
+ 0.25   5 0.10 4.54
+ 0.30   3 0.07 4.56
+ 0.25   5 0.07 4.58
+ 0.30   5 0.05 4.60
+ 0.35   3 0.07 4.60
+ 0.20  10 0.10 4.63
 ```
 
 Mean dithionite Fe per age at Cowlitz River (g kg-1, horizons 0-300 cm):
@@ -117,66 +110,66 @@ Mean dithionite Fe per age at Cowlitz River (g kg-1, horizons 0-300 cm):
 ```
      age observed fitted all_oxides_move previous_shared
      250      6.4    6.4             6.4             6.2
-   11000     12.4   11.4            11.4             8.6
-   14000     13.5   12.9            12.6             9.1
-   24000     17.8   16.2            14.7            10.9
-   60000     17.4   22.4            19.2            16.0
-  150000     15.9   19.4            15.1            14.8
-  225000     21.2   21.1            17.1            16.6
-  300000     23.5   21.6            18.3            17.1
-  500000     25.5   26.5            23.1            21.7
- 1200000     33.9   33.5            32.8            27.5
+   11000     12.4   12.2            11.5             8.7
+   14000     13.5   14.0            12.6             9.1
+   24000     17.8   17.7            14.7            10.9
+   60000     17.4   22.4            17.5            14.5
+  150000     15.9   17.8            12.6            12.3
+  225000     21.2   22.6            16.8            16.3
+  300000     23.5   22.8            17.8            16.6
+  500000     25.5   24.1            19.5            18.4
+ 1200000     33.9   32.4            30.4            25.5
 ```
 
 ### Mafic alluvium (Honcut)
 
-Honcut's alluvium is recorded as sedimentary, but its silt and clay carry 7-8 % Fe against 4 % at Merced and Ventura: a mafic source, whose iron is held in silicates that weather faster than the magnetite and ilmenite of granite. Its estimated total Fe ranges from 4.3 % (the sandy 40 ka terrace) to 6.2 %. With the granitic and sedimentary setting it gains too little iron by 1.6 Ma. Fitted on its 146 horizons with `fe_yield` = 0.00 and `fmo` = 0.35 as on the granitic and sedimentary sites: `fast` = 0.00, `rfe` = 0.20, RMSE 4.32 g kg-1 (5.99 with one parent material and labile iron in the previous version). Honcut was the one chronosequence outside every iron fit; it is no longer, and its setting rests on one site, like the volcanic one.
+Honcut's alluvium is recorded as sedimentary, but its silt and clay carry 7-8 % Fe against 4 % at Merced and Ventura: a mafic source, whose iron is held in silicates that weather faster than the magnetite and ilmenite of granite. Its estimated total Fe ranges from 4.3 % (the sandy 40 ka terrace) to 6.2 %. With the granitic and sedimentary setting it gains too little iron by 1.6 Ma. Fitted on its 146 horizons with `fe_yield` = 0.00 and `fmo` = 0.35 as on the granitic and sedimentary sites: `fast` = 0.10, `rfe` = 0.20, RMSE 3.81 g kg-1 (5.99 with one parent material and labile iron in the previous version). Honcut was the one chronosequence outside every iron fit; it is no longer, and its setting rests on one site, like the volcanic one.
 
 ```
                         setting fast rfg  rfe rmse  bias    r
-                fitted (Honcut)  0.0  10 0.20 4.32  0.38 0.87
- granitic / sedimentary setting  0.0  10 0.03 7.52 -3.44 0.76
-               volcanic setting  0.2   5 0.07 5.05  1.25 0.84
+                fitted (Honcut)  0.1   5 0.20 3.81  0.46 0.90
+ granitic / sedimentary setting  0.0  10 0.05 7.29 -3.88 0.80
+               volcanic setting  0.2   5 0.07 4.50 -0.13 0.91
 ```
 
 Resistant rate without fast iron (g kg-1):
 
 ```
   rfe rmse  bias    r
- 0.03 7.52 -3.44 0.76
- 0.05 6.58 -2.84 0.83
- 0.07 5.82 -2.29 0.86
- 0.10 5.01 -1.55 0.87
- 0.15 4.36 -0.50 0.87
- 0.20 4.32  0.38 0.87
- 0.25 4.61  1.13 0.87
- 0.30 5.04  1.79 0.87
+ 0.03 8.22 -4.44 0.70
+ 0.05 7.29 -3.88 0.80
+ 0.07 6.53 -3.37 0.84
+ 0.10 5.62 -2.69 0.87
+ 0.15 4.65 -1.72 0.88
+ 0.20 4.17 -0.91 0.89
+ 0.25 4.02 -0.23 0.89
+ 0.30 4.06  0.37 0.90
 ```
 
 Mean dithionite Fe per age at Honcut (g kg-1, horizons 0-300 cm):
 
 ```
      age observed fitted granitic_setting
-     600     20.0   20.6             20.6
-   10000     23.9   21.5             21.2
-   40000     13.1   15.4             14.7
-  130000     22.9   22.0             19.4
-  250000     22.7   25.5             20.9
- 1600000     42.2   42.5             25.4
+     600     20.0   20.7             20.6
+   10000     23.9   22.4             21.5
+   40000     13.1   16.5             14.7
+  130000     22.9   23.8             19.2
+  250000     22.7   23.4             17.8
+ 1600000     42.2   42.2             27.3
 ```
 
 Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `all_oxides_move`: the fitted setting of its parent material with `fmo` = 0.99; `labile_alone`: `fe_yield` = 0.4 without resistant iron):
 
 ```
  chronosequence     age observed fitted all_oxides_move previous_shared
-         Merced 3000000     24.1   23.0            20.9            24.4
-        Ventura   80000     11.5   13.9            13.6            16.8
-  Cowlitz River 1200000     33.9   33.5            32.8            27.5
-         Honcut 1600000     42.2   42.5            39.6            32.4
+         Merced 3000000     24.1   21.9            16.0            18.7
+        Ventura   80000     11.5   12.0            11.3            14.0
+  Cowlitz River 1200000     33.9   32.4            30.4            25.5
+         Honcut 1600000     42.2   42.2            39.4            31.0
  labile_alone
-         16.1
-         17.4
-         26.5
-         32.3
+         12.3
+         14.5
+         24.6
+         30.9
 ```
 
