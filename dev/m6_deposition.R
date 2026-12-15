@@ -9,11 +9,14 @@
 # bases, the base saturation tends to bdep / (perc cb). Cowlitz River lies
 # about 150 km from the Pacific, under 1375 mm of rain carrying sea salt;
 # 0.01 molc m-2 yr-1 (7 ueq L-1 of base cations in that rain) is fitted on its
-# 58 horizons with base saturation (dev/m6_calibrate.R scans it). The other
-# chronosequences keep none: Merced and Ventura are nearly saturated (1.5 and
-# 14 mm percolation), so deposition cannot show there, and Honcut has no
-# exchange data; a floor there would keep it from becoming an Ultisol. Like
-# the volcanic iron setting, this rests on one chronosequence.
+# 58 horizons with base saturation (dev/m6_calibrate.R scans it). Merced is
+# nearly saturated, so deposition cannot show there; Ventura receives calcium
+# dust and Honcut none (below). Like the volcanic iron setting, this rests on
+# one chronosequence.
+# Honcut has no exchange data and receives none: a deposition fitted on its
+# pH (0.002 at cb = 0.1, pH RMSE 0.62) keeps its 1.6 Myr profiles from
+# becoming Ultisols below cb = 0.3, and the published orders lose more than
+# the pH gains (leave one site out 16/25 against 23).
 BASE_DEP <- c("Cowlitz River" = 0.01)
 # scans in dev/m6_calibrate.R override these through environment variables
 env_num <- function(v, default) { x <- Sys.getenv(v); if (nzchar(x)) as.numeric(x) else default }
@@ -27,17 +30,31 @@ env_num <- function(v, default) { x <- Sys.getenv(v); if (nzchar(x)) as.numeric(
 # chronosequence (dev/m6_holdout.R tests it leaving one age out).
 BASE_DEP["Ventura"] <- env_num("PG_BDEP_VENTURA", 0.15)
 SODIUM_DEP <- env_num("PG_NDEP", 0)
-base_deposition <- function(name) if (name %in% names(BASE_DEP)) BASE_DEP[[name]] else 0
+# Deposition sets a floor of base saturation, bdep / (perc cb), so the base
+# saturation of Cowlitz River fixes the ratio bdep / cb, not bdep: fitted at
+# cb = 0.1, its deposition follows cb when cb is scanned (dev/m6_bases.R),
+# and a cb chosen without Cowlitz River keeps the base saturation it was
+# fitted on.
+# Ventura's dust is fitted on its calcite, not on a floor, and stays fixed.
+BDEP_CB_REF <- 0.1
+base_deposition <- function(name, cb = BDEP_CB_REF) {
+  if (!name %in% names(BASE_DEP)) return(0)
+  if (name == "Cowlitz River" && !nzchar(Sys.getenv("PG_BDEP_FIXED"))) BASE_DEP[[name]] * cb / BDEP_CB_REF else
+    BASE_DEP[[name]]
+}
 # Ventura: sea-salt sodium with the calcium. Its calcic horizons are also
 # sodic (exchangeable Na 15-22 % of the CEC in V8, 80 kyr); without a
 # supply the water and the calcium take the sodium out and Ventura ends at
 # 0 %. Scanned on the validation with bdep (0.02-0.05, s_na = 100, c_na =
-# 1): 0.05 molc m-2 yr-1 (11 kg Na ha-1 yr-1, within coastal sea-salt
-# deposition) gives exchangeable Na 10.1 % against 10.9 % (r 0.70). With
-# the mean year it was 0.08 (s_na = 300, c_na = 1.5). Merced, inland, gets
-# none: there even 0.002 doubles the error.
-SODIUM_DEP_VENTURA <- env_num("PG_NDEP_VENTURA", 0.05)
-sodium_deposition <- function(name) if (name == "Ventura") SODIUM_DEP_VENTURA else SODIUM_DEP
+# 1) at the chosen cb = 0.0562: 0.035 molc m-2 yr-1 (8 kg Na ha-1 yr-1,
+# within coastal sea-salt deposition) gives the least exchangeable-Na error
+# (RMSE 7.5 %, bias -2.4 %; 0.04 is unbiased but RMSE 8.4 %). The response
+# is steep and not proportional to cb (the salt limit c_na takes over), so
+# it is refitted at the chosen cb rather than scaled: 0.05 at cb = 0.1, 0.08
+# with the mean year (s_na = 300, c_na = 1.5). Merced, inland, gets none:
+# there even 0.002 doubles the error.
+SODIUM_DEP_VENTURA <- env_num("PG_NDEP_VENTURA", 0.035)
+sodium_deposition <- function(name, cb = NULL) if (name == "Ventura") SODIUM_DEP_VENTURA else SODIUM_DEP
 SODIUM_MOBILITY <- env_num("PG_SNA", NA) # NA: the package default
 SODIUM_WATER <- env_num("PG_CNA", NA)
 # Interannual variability of the annual precipitation (coefficient of
@@ -107,7 +124,7 @@ simulate_bases <- function(name, bdeps, cb = 0.1, kb = 0.01, kk = 1e-6, grid = p
   vals$kb <- kb
   vals$kk <- kk
   vals$f_na <- sodium_share(hz_obs)
-  vals$ndep <- sodium_deposition(name)
+  vals$ndep <- sodium_deposition(name, cb)
   if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
   if (!is.na(SODIUM_WATER)) vals$c_na <- SODIUM_WATER
   ages <- sort(unique(pr$age))

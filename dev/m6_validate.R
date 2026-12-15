@@ -41,9 +41,9 @@ sim_site <- function(name) {
   vals <- lapply(fit$params, function(x) x[1])
   vals$kd <- vals$kd * 0.3 / perc
   vals$cb <- cb
-  vals$bdep <- base_deposition(name)
+  vals$bdep <- base_deposition(name, cb)
   vals$f_na <- sodium_share(hz_obs)
-  vals$ndep <- sodium_deposition(name)
+  vals$ndep <- sodium_deposition(name, cb)
   if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
   if (!is.na(SODIUM_WATER)) vals$c_na <- SODIUM_WATER
   if (!is.na(kb)) vals$kb <- kb

@@ -81,7 +81,7 @@ obs_ages <- sort(unique(pr$age))
 
 t0 <- Sys.time()
 scan <- do.call(rbind, lapply(cb_grid, function(cb) {
-  p1 <- do.call(pg_params, c(utils::modifyList(vals, list(cb = cb)), list(B = 1)))
+  p1 <- do.call(pg_params, c(utils::modifyList(vals, list(cb = cb, bdep = base_deposition(name, cb), ndep = sodium_deposition(name, cb))), list(B = 1)))
   tr <- pg_trajectory(p1, grid, obs_ages, forcing = forcing, state = state, steps = 200,
                       processes = procs, systems = "usda", diagnostics = "argic",
                       static = static, site = site, k = 5)
@@ -114,7 +114,7 @@ if (minerals) {
 # and the summary; the chosen cb is decided across sites in m6_summarise_bases.R)
 ages_grid <- 10^seq(2, log10(max(cs$ages) * 2), by = 0.125)
 dense <- lapply(cb_grid, function(cb) {
-  p1 <- do.call(pg_params, c(utils::modifyList(vals, list(cb = cb)), list(B = 1)))
+  p1 <- do.call(pg_params, c(utils::modifyList(vals, list(cb = cb, bdep = base_deposition(name, cb), ndep = sodium_deposition(name, cb))), list(B = 1)))
   tr <- pg_trajectory(p1, grid, ages_grid, forcing = forcing, state = state, steps = 200,
                       processes = procs, systems = c("wrb2022", "usda"), diagnostics = "argic",
                       static = static, site = site, k = 5)
@@ -128,6 +128,37 @@ dense <- lapply(cb_grid, function(cb) {
 })
 message(name, ": dense ", format(Sys.time() - t0))
 
+# base saturation error at the observed horizons for every cb: ties between
+# cb values that classify as many profiles right are broken on it
+# (dev/m6_summarise_bases.R)
+bs_obs <- merge(hz_obs, pr[, c("profile_id", "age")])
+bs_obs <- bs_obs[!is.na(bs_obs$bs_sum_pct) & bs_obs$top < 300, ]
+bs_scan <- NULL
+if (nrow(bs_obs)) {
+  run <- expand.grid(age = obs_ages, cb = cb_grid)
+  B <- nrow(run)
+  vB <- utils::modifyList(vals, list(cb = run$cb, bdep = vapply(run$cb, function(cb) base_deposition(name, cb), 1),
+                                   ndep = vapply(run$cb, function(cb) sodium_deposition(name, cb), 1)))
+  stB <- lapply(state, function(x) x$expand(c(B, grid$n))$contiguous())
+  simB <- pg_simulate(do.call(pg_params, c(vB, list(B = B))), grid, years = run$age, steps = 200,
+                      forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000,
+                                           prec_cv = prec_variability(name), B = B),
+                      state = stB, processes = procs)
+  hB <- pg_as_horizons(simB, spc = FALSE)
+  i <- match(hB$id, sprintf("p%03d", seq_len(B)))
+  hB$age <- run$age[i]
+  hB$k <- match(run$cb[i], cb_grid)
+  bs_scan <- do.call(rbind, lapply(seq_along(cb_grid), function(k) {
+    s <- vapply(seq_len(nrow(bs_obs)), function(j) {
+      l <- hB[hB$k == k & hB$age == bs_obs$age[j] & hB$bottom > bs_obs$top[j] & hB$top < min(bs_obs$bottom[j], 300), ]
+      w <- pmin(l$bottom, bs_obs$bottom[j]) - pmax(l$top, bs_obs$top[j])
+      sum(l$bs_pct * w) / sum(w)
+    }, numeric(1))
+    data.frame(cb = cb_grid[k], n = nrow(bs_obs), rmse = sqrt(mean((s - bs_obs$bs_sum_pct)^2)))
+  }))
+  message(name, ": base saturation ", format(Sys.time() - t0))
+}
+
 taxon <- tolower(pr$soil_taxon)
 published_order <- ifelse(is.na(taxon), NA,
   ifelse(grepl("ults?$", taxon), "Ultisols",
@@ -139,6 +170,6 @@ observed <- data.frame(profile = pr$profile, age = pr$age, soil_taxon = pr$soil_
                        published_order = published_order)
 
 saveRDS(list(name = name, kb = kb, kk = kk, perc = perc, fe = fe_obs, mat = cs$mat, map = cs$map, cb_grid = cb_grid,
-             scan = scan, dense = dense, observed = observed),
+             scan = scan, dense = dense, observed = observed, bs_scan = bs_scan),
         file.path("dev/output", paste0(tag, gsub("[^A-Za-z]", "_", name), ".rds")))
 message(name, ": done")

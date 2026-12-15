@@ -37,8 +37,14 @@ score <- do.call(rbind, lapply(runs, function(r) {
 }))
 scored_sites <- unique(score$site)
 
+# base saturation error (RMSE, %) of each cb at the sites with measured base
+# saturation (dev/m6_bases.R)
+bs_err <- do.call(rbind, lapply(runs, function(r) if (!is.null(r$bs_scan)) data.frame(site = r$name, r$bs_scan)))
+
 # choose cb maximising the total over a set of sites (ties: the middle of the
-# best values, on the log scale)
+# best values, on the log scale). Breaking ties on the base saturation error
+# instead (table below) was tried: it sends the cb chosen without Merced to
+# 0.178, where Merced's oldest terraces become Ultisols (5 of 9).
 choose_cb <- function(sites) {
   tot <- tapply(score$correct[score$site %in% sites], score$cb[score$site %in% sites], sum)
   best <- as.numeric(names(tot)[tot == max(tot)])
@@ -154,6 +160,11 @@ res <- c(
   paste(sprintf("%s %d", unique(score$site), tapply(score$n, score$site, unique)[unique(score$site)]), collapse = ", "),
   "):",
   "", "```", fmt(score_wide), "```", "",
+  "Ties go to the middle of the best values. Base saturation error (RMSE, %) of the sites with measured base saturation, for reference (not used in the choice; Cowlitz River deposition follows `cb`, `dev/m6_deposition.R`):",
+  "", "```", fmt(if (is.null(bs_err)) data.frame() else {
+    w <- stats::reshape(bs_err[, c("site", "cb", "rmse")], idvar = "cb", timevar = "site", direction = "wide")
+    names(w) <- sub("^rmse\\.", "", names(w)); w$cb <- signif(w$cb, 3); w[, -1] <- round(w[, -1], 1); w
+  }), "```", "",
   "Leave one chronosequence out (`cb` chosen on the other sites, scored on the held-out one):",
   "", "```", fmt(loso), "```", "",
   sprintf("`cb` chosen on all sites: %.3g molc m-3.", cb_all),

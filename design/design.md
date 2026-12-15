@@ -322,8 +322,15 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   (`dev/m6_deposition.R`, `design/m6-calibration-results.md`), keeps the
   means per age within a few points. The depth pattern is not reproduced:
   the measured base saturation is lowest in the clay-rich Bt, the
-  simulated one nearly uniform. The other chronosequences keep none
-  (Merced and Ventura are nearly saturated; Honcut has no exchange data).
+  simulated one nearly uniform. Because the floor is `bdep / (q cb)`, the
+  measured base saturation fixes the ratio `bdep / cb`: the deposition is
+  fitted at `cb` = 0.1 and follows `cb` when `cb` is chosen on the
+  published orders (0.056; deposition 0.0056 there). Held fixed, it made
+  the choice of `cb` depend on which sites were left in. Merced is nearly
+  saturated and keeps none; Ventura receives calcium dust (section 4.8).
+  Honcut, with no exchange data, keeps none: a deposition fitted on its
+  pH (0.002 at `cb` = 0.1) lowered its pH error but kept its 1.6 Myr
+  profiles from becoming Ultisols below `cb` = 0.3.
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -435,7 +442,9 @@ simulated exchange complex, computed when bases are simulated
   the percolation of the mean year (Turc), 1.5 mm, missed the wet years
   of a Mediterranean climate. With precipitation that varies between
   years (section 6, harmonisation) the percolation is 3.8 mm and China
-  Hat is at 65 % base saturation and pH 5.8 (measured 4.5). The rest is
+  Hat is at 65 % base saturation and pH 5.8 at `cb` = 0.1 (measured 4.5);
+  at the chosen `cb` = 0.056 the water carries fewer bases and it is at
+  77 % and pH 6.0, still an Alfisol as published. The rest is
   its own pH-base saturation relation, steeper than the common one (about
   `ph50` 4.1 and `ph_slope` 1.1, while Cowlitz River at the same base
   saturation follows the common one), with 12-20 % exchangeable Na in
@@ -491,7 +500,7 @@ with the variable years of the forcing. With the mean year alone (`bdep`
 = 0.1) the calcite stopped at about 2 m and 5 of the 12 "ca" horizons
 were calcareous (their pH 7.53 against 8.05, RMSE 0.87); wet years carry
 it deeper, to 217-266 cm at 80 kyr, and 8 of the 12 are calcareous (pH
-7.81, RMSE 0.59). Of the 22 horizons designated "ca" or with measured pH
+7.85, RMSE 0.57 at `cb` = 0.056). Of the 22 horizons designated "ca" or with measured pH
 at least 7.8, 18 have calcite; of the 8 others with calcite, five are the
 Bt of V4 (40 kyr, pH 6.3-7.2), whose twin V5 at the same age is
 calcareous below 1 m. A setting fitted on one chronosequence, like the
@@ -529,9 +538,12 @@ deposition at Merced was rejected: even 0.002 molc m-2 yr-1 piles up where
 the water stops and doubles the error. Ventura, on the coast, is the
 opposite: its calcic horizons are also sodic (15-22 % in V8, 80 kyr), and
 without a supply the water and the deposited calcium take its sodium out
-(0 %). Sea salt, `ndep` = 0.05 molc m-2 yr-1 there (11 kg Na ha-1 yr-1),
-scanned with `bdep` (0.02-0.05): 10.1 % against 10.9 % on all horizons (r
-0.70) and 5.5 % against 5.2 % on the non-sodic ones. When the sodium salts
+(0 %). Sea salt, `ndep` = 0.035 molc m-2 yr-1 there (8 kg Na ha-1 yr-1)
+at the chosen `cb` = 0.056: 8.6 % against 10.9 % on all horizons (RMSE
+7.5, r 0.70). The response is steep (0.04 gives 8.4 RMSE without bias,
+0.05 adds 6 points) and not proportional to `cb`, so the sea salt is
+refitted at the chosen `cb` rather than scaled with it (0.05 at `cb` =
+0.1, 10.1 %). When the sodium salts
 shared the calcite-limited carrying capacity of the water, the sea salt
 moved the calcite above the sodic zone (pH of the "ca" horizons 6.85
 against 8.05); with a limit of their own (`c_na` = 1 molc m-3; above 3
@@ -975,10 +987,23 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   the CEC, exponent 8; `dev/m6_sodium_ph.R`), fitted on measured horizons
   and resting mostly on Merced M31. The simulated M31 keeps its low
   sodium, so its pH stays 1 unit low.
+- 2026-12-14 — M6: the deposition of Cowlitz River follows `cb`
+  (`bdep / cb` fixed at its fitted 0.01 / 0.1), and the sea salt of
+  Ventura is refitted at the chosen `cb` (`ndep` 0.035). With a fixed
+  deposition, leaving one chronosequence out sent `cb` to 0.032 or 0.1
+  and kept 15 of 25 published orders with leaching alone and 21-22 with
+  biocycling; now all three scenarios choose `cb` = 0.056 and keep 23 and
+  24. Honcut pH RMSE 0.70 to 0.58 (its 250 kyr terraces were 0.44 too
+  acid). Costs: Cowlitz River base saturation RMSE 23 to 31 (its young
+  profiles too saturated), China Hat 77 % against 61 % (65 % before),
+  Merced's non-sodic sodium RMSE 5.8 to 7.8. Rejected: a base deposition
+  at Honcut fitted on its pH (it delays its Ultisols), and breaking ties in
+  the choice of `cb` on the base saturation error (it sends the `cb`
+  chosen without Merced to 0.178, where Merced keeps 5 of 9).
 - 2026-12-14 — M6: the settings fitted on one chronosequence (base
   deposition at Cowlitz River, dust and sea salt at Ventura, the iron of
   the volcanic drift and of Honcut) refitted leaving one age out
   (`dev/m6_holdout.R`, `design/m6-holdout-results.md`): the held-out error
-  is 0-13 % above the fitted one, and the folds choose the fitted setting
+  is at most 11 % above the fitted one (at `cb` = 0.056), and the folds choose the fitted setting
   or its neighbour. They are stable within their site; no other site can
   test them.

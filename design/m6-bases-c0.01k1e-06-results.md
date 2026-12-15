@@ -13,11 +13,11 @@ Cowlitz River 6, Honcut 10, Merced 9
  0.00100             0      8      9    17
  0.00178             0      8      9    17
  0.00316             0      8      9    17
- 0.00562             0      8      9    17
- 0.01000             0      8      9    17
- 0.01780             0      8      9    17
- 0.03160             0      8      9    17
- 0.05620             3     10      9    22
+ 0.00562             1      8      9    18
+ 0.01000             1      8      9    18
+ 0.01780             1      8      9    18
+ 0.03160             3      8      9    20
+ 0.05620             5     10      9    24
  0.10000             5     10      9    24
  0.17800             5     10      5    20
  0.31600             5      8      5    18
@@ -27,34 +27,55 @@ Cowlitz River 6, Honcut 10, Merced 9
  3.16000             5      2      2     9
 ```
 
+Ties go to the middle of the best values. Base saturation error (RMSE, %) of the sites with measured base saturation, for reference (not used in the choice; Cowlitz River deposition follows `cb`, `dev/m6_deposition.R`):
+
+```
+      cb Cowlitz River Merced Ventura
+ 0.00100          65.6   22.7       9
+ 0.00178          64.9   22.6       9
+ 0.00316          63.9   22.5       9
+ 0.00562          61.5   22.2       9
+ 0.01000          56.6   21.7       9
+ 0.01780          51.0   21.0       9
+ 0.03160          43.0   20.5       9
+ 0.05620          30.6   20.6       9
+ 0.10000          23.0   21.6       9
+ 0.17800          21.2   23.0       9
+ 0.31600          23.2   24.3       9
+ 0.56200          24.9   29.3       9
+ 1.00000          26.0   38.5       9
+ 1.78000          26.5   45.1       9
+ 3.16000          26.8   53.3       9
+```
+
 Leave one chronosequence out (`cb` chosen on the other sites, scored on the held-out one):
 
 ```
       held_out cb_from_others correct  n
- Cowlitz River     0.05623413       3  6
-        Honcut     0.10000000      10 10
+ Cowlitz River     0.05623413       5  6
+        Honcut     0.05623413      10 10
         Merced     0.10000000       9  9
 ```
 
-`cb` chosen on all sites: 0.1 molc m-3.
+`cb` chosen on all sites: 0.0562 molc m-3.
 
 ## Trajectories at that `cb`
 
 ```
  chronosequence perc_mm sim_alfisols sim_ultisols obs_alfisols obs_ultisols
-  Cowlitz River   802.6           NA     74989.42        11000       150000
-         Honcut    66.8     10000.00   1333521.43        40000      1600000
-         Merced     3.8     23713.74   3162277.66        40000           NA
+  Cowlitz River   802.6     74989.42     133352.1        11000       150000
+         Honcut    66.8     10000.00    1333521.4        40000      1600000
+         Merced     3.8     23713.74    5623413.3        40000           NA
         Ventura    17.7     31622.78           NA           NA           NA
-                             wrb_sequence bs_min_oldest bs_surface_oldest
- Regosols > Luvisols > Alisols > Acrisols          13.0              15.4
-            Regosols > Luvisols > Alisols           5.7              26.0
-          Arenosols > Regosols > Luvisols          17.3              77.8
-           Regosols > Luvisols > Solonetz         100.0             100.0
+                               wrb_sequence bs_min_oldest bs_surface_oldest
+   Regosols > Luvisols > Alisols > Acrisols          13.5              17.8
+                        Regosols > Luvisols          11.6              38.3
+ Arenosols > Regosols > Solonetz > Luvisols          32.3              85.8
+                        Regosols > Luvisols         100.0             100.0
  ph_range_oldest kaolinite_max_oldest
-         5.1-5.2                 0.63
-         4.9-5.8                 0.21
-         5.2-6.4                 0.02
+         5.1-5.3                 0.63
+         5.1-6.4                 0.21
+         5.4-6.7                 0.02
          6.7-8.1                 0.01
 ```
 
@@ -187,14 +208,13 @@ Dithionite Fe (g kg-1, thickness-weighted 0-100 cm): observed, and simulated wit
 
 Correlation between observed and simulated Fe over 57 profiles: 0.97.
 
-
 ## Interpretation: the three scenarios
 
-Same M4 rates, three process sets: leaching only (`design/m6-bases-results.md`); leaching and biocycling (`design/m6-bases-c0.01-results.md`); and this one, which adds kaolinisation, gibbsite and iron oxides; `cb` = 0.1 with biocycling and 0.056 with leaching alone. The annual precipitation varies between years (damped coefficient of variation 0.1-0.23, `dev/m6_deposition.R`), which raises the percolation where the mean year barely exceeds evapotranspiration: Merced 3.8 mm (1.5 with the mean year), Ventura 17.7 (13.9), Honcut 67 (62). The two scenarios with biocycling classify 24 of the 25 profiles whose published order is Alfisol or Ultisol correctly, leaching alone 23. Leaving one chronosequence out when `cb` is chosen, they keep 21 and 22 (24 with the mean year): Cowlitz River held out gets `cb` = 0.056 and 2 or 3 of its 6 profiles; with leaching alone it gets 0.032 and none, and Merced held out gets 0.1 and 5 of 9 (15 of 25). Cowlitz River receives atmospheric deposition of bases (`bdep` = 0.01 molc m-2 yr-1, `dev/m6_deposition.R`), fitted on its measured base saturation: without it, the base saturation fell to 3 % at 500 kyr and 0.4 % at 1.2 Myr (measured 38 % and 16 %); with it, the means per age are within a few points of the measurements from 60 kyr on (`design/m6-calibration-results.md`). With deposition Cowlitz River needs a larger `cb` to become an Ultisol; with leaching alone, the larger percolation of the dry sites now pulls the choice back to 0.056 (0.1 with the mean year).
+Same M4 rates, three process sets: leaching only (`design/m6-bases-results.md`); leaching and biocycling (`design/m6-bases-c0.01-results.md`); and this one, which adds kaolinisation, gibbsite and iron oxides. All three choose `cb` = 0.056. The annual precipitation varies between years (damped coefficient of variation 0.1-0.23, `dev/m6_deposition.R`), which raises the percolation where the mean year barely exceeds evapotranspiration: Merced 3.8 mm (1.5 with the mean year), Ventura 17.7 (13.9), Honcut 67 (62). All three classify 24 of the 25 profiles whose published order is Alfisol or Ultisol correctly, and keep 23 (leaching alone) or 24 (with biocycling) when `cb` is chosen with one chronosequence left out. Cowlitz River receives atmospheric deposition of bases, fitted on its measured base saturation at `cb` = 0.1 (`bdep` = 0.01 molc m-2 yr-1, `design/m6-calibration-results.md`); without it, the base saturation fell to 3 % at 500 kyr and 0.4 % at 1.2 Myr (measured 38 % and 16 %). Deposition holds a floor of base saturation, `bdep / (perc cb)`, so the base saturation fixes the ratio `bdep / cb`, and the deposition follows `cb` when `cb` is scanned. With a fixed deposition a small `cb` drew Cowlitz River under that floor and a large one over it: the choice depended on which sites were left in, and with one left out the scenarios kept 15 (leaching alone) and 21-22 (with biocycling) of 25.
 
-- **Alfisol to Ultisol.** Cowlitz River (803 mm percolation) goes from Entisols to Ultisols at 75 kyr with biocycling, as published (through Alfisols, to Ultisols at 240 kyr, with leaching alone at `cb` = 0.056): its 14-60 kyr profiles are Inceptisols (Andic Xerochrepts, no argillic horizon) and its 150 kyr to 1.2 Myr profiles Ultisols. Its one Alfisol, the 11 kyr Ultic Haploxeralf, has its Bt in a lower deposit (2B21t, below a discontinuity) with less clay than the surface (15 against 21 %): soilKey finds no argic horizon in its measured clay either, so no clay model reaches it. When the argic horizon appears, the simulated base saturation at 1-1.5 m is 32-37 % (measured 41-59 % at 60 kyr), at the 35 % that separates Alfisols from Ultisols. Honcut (67 mm) becomes an Ultisol at 560 kyr with leaching alone and at 1.3 Myr with biocycling (published: 1.6 Myr): roots bring bases back to the surface and slow the transition. Merced (3.8 mm) and Ventura (18 mm) stay Alfisols at their observed ages, as published; Merced would become an Ultisol at 3.2 Myr with biocycling, just after its 3 Myr terrace (China Hat, Ultic Palexeralfs, measured base saturation 61 %, simulated 65 %). Without damping (percolation 8.4 mm at Merced) China Hat became an Ultisol and 20 of 25 profiles were right.
-- **Biocycling** lifts the surface of the oldest profiles above the subsoil (base saturation 26 % against 6 % at Honcut, 78 % against 17 % at Merced), the inverted profile of base saturation observed under forest and grassland. With leaching alone the surface is the poorest layer.
-- **WRB.** Cowlitz River goes Regosol > Luvisol with leaching alone (at `cb` = 0.056; Regosol > Alisol at 0.1), Regosol > Luvisol > Alisol with biocycling, and Regosol > Luvisol > Alisol > Acrisol when clay minerals are simulated: kaolinite reaches 63 % of the clay at 1.2 Myr and lowers the CEC of the clay below the 24 cmolc kg-1 that separates Alisols (high-activity clay) from Acrisols. Honcut reaches 21 % kaolinite and stays an Alisol. Merced ends as an Alisol with leaching alone, a Luvisol with biocycling.
-- **pH** of the oldest profiles: 5.1-5.2 at Cowlitz River (measured 5.0-5.4 at 1.2 Myr; 3.6-4.0 before deposition and the pH calibration that includes Cowlitz River), 4.9-5.8 at Honcut (calibrated `ph50` = 5.55, `ph_slope` = 0.50), 5.2-6.4 at Merced (5.5-6.7 with the mean year; measured 3.9-4.9 at China Hat) and 6.7-8.1 at Ventura, where calcite settles from calcium dust (`bdep` = 0.15 molc m-2 yr-1).
-- **Sodium.** Ventura, with sea salt (`ndep` = 0.05 molc m-2 yr-1), ends as Regosols > Luvisols > Solonetz in WRB in all three scenarios: its 80 kyr Bt horizons have 15-22 % exchangeable sodium, which the model reproduces. The sodium salts move with a carrying limit of their own (`c_na` = 1 molc m-3), so the calcite settles in the calcic horizons below. Merced keeps the sodium of its parent material (3 % at its oldest terraces) and stays a Luvisol.
+- **Alfisol to Ultisol.** Cowlitz River (803 mm percolation) goes from Entisols to Ultisols, reached at 100 kyr with leaching alone and at 130 kyr with biocycling (published: Ultisols from 150 kyr): its 14-60 kyr profiles are Inceptisols (Andic Xerochrepts, no argillic horizon) and its 150 kyr to 1.2 Myr profiles Ultisols. Its one Alfisol, the 11 kyr Ultic Haploxeralf, has its Bt in a lower deposit (2B21t, below a discontinuity) with less clay than the surface (15 against 21 %): soilKey finds no argic horizon in its measured clay either, so no clay model reaches it. Honcut (67 mm) becomes an Ultisol at 560 kyr with leaching alone and at 1.3 Myr with biocycling (published: 1.6 Myr): roots bring bases back to the surface and slow the transition. Merced (3.8 mm) and Ventura (18 mm) stay Alfisols at their observed ages, as published; Merced would become an Ultisol at 4.2 Myr with leaching alone and 5.6 Myr with biocycling. Its 3 Myr terrace (China Hat, Ultic Palexeralfs, measured base saturation 61 %) is at 77 % (65 % at `cb` = 0.1). Without damping (percolation 8.4 mm at Merced) China Hat became an Ultisol and 20 of 25 profiles were right.
+- **Biocycling** lifts the surface of the oldest profiles above the subsoil (base saturation 38 % against 12 % at Honcut, 86 % against 32 % at Merced), the inverted profile of base saturation observed under forest and grassland. With leaching alone the surface is the poorest layer.
+- **WRB.** Cowlitz River goes Regosol > Luvisol > Alisol with leaching alone and with biocycling, and Regosol > Luvisol > Alisol > Acrisol when clay minerals are simulated: kaolinite reaches 63 % of the clay at 1.2 Myr and lowers the CEC of the clay below the 24 cmolc kg-1 that separates Alisols (high-activity clay) from Acrisols. Honcut reaches 21 % kaolinite; it ends as an Alisol with leaching alone and stays a Luvisol with biocycling at its oldest age. Merced ends as an Alisol with leaching alone and as a Luvisol with biocycling, which passes through a Solonetz stage on the way: with the lower `cb` the water takes less sodium out, and roots return the other bases but not the sodium (measured: sodic horizons only in M31).
+- **pH** of the oldest profiles: 5.1-5.3 at Cowlitz River (measured 5.0-5.4 at 1.2 Myr), 4.3-6.5 at Honcut (calibrated `ph50` = 5.55, `ph_slope` = 0.50), 5.3-6.7 at Merced (measured 3.9-4.9 at China Hat) and 6.7-8.1 at Ventura, where calcite settles from calcium dust (`bdep` = 0.15 molc m-2 yr-1).
+- **Sodium.** Ventura receives sea salt (`ndep` = 0.035 molc m-2 yr-1, refitted at `cb` = 0.056; 0.05 at 0.1): its sodium is 8.6 % against 10.9 % measured, and it ends as Regosols > Luvisols (a Solonetz at `cb` = 0.1, where its 80 kyr Bt reached the 15 % of the measured sodic horizons). The sodium salts move with a carrying limit of their own (`c_na` = 1 molc m-3), so the calcite settles in the calcic horizons below.
 - **Iron**: each observed age starts from the iron of its own parent material (measured total Fe of the upper metre, `dev/m6_iron.R`), split into inherited oxides, labile iron released with the bulk primary minerals, fast iron (volcanic glass, olivine, pyroxene) and resistant iron (magnetite, ilmenite), each released at its own multiple of the weathering rate of the bulk primary minerals. The settings depend on the parent material and are fitted on measured dithionite Fe: on granite and sediments (Merced, Ventura) only resistant iron, at `rfe` = 0.05; on the andesitic drift of Cowlitz River 30 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.07; on the mafic alluvium of Honcut, whose total Fe is estimated from that of its silt and clay, 10 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.2. Only 35 % of the iron oxides move down with the mobilised clay (`fmo`). Dithionite Fe then correlates at 0.97 with the observed values per profile (0.96 with the total Fe of 0-300 cm, 0.76 with one parent material per chronosequence, 0.88 with one iron setting for all sites, 0.90 with every oxide moving with the clay, 0.92 with one parent material at Honcut, 0.95 with two missing Cowlitz River values read as zeros). China Hat, whose surface was stripped of iron when every oxide followed the clay, reaches 19.8 against 21 g kg-1 in its upper metre (15.5 then). Cowlitz River gains its iron oxides as fast as measured on the young terraces (19.5 against 15.9-20.6 g kg-1 at 24 kyr) and reaches 32.6 against 31.5 at 1.2 Myr. Its 60 and 300 kyr profiles looked overestimated (21-22 against 14-16) because one horizon of each is recorded with 0 dithionite Fe, a missing value in the release. The 60 kyr profile stays the most overestimated (24.0 against 19.8): its dithionite / total Fe ratio (0.32) is that of the 24 kyr profiles (0.25-0.33), below the 0.42 of the 300 kyr one, so it has weathered less than its age implies, which a model that only moves forward with age cannot follow. Its sandy substratum (7 % total Fe at 145-250 cm) no longer sets its parent material, since the total Fe is taken over the upper metre; the refit raised the fast share, which keeps it at the same level. The 500 kyr profile is at 25.6 against 22.7 (28.4 with the total Fe of 0-300 cm). Merced between 40 and 600 kyr, on alluvium with about 2 % total Fe, is simulated at 4-8 g kg-1 (observed 3-7, 14 in T2), and Ventura at 40 kyr at 9.4 against 6-11. Honcut is simulated at 17.4 against 13.2-13.5 g kg-1 on its sandy, iron-poor 40 kyr terrace (24.3 with one parent material), 25.6 against 25-27 at 250 kyr (32.7) and 42.2 against 38-40 at 1.6 Myr (34.3); its 10 kyr profiles stay low (22.9 against 25-28). The horizon-by-horizon comparison, with colour and clay mineralogy, is in `design/m6-validation-results.md`.

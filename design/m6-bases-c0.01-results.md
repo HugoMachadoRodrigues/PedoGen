@@ -13,11 +13,11 @@ Cowlitz River 6, Honcut 10, Merced 9
  0.00100             0      8      9    17
  0.00178             0      8      9    17
  0.00316             0      8      9    17
- 0.00562             0      8      9    17
- 0.01000             0      8      9    17
- 0.01780             0      8      9    17
- 0.03160             0      8      9    17
- 0.05620             2     10      9    21
+ 0.00562             1      8      9    18
+ 0.01000             1      8      9    18
+ 0.01780             1      8      9    18
+ 0.03160             2      8      9    19
+ 0.05620             5     10      9    24
  0.10000             5     10      9    24
  0.17800             5     10      5    20
  0.31600             5      8      5    18
@@ -27,34 +27,55 @@ Cowlitz River 6, Honcut 10, Merced 9
  3.16000             5      2      2     9
 ```
 
+Ties go to the middle of the best values. Base saturation error (RMSE, %) of the sites with measured base saturation, for reference (not used in the choice; Cowlitz River deposition follows `cb`, `dev/m6_deposition.R`):
+
+```
+      cb Cowlitz River Merced Ventura
+ 0.00100          65.7   22.7       9
+ 0.00178          65.1   22.6       9
+ 0.00316          64.3   22.4       9
+ 0.00562          62.4   22.1       9
+ 0.01000          58.6   21.6       9
+ 0.01780          52.7   21.0       9
+ 0.03160          44.2   20.5       9
+ 0.05620          31.6   20.6       9
+ 0.10000          23.3   21.6       9
+ 0.17800          21.1   23.0       9
+ 0.31600          23.1   24.3       9
+ 0.56200          24.9   29.2       9
+ 1.00000          25.9   38.4       9
+ 1.78000          26.5   45.1       9
+ 3.16000          26.8   53.3       9
+```
+
 Leave one chronosequence out (`cb` chosen on the other sites, scored on the held-out one):
 
 ```
       held_out cb_from_others correct  n
- Cowlitz River     0.05623413       2  6
-        Honcut     0.10000000      10 10
+ Cowlitz River     0.05623413       5  6
+        Honcut     0.05623413      10 10
         Merced     0.10000000       9  9
 ```
 
-`cb` chosen on all sites: 0.1 molc m-3.
+`cb` chosen on all sites: 0.0562 molc m-3.
 
 ## Trajectories at that `cb`
 
 ```
  chronosequence perc_mm sim_alfisols sim_ultisols obs_alfisols obs_ultisols
-  Cowlitz River   802.6           NA     74989.42        11000       150000
-         Honcut    66.8     10000.00   1333521.43        40000      1600000
-         Merced     3.8     23713.74   3162277.66        40000           NA
+  Cowlitz River   802.6     74989.42     133352.1        11000       150000
+         Honcut    66.8     10000.00    1333521.4        40000      1600000
+         Merced     3.8     23713.74    5623413.3        40000           NA
         Ventura    17.7     31622.78           NA           NA           NA
-                    wrb_sequence bs_min_oldest bs_surface_oldest
-   Regosols > Luvisols > Alisols          13.0              17.2
-   Regosols > Luvisols > Alisols           5.6              28.8
- Arenosols > Regosols > Luvisols          17.2              78.0
-  Regosols > Luvisols > Solonetz         100.0             100.0
+                               wrb_sequence bs_min_oldest bs_surface_oldest
+              Regosols > Luvisols > Alisols          13.5              21.0
+                        Regosols > Luvisols          11.0              41.5
+ Arenosols > Regosols > Solonetz > Luvisols          32.1              85.9
+                        Regosols > Luvisols         100.0             100.0
  ph_range_oldest kaolinite_max_oldest
-         5.1-5.3                   NA
-         4.9-5.9                   NA
-         5.2-6.4                   NA
+         5.1-5.4                   NA
+         5.1-6.5                   NA
+         5.4-6.7                   NA
          6.7-8.1                   NA
 ```
 

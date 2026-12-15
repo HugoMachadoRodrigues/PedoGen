@@ -10,33 +10,33 @@ pH in water, all horizons:
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  61 5.62 5.40 -0.22 0.37 0.37
+ Cowlitz River  61 5.62 5.29 -0.33 0.44 0.41
         Honcut 148 6.62 6.00 -0.63 0.80 0.73
         Merced 126 6.33 6.36  0.03 0.94 0.61
-       Ventura  52 7.46 7.83  0.37 0.96 0.55
-           all 387 6.48 6.27 -0.21 0.82 0.67
+       Ventura  52 7.46 7.46  0.00 0.60 0.58
+           all 387 6.48 6.20 -0.28 0.78 0.69
 ```
 
 pH in water, horizons neither calcareous (designation "ca") nor sodic (exchangeable Na >= 15 % of the CEC, or the "n" suffix):
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  59 5.62 5.40 -0.22 0.37 0.41
+ Cowlitz River  59 5.62 5.28 -0.34 0.44 0.44
         Honcut 148 6.62 6.00 -0.63 0.80 0.73
         Merced 112 6.21 6.34  0.12 0.76 0.68
-       Ventura  30 7.23 7.15 -0.08 0.50 0.73
-           all 349 6.37 6.10 -0.27 0.71 0.68
+       Ventura  30 7.23 7.07 -0.16 0.45 0.72
+           all 349 6.37 6.08 -0.30 0.71 0.69
 ```
 
 pH in water, calcareous horizons:
 
 ```
-          site  n  obs  sim bias rmse     r
- Cowlitz River  0   NA   NA   NA   NA    NA
-        Honcut  0   NA   NA   NA   NA    NA
-        Merced  0   NA   NA   NA   NA    NA
-       Ventura 12 8.05 9.03 0.98 1.11 -0.18
-           all 12 8.05 9.03 0.98 1.11 -0.18
+          site  n  obs  sim bias rmse  r
+ Cowlitz River  0   NA   NA   NA   NA NA
+        Honcut  0   NA   NA   NA   NA NA
+        Merced  0   NA   NA   NA   NA NA
+       Ventura 12 8.05 8.09 0.04  0.3  0
+           all 12 8.05 8.09 0.04  0.3  0
 ```
 
 pH in water, sodic horizons (not calcareous):
@@ -46,39 +46,39 @@ pH in water, sodic horizons (not calcareous):
  Cowlitz River  2   NA   NA    NA   NA    NA
         Honcut  0   NA   NA    NA   NA    NA
         Merced 14 7.30 6.58 -0.72 1.86  0.46
-       Ventura 10 7.44 8.43  0.99 1.61 -0.29
-           all 26 7.23 7.21 -0.02 1.70  0.35
+       Ventura 10 7.44 7.86  0.42 1.09 -0.26
+           all 26 7.23 6.98 -0.25 1.53  0.41
 ```
 
 Base saturation by sum of cations (%):
 
 ```
-          site   n   obs    sim  bias  rmse    r
- Cowlitz River  58 34.67  33.40 -1.27 14.81 0.47
-        Honcut   0    NA     NA    NA    NA   NA
-        Merced  95 88.16  80.93 -7.23 18.31 0.80
-       Ventura  52 94.50 100.00  5.50  8.97 0.29
-           all 205 74.63  72.32 -2.31 15.42 0.88
+          site   n   obs    sim   bias  rmse    r
+ Cowlitz River  58 34.67  24.15 -10.52 17.84 0.49
+        Honcut   0    NA     NA     NA    NA   NA
+        Merced  95 88.16  80.93  -7.23 18.31 0.80
+       Ventura  52 94.50 100.00   5.50  8.97 0.29
+           all 205 74.63  69.70  -4.93 16.30 0.90
 ```
 
 Exchangeable sodium (% of the CEC), all horizons and non-sodic ones (< 15 %):
 
 ```
-          site   n   obs   sim  bias  rmse    r
- Cowlitz River   0    NA    NA    NA    NA   NA
-        Honcut   0    NA    NA    NA    NA   NA
-        Merced  95  9.44  1.33 -8.11 20.67 0.39
-       Ventura  52 10.90 16.90  5.99 13.14 0.71
-           all 147  9.96  6.84 -3.12 18.36 0.28
+          site   n   obs  sim  bias  rmse    r
+ Cowlitz River   0    NA   NA    NA    NA   NA
+        Honcut   0    NA   NA    NA    NA   NA
+        Merced  95  9.44 1.33 -8.11 20.67 0.39
+       Ventura  52 10.90 8.55 -2.36  7.53 0.70
+           all 147  9.96 3.88 -6.08 17.21 0.34
 ```
 
 ```
-          site   n  obs  sim  bias  rmse    r
- Cowlitz River   0   NA   NA    NA    NA   NA
-        Honcut   0   NA   NA    NA    NA   NA
-        Merced  86 4.57 0.83 -3.73  5.56 0.21
-       Ventura  33 5.20 9.07  3.87 12.77 0.46
-           all 119 4.74 3.12 -1.62  8.22 0.32
+          site   n  obs  sim  bias rmse    r
+ Cowlitz River   0   NA   NA    NA   NA   NA
+        Honcut   0   NA   NA    NA   NA   NA
+        Merced  86 4.57 0.83 -3.73 5.56 0.21
+       Ventura  33 5.20 4.02 -1.18 6.93 0.44
+           all 119 4.74 1.72 -3.02 5.97 0.32
 ```
 
 Calcareous horizons: designated "ca" (observed) and with at least 0.5 % simulated CaCO3:
@@ -88,42 +88,42 @@ Calcareous horizons: designated "ca" (observed) and with at least 0.5 % simulate
  Cowlitz River  66              0              0    0          0.00
         Honcut 155              0              0    0          0.00
         Merced 143              0              0    0          0.24
-       Ventura  52             12             30   11         53.68
+       Ventura  52             12             30   11         53.40
 ```
 
-## cb = 0.1, kb = 0.01
+## cb = 0.0562, kb = 0.01
 
 pH in water, all horizons:
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  61 5.62 5.39 -0.23 0.40 0.25
-        Honcut 148 6.62 6.29 -0.33 0.69 0.48
-        Merced 126 6.33 6.42  0.09 0.99 0.62
-       Ventura  52 7.46 7.35 -0.11 0.66 0.50
-           all 387 6.48 6.33 -0.15 0.76 0.65
+ Cowlitz River  61 5.62 5.57 -0.05 0.39 0.20
+        Honcut 148 6.62 6.46 -0.16 0.58 0.52
+        Merced 126 6.33 6.55  0.21 1.02 0.56
+       Ventura  52 7.46 7.36 -0.10 0.66 0.51
+           all 387 6.48 6.47 -0.01 0.74 0.65
 ```
 
 pH in water, horizons neither calcareous (designation "ca") nor sodic (exchangeable Na >= 15 % of the CEC, or the "n" suffix):
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  59 5.62 5.39 -0.22 0.39 0.28
-        Honcut 148 6.62 6.29 -0.33 0.69 0.48
-        Merced 112 6.21 6.43  0.22 0.80 0.69
+ Cowlitz River  59 5.62 5.58 -0.04 0.39 0.22
+        Honcut 148 6.62 6.46 -0.16 0.58 0.52
+        Merced 112 6.21 6.55  0.33 0.90 0.57
        Ventura  30 7.23 7.01 -0.22 0.46 0.73
-           all 349 6.37 6.25 -0.13 0.68 0.65
+           all 349 6.37 6.39  0.01 0.67 0.63
 ```
 
 pH in water, calcareous horizons:
 
 ```
-          site  n  obs  sim  bias rmse     r
- Cowlitz River  0   NA   NA    NA   NA    NA
-        Honcut  0   NA   NA    NA   NA    NA
-        Merced  0   NA   NA    NA   NA    NA
-       Ventura 12 8.05 7.81 -0.24 0.59 -0.14
-           all 12 8.05 7.81 -0.24 0.59 -0.14
+          site  n  obs  sim  bias rmse    r
+ Cowlitz River  0   NA   NA    NA   NA   NA
+        Honcut  0   NA   NA    NA   NA   NA
+        Merced  0   NA   NA    NA   NA   NA
+       Ventura 12 8.05 7.85 -0.21 0.57 -0.1
+           all 12 8.05 7.85 -0.21 0.57 -0.1
 ```
 
 pH in water, sodic horizons (not calcareous):
@@ -132,40 +132,40 @@ pH in water, sodic horizons (not calcareous):
           site  n  obs  sim  bias rmse     r
  Cowlitz River  2   NA   NA    NA   NA    NA
         Honcut  0   NA   NA    NA   NA    NA
-        Merced 14 7.30 6.32 -0.98 1.89  0.67
+        Merced 14 7.30 6.56 -0.74 1.71  0.64
        Ventura 10 7.44 7.82  0.38 1.10 -0.31
-           all 26 7.23 6.82 -0.41 1.55  0.35
+           all 26 7.23 6.95 -0.28 1.44  0.44
 ```
 
 Base saturation by sum of cations (%):
 
 ```
           site   n   obs    sim  bias  rmse     r
- Cowlitz River  58 34.67  33.37 -1.29 23.29 -0.02
+ Cowlitz River  58 34.67  48.34 13.68 31.60 -0.02
         Honcut   0    NA     NA    NA    NA    NA
-        Merced  95 88.16  89.27  1.11 21.64  0.43
-       Ventura  52 94.50 100.00  5.50  8.97  0.31
-           all 205 74.63  76.18  1.54 19.77  0.80
+        Merced  95 88.16  92.42  4.26 20.58  0.34
+       Ventura  52 94.50 100.00  5.50  8.97  0.29
+           all 205 74.63  81.87  7.24 22.34  0.73
 ```
 
 Exchangeable sodium (% of the CEC), all horizons and non-sodic ones (< 15 %):
 
 ```
-          site   n   obs   sim  bias  rmse    r
- Cowlitz River   0    NA    NA    NA    NA   NA
-        Honcut   0    NA    NA    NA    NA   NA
-        Merced  95  9.44  3.86 -5.58 19.50 0.42
-       Ventura  52 10.90 10.08 -0.83  6.98 0.70
-           all 147  9.96  6.06 -3.90 16.22 0.39
+          site   n   obs  sim  bias  rmse    r
+ Cowlitz River   0    NA   NA    NA    NA   NA
+        Honcut   0    NA   NA    NA    NA   NA
+        Merced  95  9.44 5.73 -3.71 18.96 0.40
+       Ventura  52 10.90 8.55 -2.36  7.53 0.70
+           all 147  9.96 6.73 -3.23 15.89 0.42
 ```
 
 ```
           site   n  obs  sim  bias rmse    r
  Cowlitz River   0   NA   NA    NA   NA   NA
         Honcut   0   NA   NA    NA   NA   NA
-        Merced  86 4.57 3.34 -1.23 5.78 0.01
-       Ventura  33 5.20 5.53  0.34 7.09 0.46
-           all 119 4.74 3.95 -0.79 6.17 0.21
+        Merced  86 4.57 5.11  0.54 7.80 0.03
+       Ventura  33 5.20 4.02 -1.18 6.93 0.44
+           all 119 4.74 4.81  0.07 7.57 0.15
 ```
 
 Calcareous horizons: designated "ca" (observed) and with at least 0.5 % simulated CaCO3:
@@ -175,42 +175,42 @@ Calcareous horizons: designated "ca" (observed) and with at least 0.5 % simulate
  Cowlitz River  66              0              0    0          0.00
         Honcut 155              0              0    0          0.00
         Merced 143              0              0    0          0.00
-       Ventura  52             12             26    8         38.69
+       Ventura  52             12             26    8         39.07
 ```
 
-## cb = 0.1, kb = 0.01, kk = 1e-06 (minerals and iron)
+## cb = 0.0562, kb = 0.01, kk = 1e-06 (minerals and iron)
 
 pH in water, all horizons:
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  61 5.62 5.38 -0.24 0.40 0.29
-        Honcut 148 6.62 6.29 -0.33 0.70 0.48
-        Merced 126 6.33 6.42  0.09 0.99 0.62
-       Ventura  52 7.46 7.35 -0.11 0.66 0.50
-           all 387 6.48 6.33 -0.15 0.76 0.65
+ Cowlitz River  61 5.62 5.55 -0.07 0.39 0.24
+        Honcut 148 6.62 6.46 -0.16 0.58 0.53
+        Merced 126 6.33 6.55  0.21 1.02 0.56
+       Ventura  52 7.46 7.36 -0.10 0.66 0.51
+           all 387 6.48 6.47 -0.02 0.74 0.65
 ```
 
 pH in water, horizons neither calcareous (designation "ca") nor sodic (exchangeable Na >= 15 % of the CEC, or the "n" suffix):
 
 ```
           site   n  obs  sim  bias rmse    r
- Cowlitz River  59 5.62 5.38 -0.24 0.39 0.31
-        Honcut 148 6.62 6.29 -0.33 0.70 0.48
-        Merced 112 6.21 6.43  0.22 0.80 0.69
+ Cowlitz River  59 5.62 5.56 -0.06 0.38 0.26
+        Honcut 148 6.62 6.46 -0.16 0.58 0.53
+        Merced 112 6.21 6.55  0.33 0.90 0.57
        Ventura  30 7.23 7.01 -0.22 0.46 0.73
-           all 349 6.37 6.24 -0.13 0.68 0.65
+           all 349 6.37 6.38  0.01 0.67 0.63
 ```
 
 pH in water, calcareous horizons:
 
 ```
-          site  n  obs  sim  bias rmse     r
- Cowlitz River  0   NA   NA    NA   NA    NA
-        Honcut  0   NA   NA    NA   NA    NA
-        Merced  0   NA   NA    NA   NA    NA
-       Ventura 12 8.05 7.81 -0.24 0.59 -0.14
-           all 12 8.05 7.81 -0.24 0.59 -0.14
+          site  n  obs  sim  bias rmse    r
+ Cowlitz River  0   NA   NA    NA   NA   NA
+        Honcut  0   NA   NA    NA   NA   NA
+        Merced  0   NA   NA    NA   NA   NA
+       Ventura 12 8.05 7.85 -0.21 0.57 -0.1
+           all 12 8.05 7.85 -0.21 0.57 -0.1
 ```
 
 pH in water, sodic horizons (not calcareous):
@@ -219,40 +219,40 @@ pH in water, sodic horizons (not calcareous):
           site  n  obs  sim  bias rmse     r
  Cowlitz River  2   NA   NA    NA   NA    NA
         Honcut  0   NA   NA    NA   NA    NA
-        Merced 14 7.30 6.32 -0.98 1.89  0.67
+        Merced 14 7.30 6.56 -0.74 1.71  0.64
        Ventura 10 7.44 7.82  0.38 1.10 -0.31
-           all 26 7.23 6.82 -0.41 1.55  0.35
+           all 26 7.23 6.95 -0.28 1.44  0.44
 ```
 
 Base saturation by sum of cations (%):
 
 ```
           site   n   obs    sim  bias  rmse    r
- Cowlitz River  58 34.67  32.32 -2.35 23.03 0.01
+ Cowlitz River  58 34.67  46.62 11.95 30.64 0.01
         Honcut   0    NA     NA    NA    NA   NA
-        Merced  95 88.16  89.28  1.11 21.62 0.43
+        Merced  95 88.16  92.44  4.28 20.56 0.34
        Ventura  52 94.50 100.00  5.50  8.97 0.28
-           all 205 74.63  75.88  1.25 19.67 0.81
+           all 205 74.63  81.40  6.76 21.95 0.74
 ```
 
 Exchangeable sodium (% of the CEC), all horizons and non-sodic ones (< 15 %):
 
 ```
-          site   n   obs   sim  bias  rmse    r
- Cowlitz River   0    NA    NA    NA    NA   NA
-        Honcut   0    NA    NA    NA    NA   NA
-        Merced  95  9.44  3.86 -5.58 19.50 0.42
-       Ventura  52 10.90 10.08 -0.83  6.98 0.70
-           all 147  9.96  6.06 -3.90 16.22 0.39
+          site   n   obs  sim  bias  rmse    r
+ Cowlitz River   0    NA   NA    NA    NA   NA
+        Honcut   0    NA   NA    NA    NA   NA
+        Merced  95  9.44 5.73 -3.71 18.96 0.40
+       Ventura  52 10.90 8.55 -2.35  7.53 0.70
+           all 147  9.96 6.73 -3.23 15.89 0.42
 ```
 
 ```
           site   n  obs  sim  bias rmse    r
  Cowlitz River   0   NA   NA    NA   NA   NA
         Honcut   0   NA   NA    NA   NA   NA
-        Merced  86 4.57 3.34 -1.23 5.78 0.01
-       Ventura  33 5.20 5.53  0.34 7.09 0.46
-           all 119 4.74 3.95 -0.79 6.17 0.21
+        Merced  86 4.57 5.11  0.54 7.80 0.03
+       Ventura  33 5.20 4.02 -1.18 6.93 0.44
+           all 119 4.74 4.81  0.07 7.57 0.15
 ```
 
 Calcareous horizons: designated "ca" (observed) and with at least 0.5 % simulated CaCO3:
@@ -262,7 +262,7 @@ Calcareous horizons: designated "ca" (observed) and with at least 0.5 % simulate
  Cowlitz River  66              0              0    0          0.00
         Honcut 155              0              0    0          0.00
         Merced 143              0              0    0          0.00
-       Ventura  52             12             26    8         38.69
+       Ventura  52             12             26    8         39.07
 ```
 
 Dithionite Fe (g kg-1):
@@ -320,14 +320,15 @@ Over 128 horizons with BS < 99 %: pH = 5.64 + 0.89 log10(BS / (100 - BS)), R2 = 
 
 ![validation](figures/m6_validation.png)
 
-
 ## Interpretation
 
+All three scenarios run at `cb` = 0.056 molc m-3, chosen on the published orders (`design/m6-bases-results.md` and the two others). Deposition that holds a floor of base saturation, `bdep / (perc cb)`, is fitted at `cb` = 0.1 and follows `cb` (Cowlitz River, `dev/m6_deposition.R`); the sea salt of Ventura, whose response is not proportional, is refitted at the chosen `cb`.
+
 - **Precipitation that varies between years.** The annual precipitation varies from year to year (coefficient of variation about 0.2 at Cowlitz River, 0.35 at Honcut and Merced, 0.45 at Ventura), damped by half because the soil carries a water deficit from a dry year into the next (`dev/m6_deposition.R`). Where the mean year barely exceeds evapotranspiration, wet years percolate far more: 3.8 mm against 1.5 mm at Merced, 17.7 against 13.9 at Ventura, 67 against 62 at Honcut, unchanged at Cowlitz River. A wet year also wets the soil deeper and carries calcite and sodium salts further down. Undamped, the 3 Myr Merced terrace fell to 46 % base saturation against 61 % and became an Ultisol (published: Ultic Palexeralfs).
-- **pH.** Over 387 horizons the full scenario has a bias of -0.15 and an RMSE of 0.76 (r 0.65; 0.81 and r 0.59 with the mean year); over the 349 horizons neither calcareous nor sodic, -0.13 and 0.68 (0.71). Base saturation enters the relation up to 99.5 %, so a saturated, non-calcareous soil is at pH 6.70 (6.74 measured on 55 such horizons). Merced improves most (RMSE 1.08 to 0.99, r 0.47 to 0.62; plain horizons 0.92 to 0.80): its old terraces now lose bases. Merced 3 Myr (China Hat) is at 65 % base saturation against 61 % (85 % with the mean year) and pH 5.8 against 4.5 (6.1): the base saturation is now right, and the remaining 1.3 units come from its own pH-base saturation relation, steeper than the common one (design section 4.7). Honcut is slightly more acid than before (bias -0.33, RMSE 0.70 against 0.67). The errors are site-wide offsets: 0.24 too acid at Cowlitz River, 0.33 at Honcut, 0.22 too alkaline on the plain Merced horizons.
-- **Calcite.** Ventura is the only chronosequence with calcic horizons (12 designated "ca", pH 8.05 on average). Calcium dust (`bdep` = 0.15 molc m-2 yr-1) and the deeper wetting of wet years put calcite in 8 of them (5 with the mean year), down to 217-266 cm at 80 kyr (the deepest C horizons, to 300 cm, and the C1ca of V1 at 2 kyr stay below 0.5 %), and the "ca" horizons are at pH 7.81 (bias -0.24, RMSE 0.59; 7.53 and 0.87 before). Counting as calcareous the horizons with measured pH at least 7.8 as well as the "ca" ones (22), the model has calcite in 18 of them and in 8 others: five V4 horizons at pH 6.3-7.2 (a 40 kyr profile whose twin V5, at the same age, is calcareous below 1 m) and three at pH 7.4-7.7. Calcite forms nowhere else.
-- **Sodium.** Exchangeable sodium starts from the youngest profiles (Merced 8.5 %, Ventura 5.3 % of the CEC); weathering releases it in the share of the total analyses, and the water carries it 100 times more readily than Ca and Mg (`s_na`, fitted on the non-sodic Merced horizons: 3.3 % against 4.6 %, without the pattern, r 0.01). Ventura receives sea salt (`ndep` = 0.05 molc m-2 yr-1), which the water carries up to `c_na` = 1 molc m-3: 10.1 % against 10.9 % over all its horizons (r 0.70), its sodic calcic horizons included (15-22 % in V8). Ventura ends as a Solonetz in WRB. Exchangeable sodium raises the pH above about 35 % of the CEC (`e_na`, toward `ph_na` = 10; fitted on the measured horizons, `design/m6-sodium-ph-results.md`): the 14 sodic Merced horizons (M31, 80-120 %, pH 9.6-10) follow it from their measured sodium, but the model does not make their sodium (simulated 4 %): it comes from groundwater or the landscape position of M31, outside a one-dimensional column, so their simulated pH stays 1 unit low.
-- **Base saturation.** At Merced simulated with a bias of +1.1 points (r 0.43; +5.8 and r 0.27 with the mean year), at Ventura +5.5. Cowlitz River, with the deposition fitted on it, has a bias of -2.3 points, but the pattern within profiles is not reproduced (r 0.01): the measured base saturation is lowest in the clay-rich Bt, the simulated one nearly uniform.
+- **pH.** Over 387 horizons the full scenario has a bias of -0.02 and an RMSE of 0.74 (r 0.65; 0.76 at `cb` = 0.1, 0.81 with the mean year); over the 349 horizons neither calcareous nor sodic, 0.01 and 0.67. Base saturation enters the relation up to 99.5 %, so a saturated, non-calcareous soil is at pH 6.70 (6.74 measured on 55 such horizons). Honcut improves most with the lower `cb` (bias -0.33 to -0.16, RMSE 0.70 to 0.58): its 250 kyr profiles were 0.44 too acid and are now right (6.54 against 6.50), its 1.6 Myr ones 0.16 too acid (0.48 before). Its 40 kyr terrace stays 0.7 too acid (6.66 against 7.34). Merced is at RMSE 1.02 (0.99 at `cb` = 0.1; 1.08 with the mean year): its plain horizons are 0.33 too alkaline. Merced 3 Myr (China Hat) is at 77 % base saturation against 61 % (65 % at `cb` = 0.1, 85 % with the mean year) and pH 6.0 against 4.5: still an Alfisol, as published, but less leached than measured; the pH also carries its own pH-base saturation relation, steeper than the common one (design section 4.7). Cowlitz River is at 0.39 (bias -0.07).
+- **Calcite.** Ventura is the only chronosequence with calcic horizons (12 designated "ca", pH 8.05 on average). Calcium dust (`bdep` = 0.15 molc m-2 yr-1) and the deeper wetting of wet years put calcite in 8 of them (5 with the mean year), and the "ca" horizons are at pH 7.85 (bias -0.21, RMSE 0.57; 7.53 and 0.87 with the mean year). The deepest C horizons (to 300 cm) and the C1ca of V1 at 2 kyr stay below 0.5 %. The model has calcite in 26 of the 52 Ventura horizons: 20 at measured pH above 7.4 and 6 at 6.3-7.4, five of them in V4 (40 kyr, whose twin V5 at the same age is calcareous below 1 m). Calcite forms nowhere else.
+- **Sodium.** Exchangeable sodium starts from the youngest profiles (Merced 8.5 %, Ventura 5.3 % of the CEC); weathering releases it in the share of the total analyses, and the water carries it 100 times more readily than Ca and Mg (`s_na`). Ventura receives sea salt (`ndep` = 0.035 molc m-2 yr-1 at `cb` = 0.056; 0.05 at 0.1), which the water carries up to `c_na` = 1 molc m-3: 8.6 % against 10.9 % over all its horizons (RMSE 7.5, r 0.70; 10.1 % and RMSE 7.0 at `cb` = 0.1). With the lower `cb` the water takes less sodium out and Merced keeps more: 5.1 % against 4.6 % on its non-sodic horizons (3.3 % at 0.1), without the pattern (r 0.03, RMSE 7.8 against 5.8): sodium now piles up in a few layers. Exchangeable sodium raises the pH above about 35 % of the CEC (`e_na`, toward `ph_na` = 10; fitted on the measured horizons, `design/m6-sodium-ph-results.md`): the 14 sodic Merced horizons (M31, 80-120 %, pH 9.6-10) follow it from their measured sodium, but the model does not make their sodium: it comes from groundwater or the landscape position of M31, outside a one-dimensional column, so their simulated pH stays about 1 unit low.
+- **Base saturation.** At Merced simulated with a bias of +4.3 points (RMSE 20.6, r 0.34; +1.1 and 21.6 at `cb` = 0.1), at Ventura +5.5. Cowlitz River has a bias of +12 points (RMSE 30.6; -2.3 and 23 at `cb` = 0.1): the lower `cb` leaves its 11-60 kyr profiles too saturated (63-71 % simulated against 23-55 % measured at 11-24 kyr), which no deposition corrects (without deposition the RMSE is 29.4; its oldest profiles then fall below the measurements). The pattern within profiles is not reproduced (r 0.01): the measured base saturation is lowest in the clay-rich Bt, the simulated one nearly uniform.
 - **Iron.** Dithionite Fe correlates at 0.95 over 375 horizons (RMSE 3.4 g kg-1). Each age starts from the iron of its own parent material: the measured total Fe of the upper metre of its profiles is split into inherited oxides, labile iron released with the bulk primary minerals, fast iron (volcanic glass, olivine, pyroxene) and resistant iron (magnetite, ilmenite), each released at its own multiple of their weathering rate (`dev/m6_iron.R`). The settings depend on the parent material and are fitted on these data: granite and sediments (Merced, Ventura) take only resistant iron at `rfe` = 0.05; the andesitic drift of Cowlitz River 30 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.07; the alluvium of Honcut, mafic (7-8 % Fe in its silt and clay against 4 % at Merced and Ventura), 10 % fast iron at `rfg` = 5 and resistant iron at `rfe` = 0.2. Honcut has no bulk total Fe: it is estimated from the total Fe of its silt and clay and the sand content. Only 35 % of the iron oxides move down with the mobilised clay (`fmo`, fitted on Merced and Ventura); the rest coats silt and sand or cements aggregates and stays. With one parent material per chronosequence and `yfe` = 0.03 the correlation was 0.73, and Merced was the weak site (r = 0.20, simulated 12 against 7 g kg-1): its Modesto, Riverbank and Turlock Lake terraces are cut in alluvium with about 2 % total Fe, against 3-5 % in the youngest and oldest deposits. With one iron setting for all sites (labile share 0.3, `rfe` = 0.03) the correlation was 0.83: Cowlitz River was too poor (bias -3.3) and Ventura too rich (+3.3). With every oxide moving with the clay (r = 0.86, RMSE 5.6) the surface of the oldest profiles was stripped of its iron and the subsoil overloaded: China Hat had 8 and 12 g kg-1 in its upper horizons against 14 and 17 measured, and 29 against 23 at 3 m. The total Fe is averaged over 0-100 cm, where the inherited oxide ratio is measured: deeper, the profiles often reach other deposits, and at Cowlitz River the 60 ka profile ends in a sand with 7 % total Fe (145-250 cm) that made its parent material richer than its soil. With the total Fe of 0-300 cm (and the settings refitted on it: `rfe` = 0.03, 25 % fast iron at Cowlitz River, no fast iron at Honcut) the RMSE was 3.7 (r 0.94); Merced was slightly better then (2.3), the other three worse. Now the biases are +0.5 at Cowlitz River, +0.4 at Merced and +0.6 at Ventura, and the RMSE 4.5, 2.4 and 2.2 (5.5, 2.8 and 2.2 with every oxide moving). Two Cowlitz River horizons recorded with 0 dithionite Fe (CW7_1978 at 70-101 cm, not analysed; CW12_1978 at 66-137 cm, a B2 between horizons of 24.5 and 30 g kg-1) are missing values; counted as zeros they made the 60 and 300 ka profiles look iron-poor (14 and 16 against 20 and 24 g kg-1 per profile), the fit settled on 20 % fast iron and the Cowlitz River RMSE was 6.2 (r 0.72, now 0.85). Honcut, then outside every iron fit, improved the most (RMSE 7.2 to 6.0, r 0.65 to 0.77). With one parent material and labile iron it still made its sandy, iron-poor 40 ka terrace as rich as the others (24 against 13 g kg-1), its 250 ka profiles too rich (33 against 25) and its 1.6 Ma ones too poor (34 against 39); with its estimated total Fe and its own setting they are at 17, 26 and 42, and its RMSE 3.8 (r 0.90). The volcanic and the Honcut settings each rest on one chronosequence, with nothing to hold out, and no chronosequence is now left outside every iron fit.
 - **Colour.** The hue follows hematite plus 8 % of goethite, and the hematite share ripens with age (`tau_hm` = 300 kyr, with `t_hm` = 14 degC, fitted on measured Fe and hue): 69 % of the simulated hues are exact and 95 % within one Munsell page (52 % and 88 % without ripening, 16 % and 39 % before any calibration), with a bias of -0.2 steps. Honcut reddens with age as measured (r 0.91, RMSE 1.26; its 1.6 Myr profiles were 5YR without ripening against mostly 10R and 2.5YR). Merced and Cowlitz River have no bias (RMSE 1.9 and 2.6). Ventura is 1.0 step too red (RMSE 1.9): its horizons are 10YR or yellower.
 - **Clay minerals.** The simulated kaolinite fraction ranks with the X-ray kaolinite classes (Spearman 0.37 over 93 horizons): highest in the horizons rated +++ at Cowlitz River. The 2:1 fraction does not rank with smectite and vermiculite (0.16): these profiles inherit 2:1 clay from their parent material in amounts the model does not know, and the X-ray classes are semi-quantitative.
