@@ -17,18 +17,20 @@ common <- list(
 
 t0 <- Sys.time()
 fit <- do.call(pg_fit, c(list(obs = cs$obs, grid = grid, age = cs$ages,
-  forcing = pg_forcing(temp = cs$mat, perc = 0.3, B = B), iter = 600), common))
+  forcing = pg_forcing(temp = cs$mat, perc = 0.3, B = B), iter = 2000), common))
 pred <- pg_predict_fit(fit, cs$obs, grid, age = cs$ages, temp = cs$mat, perc = 0.3)
 message(name, ": full fit ", format(Sys.time() - t0))
+out <- file.path("dev/output", paste0("m4_", gsub("[^A-Za-z]", "_", name), ".rds"))
+full <- fit
+full$raw <- NULL
+full$params <- lapply(full$params, function(x) as.numeric(torch::as_array(x)))
+dir.create("dev/output", showWarnings = FALSE)
+saveRDS(list(chrono = cs, fit = full, pred = pred, cv = NULL), out) # M6 needs only the fit
 
 t0 <- Sys.time()
 cv <- do.call(pg_cv_chronosequence, c(list(obs = cs$obs, ages = cs$ages, grid = grid,
-  temp = cs$mat, perc = 0.3, iter = 300), common))
+  temp = cs$mat, perc = 0.3, iter = 1000), common))
 message(name, ": cross-validation ", format(Sys.time() - t0))
 
-fit$raw <- NULL # tensors cannot be serialised
-fit$params <- lapply(fit$params, function(x) as.numeric(torch::as_array(x)))
-dir.create("dev/output", showWarnings = FALSE)
-saveRDS(list(chrono = cs, fit = fit, pred = pred, cv = cv),
-        file.path("dev/output", paste0("m4_", gsub("[^A-Za-z]", "_", name), ".rds")))
+saveRDS(list(chrono = cs, fit = full, pred = pred, cv = cv), out) # tensors dropped above
 message(name, ": done")
