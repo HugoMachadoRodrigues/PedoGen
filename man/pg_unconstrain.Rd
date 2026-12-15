@@ -23,3 +23,9 @@ A named list of tensors.
 are optimised; \code{pg_constrain()} maps back.
 Both are differentiable.
 }
+\examples{
+p <- pg_params(kf = 0.4)
+raw <- pg_unconstrain(p)
+raw$kf                      # log(0.4)
+pg_constrain(raw)$kf        # back to 0.4
+}

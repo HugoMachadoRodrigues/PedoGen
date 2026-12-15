@@ -26,3 +26,8 @@ the fraction of clay mobilised in each layer during one step, and the
 lower-triangular filtering operator \code{T} that routes mobilised clay down the
 column (\verb{F = T M}, see \code{design/design.md}, section 4.4).
 }
+\examples{
+g <- pg_grid(1, 0.05)
+op <- pg_illuviation_operator(pg_params(), pg_forcing(), g, dt = 10)
+dim(op$route)
+}

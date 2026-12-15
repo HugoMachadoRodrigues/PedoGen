@@ -15,10 +15,14 @@ Roxygen: list(markdown = TRUE)
 Suggests: 
     aqp,
     data.table,
+    knitr,
+    rmarkdown,
     soilKey,
     testthat (>= 3.0.0)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Imports: 
+    graphics,
     torch
 URL: https://github.com/HugoMachadoRodrigues/PedoGen
 BugReports: https://github.com/HugoMachadoRodrigues/PedoGen/issues

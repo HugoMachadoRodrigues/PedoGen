@@ -50,3 +50,8 @@ centimetres, the convention of \code{aqp}. When \code{aqp} is installed and
 Concentrations are converted to mass percentages with a constant
 fine-earth density \code{rho} (see \code{design/design.md}, section 4.4.2).
 }
+\examples{
+g <- pg_grid(1, 0.1)
+sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50)
+head(pg_as_horizons(sim, spc = FALSE))
+}

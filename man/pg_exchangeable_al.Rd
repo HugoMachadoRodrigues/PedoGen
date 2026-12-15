@@ -22,3 +22,9 @@ aluminium and hydrogen; the aluminium fraction rises from 0 to 1 as the
 pH (\code{\link[=pg_ph]{pg_ph()}}) falls below \code{ph_al}:
 \code{Al = (CEC - Bx) / (1 + exp((pH - ph_al) / 0.25))}.
 }
+\examples{
+g <- pg_grid(1, 0.1)
+sim <- pg_simulate(pg_params(), g, years = 1e5, steps = 100, forcing = pg_forcing(perc = 0.8),
+                   processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
+round(as.numeric(pg_exchangeable_al(sim)), 1)
+}
