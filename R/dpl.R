@@ -24,6 +24,12 @@
 #' the initial primary-mineral content is global. Both are estimated when
 #' listed in `fit_initial`.
 #'
+#' Latent age: with `fit_age = TRUE` the age of each profile is estimated
+#' with the rates, with a Gaussian prior on its logarithm centred on `age`
+#' (sd `age_sd`), as in [pg_fit()]. Rates and time trade off (design.md,
+#' section 6.1), so the prior sets the time scale: a profile whose age is
+#' known to a factor of two has `age_sd` = 0.7.
+#'
 #' @param obs Observed horizons of all sites, see [pg_obs_design()];
 #'   `profile` runs from 1 to B over all sites.
 #' @param grid A [pg_grid()].
@@ -42,13 +48,16 @@
 #' @param site_sd Prior standard deviation of the site deviations (on the
 #'   unconstrained scale), one value or one per `learn` parameter. `NULL`
 #'   (default) fits no site deviations.
+#' @param fit_age Estimate the age of each profile (latent age)?
+#' @param age_sd Prior standard deviation of the log age, one value or one
+#'   per profile (with `fit_age`).
 #' @param seed Seed for the initial weights of a hidden layer.
 #' @inheritParams pg_fit
 #' @return A list of class `pg_dpl` with the fitted function (`intercept`,
 #'   `weights`, covariate `centre` and `scale`), `shared` values,
 #'   parent-material factors, per-site parameter `estimates` (physical
-#'   scale), the `loss` trace and the settings needed by
-#'   [pg_predict_dpl()].
+#'   scale), the profile ages (`age`; estimated with `fit_age`), the `loss`
+#'   trace and the settings needed by [pg_predict_dpl()].
 #' @references Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
 #'   calibration to parameter learning: harnessing the scaling effects of
 #'   big data in geoscientific modeling. Nature Communications 12, 5988.
@@ -62,11 +71,14 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
                        forcing = NULL, start = NULL, steps = 50, sigma = 0.1,
                        prior_sd = 2, weight_sd = 1, site_sd = NULL, iter = 300, lr = 0.05,
                        processes = c("carbon", "weathering", "illuviation", "bioturbation"),
-                       seed = 1L, verbose = FALSE) {
+                       fit_age = FALSE, age_sd = 1, seed = 1L, verbose = FALSE) {
   design <- pg_obs_design(obs, grid)
   B <- design$n_profiles
   if (length(age) != B || length(site) != B) {
     stop("`age` and `site` must have one value per profile.", call. = FALSE)
+  }
+  if (!length(age_sd) %in% c(1L, B) || any(!is.finite(age_sd) | age_sd <= 0)) {
+    stop("`age_sd` must be positive, one value or one per profile.", call. = FALSE)
   }
   if (length(intersect(learn, shared))) stop("`learn` and `shared` must not overlap.", call. = FALSE)
   if (!all(fit_initial %in% c("clay", "primary"))) {
@@ -96,13 +108,16 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   prior <- lapply(net, function(x) x$detach()$clone())
   Xt <- dpl_tensor(sweep(sweep(X, 2, centre), 2, scale, "/"))
   site_idx <- as.integer(site)
-  ages <- dpl_tensor(age)
+  log_age0 <- torch::torch_log(dpl_tensor(age))
+  age_sd_t <- dpl_tensor(rep_len(age_sd, B))
+  log_age <- log_age0$clone()
   clay_obs <- dpl_tensor(rep_len(initial$clay, B))
   free <- c(
     net[c("intercept", "shared")],
     if (climate) net[intersect(c("W", "W1", "b1", "W2"), names(net))],
     net[paste0("log_", fit_initial)],
-    net["U"]
+    net["U"],
+    if (fit_age) list(log_age = log_age)
   )
   free <- free[!vapply(free, function(x) is.null(x) || x$numel() == 0, logical(1))]
   for (x in free) x$requires_grad_(TRUE)
@@ -114,10 +129,11 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     U <- dpl_centre(net$U)
     params <- dpl_params(net, start, learn, shared, Xt, site_idx, climate, U)
     state <- dpl_state(net, clay_obs, grid, B)
-    sim <- pg_simulate(params, grid, years = ages, steps = steps, forcing = forcing,
+    sim <- pg_simulate(params, grid, years = torch::torch_exp(log_age), steps = steps, forcing = forcing,
                        state = state, processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
     loss <- 0.5 * (r^2)$sum()
+    if (fit_age) loss <- loss + 0.5 * (((log_age - log_age0) / age_sd_t)^2)$sum()
     for (nm in c("intercept", "shared", "log_clay", "log_primary")) {
       if (!is.null(net[[nm]]) && net[[nm]]$numel() > 0) {
         loss <- loss + 0.5 * (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum()
@@ -145,7 +161,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
       net = values, learn = learn, shared = shared, hidden = hidden, climate = climate,
       site_sd = site_sd,
       centre = centre, scale = scale, start = lapply(start, function(x) x$item()),
-      steps = steps, processes = processes, loss = trace
+      steps = steps, processes = processes, loss = trace,
+      age = as.numeric(torch::as_array(torch::torch_exp(log_age)$detach()$cpu())), fit_age = fit_age
     ),
     class = "pg_dpl"
   )

@@ -960,6 +960,141 @@ Colorado alpine gneiss, Honcut, Merced, Ventura), spanning -3.8 to 16.7
 degC and 300 to 1375 mm. Five sites are few for learning a function; this
 is a proof of concept, and the design scales to KSSL-sized data.
 
+### Regional dPL on KSSL pedons, with latent ages
+
+The chronosequences have known ages but are only five sites. KSSL has
+thousands of pedons but no ages. The regional dPL learns the rates from
+soil-forming factors on KSSL pedons. It treats the age of each pedon as
+latent, with a prior from its landform, because rates and time trade off
+(section 6.1) and only the prior sets the time scale. Results are in
+`design/m5-regional-results.md`; the scripts are `dev/m5r_*.R`.
+
+**Data.**
+- California, Oregon and Washington: a wide range of climate, and four of
+  the five USGS chronosequences, so the regional model can also be checked
+  at known ages.
+- 1678 pedons from the labtaxa KSSL snapshot, with 10 551 horizons to 2 m.
+- Each pedon is mineral and non-andic, has coordinates, has four or more
+  horizons from the surface to at least 1 m, and has measured organic
+  carbon and clay.
+
+**Factors x.**
+- Climate: mean annual temperature, log precipitation and its seasonality
+  (WorldClim 2.1).
+- Relief: elevation, log slope and drainage class, from the pedon
+  description.
+- Parent material: six groups from `pmkind`.
+- Vegetation is recorded for 6 % of the pedons, so it acts through
+  climate only.
+- As in M5, climate also drives the physics.
+
+**Latent age.**
+
+    log a_b ~ N(log m_g, s_g^2)
+
+- g is the landform group of the pedon, or its parent-material group
+  where the landform is not recorded.
+- m_g runs from 2 kyr (flood plain) to 200 kyr (plateau), with s_g from
+  0.8 to 1.8.
+- In code: `pg_fit_dpl(fit_age = TRUE, age_sd = )`.
+
+**Validation.**
+- 1-degree spatial blocks in five folds.
+- Each fit uses 600 training pedons drawn at random, because of cost:
+  - one iteration (forward and backward through 40 steps) takes 2.4-6 s
+    on one thread of a shared machine;
+  - 300 iterations take 12-30 min.
+- A held-out pedon has no age, so it is predicted at the prior median of
+  its group.
+
+Held-out RMSLE over the five folds:
+
+| Model | Ages | SOC | Clay |
+|---|---|---|---|
+| default parameters | prior median | 3.15 | 0.88 |
+| M5 chronosequence dPL, transferred | prior median | 0.99 | 0.82 |
+| global physics | latent | 0.97 | 0.83 |
+| dPL, linear | latent | 0.87 | 0.83 |
+| dPL, network | latent | 0.92 | 0.80 |
+| global physics | fixed at the prior median | 0.96 | 0.63 |
+| dPL, linear | fixed at the prior median | **0.86** | **0.61** |
+| dPL, network | fixed at the prior median | 0.91 | 0.61 |
+| regression (lm), same factors | (predictor) | 0.76 | 0.57 |
+| random forest, same factors | (predictor) | 0.74 | 0.56 |
+
+What it shows:
+
+1. **Learning rates from the factors helps.** The linear dPL with fixed
+   ages beats:
+   - global physics: SOC 0.96 to 0.86, clay 0.63 to 0.61;
+   - the transferred chronosequence dPL: SOC 0.99 to 0.86, clay 0.82 to
+     0.61.
+
+   Its climate weights mostly agree in sign with M5. Illuviation (`kd`)
+   rises with temperature and falls with precipitation. Bioturbation
+   (`D0`) rises with temperature. Slow carbon decay (`ks`) falls with
+   precipitation, consistently across folds (sd 0.01-0.04). The exception
+   is `ks` against temperature: it rises here and falls in M5. With 600
+   pedons the network gains nothing: its training loss is 13 % lower, but
+   it predicts no better (SOC 0.91, clay 0.61).
+2. **Latent ages improve the fit but not the spatial prediction.**
+   - With latent ages the training loss falls by about 20 %. Held-out
+     clay worsens from 0.61 to 0.83, with a +0.26 log bias.
+   - The ages absorb each pedon's departures, so the rates are learned
+     for ages that a new pedon does not have.
+   - The fitted ages crowd around 10 kyr. The prior medians run from
+     2 kyr (flood plains) to 200 kyr (plateaus). The fitted medians run
+     from 6 to 14 kyr, except dunes, lake plains and volcanic parent
+     material (0.7-3 kyr). The group order is kept only partly (Spearman
+     0.69).
+   - Predicting at the median fitted age of the group recovers part of
+     the loss (clay 0.72).
+   - The landform prior adds nothing over one flat prior (0.87 and 0.83
+     either way): the data move the ages, and the prior does not hold
+     them.
+3. **At known ages the order reverses.** On the four USGS chronosequences
+   of the region, predicted at their dated ages (mean of the five fold
+   fits; M5 here has the chronosequence left out):
+
+   | Model | Clay | SOC |
+   |---|---|---|
+   | latent-age models | 0.64-0.69 | 0.74-0.76 |
+   | fixed-age models | 0.98-1.16 | 0.74-0.76 |
+   | M5 | 0.99 | 0.79 |
+
+   - Cowlitz River clay, the M5 failure, falls from 2.40 to about 1.0.
+   - The fixed-age models learn rates that compensate the errors of the
+     prior median, and the compensation fails at the true ages. The
+     latent-age models keep rates that hold in time.
+   - Spatial prediction without ages and prediction at known ages are two
+     uses. Each wants its own fit.
+4. **The process models do not beat the regressions on the same factors.**
+   - SOC is 0.86 against 0.74, and clay 0.61 against 0.56.
+   - The regressions are free in depth by factor. The process model has
+     four learned rates, three shared depth parameters and two
+     parent-material factors.
+   - For SOC the gap is about the same at every depth (0.10-0.12).
+     Carbon input and its depth profile are global in the model; no
+     factor drives them.
+   - For clay the gap is mostly in the topsoil: 0.66 against 0.59 at
+     0-30 cm, 0.51 against 0.49 below 1 m.
+
+**Limits.**
+- 600 of the 1230-1470 training pedons per fit.
+- 300 iterations: the loss still falls by 0.1-1.9 % over the last 50.
+- 40 steps.
+- Ages from expert landform priors, never measured.
+- Only SOC and clay are observed. Carbon nears equilibrium within a few
+  centuries (1 / `ks`, about 230 yr), so only clay carries the age, and
+  weakly.
+
+**Next.**
+- Observations that keep changing with age: iron oxides, base saturation
+  and colour (section 4.10).
+- Litter input from the factors.
+- Integrating the prediction over the age prior instead of using its
+  median.
+
 ## 6.4 Taxonomic trajectories (M6)
 
 A simulated profile is a stack of thin layers; a classification key reads
@@ -1106,7 +1241,11 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M3** Identifiability (synthetic twin experiments, latent age). Done.
 - **M4** Inversion on chronosequences with known ages. Done.
 - **M5** dPL across chronosequences (rates from climate), leave one site
-  out. Done. Next: regional dPL on KSSL (via labtaxa), latent age.
+  out. Done. Regional dPL on 1678 KSSL pedons of the Pacific states (via
+  labtaxa), rates from climate, relief and parent material, latent ages
+  under a landform prior, spatial blocks (section 6.3). Done. Next: age-
+  sensitive observations (iron oxides, base saturation, colour), litter
+  input from the factors.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -1401,3 +1540,35 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   percolation at setup; the water table stays a forcing.
 - 2026-12-15 — v2: `pg_initial_state(calcite = )` takes one value per
   profile.
+- 2026-12-15 — M5 regional: the region is the Pacific states (California,
+  Oregon, Washington). KSSL samples them densely over a wide climate range,
+  and they hold four of the five USGS chronosequences, so one model is
+  tested in space (held-out blocks) and in time (known ages). Andisols,
+  Histosols, Gelisols and andic subgroups are left out: the model has no
+  short-range-order minerals or peat, and allophane lowers the measured
+  clay. Vegetation is recorded for 6 % of the pedons and is left to act
+  through climate.
+- 2026-12-15 — M5 regional: no KSSL pedon is dated, so its age is latent,
+  with a log-normal prior from its landform (`landform_string`), else from
+  its parent material. The medians run from 2 kyr (flood plain) to 200 kyr
+  (plateau), with a wide sd (0.8-1.8). They are expert values, because the
+  time scale can only come from a prior (section 6.1). `pg_fit_dpl()` gains
+  `fit_age` and `age_sd`; the default `fit_age = FALSE` keeps M5 unchanged.
+- 2026-12-15 — M5 regional: validation is by 1-degree spatial blocks in
+  five folds, so pedons of one survey and landscape are never on both
+  sides. Each fit uses 600 training pedons drawn at random. One iteration
+  costs 2.4-6 s on one thread here, so 300 iterations take 12-30 min, and
+  the study needed 35 fits. A held-out pedon is predicted at the median of
+  its age prior. A second variant predicts it at the median of the fitted
+  ages of its group (`dev/m5r_predict.R`).
+- 2026-12-15 — M5 regional, result: the same rates cannot serve both uses.
+  - For spatial prediction without an age, fix the ages at the prior
+    median: held-out clay is 0.61, against 0.83 with latent ages.
+  - For prediction at a known age, fit latent ages: on the dated
+    chronosequences clay is 0.64-0.69, against 0.98-1.16 with fixed ages.
+  - Fixed ages make the rates compensate the errors of the prior.
+  - The landform prior does not hold the ages: they crowd around 10 kyr,
+    and a flat prior predicts as well.
+  - The process models stay behind regressions on the same factors (SOC
+    0.86 against 0.74, clay 0.61 against 0.56).
+  - Reported as such. No package default changes.
