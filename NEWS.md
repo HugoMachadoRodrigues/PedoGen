@@ -1,5 +1,17 @@
 # PedoGen 0.0.0.9000
 
+* Milestone M5 regional (`design/design.md`, section 6.3;
+  `design/m5-regional-results.md`; scripts `dev/m5r_*.R`): process rates
+  learned from climate, relief and parent material on 1678 KSSL pedons of
+  California, Oregon and Washington (via labtaxa), with and without latent
+  ages under a landform prior, validated on five spatial folds against
+  the M5 chronosequence dPL, the default parameters and two regressions,
+  and at known ages on the four USGS chronosequences of the region.
+  Summary in `vignette("dpl")`.
+* `pg_fit_dpl()` gains `fit_age` and `age_sd`: the age of each profile is
+  estimated with the rates, under a log-normal prior (as in `pg_fit()`);
+  the ages are returned in `$age`. A twin experiment in `vignette("dpl")`
+  recovers ages from a prior three times too old.
 * v2 processes, all opt-in in `pg_simulate()` (`design/design.md`,
   section 4.10; checks in `dev/v2_run.R` and `design/v2-results.md`):
   * `"colour"`: Munsell value and chroma (moist) from organic carbon and

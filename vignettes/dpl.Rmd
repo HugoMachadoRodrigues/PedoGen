@@ -22,7 +22,7 @@ num <- function(x) as.numeric(torch::as_array(x$detach()))
 pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 ```
 
-Functions covered: `pg_fit_dpl()`, `pg_predict_dpl()`.
+Functions covered: `pg_fit_dpl()` (with latent ages, `fit_age`), `pg_predict_dpl()`.
 
 Fitting one parameter set per site (`vignette("inversion")`) cannot predict
 a site that was not fitted. Differentiable parameter learning (dPL; Tsai et
@@ -154,6 +154,84 @@ model, in which climate acts only through Arrhenius and percolation, is as
 good or better at every held-out site, and both beat the pooled
 chronofunction, which cannot extrapolate. The method is built to scale to
 thousands of profiles (KSSL), where the function has data to learn from.
+
+# Latent ages
+
+Rates and time trade off (`vignette("parameters-identifiability")`): a
+profile twice as old with half the rates looks much the same. Where the
+ages are not dated, `pg_fit_dpl(fit_age = TRUE)` estimates the age $t_b$
+of each profile with the rates, under a Gaussian prior on its logarithm,
+centred on `age` with sd `age_sd`:
+
+$$
+\mathcal{L} = \mathcal{L}_\mathrm{obs} + \mathcal{L}_\mathrm{prior}(w) +
+\sum_b \frac{\left(\ln t_b - \ln t_{b,0}\right)^2}{2\,\sigma_{t,b}^2} .
+$$
+
+A profile known to a factor of two has `age_sd` = 0.7. The prior sets the
+time scale; the fitted ages are returned in `$age`. In the twin
+experiment, give the 20 kyr profiles a prior three times too old, and fit
+with the ages fixed at the prior and with latent ages:
+
+```{r latent}
+prior <- ifelse(ages > 1e4, 3 * ages, ages)
+fit_prior <- function(fit_age) {
+  pg_fit_dpl(obs, g, age = prior, site = site, covariates = cov, learn = "ks",
+             shared = character(), fit_initial = character(), fit_age = fit_age, age_sd = 0.7,
+             forcing = pg_forcing(temp = temps[site], B = B), steps = 20, sigma = 0.05,
+             iter = 80, lr = 0.1)
+}
+m_fixed <- fit_prior(FALSE)
+m_latent <- fit_prior(TRUE)
+old <- ages > 1e4
+site_ks <- function(m) signif(m$estimates$ks[match(seq_len(S), m$estimates$site)], 3)
+data.frame(temperature = temps, true_age = ages[old], prior = prior[old],
+           fitted_age = signif(m_latent$age[old], 3), true_ks = signif(true_ks(temps), 3),
+           ks_fixed_ages = site_ks(m_fixed), ks_latent_ages = site_ks(m_latent))
+```
+
+With latent ages the old profiles move back to 16-23 kyr and the learned
+`ks` is close to the truth at every temperature; with the ages fixed at
+the prior it is about 10 % too high. The final loss falls from
+`r round(tail(m_fixed$loss, 1))` to `r round(tail(m_latent$loss, 1))`.
+
+# A regional fit on KSSL pedons
+
+The M5 regional experiment learned `ks`, `kw`, `kd` and `D0` from climate
+(mean annual temperature, log precipitation, precipitation seasonality),
+relief (elevation, log slope, drainage class) and parent material, on
+1678 KSSL pedons of California, Oregon and Washington with measured
+organic carbon and clay. None of them is dated: each pedon has a
+log-normal age prior from its landform (2 kyr for flood plains to 200 kyr
+for plateaus), else its parent material. Validation is on spatial blocks
+of 1 degree in five folds: every pedon of a held-out fold is predicted
+from its factors and the median of its age prior. Root mean squared log
+error, from `design/m5-regional-results.md` (scripts `dev/m5r_*.R`, which
+need the labtaxa and WorldClim data):
+
+| Model | Ages | SOC | Clay |
+|---|---|---|---|
+| package defaults | prior median | 3.15 | 0.88 |
+| M5 chronosequence dPL, transferred | prior median | 0.99 | 0.82 |
+| global physics | fixed at prior median | 0.96 | 0.63 |
+| dPL, linear | fixed at prior median | 0.86 | 0.61 |
+| dPL, linear | latent | 0.87 | 0.83 |
+| dPL, network (8 hidden) | fixed at prior median | 0.91 | 0.61 |
+| random forest, same factors | prior median as predictor | 0.74 | 0.56 |
+
+- Learning the rates from the factors beats both the global physics and
+  the chronosequence dPL transferred to the region.
+- Latent ages fit the training pedons better but predict new pedons worse:
+  the ages absorb what each pedon departs from the rates, and crowd around
+  10 kyr whatever the landform.
+- At the dated ages of the four USGS chronosequences of the region the
+  order reverses: the latent-age fits predict clay with an error of
+  0.64-0.69, the fixed-age fits 0.98-1.16. Spatial prediction without ages
+  and prediction at known ages each want their own fit.
+- A random forest on the same factors remains better. Carbon input is
+  global in the model, and only SOC and clay are observed; observations
+  that keep changing with age (iron oxides, base saturation, colour) are
+  the next step.
 
 # References
 
