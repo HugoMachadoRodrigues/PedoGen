@@ -9,6 +9,7 @@ pg_initial_state(
   clay = 100,
   primary = 300,
   B = 1L,
+  calcite = 0,
   dtype = torch::torch_float64(),
   device = "cpu"
 )
@@ -22,15 +23,21 @@ pg_initial_state(
 
 \item{B}{Number of profiles in the batch.}
 
+\item{calcite}{Calcite inherited from the parent material (molc m-3 of
+base equivalents; 1 \% CaCO3 at 1400 kg m-3 is 280 molc m-3), for the
+\code{"carbonates"} and \code{"decalcification"} processes; one value or one per
+profile. 0: no \code{Cc}.}
+
 \item{dtype, device}{Torch dtype and device.}
 }
 \value{
 A named list of \verb{[B, N]} tensors: \code{Cf}, \code{Cs} (no carbon), \code{P},
-\code{Cl}.
+\code{Cl}, and \code{Cc} when \code{calcite} is positive.
 }
 \description{
 Initial state of a soil column (fresh parent material)
 }
 \examples{
 s <- pg_initial_state(pg_grid(1, 0.1), clay = 80, primary = 400)
+s <- pg_initial_state(pg_grid(1, 0.1), calcite = 2800) # 10 \% CaCO3
 }

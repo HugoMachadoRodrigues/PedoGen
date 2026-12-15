@@ -23,6 +23,7 @@ articles:
   - weathering-clay
   - bases-ph
   - iron-colour
+  - hillslope
 - title: Parameters and inversion
   navbar: Parameters and inversion
   contents:
@@ -72,6 +73,23 @@ reference:
   - pg_base_saturation
   - pg_ph
   - pg_exchangeable_al
+- title: Carbonates and decalcification
+  desc: Calcite solubility from soil CO2 and temperature, and the depth of the front.
+  contents:
+  - pg_soil_co2
+  - pg_calcite_solubility
+  - pg_calcite_front
+- title: Iron, colour and redox
+  desc: Munsell value and chroma, the water table and the redox operator.
+  contents:
+  - pg_munsell
+  - pg_saturation
+  - pg_redox_operator
+- title: Hillslopes
+  desc: Profiles chained down a hillslope, with lateral water, bases and soil creep.
+  contents:
+  - pg_catena
+  - pg_catena_water
 - title: Parameters and identifiability
   contents:
   - pg_unconstrain

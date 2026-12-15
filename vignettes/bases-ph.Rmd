@@ -24,8 +24,9 @@ pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 ```
 
 Functions covered: `pg_cec()`, `pg_base_saturation()`, `pg_ph()`,
-`pg_exchangeable_al()`, and the opt-in processes `"leaching"`,
-`"biocycling"`, `"carbonates"` and `"sodium"`.
+`pg_exchangeable_al()`, `pg_soil_co2()`, `pg_calcite_solubility()`,
+`pg_calcite_front()`, and the opt-in processes `"leaching"`,
+`"biocycling"`, `"carbonates"`, `"decalcification"` and `"sodium"`.
 
 As soils age, rain washes out the calcium, magnesium, potassium and sodium
 that weathering released, and hydrogen and aluminium take their place on
@@ -281,10 +282,77 @@ sodium (8 kg Na ha⁻¹ yr⁻¹) and a sodium share of 0.29 of the bases
 released by weathering. The other rates are the generic defaults, so the
 profile is an illustration, not a fit to Ventura.
 
+# Decalcification and soil CO2
+
+Calcite dissolves as carbonic acid, so the water dissolves more of it
+where the soil air is rich in CO2. With the opt-in process
+`"decalcification"` (which needs `"carbonates"`), the solubility is no
+longer the constant $c_\mathrm{cal}$ but follows the soil CO2 and the
+temperature. In an open calcite-CO2-water system, calcium rises with the
+cube root of the CO2 pressure and falls with warming:
+
+$$
+c(z) = c_\mathrm{cal}\,e^{-0.015\,(T - 10)}\left(\frac{p_\mathrm{CO_2}(z)}{0.01}\right)^{1/3},
+$$
+
+so $c_\mathrm{cal}$ becomes the solubility at 1 % CO2 and 10 °C
+(`pg_calcite_solubility()`). The CO2 is produced by respiration: the
+carbon respired by decomposition in the step, plus root respiration
+$f_\mathrm{root}$ times the carbon input $I$ of each layer. It diffuses
+to the atmosphere (0.042 % CO2) with coefficient $D$ (`d_co2`), with no
+flux at the base. At steady state,
+
+$$
+-D\,\frac{d^2 C}{dz^2} = R_h(z) + f_\mathrm{root}\,I(z), \qquad
+C(0) = C_\mathrm{atm}, \quad \left.\frac{dC}{dz}\right|_{\mathrm{base}} = 0,
+$$
+
+solved layer by layer with cumulative sums and turned into a partial
+pressure with the ideal gas law (`pg_soil_co2()`). The depth of the
+decalcification front, the top of the first layer with at least 0.5 %
+CaCO₃ (the content at which a soil effervesces), is `pg_calcite_front()`.
+
+In a humid climate (10 °C, 800 mm), a parent material with 20 % CaCO₃
+loses its calcite from the top down. With a constant solubility the front
+follows the mass balance $c_\mathrm{cal}\,q\,t / C_{c,0}$. With the CO2
+dependence the solubility is below $c_\mathrm{cal}$ near the surface,
+where the CO2 escapes, and the front is 10-20 % shallower:
+
+```{r decalcification, fig.height = 3.6, fig.cap = "Figure 6. Depth of the decalcification front of a humid profile with 20 % CaCO3, with a constant solubility and with the solubility from soil CO2."}
+g4 <- pg_grid(3, 0.05)
+cc0 <- 20 * 1400 / (100 * 0.05) # 20 % CaCO3, molc m-3
+qh <- as.numeric(pg_percolation(800, 10))
+fh <- pg_forcing(temp = 10, perc = qh, prec = 0.8)
+sth <- pg_initial_state(g4, clay = 100, primary = 400, calcite = cc0)
+calc <- c("carbon", "weathering", "illuviation", "leaching", "carbonates", "bioturbation")
+front <- function(pr) {
+  s <- pg_simulate(pg_params(cb = 0.1), g4, years = 1e4, steps = 100, forcing = fh, state = sth,
+                   processes = pr, record_every = 10)
+  list(t = s$times[, 1], z = sapply(seq_len(nrow(s$times)), function(k) pg_calcite_front(s, time = k)))
+}
+fc <- front(calc)
+fd <- front(c(calc, "decalcification"))
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+plot(fc$t / 1000, fc$z, type = "l", lwd = 2, col = pal[1], ylim = c(200, 0),
+     xlab = "Age (kyr)", ylab = "Decalcification front (cm)")
+lines(fd$t / 1000, fd$z, lwd = 2, col = pal[2])
+lines(fc$t / 1000, 100 * num(pg_params()$c_cal) * qh * fc$t / cc0, lty = 2, col = "grey40")
+legend("topright", c("constant solubility", "solubility from soil CO2", "mass balance"),
+       col = c(pal[1:2], "grey40"), lwd = c(2, 2, 1), lty = c(1, 1, 2), bty = "n")
+par(op)
+```
+
+A limit, found on the Kane fan chronosequence (Bighorn Basin, 165 mm of
+rain): the water flux falls with depth by root uptake only, so all of the
+rain passes the topsoil. In a dry climate most of it evaporates from the
+top decimetres, which keeps the carbonate near the surface. The model
+takes the calcite there 1-2 m too deep; soil evaporation in the water flux
+is the fix, left for later.
+
 # Parameters of this vignette
 
 ```{r table, echo = FALSE}
 tab <- pg_param_table()
-knitr::kable(tab[tab$process %in% c("leaching", "biocycling", "acidity", "carbonates", "sodium"),
+knitr::kable(tab[tab$process %in% c("leaching", "biocycling", "acidity", "carbonates", "decalcification", "sodium"),
                  c("name", "process", "default", "unit", "description")], row.names = FALSE)
 ```

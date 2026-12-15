@@ -39,7 +39,12 @@ exchangeable bases (leaching or biocycling) also \code{bases}, \code{cec} and
 \code{\link[=pg_exchangeable_al]{pg_exchangeable_al()}}); with calcite \code{calcite} (molc m-3) and
 \code{caco3_pct} (CaCO3, \%, sodium salts included); with sodium \code{na} (molc
 m-3), \code{na_cmol} (cmolc kg-1) and \code{esp_pct} (exchangeable sodium, \% of
-the CEC).
+the CEC). With redox (\code{Fm}), \code{iron_conc} (Fe in redox concentrations,
+kg m-3) and \code{redox_conc_pct} (its share of the oxides, a proxy of the
+area of redoximorphic features), and the redness and hue are those of
+the matrix. With the \code{"colour"} process, \code{value_moist} and
+\code{chroma_moist} (\code{\link[=pg_munsell]{pg_munsell()}}) and, in Munsell notation,
+\code{munsell_value_moist} and \code{munsell_chroma_moist}.
 }
 \description{
 Returns the simulated layers as a horizon table with depths in

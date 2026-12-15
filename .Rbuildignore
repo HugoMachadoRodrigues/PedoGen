@@ -4,6 +4,7 @@
 ^design$
 ^\.github$
 ^data-raw$
+^\.git$
 ^_pkgdown\.yml$
 ^pkgdown$
 ^vignettes/articles$
