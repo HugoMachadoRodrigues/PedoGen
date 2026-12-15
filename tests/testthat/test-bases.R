@@ -237,3 +237,49 @@ test_that("atmospheric deposition is conserved and holds a base-saturation floor
   # the default is no deposition
   expect_equal(num(pg_params()$bdep), 0)
 })
+
+test_that("the saturated solve is a complementarity solution", {
+  g <- pg_grid(1, 0.1)
+  n <- g$n
+  p <- pg_params(kb = 0.05, B = 2)
+  w <- grid_tensor(c(1 / g$dz, rep(0, n - 1)), p$kb)$expand(c(2, n))
+  bio <- biocycling_operator(p, w, g, 200)
+  a <- torch::torch_full(c(2, n), 0.8, dtype = torch::torch_float64())
+  A <- torch::torch_diag_embed(1 + a) - torch::torch_diag_embed(a[, 1:(n - 1)], offset = -1) + bio$M
+  room <- torch::torch_full(c(2, n), 10, dtype = torch::torch_float64())
+  r <- torch::torch_tensor(rbind(rep(8, n), c(rep(30, 3), rep(2, n - 3))), dtype = torch::torch_float64())
+  s <- saturated_solve(A, r, room)
+  x <- num(s$x); e <- num(s$e); rm <- num(room)
+  expect_true(all(x <= rm + 1e-9) && all(e >= -1e-9))
+  expect_true(all(abs(e * (rm - x)) < 1e-8)) # e > 0 only where saturated
+  # the equations hold: A x + e - e_{i-1} = r
+  ev <- s$e
+  lhs <- torch::torch_matmul(A, s$x$unsqueeze(3))$squeeze(3) + ev -
+    torch::torch_cat(list(torch::torch_zeros(2, 1, dtype = ev$dtype), ev[, 1:(n - 1)]), dim = 2)
+  expect_equal(num(lhs), num(r), tolerance = 1e-10)
+  expect_gt(sum(e[c(FALSE, TRUE)]), 0) # the second profile saturates
+})
+
+test_that("biocycling with leaching conserves bases and does not depend on the step", {
+  g <- pg_grid(2, 0.05)
+  st <- pg_initial_state(g, clay = 150, primary = 400)
+  p <- pg_params(cb = 0.05, kb = 0.01, kw = 3e-5, f_exp = 0.1)
+  f <- pg_forcing(temp = 10, perc = 0.6)
+  procs <- c("weathering", "biocycling", "leaching")
+  run <- function(steps) pg_simulate(p, g, years = 3e5, steps = steps, forcing = f, state = st,
+                                     processes = procs)
+  coarse <- run(30)
+  fine <- run(600)
+  for (sim in list(coarse, fine)) {
+    start <- num(sim$initial$Bx$sum(dim = 2)) * g$dz
+    end <- num(sim$state$Bx$sum(dim = 2)) * g$dz
+    expect_equal(end + num(sim$bases_leached) + num(sim$bases_exported),
+                 start + num(sim$bases_released), tolerance = 1e-9)
+  }
+  bs <- function(sim, i) {
+    v <- num(sim$state$Bx)[i] / num(pg_cec(sim))[i]
+    100 * v
+  }
+  expect_lt(abs(bs(coarse, 1:6) - bs(fine, 1:6))[1], 2)
+  expect_lt(max(abs(bs(coarse, seq_len(g$n)) - bs(fine, seq_len(g$n)))), 3)
+})

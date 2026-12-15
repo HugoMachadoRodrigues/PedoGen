@@ -110,6 +110,25 @@ for (v in c("soc_top_vs_ref", "bs_top_vs_ref", "ph_top_vs_ref")) {
 par(op)
 dev.off()
 
+# the same runs without spin-up (PG_SPINUP=0 Rscript dev/m6_land_use.R), if any
+spin0_text <- character(0)
+if (file.exists("dev/output/m6_land_use_spin0.rds")) {
+  r0 <- readRDS("dev/output/m6_land_use_spin0.rds")
+  at_end <- function(p) { p <- p[p$years == max(p$years), ]; p$age0 <- p$age - p$years; p }
+  n0 <- at_end(r0$path)
+  n0 <- n0[n0$use == "native", ]
+  m <- merge(at_end(r$path), at_end(r0$path), by = c("chronosequence", "age0", "use"))
+  m <- m[m$use != "native", ]
+  spin0_text <- c("", sprintf(paste0(
+    "Without spin-up (forks started from the state of the long steps) the native fork drifts by at most %s ",
+    "points of base saturation and %s %% of topsoil carbon, and the effects of the land uses (against the ",
+    "native fork) change by at most %s points of base saturation and %s %% of carbon: since biocycling and ",
+    "leaching are one step with the saturation inside it (design section 4.6), the long steps are converged. ",
+    "Before that, the base saturation of the oldest Honcut profile rose 45 points in the first 100 years."),
+    fmt(max(abs(n0$bs_top_change)), 1), fmt(max(abs(n0$soc_top_change)), 1),
+    fmt(max(abs(m$bs_top_vs_ref.x - m$bs_top_vs_ref.y)), 1), fmt(max(abs(m$soc_top_vs_ref.x - m$soc_top_vs_ref.y)), 1)))
+}
+
 lines <- c(
   "# M6 — Land-use counterfactuals",
   "",
@@ -155,11 +174,10 @@ lines <- c(
   sprintf(paste0("Under native vegetation the soil keeps changing after conversion: over %g years the topsoil ",
                  "carbon changes by at most %s %% (young soils still accumulating), the base saturation by at ",
                  "most %s points and the pH by at most %s. The last %g years before conversion run with the ",
-                 "yearly step of the forks (`spinup`); without it, the base saturation of the oldest Honcut ",
-                 "profile rose 45 points in the first 100 years, relaxing from the long steps of the run to ",
-                 "conversion (see `design/design.md`, section 6.5)."),
+                 "yearly step of the forks (`spinup`, see `design/design.md`, section 6.5)."),
           r$horizon, fmt(max(abs(nd$soc_top_change)), 0), fmt(max(abs(nd$bs_top_change)), 1),
           fmt(max(abs(nd$ph_top_change)), 2), r$spinup),
+  spin0_text,
   "",
   if (!is.null(drift_md)) c("Classes that change under native vegetation over the horizon:", "", md_table(drift_md), "")
 )

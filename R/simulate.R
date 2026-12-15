@@ -126,6 +126,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["biocycling"]]) {
     litter_w <- grid_tensor(c(1 / grid$dz, rep(0, grid$n - 1L)), params$kb)$expand(c(B, grid$n))
   }
+  # with leaching, biocycling is solved with it (one operator for the run)
+  if (run[["biocycling"]] && run[["leaching"]]) bio_op <- biocycling_operator(params, litter_w, grid, dt_step)
   if (run[["weathering"]]) w_rate <- pg_weathering_rate(params, forcing, grid)
   if (run[["kaolinisation"]]) k_rate <- pg_kaolinisation_rate(params, forcing, grid)
   if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
@@ -223,7 +225,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       state$Cl <- out$Cl
       budget$leached <- budget$leached + out$leached
     }
-    if (run[["biocycling"]]) {
+    if (run[["biocycling"]] && !run[["leaching"]]) {
       # plants take up Ca, Mg and K, not sodium
       na <- if (run[["sodium"]]) state$Na else NULL
       out <- pg_biocycling_step(if (is.null(na)) state$Bx else state$Bx - na, params, litter_w, grid, dt_step)
@@ -254,8 +256,13 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       out <- pg_leaching_step(state$Bx, dep, pg_cec(state, params), params, forcing, grid, dt_step,
                               Cc = state$Cc, Na = state$Na, Ns = state$Ns,
                               na_released = na_dep,
-                              cap = if (run[["carbonates"]]) cal_cap)
+                              cap = if (run[["carbonates"]]) cal_cap,
+                              bio = if (run[["biocycling"]]) bio_op)
       state$Bx <- out$Bx
+      if (run[["biocycling"]]) {
+        budget$bases_cycled <- budget$bases_cycled + out$uptake
+        budget$bases_exported <- budget$bases_exported + out$exported
+      }
       budget$bases_leached <- budget$bases_leached + out$leached
       if (run[["carbonates"]]) state$Cc <- out$Cc
       if (run[["sodium"]]) {

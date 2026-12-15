@@ -1,8 +1,8 @@
 # M6: land-use counterfactuals on the four chronosequences.
 # Usage (from the package root, after dev/m4_run_chrono.R):
 #   Rscript dev/m6_land_use.R [cb] [kb] [kk] [horizon]
-# defaults: the chosen scenario with biocycling and clay minerals
-# (cb = 0.0562, kb = 0.01, kk = 1e-6) and a horizon of 100 yr.
+# defaults: the chosen scenario with biocycling and clay minerals (cb and
+# kb of dev/m6_deposition.R, kk = 1e-6) and a horizon of 100 yr.
 # Every observed profile of a chronosequence is simulated under its native
 # vegetation to its age, with the set-up of dev/m6_validate.R (M4 rates,
 # Turc percolation, kd rescaled, deposition, sodium, parent iron), then
@@ -11,16 +11,19 @@
 # saturation and pH, and the classes before and after.
 args <- commandArgs(trailingOnly = TRUE)
 arg_num <- function(i, d) if (length(args) >= i && args[i] != "NA") as.numeric(args[i]) else d
-cb <- arg_num(1, 0.0562)
-kb <- arg_num(2, 0.01)
-kk <- arg_num(3, 1e-6)
-horizon <- arg_num(4, 100)
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
 options(soilKey.warn_unrecognised = FALSE)
 source("dev/m4_prepare.R")
 source("dev/m6_iron.R")
 source("dev/m6_deposition.R")
+cb <- arg_num(1, CB_CHOSEN)
+kb <- arg_num(2, BIO_KB)
+kk <- arg_num(3, 1e-6)
+horizon <- arg_num(4, 100)
+# PG_SPINUP: years before conversion run with yearly steps (default 500);
+# PG_SPINUP=0 writes dev/output/m6_land_use_spin0.rds (drift check)
+SPIN <- if (nzchar(Sys.getenv("PG_SPINUP"))) as.numeric(Sys.getenv("PG_SPINUP")) else 500
 
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
 grid <- pg_grid(3, 0.05)
@@ -59,7 +62,7 @@ run_site <- function(name) {
                         prec_cv = prec_variability(name), B = A)
   cf <- pg_counterfactual(pA, grid, age = ages, land_use = uses, horizon = horizon,
                           forcing = forcing, state = state, processes = procs, steps = 200,
-                          dt = 1, record_every = 10)
+                          dt = 1, spinup = SPIN, record_every = 10)
 
   # topsoil properties along the horizon
   path <- do.call(rbind, lapply(seq_len(nrow(cf$sim$times)), function(i) {
@@ -100,9 +103,9 @@ res <- lapply(sites, function(s) {
   message(s, ": ", format(Sys.time() - t0))
   r
 })
-out <- list(cb = cb, kb = kb, kk = kk, horizon = horizon, lime = LIME, uses = uses, spinup = 500,
+out <- list(cb = cb, kb = kb, kk = kk, horizon = horizon, lime = LIME, uses = uses, spinup = SPIN,
             path = do.call(rbind, lapply(res, `[[`, "path")),
             classes = do.call(rbind, lapply(res, `[[`, "classes")),
             budget = do.call(rbind, lapply(res, `[[`, "budget")))
-saveRDS(out, "dev/output/m6_land_use.rds")
+saveRDS(out, if (SPIN == 500) "dev/output/m6_land_use.rds" else sprintf("dev/output/m6_land_use_spin%g.rds", SPIN))
 message("done: ", format(Sys.time() - t0))

@@ -16,6 +16,11 @@
   column instead of returning with the litter.
 * `pg_simulate(start = )`: the age of the soil at the start of a run,
   added to the recorded times.
+* With both biocycling and leaching, `pg_simulate()` now solves them as one
+  step with the base saturation limit inside it (a linear complementarity
+  problem, solved by active set). The split steps made the topsoil base
+  saturation of old profiles depend on the number of steps; results with
+  both processes change, the others do not.
 * Milestone M6 (first part): taxonomic trajectories. `pg_horizonate()`
   describes simulated profiles as genetic horizons; `pg_as_pedons()`
   turns them into soilKey pedons with simulated and assumed attributes
