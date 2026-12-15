@@ -124,7 +124,9 @@ Clay-dependent filtering (a positive feedback that sharpens Bt horizons,
 
 ### 4.4.1 Order of processes within a step
 
-carbon (input + decay) → weathering → illuviation → bioturbation.
+carbon (input + decay) → weathering (→ iron oxides, opt-in) → kaolinisation
+(opt-in) → gibbsite (opt-in) → illuviation → biocycling (opt-in) →
+leaching (opt-in) → bioturbation.
 Bioturbation mixes every state variable, so it competes with illuviation:
 strong mixing erases textural contrast, as observed in the field.
 
@@ -139,9 +141,420 @@ strong mixing erases textural contrast, as observed in the field.
   history yet). A time-varying forcing is a straightforward extension
   because every process is applied step by step.
 
-### 4.5 v2 candidates
+### 4.4.3 Kaolinisation of clay (M6)
 
-Base cation leaching and pH; decalcification; lateral transport on
+Opt-in process (`processes = "kaolinisation"`). The clay pool is split into
+2:1 clay and kaolinite `Kc` (a state, part of `Cl`, kg m^-3); 2:1 clay
+turns into kaolinite (desilication):
+
+    d(Cl - Kc)/dt|kaol = -r (Cl - Kc)
+    r = kk exp(-Ea/R (1/T - 1/Tref)) (q / q_ref) exp(-z / zw)
+
+- `kk` [yr^-1]: rate at the surface, 10 degC and reference percolation
+  (default 1e-6: half of the 2:1 clay kaolinised in about 0.7 Myr there,
+  faster in warm, wet climates). It shares the temperature (`Ea`) and depth
+  (`zw`) dependence of weathering, and is proportional to percolation, the
+  silica-removing flux.
+- Exact over a step (exponential decay of the 2:1 clay); clay mass is
+  unchanged. Clay formed by weathering is 2:1; illuviation and
+  bioturbation move kaolinite with the clay (same operators).
+- CEC: kaolinite counts at `a_kaol` (default 8 cmolc kg^-1) instead of
+  `a_clay`, so clay activity falls with age; with it the WRB distinction
+  between high- and low-activity clays (24 cmolc kg^-1 clay: Alisols /
+  Luvisols vs Acrisols / Lixisols) and the SiBCS Ta / Tb become
+  predictions. Bases above the new CEC cascade down (section 4.6).
+
+Simplifications: no inheritance of kaolinite from the parent material
+unless `Kc` is given.
+
+### 4.4.4 Gibbsite (M6)
+
+Opt-in process (`processes = "gibbsite"`): kaolinite loses its silica and
+turns into gibbsite `Gb` (a state, part of `Cl`):
+
+    Al2Si2O5(OH)4 -> 2 Al(OH)3 (+ 2 SiO2 in solution)
+    dKc/dt|gib = -r_g Kc,   dGb/dt = 0.604 r_g Kc,   dCl/dt = -0.396 r_g Kc
+
+- `r_g` has the form of the kaolinisation rate with its own `kgb`
+  (default 2e-7 yr^-1, five times slower than kaolinisation): gibbsite
+  forms where kaolinite has already formed, in the warmest and most
+  leached profiles. Exact over a step; the silica and water lost (39.6 %
+  of the kaolinite converted) leave in solution (`dissolved`).
+- CEC of gibbsite `a_gib` (default 1 cmolc kg^-1). 2:1 clay is now
+  `Cl - Kc - Gb`.
+- Ki (molar SiO2 / Al2O3 of the clay) follows from the three minerals
+  (2:1 clay 4, kaolinite 2, gibbsite 0): the SiBCS and WRB use it for
+  latosolic and ferralic materials (Ki < 2.2 and below 1.7 in some keys).
+  It is reported, with `kaolinite_pct` (% of the clay) and
+  `gibbsite_pct` (% of the fine earth), to soilKey.
+
+### 4.4.5 Iron oxides (M6)
+
+Opt-in process (`processes = "iron_oxides"`): a mass fraction `yfe` of the
+weathered primary minerals (default 0.03, iron of a granite; up to about
+0.08 for a basalt) stays as iron oxides `Fo` (kg Fe m^-3) instead of
+leaving in solution. Iron of resistant minerals (magnetite, ilmenite),
+`Fp` (kg Fe m^-3, 0 unless given), turns into oxides at `rfe` times the
+weathering rate of the bulk primary minerals, exactly over a step:
+`Fp(t + dt) = Fp(t) exp(-rfe w dt)`. Without it dithionite Fe cannot pass
+the labile iron (`yfe` times the primary minerals), which old soils exceed.
+Iron of fast-weathering minerals (volcanic glass, olivine, pyroxene), `Fg`
+(kg Fe m^-3, 0 unless given), follows the same law at `rfg` times the
+weathering rate (default 10). Iron oxides coat clay, so illuviation moves
+them with it (same routing), but they also coat silt and sand and cement
+aggregates, so only a share `fmo` of them (default 0.35) goes with the
+mobilised clay: `M_Fo = fmo x mobile x Fo`. Bioturbation mixes them, `Fp`
+and `Fg`.
+
+- Dithionite Fe: `fe_dcb_pct = 100 Fo / rho`.
+- Hematite vs goethite: hematite is favoured by warmth and dryness
+  (Schwertmann), so its share of the oxides is
+  `f_hm = 1 / (1 + exp(-((T - t_hm) / 3 - hm_perc log(q / q_ref))))`,
+  with `t_hm` the temperature at which they are equally likely at
+  reference percolation. Hematite forms slowly, from ferrihydrite and at
+  the expense of goethite, so the share ripens with soil age t:
+  `f_hm (1 - exp(-t / tau_hm))`. At Honcut, horizons with the same
+  dithionite Fe (21-25 g kg-1) are 10YR at 600 yr, 7.5YR at 10 kyr, 5YR at
+  130 kyr and 2.5YR at 250 kyr. Calibrated on the observed hue and
+  dithionite Fe of the USGS data (`design/m6-calibration-results.md`), with
+  the goethite weight below: `t_hm` = 14 degC, `tau_hm` = 300 kyr,
+  `hm_perc` = 0. The dryness effect is kept as a parameter but these
+  western US chronosequences do not support it (their warm sites are also
+  their dry ones).
+- Colour: Munsell hue (moist) from the redness, hematite plus `w_gt` times
+  goethite (% Fe2O3 of the fine earth): < 0.3 % 10YR, < 0.7 % 7.5YR,
+  < 1.5 % 5YR, < 5 % 2.5YR, 10R above (a few per mille of hematite redden
+  a soil, Torrent et al. 1983). Goethite reddens far less, but at Cowlitz
+  River, where the cool climate leaves about 2 % of the oxides as
+  hematite, the hue reddens with the amount of oxides (10YR horizons have
+  13 g kg-1 dithionite Fe on average, 7.5YR and 5YR ones 25). With
+  hematite alone every Cowlitz River horizon was 10YR (hue error 2.7
+  steps). `w_gt` = 0.08, fitted with `t_hm` and `tau_hm` on all
+  chronosequences. Over 362 horizons the hue error on measured Fe falls
+  from 1.69 steps (hematite alone, no ripening) to 1.51 (goethite weight)
+  and 0.85 (with ripening); Honcut 2.00 to 0.64 (0.79 held out), Merced
+  1.63 to 0.99 (1.27 held out), Cowlitz River 2.73 to 1.69 (as held out),
+  Ventura 0.38 to 0.49, the Colorado alpine site unchanged at 0.73 (its
+  7.5YR horizons, mostly organic A horizons at 11 kyr, do not follow the
+  oxides at -3.8 degC). Value and chroma are not simulated.
+
+- Parent-material iron (applications, `dev/m6_iron.R`): the terraces of a
+  chronosequence are not all cut in one alluvium. At Merced the Modesto,
+  Riverbank and Turlock Lake deposits carry about 2 % total Fe and the
+  post-Modesto and China Hat ones 3-5 %, so a single parent material made
+  the middle terraces twice as iron-rich as measured (r = 0.20). Iron is
+  nearly immobile, so the measured total Fe of each profile (`fe_total`,
+  over 0-100 cm, where the inherited oxide ratio is measured) stands for
+  its parent material. It is split in four parts that add up
+  to it: inherited oxides `Fo(0)` = (dithionite / total Fe of the youngest
+  profiles) x total Fe; labile iron (biotite, hornblende), released with
+  the bulk primary minerals, `yfe` = `fe_yield` x total Fe / 100; fast
+  iron `Fg(0)`, a share `fast` of the iron not inherited as oxides; and
+  resistant iron (magnetite, ilmenite), the rest, as `Fp(0)`. Labile iron
+  alone capped dithionite Fe at its share of the total Fe and left the
+  oldest profiles too poor (China Hat 11 against 21 g kg-1).
+  The settings depend on the parent material, fitted on simulated against
+  measured dithionite Fe (`design/m6-calibration-results.md`). Granitic and
+  sedimentary (Merced, Ventura; 165 horizons): no labile or fast iron,
+  `rfe` = 0.05 and `fmo` = 0.35, RMSE 2.3 g kg-1 (2.9 with every oxide
+  moving with the clay, 3.4 with one setting for all three
+  chronosequences); held out, Merced 2.5 and Ventura 2.2 g kg-1. With
+  every oxide moving, the oldest surfaces lost their iron (China Hat 8-12
+  against 14-17 g kg-1 in its upper horizons) and the subsoil had too much.
+  Honcut gained most from `fmo` (RMSE 7.2 to 6.0) while it was outside
+  every iron fit.
+  Volcanic (Cowlitz River, andesitic drift, the only volcanic
+  chronosequence; 64 horizons): its iron oxides double in the first 25 ka,
+  which no slow release reproduces; `fast` = 0.3, `rfg` = 5 and `rfe` =
+  0.07, RMSE 4.5 g kg-1 (6.9 with the shared setting, 10.9 with the
+  granitic one). This is a calibration on one site, with nothing held out,
+  and `rfg` is weakly constrained (3-10 within 0.13 g kg-1). Its 60 ka
+  profile stays 4 g kg-1 too rich in the upper metre: its dithionite /
+  total Fe ratio is that of the 24 ka profiles, so it has weathered less
+  than its age implies. Two of its
+  horizons are recorded with 0 dithionite Fe, read as missing (decision
+  log, 2026-12-13). Honcut has no bulk total Fe but the total Fe of its
+  silt and clay (< 50 um): the bulk value is estimated as fine Fe x (silt + clay + 0.45 x sand) / 100,
+  0.45 being the median ratio of sand to fine-fraction Fe over 63 Merced
+  horizons. Its 40 ka terrace, sandier and poorer in iron (4.3 against
+  5.5-6.2 % total Fe), is no longer simulated as rich as its neighbours.
+  Its alluvium is recorded as sedimentary, but its silt and clay carry
+  7-8 % Fe against 4 % at Merced and Ventura, a mafic source; with the
+  granitic setting it gains too little iron by 1.6 Ma (25 against 42
+  g kg-1). Its own setting, keyed to the chronosequence and fitted on its
+  146 horizons: no labile iron, `fast` = 0.1 at `rfg` = 5 and `rfe` = 0.2,
+  RMSE 3.8 g kg-1 (6.0 with one parent material and labile iron, 7.3 with
+  the granitic setting). Like the volcanic one it rests on one site.
+
+Simplifications: no Fe reduction and redistribution under waterlogging; no
+ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
+no Fe in the parent material unless `Fo`, `Fp` or `Fg` is given.
+
+### 4.5 Base-cation leaching (M6)
+
+State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
+(`processes = "leaching"`), run after illuviation and before bioturbation
+(which mixes `Bx` with the other states).
+
+    CEC = 0.01 (a_clay Cl + a_om C)              [molc m^-3]
+    BS  = Bx / CEC
+    F_i = q cb BS_i                              [molc m^-2 yr^-1]
+    dBx_i/dt = yb w_i + (F_{i-1} - F_i) / dz,   F_0 = bdep
+
+- `a_clay`, `a_om` [cmolc kg^-1]: exchange capacity of clay and organic
+  carbon (defaults 40 and 300); CEC follows the simulated clay and carbon.
+- `w_i`: primary-mineral mass weathered in the step (exact, from 4.3);
+  `yb` [molc kg^-1]: base cations it releases (default 2, feldspar-rich
+  rock).
+- `F_i`: the percolating water (`q`, the same forcing as illuviation)
+  leaves each layer with a base concentration proportional to the layer's
+  base saturation, `cb` [molc m^-3] at full saturation. What leaves a layer
+  enters the one below and is re-adsorbed, so a depletion front moves down
+  with time: the mechanism of the Alfisol-to-Ultisol transition.
+- `bdep` [molc m^-2 yr^-1]: atmospheric deposition of bases (dust, sea
+  salt) into the surface layer (default 0). Weathering is the only other
+  source, and it fades as the primary minerals run out; deposition holds
+  a floor: where weathering no longer supplies bases, BS tends to
+  `bdep / (q cb)`. At Cowlitz River (801 mm percolation, 1375 mm of rain
+  150 km from the Pacific) the simulated base saturation fell to 3 % at
+  500 ka and 0.4 % at 1.2 Ma against 30-40 % and 16 % measured; `bdep` =
+  0.01 (7 ueq L-1 of base cations in the rain), fitted on its 58 horizons
+  (`dev/m6_deposition.R`, `design/m6-calibration-results.md`), keeps the
+  means per age within a few points. The depth pattern is not reproduced:
+  the measured base saturation is lowest in the clay-rich Bt, the
+  simulated one nearly uniform. Because the floor is `bdep / (q cb)`, the
+  measured base saturation fixes the ratio `bdep / cb`: the deposition is
+  fitted at `cb` = 0.1 and follows `cb` when `cb` is chosen on the
+  published orders (0.056; deposition 0.0056 there). Held fixed, it made
+  the choice of `cb` depend on which sites were left in. Merced is nearly
+  saturated and keeps none; Ventura receives calcium dust (section 4.8).
+  Honcut, with no exchange data, keeps none: a deposition fitted on its
+  pH (0.002 at `cb` = 0.1) lowered its pH error but kept its 1.6 Myr
+  profiles from becoming Ultisols below `cb` = 0.3.
+- Integration: backward Euler with the CEC at the start of the step. The
+  system is lower bidiagonal (a layer depends only on itself and the layer
+  above), solved exactly for the batch with a triangular solve;
+  unconditionally stable and conservative. Bases above the CEC (`BS > 1`)
+  move down to the first layers with room (section 4.6); what reaches the
+  base leaves the column (`bases_leached`, with the flux through the base).
+- Initial state: fully saturated parent material (`Bx = CEC`) unless given.
+
+- Illuviation carries bases: the bases of a layer sit on clay and organic
+  matter in proportion to their shares of the CEC, and the clay share
+  moves with the mobilised clay, routed by the same operator (linear, so
+  exact and conservative). Without carbon, illuviation alone leaves the
+  base saturation unchanged.
+
+Simplifications: biocycling is a separate process (section 4.6), pH and
+exchangeable Al are derived from the exchange complex (section 4.7); no
+cation selectivity (one pool for Ca, Mg, K and Na); `a_clay` is constant
+(kaolinisation, section 4.4.3, lowers the CEC of old clay instead).
+
+### 4.6 Biocycling of bases (M6)
+
+Opt-in process (`processes = "biocycling"`), run after illuviation and
+before leaching. Roots take up exchangeable bases and litter returns them
+at the surface:
+
+    k_i = kb exp(-z_i / zr)                       [yr^-1]
+    dBx_i/dt = -k_i Bx_i + w_i sum_j k_j Bx_j dz
+
+- `kb` [yr^-1]: uptake rate at the surface (default 0.01: with 100-150
+  molc m^-3 of exchangeable bases in the root zone, about 0.1-0.5 molc m^-2
+  yr^-1, the order of base uptake by forests); `zr` [m]: e-folding depth of
+  uptake (default 0.3).
+- `w_i` [m^-1]: litterfall returns the bases to the surface layer
+  (`w_1 = 1 / dz`, 0 below), so biocycling pumps bases upward. (Returning
+  them with the carbon-input profile, which includes deep root inputs, was
+  tried first: with the fitted `lambda` of 0.35-1 m, deeper than `zr`, it
+  pumped bases downward and made the profiles poorer at the surface.)
+  Uptake is proportional to `Bx` (plants take what is exchangeable), so a
+  depleted subsoil feeds little.
+- Integration: backward Euler. The matrix `I + dt (diag(k) - w (k dz)^T)`
+  has unit column sums weighted by `dz`, so the step conserves bases
+  exactly, and it is an M-matrix, so they stay non-negative; one dense
+  solve per step (`[B, N, N]`). Steady state without leaching:
+  `Bx_i ∝ w_i / k_i`, every base in the surface layer.
+- Bases returned above the CEC of a layer move down to the first layers
+  with room (Lindley recursion `c_i = max(0, c_{i-1} + x_i - cec_i)`,
+  solved with a cumulative minimum); what reaches the base leaves the
+  column. The same cascade replaces, in leaching, the earlier rule that
+  removed any excess from the column.
+
+Simplifications: no standing biomass pool (uptake returns in the same
+step); one uptake rate for all cations; no cation selectivity.
+
+### 4.7 Soil reaction and exchangeable Al (M6)
+
+Diagnostic, not state: pH and exchangeable Al are functions of the
+simulated exchange complex, computed when bases are simulated
+(`pg_ph()`, `pg_exchangeable_al()`), differentiable in the parameters.
+
+    pH = ph50 + ph_slope log10(BS / (1 - BS)),   BS up to 99.5 %, pH 3.5-7.5
+    pH -> pH + (1 - exp(-Cc / 28)) (ph_cal - pH)  with calcite (section 4.8)
+    pH -> pH + w (ph_na - pH), w = ESP^8 / (ESP^8 + e_na^8)  with sodium (4.9)
+    Al = (CEC - Bx) / (1 + exp((pH - ph_al) / 0.25))
+
+- The pH relation has the form of Henderson-Hasselbalch for a weak acid
+  exchanger (the empirical pH-base saturation curves of non-calcareous
+  soils). Defaults calibrated with the 3.5-7.5 limits on 198
+  non-calcareous horizons of four USGS chronosequences with pH and base
+  saturation by sum of cations (`design/m6-calibration-results.md`):
+  `ph50` = 5.55, `ph_slope` = 0.50 (pH 5.05 at 9 % and 6.05 at 91 % base
+  saturation; RMSE 0.70 against 0.88 for the first guess, 5.5 and 1).
+  Cowlitz River (56 horizons) entered once its base saturation counted
+  the missing exchangeable Na as 0 (its CEC by sum is Ca + Mg + K + H);
+  with the three other chronosequences alone the fit was 5.25 and 0.65,
+  and Cowlitz River was simulated 0.9 pH units too acid. The relation
+  differs between chronosequences: leaving one out, the fitted values beat
+  the first guess at two of the four (not at Ventura, nor at Cowlitz
+  River, whose pH hardly changes with base saturation, 5.7 at 50 %), so
+  `ph50` is better
+  treated as site-specific when data allow. The upper limit stands for the absence of
+  carbonates.
+- Base saturation enters the relation up to 99.5 %, the limit the
+  calibration applies to the measured values (base saturation by sum of
+  cations does not resolve the last half per cent). A saturated,
+  non-calcareous soil then has pH `ph50 + 2.3 ph_slope` = 6.70 with the
+  defaults; the 55 measured horizons with base saturation above 99.5 %,
+  neither calcareous nor sodic, have pH 6.74 on average. Without the limit
+  the dry sites, simulated at 99.8-100 % base saturation, reached 7.3-7.5
+  (Merced bias +0.7).
+- Calcareous and sodic horizons: their pH is set by calcite (section 4.8)
+  or by sodium, not by the base saturation. The validation reports them
+  apart (designation "ca"; exchangeable Na at least 15 % of the CEC, or
+  the "n" suffix).
+- Sodium raises the pH once it holds a large share of the CEC (sodium
+  carbonate in the soil solution): toward `ph_na` = 10, halfway at `e_na`
+  = 35 % exchangeable sodium, with a steep exponent (8). Fitted on 162
+  measured horizons not designated calcareous, from their measured base
+  saturation and sodium (`dev/m6_sodium_ph.R`,
+  `design/m6-sodium-ph-results.md`): RMSE 0.86 against 1.05 without it;
+  below 25 % sodium the pH does not rise (Merced horizons at 15-25 % are
+  at pH 5.3). The fit rests on Merced M31 (four horizons at 80-120 %, pH
+  9.6-10) and two Ventura horizons at 25-50 %: fitted without Merced it
+  does not hold for Merced (RMSE 1.42). The simulated M31 stays 1 unit
+  too low: its sodium is local, from groundwater or its landscape
+  position (the other 10 kyr profile has 3.5 %), which a one-dimensional
+  column does not make.
+- Merced 3 Myr (China Hat, pH 3.9-4.9 at base saturation 40-76 %) was
+  simulated 1.7 units too alkaline, at 85 % base saturation against 61 %:
+  the percolation of the mean year (Turc), 1.5 mm, missed the wet years
+  of a Mediterranean climate. With precipitation that varies between
+  years (section 6, harmonisation) the percolation is 3.8 mm and China
+  Hat is at 65 % base saturation and pH 5.8 at `cb` = 0.1 (measured 4.5);
+  at the chosen `cb` = 0.056 the water carries fewer bases and it is at
+  77 % and pH 6.0, still an Alfisol as published. The rest is
+  its own pH-base saturation relation, steeper than the common one (about
+  `ph50` 4.1 and `ph_slope` 1.1, while Cowlitz River at the same base
+  saturation follows the common one), with 12-20 % exchangeable Na in
+  CH2 and CH3, whose salts lower the pH in water.
+- Exchangeable acidity (CEC - bases) is Al below `ph_al` (default 5) and H
+  above, with a transition 0.25 pH units wide: Al3+ hydrolyses and leaves
+  the exchange complex as the pH rises above about 5.5.
+- Horizons: pH and Al of a horizon are computed from its own base
+  saturation and acidity (the relations are not linear, so layer values
+  are not averaged).
+- To soilKey: `ph_h2o`, `al_cmol`, the exchangeable bases other than
+  sodium as `ca_cmol` with Mg and K set to 0 (the keys compare their sum
+  with Al), exchangeable sodium as `na_cmol` (0 without the `"sodium"`
+  process) and `caco3_pct` with calcite.
+
+### 4.8 Calcite (M6)
+
+State `Cc` (molc m-3 of base equivalents; CaCO3 = 0.05 kg per molc),
+process `"carbonates"` (needs `"leaching"` and precipitation in the
+forcing). Bases above the CEC (released by weathering or deposited) move
+down with the water, which carries at most the calcite solubility `c_cal`
+(Ca at soil CO2, default 3 molc m-3) times its flux. The flux leaving a
+layer falls with depth as roots take the water up,
+
+    w(z) = q + E[(m P - q)+ exp(-z / (m zr))]
+
+(P precipitation, q percolation below the root zone, zr the rooting depth
+of section 4.6; m the precipitation of a year relative to the mean,
+lognormal with the coefficient of variation `prec_cv` of the forcing, by
+Gauss-Hermite quadrature: a wet year wets the soil deeper. Without
+`prec_cv`, w(z) = q + (P - q) exp(-z / zr).) In each layer the exchange complex, its calcite and what
+arrives from above fill the CEC; the rest r_i goes down, at most cap_i =
+c_cal w_i dt / dz:
+
+    c_i = min(cap_i, max(0, c_{i-1} + x_i + Cc_i - cec_i))
+    Cc_i <- r_i - c_i
+
+The surface layers, where much water passes, are washed of calcite and it
+accumulates where the water stops, as a calcic horizon; calcite dissolves
+again wherever the water can carry it or the exchange complex has room.
+The recursion is a composition of clamps, which compose into clamps, so a
+log-step scan computes it for all layers at once (differentiable almost
+everywhere). Calcite sets the pH of a layer: it tends to `ph_cal` (8.05,
+the mean of the 12 Ventura horizons designated "ca"), with weight
+1 - exp(-Cc / 28), 28 molc m-3 being 0.1 % CaCO3.
+
+The calcium comes from the atmosphere. Merced (granitic alluvium, 300 mm
+of rain, 1.5 mm percolation) and Ventura (marine sandstone, 360 mm, 14 mm)
+have the same total Ca (about 1.5 %), yet only Ventura has calcic
+horizons: weathering alone leaves none at either. At Ventura, dust and sea
+spray: `bdep` = 0.15 molc m-2 yr-1, scanned on the validation (0.1-0.2),
+with the variable years of the forcing. With the mean year alone (`bdep`
+= 0.1) the calcite stopped at about 2 m and 5 of the 12 "ca" horizons
+were calcareous (their pH 7.53 against 8.05, RMSE 0.87); wet years carry
+it deeper, to 217-266 cm at 80 kyr, and 8 of the 12 are calcareous (pH
+7.85, RMSE 0.57 at `cb` = 0.056). Of the 22 horizons designated "ca" or with measured pH
+at least 7.8, 18 have calcite; of the 8 others with calcite, five are the
+Bt of V4 (40 kyr, pH 6.3-7.2), whose twin V5 at the same age is
+calcareous below 1 m. A setting fitted on one chronosequence, like the
+base deposition at Cowlitz River; leaving one age out, the pH error is
+unchanged (`design/m6-holdout-results.md`).
+
+### 4.9 Exchangeable sodium (M6)
+
+State `Na` (molc m-3, part of `Bx`), process `"sodium"` (needs
+`"leaching"`). Weathering releases a share `f_na` of its bases as sodium:
+Na / (Na + K + 2 Ca + 2 Mg) in molc of the total analyses of each
+chronosequence (Merced 0.35, Ventura 0.29, Cowlitz River 0.23; default
+0.2). Sodium is held far more weakly than Ca and Mg: the percolating water
+carries it at `s_na` times the concentration of the other bases (two
+pools, each solved implicitly), and of the bases above the CEC it carries
+the share s_na c_i / (total_i + (s_na - 1) Na_i), at most all the sodium
+of the layer and at most `c_na` times the water flux (an affine-min
+recursion, also a log-step scan). Sodium salts are soluble: they move
+apart from the calcite limit, with `c_na` (1 molc m-3) their own. The
+sodium that stays takes the exchange sites first, the rest is sodium salt
+(`Ns`, part of `Cc`); the other bases fill the rest of the CEC and settle
+with the calcite limit. Plants take up Ca, Mg and K, not sodium, and the litter bases
+that refill the root zone leave the sodium in place; bases on mobilised
+clay take their sodium with them. `ndep` adds sea-salt sodium to the
+surface layer (default 0).
+
+The parent material keeps the exchangeable sodium of the youngest
+profiles (Merced 8.5 %, Ventura 5.3 % of the CEC): at Merced the measured
+exchangeable sodium stays at 2-7 % from the youngest to the oldest
+terraces, a stock, not a supply. `s_na` = 100 is scanned on the non-sodic
+horizons of Merced (45-500): with less, the sodium released by weathering
+stays in a profile that 3.8 mm of annual percolation hardly washes
+(3.3 % at 100 against 4.6 %; 300 with the mean year's 1.5 mm). Sodium
+deposition at Merced was rejected: even 0.002 molc m-2 yr-1 piles up where
+the water stops and doubles the error. Ventura, on the coast, is the
+opposite: its calcic horizons are also sodic (15-22 % in V8, 80 kyr), and
+without a supply the water and the deposited calcium take its sodium out
+(0 %). Sea salt, `ndep` = 0.035 molc m-2 yr-1 there (8 kg Na ha-1 yr-1)
+at the chosen `cb` = 0.056: 8.6 % against 10.9 % on all horizons (RMSE
+7.5, r 0.70). The response is steep (0.04 gives 8.4 RMSE without bias,
+0.05 adds 6 points) and not proportional to `cb`, so the sea salt is
+refitted at the chosen `cb` rather than scaled with it (0.05 at `cb` =
+0.1, 10.1 %). When the sodium salts
+shared the calcite-limited carrying capacity of the water, the sea salt
+moved the calcite above the sodic zone (pH of the "ca" horizons 6.85
+against 8.05); with a limit of their own (`c_na` = 1 molc m-3; above 3
+the water takes all the sodium out) the calcite stays in the calcic
+horizons. At Merced the level is right but not the pattern (r 0.0): what
+sets the sodium of a horizon there is not in the model.
+
+### 4.10 v2 candidates
+
+pH buffering by organic acids; colour value and chroma
+(organic matter); redox and Fe redistribution; decalcification; lateral transport on
 hillslopes (catena).
 
 ## 5. Parameters
@@ -244,7 +657,16 @@ carbon. Raw files go to `data-raw/usgs-bulletin-1590/` (not shipped);
   values are flagged.
 - Percolation from mean annual precipitation and temperature with Turc's
   actual evapotranspiration, `AET = P / sqrt(0.9 + P^2 / L^2)`,
-  `L = 300 + 25 T + 0.05 T^3` (mm), `perc = P - AET`.
+  `L = 300 + 25 T + 0.05 T^3` (mm), `perc = P - AET`. In M6 the annual
+  precipitation varies between years (`pg_percolation(cv = )`: lognormal,
+  Gauss-Hermite quadrature), with the coefficient of variation of the
+  region (about 0.2 at Cowlitz River, 0.35 at Honcut and Merced, 0.45 at
+  Ventura) damped by half, because the soil carries a water deficit from
+  a dry year into the next (`dev/m6_deposition.R`). The mean percolation
+  then rises where the mean year barely exceeds evapotranspiration:
+  Merced 1.5 to 3.8 mm, Ventura 13.9 to 17.7, Honcut 62 to 67; Cowlitz
+  River is unchanged. `kd` is rescaled with it, so the clay fits of M4
+  are unchanged.
 - Parent material: initial clay and weatherable primary minerals are
   shared unknowns of the chronosequence (`pg_fit(fit_initial = )`), with
   priors centred on the youngest profile / deepest horizons.
@@ -263,6 +685,75 @@ complexity, especially when predicting the oldest or youngest profile
 Rates fitted per chronosequence, set against climate (MAT, percolation),
 are the first empirical look at the parameter-learning problem of M5.
 
+## 6.3 Differentiable parameter learning across sites (M5)
+
+M4 fits one rate set per chronosequence, so it cannot predict a site it has
+not seen. M5 replaces per-site rates by functions of soil-forming factors,
+fitted jointly to all sites through the simulator (dPL, Tsai et al. 2021):
+
+    theta_k(site) = theta_k0 + g_k(x_site; w),   x = (MAT, log MAP), standardised
+
+- `g` is linear (`hidden = 0`, interpretable slopes) or a one-hidden-layer
+  tanh network (`hidden > 0`). Only the rates that differ between sites in
+  M4 are learned (`learn`, default `ks`, `kw`, `kd`, `D0`); depth
+  parameters (`lambda`, `zb`, `phi`) are shared globally.
+- Climate also enters through the physics: site temperature in the
+  Arrhenius factor of weathering, Turc percolation in illuviation. With
+  percolation physical, `kd` is no longer an effective rate.
+- Parent material is site-specific but observable: initial clay of a site
+  is centred on its youngest, deepest horizon times a global learned
+  factor; initial primary minerals are global. A new site therefore needs
+  no fitted quantity, only its climate, ages and one young profile.
+- Priors: Gaussian on intercepts (sd `prior_sd`) and weights (sd
+  `weight_sd`, shrinkage towards no climate effect).
+
+### Validation: leave one chronosequence out
+
+Fit on all sites but one; predict every profile of the held-out site from
+its climate and ages. Baselines:
+
+1. **Global physics**: the same model with no learned climate effect
+   (`hidden = 0`, weights fixed at 0): climate acts only through Arrhenius
+   and percolation.
+2. **Pooled chronofunction**: per-depth regression of log property on
+   log age, MAT and log MAP across the training sites.
+
+Data: the five non-calcareous USGS chronosequences (Cowlitz River,
+Colorado alpine gneiss, Honcut, Merced, Ventura), spanning -3.8 to 16.7
+degC and 300 to 1375 mm. Five sites are few for learning a function; this
+is a proof of concept, and the design scales to KSSL-sized data.
+
+## 6.4 Taxonomic trajectories (M6)
+
+A simulated profile is a stack of thin layers; a classification key reads
+genetic horizons (the WRB argic clay increase is tested across at most
+15 cm of transition, so a smooth gradient cut into 5 cm layers never
+passes). Classification therefore goes through a description step:
+
+1. **Horizonation** (`pg_horizonate()`): each profile is segmented into
+   `k` contiguous horizons of at least `min_thickness` by optimal 1-D
+   segmentation (dynamic programming, least squares on standardised log
+   clay and log organic carbon); each horizon takes the mean of its layers
+   (mass-conserving). `k = 5` by convention; results are reported for
+   several `k`.
+2. **Pedons** (`pg_as_pedons()`): horizons become `soilKey::PedonRecord`s.
+   Clay and organic carbon are simulated (provenance `inferred_prior`);
+   every other attribute a key reads is given in `static` (a value, one
+   per horizon, or a function of the horizons) and recorded as
+   `user_assumed`, so that the evidence grade shows it. Site attributes
+   (moisture and temperature regimes) go in `site`.
+3. **Classification** (`pg_classify()`): WRB 2022, SiBCS and USDA keys of
+   soilKey, plus named diagnostics (e.g. `argic`, `B_textural`).
+4. **Trajectory** (`pg_trajectory()`, `pg_onset()`): one profile
+   simulated at a vector of ages in one batch (time rescaling, `steps` per
+   age) and classified at each; `pg_onset()` gives the age range of each
+   class.
+
+Validation (`dev/m6_trajectories.R`): the four M4 chronosequences, with
+their M4 rates, against the published USDA taxa and the Bt designations of
+the observed profiles, and against soilKey applied to the observed clay and
+carbon with the same assumptions. soilKey is in Suggests.
+
 ## 7. Software architecture
 
 - `R/params.R` — parameter sets, transforms, defaults.
@@ -271,7 +762,9 @@ are the first empirical look at the parameter-learning problem of M5.
 - `R/carbon.R` — SOC input and exact decay.
 - `R/simulate.R` — the time loop, history recording, mass diagnostics.
 - `R/spc.R` — conversion to/from `aqp::SoilProfileCollection` (Suggests).
-- Later: `R/clay.R`, `R/dpl.R` (parameter network), `R/fit.R`.
+- `R/clay.R` (weathering, illuviation), `R/fit.R` (MAP fitting), `R/dpl.R`
+  (parameter learning), `R/trajectory.R` (horizonation, soilKey
+  classification, taxonomic trajectories), `R/tensor.R` (tensors from R data).
 
 Each process is a pure function of `(state, params, dt)` returning the new
 state; composition happens in `simulate`. Pure functions over `nn_module`s
@@ -292,12 +785,13 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M1** Prototype SOC + bioturbation; measure cost of a gradient through
   10 000 steps. Decides whether the core stays in torch for R. Done.
 - **M2** Full forward model (weathering, illuviation), tests, comparison with
-  SoilGen behaviour. ← current
-- **M3** Identifiability (synthetic twin experiments, latent age).
-- **M4** Inversion on chronosequences with known ages.
-- **M5** Regional dPL on KSSL (via labtaxa), latent age.
-- **M6** Applications: taxonomic trajectories with soilKey, land-use
-  counterfactuals; package release; papers.
+  SoilGen behaviour. Done.
+- **M3** Identifiability (synthetic twin experiments, latent age). Done.
+- **M4** Inversion on chronosequences with known ages. Done.
+- **M5** dPL across chronosequences (rates from climate), leave one site
+  out. Done. Next: regional dPL on KSSL (via labtaxa), latent age.
+- **M6** Applications: taxonomic trajectories with soilKey (first part,
+  ← current), land-use counterfactuals; package release; papers.
 
 ## 10. Decision log
 
@@ -330,3 +824,186 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   surface, 10.6 % at ~80 cm, textural ratio 1.9), typical of Holocene
   Luvisols/Argissolos on loamy parent material. Bioturbation lowered to
   1 cm2 yr-1 (D0 = 1e-4, zb = 0.15 m); stronger mixing erases the gradient.
+- 2026-12-11 — M6: simulated profiles are classified after a horizonation
+  step (optimal 1-D segmentation into `k` horizons), not layer by layer;
+  attributes the model does not simulate are explicit `static`
+  assumptions recorded as `user_assumed` in soilKey. soilKey is a
+  suggested, not imported, dependency.
+- 2026-12-11 — M6: base-cation leaching (section 4.5) is opt-in, so that the
+  M2-M5 results and costs are unchanged; it is integrated by backward Euler
+  (lower bidiagonal, triangular solve), not exactly, because the CEC
+  changes with clay and carbon at every step.
+- 2026-12-11 — M4 fits run to 2000 iterations (cross-validation folds to
+  1000): at 600 the Cowlitz, Honcut and Merced losses were still falling,
+  and Cowlitz sat in a region of strong mixing and slow illuviation (argic
+  onset 560 kyr instead of 75 kyr). Four starts, with and without `zd`
+  free, reach the same optimum, so the difference is convergence, not
+  identifiability.
+- 2026-12-11 — M6: biocycling of bases (section 4.6), returned by litterfall
+  to the surface layer. Excess bases above
+  the CEC now cascade down the profile (Lindley recursion) instead of
+  leaving the column, in leaching and biocycling alike: with biocycling,
+  saturated surface layers receive bases they cannot hold.
+- 2026-12-11 — M6: illuviated clay carries its exchangeable bases
+  (section 4.5). Before, clay moved CEC without bases, so base saturation
+  was artificially lowest in the Bt.
+- 2026-12-11 — M6: pH and exchangeable Al derived from the exchange complex
+  (section 4.7) rather than simulated as states: with bases and CEC
+  simulated, they follow from base saturation; a proton budget would need
+  carbonic and organic acids the model does not track.
+- 2026-12-11 — M6: kaolinisation (section 4.4.3) as a clay state `Kc`
+  rather than a time-varying `a_clay`, so that kaolinite moves with clay
+  and its amount depends on climate and depth.
+- 2026-12-11 — M6: gibbsite (section 4.4.4) and iron oxides (section 4.4.5)
+  as states. The hue is derived from hematite with fixed thresholds; it is
+  the only colour attribute simulated.
+- 2026-12-11 — M6: pH (`ph50`, `ph_slope`) and hematite (`t_hm`, new
+  `hm_perc`) calibrated on measurements only (measured pH against measured
+  base saturation; observed hue against measured Fe), never on simulated
+  soils, so the horizon-by-horizon validation (`dev/m6_validate.R`) stays
+  a test. New "identity" parameter transform for `hm_perc`, which may take
+  either sign.
+- 2026-12-12 — M6: iron of the parent material set per age from measured
+  total Fe (section 4.4.5) rather than one parent material per
+  chronosequence; a chronosequence assumes one parent material, and at
+  Merced it does not hold for iron. `yfe` stays a parameter of the model;
+  the application scripts derive it from total Fe with one fitted yield.
+- 2026-12-12 — M6: resistant iron (`Fp`, new parameter `rfe`, section
+  4.4.5). With iron released only with the bulk primary minerals,
+  dithionite Fe could not exceed the labile share of the total Fe, while
+  the oldest profiles reach half of it. `Fp` is a separate state, 0 by
+  default, so models without it are unchanged.
+- 2026-12-12 — M6: fast iron (`Fg`, new parameter `rfg`, section 4.4.5)
+  and iron settings per parent material. Cowlitz River (volcanic) gains
+  iron oxides fast and keeps gaining them; Merced and Ventura (granitic,
+  sedimentary) gain them slowly. One shared setting fitted neither: it
+  left the young Cowlitz terraces and its oldest profile 7 g kg-1 too poor
+  and Ventura too rich. The settings are tied to the recorded parent
+  material, not to the site, so they carry to other volcanic soils; the
+  volcanic one rests on one chronosequence.
+- 2026-12-12 — M6: only a share of the iron oxides moves with the
+  mobilised clay (new parameter `fmo`, default 0.35, section 4.4.5).
+  Moving all of them stripped the surface of the oldest profiles (China
+  Hat 15.5 against 21 g kg-1 over 0-100 cm) and overloaded the subsoil;
+  iron oxides also coat silt and sand and cement aggregates. Fitted on
+  Merced and Ventura; Honcut, outside the fit, improves the most.
+- 2026-12-12 — M6: Honcut gets a total Fe and its own iron setting
+  (section 4.4.5). Its one parent material made the sandy, iron-poor 40 ka
+  terrace as rich as the others (24 against 13 g kg-1) and its labile iron
+  left the 250 ka profiles too rich and the 1.6 Ma ones too poor. The total
+  Fe of its silt and clay gives the bulk total Fe; a resistant rate of 0.2,
+  fitted on Honcut, gives its mafic iron. The setting is keyed to the
+  chronosequence, not to a recorded parent material (recorded as
+  sedimentary), so it does not carry to other sites; and no chronosequence
+  is left outside every iron fit.
+- 2026-12-13 — Package data: dithionite Fe recorded as 0 is missing. The
+  release has it on two Cowlitz River horizons only (CW7_1978 70-101 cm,
+  not analysed; CW12_1978 66-137 cm, between horizons of 24.5 and 30
+  g kg-1); the lowest other value is 2.4. As zeros they made the 60 and
+  300 ka profiles look iron-poor (14 and 16 against 20 and 24 g kg-1) and
+  pulled the volcanic fit to 20 % fast iron (RMSE 6.2); without them
+  `fast` = 0.25 and the RMSE is 4.7.
+- 2026-12-13 — M6: the total Fe of the parent material is taken over 0-100
+  cm, the depth of the inherited oxide ratio, not 0-300 cm. Deeper, the
+  profiles often reach other deposits: the Cowlitz River 60 ka profile
+  ends in a sand with 7 % total Fe (145-250 cm) that made its parent
+  material richer than its soil. Refitted: `rfe` = 0.05 on granite and
+  sediments, `fast` = 0.3 at Cowlitz River, `fast` = 0.1 at `rfg` = 5 at
+  Honcut. Dithionite Fe RMSE 3.7 to 3.4 g kg-1 over 375 horizons (r 0.94 to
+  0.95); better at Cowlitz River, Honcut and Ventura, slightly worse at
+  Merced (2.3 to 2.4). The 60 ka profile stays overestimated: the higher
+  fast share takes back what its lower total Fe gave.
+- 2026-12-14 — Package data: base saturation counts missing exchangeable
+  Na as 0. Cowlitz River has no Na in the release, and its CEC by sum is
+  Ca + Mg + K + H (median ratio 0.98), so its 58 horizons had no base
+  saturation and stayed out of the pH calibration. With them `ph50` =
+  5.55 and `ph_slope` = 0.50 (198 horizons, RMSE 0.70; 5.25 and 0.65 on
+  the other three).
+- 2026-12-14 — M6: atmospheric deposition of bases (`bdep`, section 4.5).
+  Weathering was the only source of bases, and it fades: Cowlitz River
+  fell to 3 % base saturation at 500 ka and 0.4 % at 1.2 Ma against 38 %
+  and 16 % measured, and its pH was 0.9-1.1 units too acid. With `bdep` =
+  0.01 molc m-2 yr-1 there (sea salt in 1375 mm of rain), fitted on its
+  base saturation, the bias is +0.5 points and the pH bias -0.2 (RMSE 1.02
+  to 0.38). Fitted on one site; the other chronosequences keep none. With
+  leaching alone, `cb` chosen on the published orders moves from 0.056 to
+  0.1, and Cowlitz River held out gets 3 of its 6 orders right (5 before).
+- 2026-12-14 — M6: the hue follows hematite plus `w_gt` times goethite
+  (new parameter, default 0.1; `t_hm` refitted to 23 degC). With hematite
+  alone, Cowlitz River (about 2 % of its oxides as hematite) was 10YR
+  throughout, while its hue reddens with the amount of oxides (13 g kg-1
+  dithionite Fe in 10YR horizons, 25 in 7.5YR and 5YR ones). Hue error on
+  measured Fe: 1.69 to 1.51 steps; Cowlitz River 2.73 to 1.28 (1.69 with
+  `w_gt` fitted without it). In the simulations, 45 % to 52 % of hues
+  exact, 84 % to 88 % within one page; Cowlitz River bias +2.8 to +0.9.
+  Fewer simulated hues are redder than 7.5YR (11 % against 30 % observed,
+  38 % before): the 1.6 Ma Honcut profiles are 5YR against mostly 10R and
+  2.5YR. Leaving one chronosequence out, the hue error is worse than with
+  hematite alone at Honcut and Merced (2.24 and 2.04 against 2.00 and
+  1.63): the gain is at Cowlitz River only.
+- 2026-12-14 — M6: the hematite share ripens with soil age,
+  `f_hm (1 - exp(-t / tau_hm))` (new `tau_hm` = 300 kyr; `t_hm` 14 degC,
+  `w_gt` 0.08). At Honcut the hue reddens with age at the same dithionite
+  Fe; with a share set by climate alone its 1.6 Ma profiles were 5YR
+  against mostly 10R and 2.5YR. Hue error on measured Fe 1.51 to 0.85
+  steps; held out, Honcut 2.24 to 0.79 and Merced 2.04 to 1.27, Ventura
+  0.38 to 0.49. This also removes the out-of-sample cost of the goethite
+  weight noted in the entry above.
+- 2026-12-14 — M6: base saturation enters the pH relation up to 99.5 %,
+  as in its calibration; a saturated, non-calcareous soil is at pH 6.70
+  (6.74 measured on 55 such horizons) instead of 7.5. Merced pH bias +0.7
+  to +0.3.
+- 2026-12-14 — Package data: Honcut pH. The release records it in a
+  column whose method it leaves open (water or KCl, "the publication does
+  not specify"). It is taken as pH in water and flagged
+  (`ph_h2o_assumed`): pH in water is 1.2-1.3 units above pH in KCl where
+  both were measured, so as KCl the Honcut values would mean pH 8 in water
+  without carbonate, while as water they match Merced on the same ages and
+  climate. 153 horizons; Honcut enters the pH validation.
+- 2026-12-14 — M6: calcite (section 4.8, process `"carbonates"`, state
+  `Cc`, parameters `c_cal` and `ph_cal`; precipitation in the forcing)
+  and exchangeable sodium (section 4.9, process `"sodium"`, states `Na`
+  and `Ns`, parameters `f_na`, `s_na` and `ndep`). Calcite reproduces the
+  calcic horizons of Ventura with calcium dust (`bdep` = 0.1 there) and
+  forms nowhere else; sodium reproduces the level of the exchangeable
+  sodium of Merced, and at Ventura, with sea salt (`ndep` = 0.08), its
+  level and its sodic calcic horizons. Sodium salts move with their own
+  limit (`c_na` = 1.5 molc m-3), apart from the calcite one: sharing it,
+  the sea salt moved the calcite above the sodic zone. The validation now
+  reports the pH of calcareous and sodic horizons apart from the others.
+- 2026-12-14 — M6: precipitation that varies between years. The annual
+  percolation of the mean year missed the wet years of the dry sites:
+  China Hat (Merced, 3 Myr) at 85 % base saturation against 61 %, and the
+  calcite of Ventura stopped at about 2 m. `pg_percolation(cv = )` and
+  the forcing `prec_cv` (deeper wetting in wet years, `pg_water_flux()`)
+  take the regional coefficient of variation, damped by half: undamped,
+  China Hat fell to 46 % and became an Ultisol (20 of 25 published orders
+  instead of 24). Refitted with it: `s_na` 300 to 100, `c_na` 1.5 to 1,
+  Ventura `bdep` 0.1 to 0.15 and `ndep` 0.08 to 0.05. pH RMSE 0.81 to
+  0.76 (Merced 1.08 to 0.99), "ca" horizons 5 to 8 of 12 calcareous (pH
+  RMSE 0.87 to 0.59), China Hat 65 % base saturation and pH 5.8. The
+  leaching-only scenario now chooses `cb` = 0.056.
+- 2026-12-14 — M6: sodium raises the pH (`ph_na` = 10, `e_na` = 35 % of
+  the CEC, exponent 8; `dev/m6_sodium_ph.R`), fitted on measured horizons
+  and resting mostly on Merced M31. The simulated M31 keeps its low
+  sodium, so its pH stays 1 unit low.
+- 2026-12-14 — M6: the deposition of Cowlitz River follows `cb`
+  (`bdep / cb` fixed at its fitted 0.01 / 0.1), and the sea salt of
+  Ventura is refitted at the chosen `cb` (`ndep` 0.035). With a fixed
+  deposition, leaving one chronosequence out sent `cb` to 0.032 or 0.1
+  and kept 15 of 25 published orders with leaching alone and 21-22 with
+  biocycling; now all three scenarios choose `cb` = 0.056 and keep 23 and
+  24. Honcut pH RMSE 0.70 to 0.58 (its 250 kyr terraces were 0.44 too
+  acid). Costs: Cowlitz River base saturation RMSE 23 to 31 (its young
+  profiles too saturated), China Hat 77 % against 61 % (65 % before),
+  Merced's non-sodic sodium RMSE 5.8 to 7.8. Rejected: a base deposition
+  at Honcut fitted on its pH (it delays its Ultisols), and breaking ties in
+  the choice of `cb` on the base saturation error (it sends the `cb`
+  chosen without Merced to 0.178, where Merced keeps 5 of 9).
+- 2026-12-14 — M6: the settings fitted on one chronosequence (base
+  deposition at Cowlitz River, dust and sea salt at Ventura, the iron of
+  the volcanic drift and of Honcut) refitted leaving one age out
+  (`dev/m6_holdout.R`, `design/m6-holdout-results.md`): the held-out error
+  is at most 11 % above the fitted one (at `cb` = 0.056), and the folds choose the fitted setting
+  or its neighbour. They are stable within their site; no other site can
+  test them.

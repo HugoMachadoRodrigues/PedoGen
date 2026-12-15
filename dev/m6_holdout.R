@@ -1,0 +1,131 @@
+# M6: the settings fitted on one chronosequence, tested out of sample within
+# it. Usage (from the package root, after dev/m4_run_chrono.R):
+#   Rscript dev/m6_holdout.R
+# The base deposition at Cowlitz River, the calcium dust and sea salt at
+# Ventura and the iron settings of the volcanic drift (Cowlitz River) and of
+# the mafic alluvium (Honcut) each rest on one chronosequence, so no other
+# site can test them. Each is refitted here leaving one age (all profiles of
+# one terrace) out, on the same grid as its fit, and scored on the age left
+# out: if a setting only described its own data, the held-out error would be
+# far above the in-sample one. Writes design/m6-holdout-results.md.
+devtools::load_all(quiet = TRUE)
+torch::torch_set_num_threads(2)
+source("dev/m4_prepare.R")
+source("dev/m6_iron.R")
+source("dev/m6_deposition.R")
+grid <- pg_grid(3, 0.05)
+CB <- 0.0562 # cb chosen on the published orders (design/m6-bases-c0.01k1e-06-results.md)
+
+# full-scenario simulation of a chronosequence for several settings at once
+# (one batch member per age and setting); `sets` a data.frame of parameter
+# values. Returns one row per observed horizon and setting with the
+# simulated base saturation, pH, exchangeable sodium and calcite.
+simulate_sets <- function(name, sets) {
+  fit <- readRDS(file.path("dev/output", paste0("m4_", gsub("[^A-Za-z]", "_", name), ".rds")))$fit
+  cs <- prepare_chrono(name)
+  pr <- cs$profiles
+  hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
+  perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat, PREC_CV[[name]])))
+  vals <- lapply(fit$params, function(x) x[1])
+  vals$kd <- vals$kd * 0.3 / perc
+  vals$cb <- CB
+  vals$kb <- 0.01
+  vals$kk <- 1e-6
+  vals$bdep <- base_deposition(name, CB)
+  vals$f_na <- sodium_share(hz_obs)
+  vals$ndep <- sodium_deposition(name, CB)
+  ages <- sort(unique(pr$age))
+  sets$set <- seq_len(nrow(sets))
+  run <- merge(data.frame(age = ages), sets)
+  B <- nrow(run)
+  for (v in setdiff(names(sets), "set")) vals[[v]] <- run[[v]]
+  # Cowlitz River deposition is given at the reference cb and follows cb
+  if (name == "Cowlitz River" && "bdep" %in% names(sets)) vals$bdep <- run$bdep * CB / BDEP_CB_REF
+  pB <- do.call(pg_params, c(vals, list(B = B)))
+  state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1], B = B)
+  state <- with_sodium(state, pB, sodium_initial(pr, hz_obs))
+  sim <- pg_simulate(pB, grid, years = run$age, steps = 200,
+                     forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000,
+                                          prec_cv = prec_variability(name), B = B),
+                     state = state,
+                     processes = c("carbon", "weathering", "kaolinisation", "gibbsite", "illuviation",
+                                   "biocycling", CHEM, "bioturbation"))
+  hs <- pg_as_horizons(sim, spc = FALSE)
+  i <- match(hs$id, sprintf("p%03d", seq_len(B)))
+  hs$age <- run$age[i]
+  hs$set <- run$set[i]
+  obs <- merge(hz_obs, pr[, c("profile_id", "age")])
+  obs <- obs[obs$top < 300, ]
+  cols <- c("bs_pct", "ph_h2o", "esp_pct", "caco3_pct")
+  do.call(rbind, lapply(sets$set, function(k) {
+    s <- t(vapply(seq_len(nrow(obs)), function(j) {
+      l <- hs[hs$set == k & hs$age == obs$age[j] & hs$bottom > obs$top[j] & hs$top < min(obs$bottom[j], 300), ]
+      w <- pmin(l$bottom, obs$bottom[j]) - pmax(l$top, obs$top[j])
+      vapply(cols, function(v) sum(l[[v]] * w) / sum(w), numeric(1))
+    }, numeric(length(cols))))
+    data.frame(sets[k, setdiff(names(sets), "set"), drop = FALSE], set = k, age = obs$age,
+               bs = obs$bs_sum_pct, ph = obs$ph_h2o, esp = 100 * obs$na_exch / obs$cec_sum,
+               calcareous = grepl("ca", obs$hzn), sim_bs = s[, "bs_pct"], sim_ph = s[, "ph_h2o"],
+               sim_esp = s[, "esp_pct"], sim_caco3 = s[, "caco3_pct"], row.names = NULL)
+  }))
+}
+
+# leave one age out: for each age, the setting with the lowest RMSE on the
+# other ages, scored on that age; `obs`, `sim` the columns compared
+holdout <- function(d, obs, sim, keys, fitted) {
+  d <- d[!is.na(d[[obs]]) & !is.na(d[[sim]]), ]
+  d$key <- do.call(paste, d[keys])
+  err <- function(x) sqrt(mean((x[[sim]] - x[[obs]])^2))
+  fk <- do.call(paste, as.list(fitted))
+  do.call(rbind, lapply(sort(unique(d$age)), function(a) {
+    tr <- d[d$age != a, ]
+    te <- d[d$age == a, ]
+    r <- vapply(split(tr, tr$key), err, numeric(1))
+    k <- names(r)[which.min(r)]
+    data.frame(age_out = a, n = nrow(te) / length(unique(d$key)), chosen = k,
+               rmse_held_out = err(te[te$key == k, ]), rmse_fitted = err(te[te$key == fk, ]))
+  }))
+}
+summary_row <- function(what, h) {
+  w <- h$n / sum(h$n)
+  data.frame(setting = what, ages = nrow(h), rmse_held_out = sqrt(sum(w * h$rmse_held_out^2)),
+             rmse_fitted = sqrt(sum(w * h$rmse_fitted^2)),
+             distinct_choices = length(unique(h$chosen)))
+}
+
+t0 <- Sys.time()
+# ---- base deposition at Cowlitz River (base saturation, %) -----------------
+cw <- simulate_sets("Cowlitz River", data.frame(bdep = c(0, 0.005, 0.0075, 0.01, 0.0125, 0.015, 0.02)))
+h_cw <- holdout(cw, "bs", "sim_bs", "bdep", BASE_DEP[["Cowlitz River"]])
+# ---- calcium dust and sea salt at Ventura (pH; exchangeable sodium, %) -----
+vg <- expand.grid(bdep = c(0.1, 0.15, 0.2, 0.25, 0.3), ndep = c(0.025, 0.03, 0.035, 0.04, 0.05))
+vt <- simulate_sets("Ventura", vg)
+h_vb <- holdout(vt[vt$ndep == SODIUM_DEP_VENTURA, ], "ph", "sim_ph", "bdep", BASE_DEP[["Ventura"]])
+h_vn <- holdout(vt[vt$bdep == BASE_DEP[["Ventura"]], ], "esp", "sim_esp", "ndep", SODIUM_DEP_VENTURA)
+# ---- iron of the volcanic drift and of the mafic alluvium (g kg-1) ---------
+fe_grid <- function(fast, rfg, rfe) expand.grid(fe_yield = 0, fast = fast, rfg = rfg, rfe = rfe, fmo = 0.35)
+fv <- do.call(rbind, lapply(split(fe_grid(c(0.1, 0.2, 0.3, 0.4), c(2, 5, 10), c(0.03, 0.05, 0.07, 0.1)),
+                                  rep(1:2, each = 24)), function(g) simulate_iron("Cowlitz River", g)))
+h_fv <- holdout(fv, "obs", "sim", c("fast", "rfg", "rfe"), FE_IRON[["igneous extrusive"]][c("fast", "rfg", "rfe")])
+fh <- simulate_iron("Honcut", fe_grid(c(0, 0.05, 0.1, 0.2), 5, c(0.1, 0.15, 0.2, 0.3)))
+h_fh <- holdout(fh, "obs", "sim", c("fast", "rfg", "rfe"), FE_IRON[["Honcut"]][c("fast", "rfg", "rfe")])
+message("simulated ", format(Sys.time() - t0))
+
+tab <- rbind(summary_row("Cowlitz River bdep (base saturation, %)", h_cw),
+             summary_row("Ventura bdep (pH)", h_vb),
+             summary_row("Ventura ndep (exchangeable Na, %)", h_vn),
+             summary_row("Cowlitz River iron fast / rfg / rfe (dithionite Fe, g kg-1)", h_fv),
+             summary_row("Honcut iron fast / rfg / rfe (dithionite Fe, g kg-1)", h_fh))
+tab[, 3:4] <- round(tab[, 3:4], 2)
+block <- function(x) c("```", utils::capture.output(print(x, row.names = FALSE, digits = 3)), "```", "")
+md <- c(
+  "# M6: settings fitted on one chronosequence, tested out of sample", "",
+  "Generated by `dev/m6_holdout.R`. Each setting is refitted on its grid leaving one age (all profiles of one terrace) out and scored on that age, with the scenario of the validation (`cb` = 0.056, `kb` = 0.01, `kk` = 1e-6; the Cowlitz River deposition is given at `cb` = 0.1 and follows `cb`, `dev/m6_deposition.R`). `rmse_held_out`: error on the ages left out, each predicted by the setting fitted without it; `rmse_fitted`: error on the same horizons with the setting fitted on all ages (weighted by horizons). `distinct_choices`: how many different settings the folds chose.", "",
+  block(tab),
+  "Base deposition at Cowlitz River, by age left out:", "", block(h_cw),
+  "Calcium dust at Ventura (pH), by age left out:", "", block(h_vb),
+  "Sea salt at Ventura (exchangeable Na), by age left out:", "", block(h_vn),
+  "Iron of the volcanic drift (Cowlitz River), by age left out:", "", block(h_fv),
+  "Iron of the mafic alluvium (Honcut), by age left out:", "", block(h_fh))
+writeLines(md, "design/m6-holdout-results.md")
+print(tab); print(h_cw); print(h_vb); print(h_vn); print(h_fv); print(h_fh)

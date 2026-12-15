@@ -4,12 +4,15 @@
 \alias{pg_percolation}
 \title{Annual percolation from climate}
 \usage{
-pg_percolation(map, mat)
+pg_percolation(map, mat, cv = 0)
 }
 \arguments{
 \item{map}{Mean annual precipitation (mm).}
 
 \item{mat}{Mean annual temperature (degC).}
+
+\item{cv}{Coefficient of variation of the annual precipitation between
+years (0, the default: every year is the mean year).}
 }
 \value{
 Percolation (m yr-1), never negative.
@@ -18,6 +21,12 @@ Percolation (m yr-1), never negative.
 Precipitation minus Turc's actual evapotranspiration,
 \code{AET = P / sqrt(0.9 + P^2 / L^2)} with \verb{L = 300 + 25 T + 0.05 T^3}
 (Turc 1954), a classic estimate from annual means only.
+}
+\details{
+With \code{cv} > 0 the annual precipitation varies between years (lognormal,
+coefficient of variation \code{cv}) and the percolation is the mean over the
+years, by Gauss-Hermite quadrature: wet years percolate far more than the
+mean year where precipitation barely exceeds evapotranspiration.
 }
 \examples{
 pg_percolation(map = c(300, 800, 1500), mat = c(15, 15, 22))

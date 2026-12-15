@@ -43,8 +43,15 @@ pg_harmonize <- function(horizons, profile = "profile", oc = "oc_pct", clay = "c
 #' `AET = P / sqrt(0.9 + P^2 / L^2)` with `L = 300 + 25 T + 0.05 T^3`
 #' (Turc 1954), a classic estimate from annual means only.
 #'
+#' With `cv` > 0 the annual precipitation varies between years (lognormal,
+#' coefficient of variation `cv`) and the percolation is the mean over the
+#' years, by Gauss-Hermite quadrature: wet years percolate far more than the
+#' mean year where precipitation barely exceeds evapotranspiration.
+#'
 #' @param map Mean annual precipitation (mm).
 #' @param mat Mean annual temperature (degC).
+#' @param cv Coefficient of variation of the annual precipitation between
+#'   years (0, the default: every year is the mean year).
 #' @return Percolation (m yr-1), never negative.
 #' @references Turc, L. (1954). Le bilan d'eau des sols: relations entre
 #'   les precipitations, l'evaporation et l'ecoulement. Annales
@@ -52,8 +59,10 @@ pg_harmonize <- function(horizons, profile = "profile", oc = "oc_pct", clay = "c
 #' @export
 #' @examples
 #' pg_percolation(map = c(300, 800, 1500), mat = c(15, 15, 22))
-pg_percolation <- function(map, mat) {
+pg_percolation <- function(map, mat, cv = 0) {
   L <- 300 + 25 * mat + 0.05 * mat^3
-  aet <- map / sqrt(0.9 + map^2 / L^2)
-  pmax(map - aet, 0) / 1000
+  turc <- function(p) pmax(p - p / sqrt(0.9 + p^2 / L^2), 0) / 1000
+  if (all(cv == 0)) return(turc(map))
+  s <- sqrt(log1p(cv^2))
+  Reduce(`+`, lapply(seq_along(.GH_NODES), function(k) .GH_WEIGHTS[k] * turc(map * exp(s * .GH_NODES[k] - s^2 / 2))))
 }
