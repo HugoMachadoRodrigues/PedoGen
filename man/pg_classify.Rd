@@ -50,3 +50,11 @@ Runs the soilKey keys on each simulated profile, described as genetic
 horizons (\code{\link[=pg_horizonate]{pg_horizonate()}}) with the attributes the model does not
 simulate taken from \code{static} (see \code{\link[=pg_as_pedons]{pg_as_pedons()}}).
 }
+\examples{
+\dontshow{if (requireNamespace("soilKey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+g <- pg_grid(1.5, 0.05)
+sim <- pg_simulate(pg_params(B = 2), g, years = c(500, 5e4), steps = 100,
+                   forcing = pg_forcing(perc = 0.5))
+pg_classify(sim, systems = "wrb2022", diagnostics = "argic", static = list(silt_pct = 30))
+\dontshow{\}) # examplesIf}
+}

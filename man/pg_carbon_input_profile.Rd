@@ -20,3 +20,9 @@ exponential root/litter profile with e-folding depth \code{lambda}, integrated
 exactly over each layer and normalised over the column, so that
 \code{sum(w) * dz = 1}.
 }
+\examples{
+g <- pg_grid(1, 0.05)
+w <- pg_carbon_input_profile(torch::torch_tensor(0.15, dtype = torch::torch_float64()), g)
+# the shares integrate to one over the column
+sum(as.numeric(w)) * g$dz
+}

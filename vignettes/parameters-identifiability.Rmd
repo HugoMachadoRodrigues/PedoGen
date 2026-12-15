@@ -1,0 +1,211 @@
+---
+title: "Parameters, gradients and identifiability"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Parameters, gradients and identifiability}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
+                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
+                      out.width = "100%", fig.align = "center")
+```
+
+```{r library, message = FALSE}
+library(PedoGen)
+num <- function(x) as.numeric(torch::as_array(x$detach()))
+pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#8C510A", "grey30")
+```
+
+Functions covered: `pg_params()`, `pg_param_table()`, `pg_unconstrain()`,
+`pg_constrain()`, `pg_sensitivity()`, `pg_time_symmetry()`.
+
+# All parameters
+
+`pg_param_table()` lists every parameter with its process, the transform
+used to fit it, its default and unit.
+
+```{r table}
+tab <- pg_param_table()
+knitr::kable(tab, row.names = FALSE)
+```
+
+# Two scales
+
+Parameters are stored on their physical scale, but fitted on an
+unconstrained one, so that gradient descent and the network of
+`vignette("dpl")` never step out of the valid range:
+
+| Transform | Physical | Unconstrained |
+|---|---|---|
+| `log` (rates, depths, positive values) | $\theta = e^{u}$ | $u = \ln\theta$ |
+| `logit` (fractions) | $\theta = 1/(1 + e^{-u})$ | $u = \ln\dfrac{\theta}{1-\theta}$ |
+| `identity` (either sign) | $\theta = u$ | $u = \theta$ |
+
+`pg_unconstrain()` and `pg_constrain()` move between them, and both are
+differentiable:
+
+```{r scales}
+p <- pg_params(kf = 0.4, h = 0.2)
+raw <- pg_unconstrain(p)
+data.frame(parameter = c("kf", "h"), physical = c(num(p$kf), num(p$h)),
+           unconstrained = c(num(raw$kf), num(raw$h)),
+           back = c(num(pg_constrain(raw)$kf), num(pg_constrain(raw)$h)))
+```
+
+A step of size 1 on the unconstrained scale multiplies a rate by
+$e \approx 2.7$, whatever its order of magnitude: this is why the
+optimiser can fit rates from 10⁻⁶ to 1 yr⁻¹ with one learning rate.
+
+# Gradients of anything
+
+Mark unconstrained parameters with `requires_grad_()`, simulate, reduce to
+a number, and call `$backward()`. The gradient on the log scale is an
+elasticity: the change of the output for a relative change of the rate.
+
+```{r elasticity}
+g <- pg_grid(1.5, 0.05)
+which <- c("I_tot", "lambda", "kf", "ks", "D0", "kw", "kd", "phi")
+elasticity <- function(fun) {
+  raw <- pg_unconstrain(pg_params())
+  for (w in which) raw[[w]]$requires_grad_(TRUE)
+  out <- fun(pg_simulate(pg_constrain(raw), g, years = 2e4, steps = 100))
+  out$backward()
+  # a parameter the output does not depend on has no gradient: its elasticity is 0
+  grad <- function(x) if (torch::is_undefined_tensor(x$grad)) 0 else num(x$grad)
+  sapply(which, function(w) grad(raw[[w]])) / num(out)
+}
+el <- rbind(carbon_stock = elasticity(pg_stock),
+            textural_ratio = elasticity(pg_textural_ratio),
+            mineral_mass = elasticity(pg_mineral_mass))
+knitr::kable(round(el, 3), caption = "Elasticities d log(output) / d log(parameter) at 20 kyr.")
+```
+
+The carbon stock responds one-for-one to the input and almost minus
+one-for-one to the decay of the slow pool; it ignores the depth and mixing
+parameters. The textural ratio rises with clay mobilisation and falls with
+mixing and with a stronger filter, which stops the clay higher up, closer
+to the eluvial horizon.
+
+# What a profile can tell
+
+`pg_sensitivity()` computes the Jacobian $J$ of the log observations with
+respect to the unconstrained parameters (and optionally the log ages), the
+Fisher information $J^\top J/\sigma^2$, its eigen-decomposition, the
+collinearity index of Brun et al. (2001),
+
+$$
+\gamma = \frac{1}{\sqrt{\lambda_\mathrm{min}\left(\tilde J^\top \tilde J\right)}},
+\qquad \tilde J_{\cdot k} = \frac{J_{\cdot k}}{\lVert J_{\cdot k} \rVert},
+$$
+
+and the posterior standard deviations and correlations under a Gaussian
+prior. A collinearity index above 10-15 means the parameters cannot all be
+told apart.
+
+The columns of $J$ are sensitivity profiles: how the carbon and clay of
+each horizon respond to each parameter.
+
+```{r jacobian, fig.cap = "Figure 1. Sensitivity of log carbon (left) and log clay (right) of each 10-cm horizon to the log of each parameter, at 20 kyr."}
+obs <- data.frame(profile = 1, top = seq(0, 140, by = 10), bottom = seq(10, 150, by = 10),
+                  soc = 1, clay = 1)
+s <- pg_sensitivity(pg_params(), obs, g, which = which, age = 2e4, include_age = FALSE,
+                    steps = 100)
+J <- s$jacobian
+n <- nrow(obs)
+depth <- (obs$top + obs$bottom) / 2
+op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1.5, 1), las = 1)
+matplot(J[1:n, ], depth, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0),
+        xlab = "d log carbon / d log parameter", ylab = "Depth (cm)", main = "Carbon",
+        font.main = 1, cex.main = 0.95)
+abline(v = 0, col = "grey80")
+legend("topright", which, col = pal, lwd = 2, bty = "n", cex = 0.8, ncol = 2)
+matplot(J[n + 1:n, ], depth, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0),
+        xlab = "d log clay / d log parameter", ylab = "", main = "Clay", font.main = 1,
+        cex.main = 0.95)
+abline(v = 0, col = "grey80")
+par(op)
+```
+
+`kf` has no curve: the fast pool turns over in two years and holds a few
+per cent of the carbon, so a profile says nothing about it. `I_tot` and
+`ks` have curves of the same shape and opposite sign: a profile constrains
+their ratio, not each.
+
+# Rate and time cannot be told apart
+
+Every time-dimensional parameter (carbon input `I_tot`, decay `kf` and
+`ks`, bioturbation `D0`, weathering `kw`, mobilisation `kd`) enters the
+model only as a product with time. Scaling all of them by $c$ and the age
+by $1/c$ leaves every profile unchanged, exactly, also in the discrete
+scheme, because each step depends on $k\,\Delta t$ only:
+
+$$
+\left(\ln I_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln k_d,\ \ln t\right)
+\ \to\
+\left(\ln I_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln k_d,\ \ln t\right) + \epsilon\,(1, 1, 1, 1, 1, 1, -1).
+$$
+
+```{r symmetry}
+rates <- c("I_tot", "kf", "ks", "D0", "kw", "kd")
+p1 <- pg_params()
+p2 <- pg_params()
+for (r in rates) p2[[r]] <- p2[[r]] * 3
+s1 <- pg_simulate(p1, g, years = 3e4, steps = 100)
+s2 <- pg_simulate(p2, g, years = 1e4, steps = 100)
+h1 <- pg_as_horizons(s1, spc = FALSE)
+h2 <- pg_as_horizons(s2, spc = FALSE)
+c(max_difference_soc = max(abs(h1$soc - h2$soc)), max_difference_clay = max(abs(h1$clay - h2$clay)))
+```
+
+The fast profile at 10 kyr is the slow profile at 30 kyr, to rounding.
+In parameter space this is a null direction of the Fisher information,
+which `pg_time_symmetry()` returns as a unit vector. With the ages unknown,
+the eigenvector of the smallest eigenvalue is that direction:
+
+```{r null}
+obs3 <- do.call(rbind, lapply(1:3, function(k) transform(obs, profile = k)))
+s_u <- pg_sensitivity(pg_params(B = 3), obs3, g, which = c(rates, "lambda", "zb", "phi"),
+                      age = c(3e3, 3e4, 3e5), include_age = TRUE, steps = 100)
+v <- s_u$eigen$vectors[, ncol(s_u$eigen$vectors)]
+sym <- pg_time_symmetry(colnames(s_u$jacobian))
+round(rbind(null_eigenvector = v * sign(sum(v * sym)), time_symmetry = sym), 3)
+c(cosine = abs(sum(v * sym)), smallest_eigenvalue = min(s_u$eigen$values))
+```
+
+From profiles alone the absolute time scale is not identifiable. One
+anchor fixes it: a known age (chronosequences, dated surfaces), one known
+rate (carbon input from net primary production), or a clock in the profile
+(radiocarbon, cosmogenic nuclides). With the three ages known, the null
+direction disappears:
+
+```{r anchored}
+s_k <- pg_sensitivity(pg_params(B = 3), obs3, g, which = c(rates, "lambda", "zb", "phi"),
+                      age = c(3e3, 3e4, 3e5), include_age = FALSE, steps = 100, prior_sd = 2)
+data.frame(case = c("ages unknown", "ages known"),
+           smallest_eigenvalue = signif(c(min(s_u$eigen$values), min(s_k$eigen$values)), 3),
+           collinearity = signif(c(s_u$collinearity, s_k$collinearity), 3))
+```
+
+Posterior standard deviations with the ages known, relative to the prior
+(1: the profiles say nothing):
+
+```{r posterior}
+knitr::kable(t(round(s_k$posterior_sd / 2, 2)))
+```
+
+`kf` stays at its prior, as the sensitivity profiles predicted; the other
+rates are informed once the three ages are known. This is why the package
+calibrates on chronosequences (`vignette("inversion")`) and learns shared
+rates across many sites (`vignette("dpl")`).
+
+# References
+
+Brun, R., Reichert, P., Künsch, H. R. (2001). Practical identifiability
+analysis of large environmental simulation models. Water Resources Research
+37, 1015-1030.

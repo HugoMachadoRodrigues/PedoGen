@@ -27,3 +27,11 @@ mean transfer rate from the fast pool during the step. The scheme is stable
 for any \code{dt}, conserves mass by construction, and has the exact steady
 state (\code{Cf = I / kf}, \verb{Cs = h I / ks}).
 }
+\examples{
+g <- pg_grid(1, 0.1)
+p <- pg_params()
+input <- p$I_tot$unsqueeze(2) * pg_carbon_input_profile(p$lambda, g)
+s <- pg_initial_state(g)
+step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
+step$Cf[1, 1:3]
+}

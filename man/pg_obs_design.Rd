@@ -23,3 +23,10 @@ Precomputes, for a table of observed horizons, the weights that average
 the simulated layers over each horizon (see \code{\link[=pg_horizon_weights]{pg_horizon_weights()}}) and
 the profile each horizon belongs to.
 }
+\examples{
+g <- pg_grid(1, 0.05)
+obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
+                  soc = c(20, 5, 15), clay = c(80, 120, 90))
+d <- pg_obs_design(obs, g)
+d$vars
+}
