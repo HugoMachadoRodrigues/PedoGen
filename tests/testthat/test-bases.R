@@ -283,3 +283,24 @@ test_that("biocycling with leaching conserves bases and does not depend on the s
   expect_lt(abs(bs(coarse, 1:6) - bs(fine, 1:6))[1], 2)
   expect_lt(max(abs(bs(coarse, seq_len(g$n)) - bs(fine, seq_len(g$n)))), 3)
 })
+
+test_that("fw lets the water taken up by roots leach the root zone (tested, off by default)", {
+  g <- pg_grid(1, 0.05)
+  p0 <- pg_params()
+  f <- pg_forcing(perc = 0.1, prec = 1)
+  expect_equal(num(p0$fw), 0)
+  w0 <- pg_leaching_flux(p0, f, g)
+  expect_equal(num(w0), rep(0.1, g$n), tolerance = 1e-12)
+  p1 <- pg_params(fw = 1)
+  w1 <- num(pg_leaching_flux(p1, f, g))
+  expect_equal(w1, num(pg_water_flux(p1, f, g)), tolerance = 1e-12)
+  expect_gt(w1[1], w1[g$n])
+  expect_true(all(w1 >= 0.1))
+  # the root zone loses its bases faster; the flux below it is the same
+  st <- pg_initial_state(g, clay = 100, primary = 0)
+  run <- function(p) pg_simulate(p, g, years = 2000, steps = 50, forcing = f, state = st,
+                                 processes = "leaching")
+  b0 <- num(run(pg_params(cb = 0.5))$state$Bx)
+  b1 <- num(run(pg_params(cb = 0.5, fw = 1))$state$Bx)
+  expect_lt(b1[1], b0[1])
+})

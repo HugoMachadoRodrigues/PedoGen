@@ -101,6 +101,47 @@ test_that("sodium leaves first, is conserved, and stays part of the bases", {
   expect_gt(hi[["calcite"]], 0)
 })
 
+test_that("the excess keeps sodium in proportion, whatever the step", {
+  # three layers at their CEC; an excess enters the first one with a share y
+  # of sodium and flows through the others: at steady state the layers it
+  # passes through hold the ESP whose share in the water is y, ESP / (1 -
+  # ESP) = y / (s (1 - y)), whatever excess passes per step
+  cec <- new_tensor(matrix(100, 1, 3))
+  steady <- function(carry, s, y = 0.35, n = 300) {
+    Na <- cec * 0.01
+    add <- new_tensor(matrix(c(carry, 0, 0), 1, 3))
+    for (i in seq_len(n)) {
+      out <- pg_settle_excess(cec + add, cec, Na = Na + add * y, s_na = new_tensor(s))
+      Na <- out$Na
+    }
+    num(Na[1, 3] / cec[1, 3])
+  }
+  e1 <- steady(5, 100)
+  expect_equal(e1, steady(50, 100), tolerance = 1e-6)
+  expect_equal(e1, steady(500, 100), tolerance = 1e-6)
+  expect_equal(e1 / (1 - e1), 0.35 / (100 * (1 - 0.35)), tolerance = 1e-6)
+  # a less mobile sodium (salt-laden water, Gapon) is kept more
+  expect_equal(steady(50, 10) / (1 - steady(50, 10)), 0.35 / (10 * (1 - 0.35)), tolerance = 1e-6)
+})
+
+test_that("salt-laden water carries sodium less (Gapon) and deposition sets a floor", {
+  g <- pg_grid(2, 0.05)
+  st <- pg_initial_state(g, clay = 150, primary = 600)
+  f <- pg_forcing(temp = 15, perc = 0.004)
+  run <- function(g_na, ndep = 0) {
+    x <- pg_simulate(pg_params(cb = 0.06, f_na = 0.35, s_na = 100, g_na = g_na, ndep = ndep), g,
+                     years = 1e5, steps = 100, forcing = f, state = st,
+                     processes = c("weathering", "leaching", "sodium"))
+    expect_equal(num(x$state$Na$sum()) * g$dz + num(x$sodium_leached),
+                 num(x$sodium_released) + num(x$sodium_deposited), tolerance = 1e-8)
+    num(x$state$Na$sum() / pg_cec(x)$sum())
+  }
+  e0 <- run(0)
+  e5 <- run(0.5)
+  expect_gt(e5, e0)
+  expect_gt(run(0.5, ndep = 0.002), e5)
+})
+
 test_that("variable years percolate more and carry calcite deeper", {
   expect_equal(pg_percolation(300, 16, cv = 0), pg_percolation(300, 16))
   expect_gt(pg_percolation(300, 16, cv = 0.35), 3 * pg_percolation(300, 16))

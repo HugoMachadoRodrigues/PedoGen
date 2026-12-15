@@ -59,10 +59,13 @@ pg_base_saturation <- function(state, params = NULL) {
 # layers with room (pg_cascade_excess()); what is left leaves the column.
 pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
                              Cc = NULL, Na = NULL, Ns = NULL, na_released = NULL, cap = NULL,
-                             bio = NULL) {
+                             bio = NULL, wflux = NULL) {
   n <- grid$n
   cec <- cec$clamp(min = 1e-9)
-  mu <- (forcing$perc * p$cb)$unsqueeze(2) / (cec * grid$dz) # yr-1
+  # water leaving each layer (m yr-1): the percolation, or with fw the
+  # root-zone water flux (pg_leaching_flux())
+  if (is.null(wflux)) wflux <- forcing$perc$unsqueeze(2)
+  mu <- wflux * p$cb$unsqueeze(2) / (cec * grid$dz) # yr-1
   a <- mu * dt
   A <- torch::torch_diag_embed(1 + a) -
     torch::torch_diag_embed(a[, 1:(n - 1), drop = FALSE], offset = -1)
@@ -91,7 +94,7 @@ pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
   res <- list()
   if (!is.null(Na)) res$na_leached <- na_bottom
   na_cap <- if (is.null(cap) || is.null(p$c_na)) NULL else cap * (p$c_na / p$c_cal)$unsqueeze(2)
-  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na, na_cap)
+  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na, na_cap, na_ref(a, cec, p))
   res$Bx <- out$Bx
   res$leached <- bottom + out$out * grid$dz
   if (!is.null(Cc)) res$Cc <- out$Cc
@@ -143,7 +146,7 @@ leach_with_roots <- function(Bx, released, cec, p, grid, A, a, bio, Cc, Na, Ns, 
     return(c(res, list(Bx = out$Bx, leached = bottom + out$out * grid$dz)))
   }
   na_cap <- if (is.null(cap) || is.null(p$c_na)) NULL else cap * (p$c_na / p$c_cal)$unsqueeze(2)
-  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na, na_cap)
+  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na, na_cap, na_ref(a, cec, p))
   res$Bx <- out$Bx
   res$leached <- bottom + (if (is.null(Na)) 0 else res$na_leached) + out$out * grid$dz
   if (!is.null(Cc)) res$Cc <- out$Cc
@@ -306,6 +309,21 @@ affine_min_scan <- function(A, B, H) {
   torch::torch_minimum(H, B)
 }
 
+# Sodium mobility in the water that carries the excess (pg_settle_excess()):
+# NULL without g_na (g_na = 0: s_na at any concentration). Gapon exchange,
+# ESP / (1 - ESP) = K_G SAR with SAR = Na / sqrt(Ca / 2) in mmol L-1, makes the share of
+# sodium in the water at a given exchangeable sodium fall as the square root
+# of the salt concentration: dilute water strips sodium from the exchange
+# complex, salt-laden water leaves it there (valence dilution). s_na holds
+# for the water at the leaching concentration cb, whose carry per step is
+# ref = a cec (molc m-3, a = w cb dt / (cec dz)); water carrying an excess
+# c on top of it holds the concentration cb (ref + c) / ref, and sodium is
+# carried at s_na (ref / (ref + c))^g_na, g_na = 0.5 for Gapon.
+na_ref <- function(a, cec, p) {
+  if (is.null(p$g_na)) return(NULL)
+  list(ref = a * cec, g = p$g_na$unsqueeze(2))
+}
+
 # Bases above the CEC, with calcite and sodium. In each layer the bases on
 # the exchange complex (x), its calcite (Cc, molc m-3) and what arrives from
 # above (c_{i-1}) fill the CEC; the rest r_i goes down with the water, which
@@ -314,17 +332,16 @@ affine_min_scan <- function(A, B, H) {
 # cec_i)). What the water cannot carry precipitates as calcite (r_i - c_i):
 # where the water flux falls with depth (roots take it up) bases accumulate
 # as a calcic horizon, and the upper layers are washed of it. Sodium (Na,
-# part of x) is held more weakly than Ca and Mg: of the sodium in a layer
-# (Na_i + Ns_i + m_{i-1}) the water carries the share s_na c_i / (total_i +
-# (s_na - 1) Na_i), at most all of it and at most na_cap_i (its own limit,
-# c_na times the water flux: sodium salts are soluble and do not take the
-# room of calcite). What stays takes the exchange sites first, up to the
+# part of x) is held more weakly than Ca and Mg: the excess carries sodium
+# at s_na times its share of the exchange complex (see below), at most
+# na_cap_i (its own limit, c_na times the water flux: sodium salts are
+# soluble and do not take the room of calcite). What stays takes the exchange sites first, up to the
 # CEC, the rest is sodium salts (Ns, part of Cc); the other bases fill the
 # rest of the CEC and settle with the calcite limit. Without cap
 # and calcite this is pg_cascade_excess(). Returns Bx, Cc, Na, Ns and what
 # leaves the bottom (out, na_out; molc m-3, times dz for molc m-2).
 pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL, s_na = NULL,
-                             na_cap = NULL) {
+                             na_cap = NULL, conc = NULL) {
   n <- x$size(2)
   zero <- torch::torch_zeros_like(x[, 1:1, drop = FALSE])
   shift <- function(v) torch::torch_cat(list(zero, v[, 1:(n - 1), drop = FALSE]), dim = 2)
@@ -341,9 +358,24 @@ pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL
   # carries (carry) and the weaker hold of sodium (s_na)
   ns <- if (is.null(Ns)) torch::torch_zeros_like(x) else Ns
   s <- s_na$unsqueeze(2)
-  total0 <- x + cc + shift(carry)
-  alpha <- (carry * s / (total0 + (s - 1) * Na)$clamp(min = 1e-12))$clamp(max = 1)
-  m <- affine_min_scan(alpha, alpha * (Na + ns),
+  if (!is.null(conc)) { # the salt-laden water holds sodium back (na_ref())
+    ref <- conc$ref$clamp(min = 1e-30)
+    s <- (s * (ref / (ref + carry))$pow(conc$g))$clamp(min = 1)
+  }
+  # the excess c_i flows through the layer during the step and leaves with
+  # sodium at the share y = s ESP / (1 + (s - 1) ESP) of its cations: dN/dt
+  # = (m_{i-1} - c_i s' N / cec) per step, s' = s / (1 + (s - 1) ESP0) at
+  # the sodium of the start of the step (ESP0). Solved exactly over the step,
+  # the sodium leaving is m_i = (1 - (1 - e^-k) / k) m_{i-1} + (1 - e^-k)
+  # (Na_i + Ns_i), k = c_i s' / cec_i: affine in m_{i-1}. The sodium kept
+  # does not depend on the step; a share of the pool (at most all of it)
+  # emptied every layer the excess passed through (Merced at 250 kyr: 0 %).
+  nt <- Na + ns
+  e0 <- (nt / cec$clamp(min = 1e-12))$clamp(min = 0, max = 1)
+  k <- (carry * s / (cec * (1 + (s - 1) * e0))$clamp(min = 1e-12))$clamp(max = 1e4)
+  ek <- 1 - torch::torch_exp(-k)
+  pass <- torch::torch_where(k < 1e-4, k * 0.5 - k$square() / 6, 1 - ek / k$clamp(min = 1e-4))
+  m <- affine_min_scan(pass, ek * nt,
                        if (is.null(na_cap)) torch::torch_full_like(x, .UNBOUNDED) else na_cap)
   left <- Na + ns + shift(m) - m # sodium kept in each layer
   na_ex <- torch::torch_minimum(left, cec)
@@ -357,6 +389,33 @@ pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL
   Br <- torch::torch_minimum(totr, room)
   list(Bx = Br + na_ex, Cc = totr - Br - cr + left - na_ex, out = cr[, n] + m[, n],
        Na = na_ex, Ns = left - na_ex, na_out = m[, n])
+}
+
+# Harvest removal of base cations (Ca, Mg, K; design.md, section 6.5): h_exp
+# molc m-2 yr-1 taken from the layers in proportion to the roots, exp(-z /
+# zr) normalised over the column, as molc m-3 per step; NULL when no profile
+# of the batch is harvested. A layer gives at most its bases (the crop
+# yields less where the soil is exhausted).
+pg_harvest_demand <- function(p, grid, dt) {
+  if (is.null(p$h_exp) || as.numeric(p$h_exp$max()$item()) <= 0) return(NULL)
+  z <- grid_tensor(grid$mid, p$zr)
+  r <- torch::torch_exp(-z / p$zr$unsqueeze(2))
+  r <- r / r$sum(dim = 2, keepdim = TRUE) # share of each layer
+  p$h_exp$unsqueeze(2) * r * dt / grid$dz
+}
+
+# Water that carries the bases out of each layer (m yr-1, [B, N] or [B, 1]):
+# the percolation below the root zone, plus a share fw of the water that
+# roots take up on its way down (pg_water_flux()). The water a root takes up
+# in a layer first passed through the layers above it, so with fw = 1 the
+# upper layers are flushed by the whole infiltration and only the layers
+# below the root zone by the percolation; the bases the roots do not take
+# up stay where the water was removed. The flux out of the column is
+# unchanged (the bottom layer is below the root zone).
+pg_leaching_flux <- function(p, forcing, grid) {
+  perc <- forcing$perc$unsqueeze(2)
+  if (is.null(forcing$prec) || is.null(p$fw)) return(perc)
+  perc + p$fw$unsqueeze(2) * (pg_water_flux(p, forcing, grid) - perc)
 }
 
 # Water leaving each layer (m yr-1): precipitation enters at the surface,

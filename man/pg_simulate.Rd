@@ -72,9 +72,9 @@ profile: \code{input} and \code{respired} carbon (kg C m-2), \code{dissolved} mi
 mass lost by weathering and clay \code{leached} below the column (kg m-2);
 with leaching or biocycling, \code{bases_released} by weathering and
 \code{bases_leached} below the column, with leaching \code{bases_deposited}
-from the atmosphere (\code{bdep}), and with biocycling \code{bases_cycled}
-(taken up by roots) and \code{bases_exported} (taken away with the harvest,
-\code{f_exp}), with sodium
+from the atmosphere (\code{bdep}), with biocycling \code{bases_cycled}
+(taken up by roots), with biocycling or a harvest \code{bases_exported}
+(taken away with the harvest, \code{f_exp} or \code{h_exp}), with sodium
 \code{sodium_released}, \code{sodium_deposited} (\code{ndep}, part of
 \code{bases_deposited}) and \code{sodium_leached} (molc m-2). \code{params} and
 \code{forcing} keep the parameters and forcing.

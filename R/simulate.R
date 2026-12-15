@@ -54,9 +54,9 @@
 #'   mass lost by weathering and clay `leached` below the column (kg m-2);
 #'   with leaching or biocycling, `bases_released` by weathering and
 #'   `bases_leached` below the column, with leaching `bases_deposited`
-#'   from the atmosphere (`bdep`), and with biocycling `bases_cycled`
-#'   (taken up by roots) and `bases_exported` (taken away with the harvest,
-#'   `f_exp`), with sodium
+#'   from the atmosphere (`bdep`), with biocycling `bases_cycled`
+#'   (taken up by roots), with biocycling or a harvest `bases_exported`
+#'   (taken away with the harvest, `f_exp` or `h_exp`), with sodium
 #'   `sodium_released`, `sodium_deposited` (`ndep`, part of
 #'   `bases_deposited`) and `sodium_leached` (molc m-2). `params` and
 #'   `forcing` keep the parameters and forcing.
@@ -138,6 +138,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["carbonates"]]) {
     cal_cap <- params$c_cal$unsqueeze(2) * pg_water_flux(params, forcing, grid) * dt_step / grid$dz
   }
+  if (run[["leaching"]]) leach_flux <- pg_leaching_flux(params, forcing, grid)
+  # harvest: Ca, Mg and K removed from the root zone (molc m-3 per step)
+  harvest <- if (run[["leaching"]]) pg_harvest_demand(params, grid, dt_step)
 
   every <- if (is.null(record_every)) n_steps else
     max(1L, as.integer(round(record_every / max(dt_num))))
@@ -155,7 +158,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     budget$sodium_deposited <- zero_b
     budget$sodium_leached <- zero_b
   }
-  if (run[["biocycling"]]) {
+  if (run[["biocycling"]] || !is.null(harvest)) {
     budget$bases_cycled <- zero_b
     budget$bases_exported <- zero_b
   }
@@ -257,7 +260,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
                               Cc = state$Cc, Na = state$Na, Ns = state$Ns,
                               na_released = na_dep,
                               cap = if (run[["carbonates"]]) cal_cap,
-                              bio = if (run[["biocycling"]]) bio_op)
+                              bio = if (run[["biocycling"]]) bio_op, wflux = leach_flux)
       state$Bx <- out$Bx
       if (run[["biocycling"]]) {
         budget$bases_cycled <- budget$bases_cycled + out$uptake
@@ -269,6 +272,13 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
         state$Na <- out$Na
         if (!is.null(state$Ns)) state$Ns <- out$Ns
         budget$sodium_leached <- budget$sodium_leached + out$na_leached
+      }
+      if (!is.null(harvest)) {
+        # the crop takes what the exchange complex holds, sodium apart
+        avail <- if (run[["sodium"]]) state$Bx - state$Na else state$Bx
+        taken <- torch::torch_minimum(harvest, avail$clamp(min = 0))
+        state$Bx <- state$Bx - taken
+        budget$bases_exported <- budget$bases_exported + taken$sum(dim = 2) * grid$dz
       }
     }
     if (run[["bioturbation"]]) {

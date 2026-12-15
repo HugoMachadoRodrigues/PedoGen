@@ -26,28 +26,33 @@
 # material: fe0 is the dithionite Fe of the youngest profiles, yfe the
 # package default and no fast or resistant iron.
 #
-# How the iron is held depends on the parent material (`parent_material` of
-# usgs1590_profiles): only volcanic rocks ("igneous extrusive", the Cowlitz
-# River drift) carry glass and the mafic minerals that release their iron
-# fast. FE_IRON holds the settings fitted in dev/m6_calibrate.R: `default`
-# on Merced and Ventura (granitic and sedimentary), `igneous extrusive` on
-# Cowlitz River, the only volcanic chronosequence with dithionite Fe, and
-# `Honcut` on Honcut, whose alluvium is recorded as sedimentary but whose
-# silt and clay carry 7-8 % Fe against 4 % at Merced and Ventura: a mafic
-# source, with more iron in silicates that weather. A setting named after a
-# chronosequence comes before one named after its parent material. `fmo`,
-# the share of the iron oxides that moves with the mobilised clay, is one
-# value for all parent materials, fitted on Merced and Ventura.
+# How the iron is held depends on the parent material. Felsic rocks
+# (granite, granodiorite) hold about 2-3 % Fe, mostly in magnetite, ilmenite
+# and biotite; intermediate and mafic ones (andesite, basalt) 5-9 %, much of
+# it in glass, olivine and pyroxene, which weather fast. FE_IRON holds two
+# settings: `default`, fitted on Merced and Ventura (granitic and
+# sedimentary alluvium, dev/m6_calibrate.R), and `mafic`, fitted on Cowlitz
+# River (andesitic drift) and Honcut (alluvium recorded as sedimentary, but
+# with 7.4 % Fe in its silt and clay against 4.0-4.4 % at Merced and
+# Ventura) together (dev/m6_iron_loo.R). Each age takes the setting of its
+# parent material's total Fe: mafic from MAFIC_FE (4 %) up. The four
+# chronosequences fall on either side with room: Merced 2.0-3.8 % by age,
+# Ventura 1.4-2.9, Cowlitz River 4.5-6.3, Honcut 4.3-6.3. Until 2026-12-15
+# each mafic chronosequence had a setting of its own, fitted on it alone
+# (Cowlitz River: fast 0.3, rfg 5, rfe 0.07; Honcut: fast 0.1, rfg 5, rfe
+# 0.2); each predicts the other site with 20-23 % more error than that
+# site's own fit and a third to a half less than the granitic setting, and
+# the shared one costs 1 % at Cowlitz River and 9 % at Honcut
+# (design/m6-science-fixes-results.md). `fmo`, the share of the iron oxides
+# that moves with the mobilised clay, is one value for all, fitted on Merced
+# and Ventura.
 FE_IRON <- list(
   default = c(fe_yield = 0, fast = 0, rfg = 10, rfe = 0.05, fmo = 0.35),
-  "igneous extrusive" = c(fe_yield = 0, fast = 0.3, rfg = 5, rfe = 0.07, fmo = 0.35),
-  Honcut = c(fe_yield = 0, fast = 0.1, rfg = 5, rfe = 0.2, fmo = 0.35)
+  mafic = c(fe_yield = 0, fast = 0.3, rfg = 3, rfe = 0.07, fmo = 0.35)
 )
-iron_set <- function(pr) {
-  for (m in c(pr$chronosequence[1], pr$parent_material[1])) {
-    if (!is.null(m) && m %in% names(FE_IRON)) return(FE_IRON[[m]])
-  }
-  FE_IRON$default
+MAFIC_FE <- 4
+iron_set <- function(fe_total) {
+  if (!is.na(fe_total) && fe_total >= MAFIC_FE) FE_IRON$mafic else FE_IRON$default
 }
 
 # Bulk total Fe (%) of the horizons that have none, from the total Fe of
@@ -78,7 +83,9 @@ fine_fe_total <- local({
   }
 })
 
-parent_iron <- function(pr, hz_obs, ages, primary, set = iron_set(pr)) {
+# `set`: one iron setting for every age; by default each age takes the one
+# of its total Fe (iron_set()).
+parent_iron <- function(pr, hz_obs, ages, primary, set = NULL) {
   wmean <- function(x, top, bottom, zmax) {
     w <- pmin(bottom, zmax) - top
     sum(x * w) / sum(w)
@@ -100,20 +107,23 @@ parent_iron <- function(pr, hz_obs, ages, primary, set = iron_set(pr)) {
   }
   young <- min(pr$age)
   if (!length(fet_p)) {
+    if (is.null(set)) set <- FE_IRON$default
     return(data.frame(age = ages, fe_total = NA, fe0 = fed[[as.character(young)]],
                       yfe = pg_param_table()$default[pg_param_table()$name == "yfe"], fg0 = 0, fp0 = 0,
                       rfg = set[["rfg"]], rfe = set[["rfe"]], fmo = set[["fmo"]]))
   }
   fet <- by_age(fet_p)
   fe_total <- as.numeric(ifelse(as.character(ages) %in% names(fet), fet[as.character(ages)], mean(fet_p)))
+  S <- if (is.null(set)) t(vapply(fe_total, iron_set, numeric(5))) else
+    matrix(set, length(ages), length(set), byrow = TRUE, dimnames = list(NULL, names(set)))
   ratio <- fed[[as.character(young)]] / (10 * fe_total[ages == young])
   fe0 <- ratio * 10 * fe_total
-  yfe <- set[["fe_yield"]] * fe_total / 100
-  fg0 <- set[["fast"]] * (10 * fe_total - fe0)
+  yfe <- S[, "fe_yield"] * fe_total / 100
+  fg0 <- S[, "fast"] * (10 * fe_total - fe0)
   # g kg-1: the labile iron is yfe x primary (kg m-3) / 1.4
   data.frame(age = ages, fe_total = fe_total, fe0 = fe0, yfe = yfe, fg0 = fg0,
              fp0 = pmax(10 * fe_total - fe0 - fg0 - yfe * primary / 1.4, 0),
-             rfg = set[["rfg"]], rfe = set[["rfe"]], fmo = set[["fmo"]])
+             rfg = S[, "rfg"], rfe = S[, "rfe"], fmo = S[, "fmo"])
 }
 
 # Initial iron of a batch from parent_iron(): inherited oxides Fo, the

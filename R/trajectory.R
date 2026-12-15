@@ -40,7 +40,7 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
   }
   k <- as.integer(k)
   if (k < 1L) stop("`k` must be at least 1.", call. = FALSE)
-  avg <- intersect(c("soc", "primary", "clay", "soc_pct", "clay_pct", "bases", "cec",
+  avg <- intersect(c("soc", "primary", "clay", "soc_pct", "clay_pct", "bases", "cec", "cec_om",
                      "cec_cmol", "bases_cmol", "kaolinite", "gibbsite", "iron", "hematite",
                      "goethite", "redness", "calcite", "na", "age"), names(hz))
   # pH and Al of a horizon follow from its own base saturation and acidity
@@ -53,7 +53,8 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
                        ph_al = num(x$params$ph_al),
                        ph_cal = if (is.null(x$params$ph_cal)) NA else num(x$params$ph_cal),
                        ph_na = if (is.null(x$params$ph_na)) NA else num(x$params$ph_na),
-                       e_na = if (is.null(x$params$e_na)) NA else num(x$params$e_na))
+                       e_na = if (is.null(x$params$e_na)) NA else num(x$params$e_na),
+                       ph_om = if (is.null(x$params$ph_om)) 0 else num(x$params$ph_om))
   } else {
     avg <- c(avg, intersect(c("ph_h2o", "al", "al_cmol"), names(hz)))
   }
@@ -83,7 +84,9 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
                                cc = if ("calcite" %in% avg) res$calcite else 0,
                                ph_cal = if ("calcite" %in% avg) a$ph_cal else NA,
                                esp = if ("na" %in% avg) res$esp_pct / 100 else 0,
-                               ph_na = if ("na" %in% avg) a$ph_na else NA, e_na = a$e_na)
+                               ph_na = if ("na" %in% avg) a$ph_na else NA, e_na = a$e_na,
+                               f_om = if ("cec_om" %in% avg) res$cec_om / pmax(res$cec, 1e-12) else 0,
+                               ph_om = a$ph_om)
       res$al <- al_from_acidity(res$cec - res$bases, res$ph_h2o, a$ph_al)
       res$al_cmol <- res$al * res$cec_cmol / pmax(res$cec, 1e-12)
     }

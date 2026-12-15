@@ -1,63 +1,69 @@
-# M6: atmospheric deposition of base cations (`bdep`, molc m-2 yr-1), shared
-# by dev/m6_bases.R and dev/m6_validate.R.
+# M6: atmospheric deposition of base cations (`bdep`) and sodium (`ndep`,
+# molc m-2 yr-1), shared by dev/m6_bases.R, dev/m6_validate.R and the other
+# M6 scripts.
 #
 # Without it the only source of bases is weathering, which fades as the
 # primary minerals run out: at Cowlitz River (801 mm percolation) the
 # simulated base saturation fell to 3 % at 500 kyr and 0.4 % at 1.2 Myr,
 # while the measured one stays at 30-40 % from 11 to 500 kyr and is 16 % at
 # 1.2 Myr. Deposition holds a floor: where weathering no longer supplies
-# bases, the base saturation tends to bdep / (perc cb). Cowlitz River lies
-# about 150 km from the Pacific, under 1375 mm of rain carrying sea salt;
-# 0.015 molc m-2 yr-1 (11 ueq L-1 of base cations in that rain) is chosen with
-# kb and cb on the published orders, ties on the base saturation of its 58
-# horizons (dev/m6_kb.R); fitted on the base saturation alone it would be
-# 0.0225, which turns its 150-225 kyr Ultisols (measured base saturation 35 %,
-# the Ultisol limit) into Alfisols (dev/m6_calibrate.R scans it). Merced is
-# nearly saturated, so deposition cannot show there; Ventura receives calcium
-# dust and Honcut none (below). Like the volcanic iron setting, this rests on
-# one chronosequence.
-# Honcut has no exchange data and receives none: a deposition fitted on its
-# pH (0.002 at cb = 0.1, pH RMSE 0.62) keeps its 1.6 Myr profiles from
-# becoming Ultisols below cb = 0.3, and the published orders lose more than
-# the pH gains (leave one site out 16/25 against 23).
-# scans in dev/m6_calibrate.R override these through environment variables
+# bases, the base saturation tends to bdep / (perc cb).
+#
+# The deposition comes from the rainfall and the distance to the open coast
+# (pg_deposition(): wet deposition fitted on 17 NADP/NTN stations of Oregon,
+# Washington and California, dev/m6_deposition_fit.R), no longer from a fit
+# on one chronosequence. Distances to the open Pacific measured on the map
+# (km): Cowlitz River 104 (Long Beach peninsula), Honcut 190 (Golden Gate
+# and Point Arena), Merced 136 (Monterey Bay), Ventura 8. Annual
+# precipitation as in prepare_chrono().
+# Cowlitz River: 0.0065 molc m-2 yr-1 of Ca, Mg and K in 1375 mm (4.7 ueq
+# L-1); fitted on its base saturation and the orders it was 0.015 at cb = 0.1,
+# 0.0084 at the chosen cb = 0.0562 (6.1 ueq L-1), 30 % more than the rain
+# alone brings (the dry deposition is not in the NADP data).
+# Ventura: the rain (0.0035) and calcium dust onto the coastal terraces, the
+# source of its calcic horizons (12 horizons designated "ca", pH 7.5-8.6, at
+# 60-311 cm in the 2 and 80 kyr profiles). The dust stays fitted on the
+# calcite: 0.15 makes 8 of the 12 "ca" horizons calcareous; the dust traps
+# of southern California give 0.004-0.06 molc m-2 yr-1 of calcium (4-30 g
+# m-2 yr-1 of silt and clay with 5-20 % carbonate; Reheis and Kihl 1995):
+# the fitted dust is 2.4 times their upper bound (with 0.063, 6 of the 12;
+# design/m6-science-fixes-results.md).
+# Honcut and Merced: no base cations. The rain brings 0.0020 (Honcut, 570
+# mm) and 0.0012 (Merced, 300 mm), but with the little water that percolates
+# there (3.8 mm at Merced) the floor bdep / (perc cb) holds the base
+# saturation near 100 %: Merced's 3 Myr terrace becomes saturated (base
+# saturation RMSE 12.0 -> 22.6) and Honcut's 1.6 Myr Ultisols become
+# Alfisols (published orders 24 -> 22), while the Honcut pH bias falls from
+# -0.46 to -0.16. The leaching water of the model carries at most cb (56 ueq
+# L-1) at full saturation at every site; where evapotranspiration
+# concentrates the rain 20-80 times it should carry more. PG_BDEP_LIT=1 gives
+# Honcut and Merced their deposition (the alternative scenario).
+# Sodium: the rain at every site but Ventura (Cowlitz River 0.0141, Honcut
+# 0.0024, Merced 0.0021). Ventura: sea salt 0.035 (8 kg Na ha-1 yr-1), fitted
+# on its exchangeable sodium; the rain alone brings 0.012, sites within 10
+# km of the coast receive 0.02-0.22 with the dry deposition of sea spray
+# (literature, design/m6-science-fixes-results.md).
+# scans override these through environment variables
 env_num <- function(v, default) { x <- Sys.getenv(v); if (nzchar(x)) as.numeric(x) else default }
-BASE_DEP <- c("Cowlitz River" = env_num("PG_BDEP_COWLITZ", 0.015))
-# Ventura: calcium dust onto the coastal terraces, the source of its calcic
-# horizons (Ventura is the only chronosequence with them: 12 horizons
-# designated "ca", pH 7.5-8.6, at 60-311 cm in the 2 and 80 kyr profiles).
-# Scanned on the validation with the variable years of PREC_CV (0.1-0.2;
-# 0.1 with the mean year): 0.15 makes 8 of the 12 "ca" horizons calcareous,
-# down to 217-266 cm at 80 kyr, their pH 7.81 against 8.05 (RMSE 0.59);
-# Ventura pH RMSE 0.66. Like Cowlitz River, a setting fitted on one
-# chronosequence (dev/m6_holdout.R tests it leaving one age out).
-BASE_DEP["Ventura"] <- env_num("PG_BDEP_VENTURA", 0.15)
-SODIUM_DEP <- env_num("PG_NDEP", 0)
-# Deposition sets a floor of base saturation, bdep / (perc cb), so the base
-# saturation of Cowlitz River fixes the ratio bdep / cb, not bdep: fitted at
-# cb = 0.1, its deposition follows cb when cb is scanned (dev/m6_bases.R),
-# and a cb chosen without Cowlitz River keeps the base saturation it was
-# fitted on.
-# Ventura's dust is fitted on its calcite, not on a floor, and stays fixed.
-BDEP_CB_REF <- 0.1
-base_deposition <- function(name, cb = BDEP_CB_REF) {
-  if (!name %in% names(BASE_DEP)) return(0)
-  if (name == "Cowlitz River" && !nzchar(Sys.getenv("PG_BDEP_FIXED"))) BASE_DEP[[name]] * cb / BDEP_CB_REF else
-    BASE_DEP[[name]]
-}
-# Ventura: sea-salt sodium with the calcium. Its calcic horizons are also
-# sodic (exchangeable Na 15-22 % of the CEC in V8, 80 kyr); without a
-# supply the water and the calcium take the sodium out and Ventura ends at
-# 0 %. Scanned on the validation with bdep (0.02-0.05, s_na = 100, c_na =
-# 1) at the chosen cb = 0.0562: 0.035 molc m-2 yr-1 (8 kg Na ha-1 yr-1,
-# within coastal sea-salt deposition) gives the least exchangeable-Na error
-# (RMSE 7.5 %, bias -2.4 %; 0.04 is unbiased but RMSE 8.4 %). The response
-# is steep and not proportional to cb (the salt limit c_na takes over), so
-# it is refitted at the chosen cb rather than scaled: 0.05 at cb = 0.1, 0.08
-# with the mean year (s_na = 300, c_na = 1.5). Merced, inland, gets none:
-# there even 0.002 doubles the error.
+COAST_KM <- c("Cowlitz River" = 104, Honcut = 190, Merced = 136, Ventura = 8)
+MAP_MM <- c("Cowlitz River" = 1375, Honcut = 570, Merced = 300, Ventura = 360)
+RAIN_DEP <- local({
+  d <- pg_deposition(MAP_MM, COAST_KM)
+  rownames(d) <- names(COAST_KM)
+  d
+})
+DUST_VENTURA <- env_num("PG_DUST_VENTURA", 0.15)
+BASE_DEP <- c("Cowlitz River" = env_num("PG_BDEP_COWLITZ", RAIN_DEP["Cowlitz River", "bdep"]),
+              Ventura = RAIN_DEP["Ventura", "bdep"] + DUST_VENTURA)
+if (nzchar(Sys.getenv("PG_BDEP_LIT"))) BASE_DEP[c("Honcut", "Merced")] <- RAIN_DEP[c("Honcut", "Merced"), "bdep"]
+base_deposition <- function(name, cb = NULL) if (name %in% names(BASE_DEP)) BASE_DEP[[name]] else 0
 SODIUM_DEP_VENTURA <- env_num("PG_NDEP_VENTURA", 0.035)
-sodium_deposition <- function(name, cb = NULL) if (name == "Ventura") SODIUM_DEP_VENTURA else SODIUM_DEP
+sodium_deposition <- function(name, cb = NULL) {
+  if (name == "Ventura") return(SODIUM_DEP_VENTURA)
+  env_num("PG_NDEP", RAIN_DEP[name, "ndep"])
+}
+# kept for the scripts that report it: the deposition no longer follows cb
+BDEP_CB_REF <- 0.1
 SODIUM_MOBILITY <- env_num("PG_SNA", NA) # NA: the package default
 SODIUM_WATER <- env_num("PG_CNA", NA)
 # Interannual variability of the annual precipitation (coefficient of
@@ -92,9 +98,10 @@ sodium_share <- function(hz_obs) {
 # sodium percentage of the youngest profiles' horizons (non-sodic, < 15 %),
 # as a fraction of the initial CEC; 0 where not measured (Cowlitz River,
 # Honcut). Merced 8.5 % (200 yr), Ventura 5.3 % (700 yr). The measured ESP
-# stays at 3-6 % from the youngest to the oldest terraces, a stock the dry
-# sites keep, not a supply: sodium deposition (ndep) piles up where the
-# water stops and makes ESP peaks the profiles do not have.
+# stays at 3-6 % from the youngest to the oldest terraces: the stock of the
+# alluvium at first, then the sodium of weathering and of the rain, which
+# the salt-laden water of these dry soils leaves on the exchange complex
+# (pg_settle_excess(), g_na).
 sodium_initial <- function(pr, hz_obs) {
   young <- pr$profile_id[pr$age == min(pr$age)]
   h <- hz_obs[hz_obs$profile_id %in% young, ]

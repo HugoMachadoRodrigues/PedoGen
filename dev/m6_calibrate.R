@@ -201,16 +201,18 @@ fe_old <- do.call(rbind, lapply(list(fen, fev, feh), function(dd) {
 # Cowlitz River, the only chronosequence whose base saturation is not near
 # saturation; error: RMSE of base saturation (%) over its horizons
 source("dev/m6_deposition.R")
-dep_grid <- c(0, 0.005, 0.01, 0.0125, 0.015, 0.0175, 0.02, 0.0225, 0.025, 0.03) # holds BASE_DEP
-bsd <- simulate_bases("Cowlitz River", dep_grid)
+# since 2026-12-15 the deposition comes from the rain (pg_deposition()), not
+# from this fit: the grid holds it, at the chosen cb
+dep_grid <- sort(unique(c(0, 0.004, 0.005, 0.006, 0.008, 0.01, 0.0125, 0.015, 0.02, BASE_DEP[["Cowlitz River"]])))
+bsd <- simulate_bases("Cowlitz River", dep_grid, cb = CB_CHOSEN)
 dep_tab <- do.call(rbind, lapply(split(bsd, bsd$bdep), function(d)
-  data.frame(bdep = d$bdep[1], rmse = round(sqrt(mean((d$sim - d$obs)^2)), 2), bias = round(mean(d$sim - d$obs), 2),
+  data.frame(bdep = signif(d$bdep[1], 3), rmse = round(sqrt(mean((d$sim - d$obs)^2)), 2), bias = round(mean(d$sim - d$obs), 2),
              r = round(stats::cor(d$sim, d$obs), 2))))
 dep_age <- local({
   x <- stats::aggregate(cbind(obs, sim) ~ age + bdep, bsd[bsd$bdep %in% c(0, BASE_DEP[["Cowlitz River"]]), ], mean)
   data.frame(age = x$age[x$bdep == 0], observed = round(x$obs[x$bdep == 0], 1),
              no_deposition = round(x$sim[x$bdep == 0], 1),
-             fitted = round(x$sim[x$bdep == BASE_DEP[["Cowlitz River"]]], 1))
+             rain = round(x$sim[x$bdep == BASE_DEP[["Cowlitz River"]]], 1))
 })
 
 md <- c(
@@ -247,14 +249,14 @@ md <- c(
   block(fev_tab), "Best settings with fast iron (RMSE, g kg-1):", "", block(near),
   "Mean dithionite Fe per age at Cowlitz River (g kg-1, horizons 0-300 cm):", "", block(fe_age),
   "### Mafic alluvium (Honcut)", "",
-  sprintf("Honcut's alluvium is recorded as sedimentary, but its silt and clay carry 7-8 %% Fe against 4 %% at Merced and Ventura: a mafic source, whose iron is held in silicates that weather faster than the magnetite and ilmenite of granite. Its estimated total Fe ranges from 4.3 %% (the sandy 40 ka terrace) to 6.2 %%. With the granitic and sedimentary setting it gains too little iron by 1.6 Ma. Fitted on its %d horizons with `fe_yield` = %.2f and `fmo` = %.2f as on the granitic and sedimentary sites: `fast` = %.2f, `rfe` = %.2f, RMSE %.2f g kg-1 (5.99 with one parent material and labile iron in the previous version). Honcut was the one chronosequence outside every iron fit; it is no longer, and its setting rests on one site, like the volcanic one.",
+  sprintf("Honcut's alluvium is recorded as sedimentary, but its silt and clay carry 7-8 %% Fe against 4 %% at Merced and Ventura: a mafic source, whose iron is held in silicates that weather faster than the magnetite and ilmenite of granite. Its estimated total Fe ranges from 4.3 %% (the sandy 40 ka terrace) to 6.2 %%. With the granitic and sedimentary setting it gains too little iron by 1.6 Ma. Fitted on its %d horizons with `fe_yield` = %.2f and `fmo` = %.2f as on the granitic and sedimentary sites: `fast` = %.2f, `rfe` = %.2f, RMSE %.2f g kg-1 (5.99 with one parent material and labile iron in the previous version). Honcut was the one chronosequence outside every iron fit; it is no longer. Each of these two settings rests on one site; since 2026-12-15 they are one `mafic` setting fitted on both and chosen by the total Fe of the parent material (`dev/m6_iron_loo.R`, `dev/m6_iron.R`, `design/m6-science-fixes-results.md`).",
           sum(feh$key == feh_all$key), fen_all$fe_yield, fen_all$fmo, feh_all$fast, feh_all$rfe, fe_rmse(feh, feh_all$key)), "",
   block(feh_tab), "Resistant rate without fast iron (g kg-1):", "", block(feh_rfe),
   "Mean dithionite Fe per age at Honcut (g kg-1, horizons 0-300 cm):", "", block(feh_age),
   "Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `all_oxides_move`: the fitted setting of its parent material with `fmo` = 0.99; `labile_alone`: `fe_yield` = 0.4 without resistant iron):", "", block(fe_old),
   "## Atmospheric deposition of bases", "",
-  sub("KBVAL", BIO_KB, sprintf("Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (%d horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 %% from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.1, `kb` = KBVAL, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Chosen with `kb` and `cb` on the published orders, ties on the base saturation of these horizons (`dev/m6_kb.R`, `design/m6-kb-results.md`): `bdep` = %g, RMSE %.1f %% (%.1f without deposition). Fitted on the base saturation alone (table below) it would be %g (RMSE %.1f %%), which turns the 150 and 225 kyr Ultisols, whose measured base saturation (35.7 and 34.8 %%) lies at the Ultisol limit of 35 %%, into Alfisols. The other chronosequences keep none (`dev/m6_deposition.R`); this rests on one site. The depth pattern is not reproduced: the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.",
-          nrow(bsd) / length(dep_grid), BASE_DEP[["Cowlitz River"]],
+  sub("KBVAL", BIO_KB, sprintf("Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (%d horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 %% from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = %s, `kb` = KBVAL, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Since 2026-12-15 it comes from the rain (`pg_deposition()`: Ca, Mg and K of 17 NADP stations of Oregon, Washington and California, against the distance to the coast; `dev/m6_deposition_fit.R`, `design/m6-science-fixes-results.md`): `bdep` = %.4f, RMSE %.1f %% (%.1f without deposition). Fitted on the base saturation alone (table below) it would be %g (RMSE %.1f %%). The other chronosequences keep their own (`dev/m6_deposition.R`). The depth pattern is not reproduced: the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.",
+          nrow(bsd) / length(dep_grid), signif(CB_CHOSEN, 3), BASE_DEP[["Cowlitz River"]],
           dep_tab$rmse[dep_tab$bdep == BASE_DEP[["Cowlitz River"]]], dep_tab$rmse[dep_tab$bdep == 0], dep_tab$bdep[which.min(dep_tab$rmse)], min(dep_tab$rmse))), "",
   block(dep_tab), "Mean base saturation per age at Cowlitz River (%, horizons 0-300 cm):", "", block(dep_age))
 writeLines(md, "design/m6-calibration-results.md")
