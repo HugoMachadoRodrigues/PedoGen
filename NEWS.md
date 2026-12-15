@@ -7,9 +7,11 @@
   ages under a landform prior, validated on five spatial folds against
   the M5 chronosequence dPL, the default parameters and two regressions,
   and at known ages on the four USGS chronosequences of the region.
+  Summary in `vignette("dpl")`.
 * `pg_fit_dpl()` gains `fit_age` and `age_sd`: the age of each profile is
   estimated with the rates, under a log-normal prior (as in `pg_fit()`);
-  the ages are returned in `$age`.
+  the ages are returned in `$age`. A twin experiment in `vignette("dpl")`
+  recovers ages from a prior three times too old.
 * v2 processes, all opt-in in `pg_simulate()` (`design/design.md`,
   section 4.10; checks in `dev/v2_run.R` and `design/v2-results.md`):
   * `"colour"`: Munsell value and chroma (moist) from organic carbon and
