@@ -94,3 +94,29 @@ test_that("the pooled chronofunction uses age and covariates", {
                                      data.frame(mat = 10), "clay")
   expect_equal(p, exp(1 + 0.3 * log(3e4) + 0.05 * 10), tolerance = 1e-8)
 })
+
+test_that("a dPL with latent ages moves the ages within their prior", {
+  d <- dpl_twin()
+  # the prior ages are wrong by a factor of 3 for the oldest profiles
+  prior <- d$ages * rep(c(1, 1, 3), 3)
+  args <- list(obs = d$obs, grid = d$g, site = d$site, covariates = d$cov,
+               learn = "kw", shared = character(), fit_initial = character(),
+               initial = list(clay = 80, primary = 350),
+               forcing = pg_forcing(temp = 10, B = d$B), steps = 20, sigma = 0.05,
+               iter = 150, lr = 0.05)
+  m0 <- do.call(pg_fit_dpl, c(args, list(age = prior)))
+  expect_equal(m0$age, prior)
+  expect_false(m0$fit_age)
+  m <- do.call(pg_fit_dpl, c(args, list(age = prior, fit_age = TRUE, age_sd = 1)))
+  expect_true(m$fit_age)
+  expect_length(m$age, d$B)
+  expect_lt(utils::tail(m$loss, 1), utils::tail(m0$loss, 1))
+  old <- seq(3, d$B, 3)
+  expect_true(all(m$age[old] < prior[old]))
+  # a tight prior keeps the ages (to the size of an Adam step, lr = 0.05)
+  mt <- do.call(pg_fit_dpl, utils::modifyList(args, list(age = prior, fit_age = TRUE, age_sd = 1e-3, iter = 20)))
+  expect_lt(max(abs(log(mt$age / prior))), 0.05)
+  expect_gt(max(abs(log(m$age / prior))), 0.2)
+  expect_error(do.call(pg_fit_dpl, c(args, list(age = prior, fit_age = TRUE, age_sd = c(1, 2)))), "age_sd")
+})
+

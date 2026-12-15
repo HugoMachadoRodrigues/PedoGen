@@ -10,6 +10,9 @@ pg_forcing(
   B = 1L,
   prec = NULL,
   prec_cv = NULL,
+  wt = NULL,
+  wt_amp = 0,
+  wt_base = NULL,
   dtype = torch::torch_float64(),
   device = "cpu"
 )
@@ -31,6 +34,16 @@ between years, length 1 or \code{B}, or \code{NULL} (no variability). Used by th
 \code{"carbonates"} process: a wet year wets the soil deeper and carries the
 calcite further down.}
 
+\item{wt}{Mean depth of the water table (m), length 1 or \code{B}, or \code{NULL}
+(no water table). Needed by the \code{"redox"} process.}
+
+\item{wt_amp}{Half-range of the seasonal fluctuation of the water table
+(m), length 1 or \code{B}.}
+
+\item{wt_base}{Depth of the slowly permeable layer on which the water
+is perched (m), length 1 or \code{B}: no saturation below it. \code{NULL} or
+\code{Inf} for groundwater.}
+
 \item{dtype, device}{Torch dtype and device.}
 }
 \value{
@@ -43,4 +56,5 @@ clay mobilisation. In the parameter-learning setting (dPL) they are inputs.
 }
 \examples{
 pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
+pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
 }

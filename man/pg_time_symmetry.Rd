@@ -17,3 +17,6 @@ The direction in unconstrained parameter space along which profiles do
 not change: all time-dimensional rates up by \code{log(c)}, age down by
 \code{log(c)} (see \code{design/design.md}, section 6.1).
 }
+\examples{
+pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))
+}

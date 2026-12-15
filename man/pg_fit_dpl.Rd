@@ -26,6 +26,8 @@ pg_fit_dpl(
   iter = 300,
   lr = 0.05,
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
+  fit_age = FALSE,
+  age_sd = 1,
   seed = 1L,
   verbose = FALSE
 )
@@ -80,6 +82,11 @@ unconstrained scale), one value or one per \code{learn} parameter. \code{NULL}
 
 \item{processes}{Processes to simulate, see \code{\link[=pg_simulate]{pg_simulate()}}.}
 
+\item{fit_age}{Estimate the age of each profile (latent age)?}
+
+\item{age_sd}{Prior standard deviation of the log age, one value or one
+per profile (with \code{fit_age}).}
+
 \item{seed}{Seed for the initial weights of a hidden layer.}
 
 \item{verbose}{Print progress.}
@@ -88,8 +95,8 @@ unconstrained scale), one value or one per \code{learn} parameter. \code{NULL}
 A list of class \code{pg_dpl} with the fitted function (\code{intercept},
 \code{weights}, covariate \code{centre} and \code{scale}), \code{shared} values,
 parent-material factors, per-site parameter \code{estimates} (physical
-scale), the \code{loss} trace and the settings needed by
-\code{\link[=pg_predict_dpl]{pg_predict_dpl()}}.
+scale), the profile ages (\code{age}; estimated with \code{fit_age}), the \code{loss}
+trace and the settings needed by \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}.
 }
 \description{
 Differentiable parameter learning: instead of one parameter set per site,
@@ -116,6 +123,27 @@ Parent material: the initial clay of each profile is \code{initial$clay}
 (e.g. measured in a young profile of its site) times a global factor;
 the initial primary-mineral content is global. Both are estimated when
 listed in \code{fit_initial}.
+
+Latent age: with \code{fit_age = TRUE} the age of each profile is estimated
+with the rates, with a Gaussian prior on its logarithm centred on \code{age}
+(sd \code{age_sd}), as in \code{\link[=pg_fit]{pg_fit()}}. Rates and time trade off (design.md,
+section 6.1), so the prior sets the time scale: a profile whose age is
+known to a factor of two has \code{age_sd} = 0.7.
+}
+\examples{
+# two sites with different temperature; learn ks from temperature
+g <- pg_grid(1, 0.1)
+ages <- c(2000, 2000)
+truth <- pg_params(ks = c(0.004, 0.001), B = 2)
+sim <- pg_simulate(truth, g, years = ages, steps = 30,
+                   forcing = pg_forcing(temp = c(20, 5), B = 2))
+h <- pg_as_horizons(sim, spc = FALSE)
+obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
+                  soc = h$soc)
+m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = data.frame(temp = c(20, 5)),
+                learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 30,
+                iter = 20, verbose = FALSE)
+m
 }
 \references{
 Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From

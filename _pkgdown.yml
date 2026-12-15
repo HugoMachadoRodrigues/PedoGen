@@ -1,0 +1,132 @@
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#8C510A"
+  math-rendering: mathjax
+
+navbar:
+  bg: primary
+  type: dark
+  structure:
+    left: [intro, articles, reference, news]
+    right: [search, github]
+
+articles:
+- title: Getting started
+  navbar: ~
+  contents:
+  - PedoGen
+- title: Processes
+  navbar: Processes
+  contents:
+  - carbon-bioturbation
+  - weathering-clay
+  - bases-ph
+  - iron-colour
+  - hillslope
+- title: Parameters and inversion
+  navbar: Parameters and inversion
+  contents:
+  - parameters-identifiability
+  - inversion
+  - dpl
+- title: Applications
+  navbar: Applications
+  contents:
+  - classification
+  - land-use
+
+reference:
+- title: Simulation
+  desc: Set up a column, its parameters and climate, and run it.
+  contents:
+  - pg_grid
+  - pg_params
+  - pg_param_table
+  - pg_forcing
+  - pg_percolation
+  - pg_initial_state
+  - pg_simulate
+- title: Outputs
+  desc: Read simulated profiles as horizons, stocks and gradients.
+  contents:
+  - pg_as_horizons
+  - plot.pg_sim
+  - pg_stock
+  - pg_mineral_mass
+  - pg_textural_ratio
+- title: Carbon and bioturbation
+  contents:
+  - pg_carbon_input_profile
+  - pg_carbon_step
+  - pg_diffusion_operator
+  - pg_apply_transport
+- title: Weathering and clay
+  contents:
+  - pg_weathering_rate
+  - pg_weathering_step
+  - pg_illuviation_operator
+  - pg_illuviation_step
+- title: Exchange complex and soil reaction
+  contents:
+  - pg_cec
+  - pg_base_saturation
+  - pg_ph
+  - pg_exchangeable_al
+  - pg_deposition
+- title: Carbonates and decalcification
+  desc: Calcite solubility from soil CO2 and temperature, and the depth of the front.
+  contents:
+  - pg_soil_co2
+  - pg_calcite_solubility
+  - pg_calcite_front
+- title: Iron, colour and redox
+  desc: Munsell value and chroma, the water table and the redox operator.
+  contents:
+  - pg_munsell
+  - pg_saturation
+  - pg_redox_operator
+- title: Hillslopes
+  desc: Profiles chained down a hillslope, with lateral water, bases and soil creep.
+  contents:
+  - pg_catena
+  - pg_catena_water
+- title: Parameters and identifiability
+  contents:
+  - pg_unconstrain
+  - pg_sensitivity
+  - pg_time_symmetry
+- title: Observations and inversion
+  desc: Compare simulations with measured horizons and fit rates.
+  contents:
+  - pg_harmonize
+  - pg_horizon_weights
+  - pg_obs_design
+  - pg_observe
+  - pg_fit
+  - pg_predict_fit
+  - pg_cv_chronosequence
+- title: Learning rates from soil-forming factors
+  contents:
+  - pg_fit_dpl
+  - pg_predict_dpl
+- title: Classification and taxonomic trajectories
+  contents:
+  - pg_horizonate
+  - pg_as_pedons
+  - pg_classify
+  - pg_trajectory
+  - pg_onset
+- title: Land use
+  contents:
+  - pg_land_use
+  - pg_land_use_ranges
+  - pg_land_use_draws
+  - pg_counterfactual
+  - summary.pg_counterfactual
+  - pg_tillage_operator
+- title: Data
+  contents:
+  - usgs1590_profiles
+  - usgs1590_horizons
+  - usgs1590_clay_minerals

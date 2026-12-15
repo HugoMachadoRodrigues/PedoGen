@@ -29,8 +29,17 @@
 #'   [pg_exchangeable_al()]); with calcite `calcite` (molc m-3) and
 #'   `caco3_pct` (CaCO3, %, sodium salts included); with sodium `na` (molc
 #'   m-3), `na_cmol` (cmolc kg-1) and `esp_pct` (exchangeable sodium, % of
-#'   the CEC).
+#'   the CEC). With redox (`Fm`), `iron_conc` (Fe in redox concentrations,
+#'   kg m-3) and `redox_conc_pct` (its share of the oxides, a proxy of the
+#'   area of redoximorphic features), and the redness and hue are those of
+#'   the matrix. With the `"colour"` process, `value_moist` and
+#'   `chroma_moist` ([pg_munsell()]) and, in Munsell notation,
+#'   `munsell_value_moist` and `munsell_chroma_moist`.
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.1)
+#' sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50)
+#' head(pg_as_horizons(sim, spc = FALSE))
 pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
                            spc = requireNamespace("aqp", quietly = TRUE)) {
   s <- sim$history[[time]]
@@ -60,8 +69,13 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
     w_gt <- if (is.null(sim$params$w_gt)) 0 else as.numeric(torch::as_array(sim$params$w_gt$detach()$cpu()))
     h$goethite <- h$iron * .FE2O3_PER_FE * rep(1 - f_hm, each = g$n)
     h$redness <- h$hematite + h$goethite * rep(rep_len(w_gt, length(f_hm)), each = g$n)
+    if (!is.null(s$Fm)) { # the hue is that of the matrix, without the concentrations
+      h$iron_conc <- as_vec(s$Fm)
+      h$redness <- h$redness * pmax(h$iron - h$iron_conc, 0) / pmax(h$iron, 1e-12)
+    }
   }
   h <- mineral_columns(h)
+  if ("colour" %in% sim$processes) h <- colour_columns(h, colour_params(sim$params))
   if (!is.null(s$Bx) && !is.null(sim$params)) {
     h$bases <- as_vec(s$Bx)
     h$cec <- as_vec(pg_cec(s, sim$params))
@@ -102,6 +116,11 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
 #' @param surface Thickness of the surface layer (m).
 #' @return Tensor of length `B`, differentiable.
 #' @export
+#' @examples
+#' g <- pg_grid(1.5, 0.05)
+#' sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e5), steps = 100,
+#'                    forcing = pg_forcing(perc = 0.5))
+#' pg_textural_ratio(sim)
 pg_textural_ratio <- function(x, grid = x$grid, surface = 0.2) {
   s <- if (inherits(x, "pg_sim")) x$state else x
   k <- max(1L, as.integer(round(surface / grid$dz)))
@@ -126,6 +145,7 @@ mineral_columns <- function(h) {
   if (!is.null(h$gibbsite)) h$gibbsite_pct <- h$gibbsite * pct
   if (!is.null(h$iron)) {
     h$fe_dcb_pct <- h$iron * pct
+    if (!is.null(h$iron_conc)) h$redox_conc_pct <- 100 * h$iron_conc / pmax(h$iron, 1e-12)
     h$hematite_pct <- h$hematite * pct
     if (!is.null(h$goethite)) h$goethite_pct <- h$goethite * pct
     h$redness_pct <- if (is.null(h$redness)) h$hematite_pct else h$redness * pct

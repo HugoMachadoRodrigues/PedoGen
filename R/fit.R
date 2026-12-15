@@ -22,6 +22,12 @@ state_var <- function(state, var) {
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
+#'                   soc = c(20, 5, 15), clay = c(80, 120, 90))
+#' d <- pg_obs_design(obs, g)
+#' d$vars
 pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "cpu") {
   stopifnot(all(c("profile", "top", "bottom") %in% names(obs)))
   W <- pg_horizon_weights(grid, obs$top / 100, obs$bottom / 100)
@@ -49,6 +55,12 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
 #' @return A named list of tensors, one value per observed horizon.
 #'   Differentiable.
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
+#' obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
+#'                   soc = NA, clay = NA)
+#' pg_observe(sim, pg_obs_design(obs, g))
 pg_observe <- function(x, design, vars = design$vars) {
   s <- if (inherits(x, "pg_sim")) x$state else x
   out <- lapply(vars, function(v) {
@@ -121,6 +133,17 @@ assemble_raw <- function(fixed, free, B) {
 #'   the `loss` trace, the final unconstrained `raw` tensors, and `params`
 #'   and `initial`, the fitted model inputs ready for [pg_simulate()].
 #' @export
+#' @examples
+#' # synthetic observations from known parameters, then recover kf and ks
+#' g <- pg_grid(1, 0.05)
+#' truth <- pg_params(kf = 0.3, ks = 0.003, B = 2)
+#' sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 40)
+#' h <- pg_as_horizons(sim, spc = FALSE)
+#' obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
+#'                   soc = h$soc)
+#' fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 40, iter = 30,
+#'               lr = 0.1, verbose = FALSE)
+#' fit
 pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, age_sd = 1,
                    start = NULL, initial = list(clay = 100, primary = 300),
                    fit_initial = character(), forcing = NULL, steps = 50, sigma = 0.1, prior_sd = 2,
@@ -247,6 +270,13 @@ print.pg_fit <- function(x, ...) {
 #'   identifiability analysis of large environmental simulation models.
 #'   Water Resources Research 37, 1015-1030.
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.1)
+#' obs <- data.frame(profile = rep(1:2, each = 3), top = rep(c(0, 20, 50), 2),
+#'                   bottom = rep(c(20, 50, 100), 2), soc = 1, clay = 1)
+#' s <- pg_sensitivity(pg_params(B = 2), obs, g, which = c("kf", "ks", "I_tot"),
+#'                     age = c(1e3, 1e4), steps = 30)
+#' s
 pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
                            vars = c("soc", "clay"), sigma = 0.1, prior_sd = Inf,
                            forcing = NULL, steps = 50,
@@ -326,6 +356,8 @@ print.pg_sensitivity <- function(x, ...) {
 #' @param names Unknowns, as in the columns of `pg_sensitivity()$jacobian`.
 #' @return A unit vector named by `names`.
 #' @export
+#' @examples
+#' pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))
 pg_time_symmetry <- function(names) {
   rate <- c("I_tot", "kf", "ks", "D0", "kw", "kd")
   v <- ifelse(names %in% rate, 1, ifelse(grepl("^log_age", names), -1, 0))

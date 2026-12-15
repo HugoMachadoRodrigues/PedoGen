@@ -1,0 +1,228 @@
+---
+title: "Organic carbon and bioturbation"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Organic carbon and bioturbation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
+                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
+                      out.width = "100%", fig.align = "center")
+```
+
+```{r library, message = FALSE}
+library(PedoGen)
+f64 <- torch::torch_float64()
+num <- function(x) as.numeric(torch::as_array(x$detach()))
+```
+
+Functions covered: `pg_carbon_input_profile()`, `pg_carbon_step()`,
+`pg_diffusion_operator()`, `pg_apply_transport()`, `pg_stock()`.
+
+# Carbon input
+
+Roots and litter put carbon into the soil at a rate that falls
+exponentially with depth. Layer `i`, spanning $[z_{i-1}, z_i]$, receives
+
+$$
+I_i = \frac{I_\mathrm{tot}}{\Delta z}\,
+\frac{e^{-z_{i-1}/\lambda} - e^{-z_i/\lambda}}{\sum_j \left(e^{-z_{j-1}/\lambda} - e^{-z_j/\lambda}\right)}
+\qquad [\mathrm{kg\,C\,m^{-3}\,yr^{-1}}],
+$$
+
+the exponential profile integrated exactly over the layer and normalised
+over the column, so that the column receives exactly $I_\mathrm{tot}$
+(kg C m⁻² yr⁻¹) whatever its depth and resolution.
+`pg_carbon_input_profile()` returns the shares $I_i / I_\mathrm{tot}$:
+
+```{r input, fig.height = 3.8, fig.cap = "Figure 1. Distribution of the carbon input with depth for three e-folding depths."}
+g <- pg_grid(1, 0.02)
+lambdas <- c(0.1, 0.15, 0.35)
+w <- pg_carbon_input_profile(torch::torch_tensor(lambdas, dtype = f64), g)
+W <- torch::as_array(w)
+rowSums(W) * g$dz # each profile integrates to one
+op <- par(mar = c(4, 4, 1, 1))
+matplot(t(W), g$mid * 100, type = "l", lty = 1, lwd = 2, ylim = c(100, 0), las = 1,
+        col = c("#0072B2", "#D55E00", "#009E73"),
+        xlab = "Share of the input (m-1)", ylab = "Depth (cm)")
+legend("bottomright", paste("lambda =", lambdas, "m"), lwd = 2, bty = "n",
+       col = c("#0072B2", "#D55E00", "#009E73"))
+par(op)
+```
+
+# Two pools, integrated exactly
+
+Organic carbon is a fast pool $C_f$ (litter, young organic matter) and a
+slow pool $C_s$ (humus). A share $h$ of the fast carbon that decays becomes
+slow carbon; the rest is respired:
+
+$$
+\frac{dC_f}{dt} = I(z) - k_f C_f, \qquad
+\frac{dC_s}{dt} = h\,k_f C_f - k_s C_s .
+$$
+
+Over a step of length $\Delta t$ both pools are integrated exactly for a
+constant input, so the step may be much longer than the turnover time of
+the fast pool:
+
+$$
+C_f^{n+1} = C_f^n e^{-k_f \Delta t} + \frac{I}{k_f}\left(1 - e^{-k_f \Delta t}\right),
+\qquad
+S = \frac{h}{\Delta t}\left(C_f^n + I\Delta t - C_f^{n+1}\right),
+$$
+
+$$
+C_s^{n+1} = C_s^n e^{-k_s \Delta t} + \frac{S}{k_s}\left(1 - e^{-k_s \Delta t}\right).
+$$
+
+$S$ is the mean humification flux of the step, which keeps the carbon budget
+exact: input = change in stock + respiration. `pg_carbon_step()` applies one
+step to a batch:
+
+```{r step}
+g <- pg_grid(1, 0.05)
+p <- pg_params(kf = 0.5, ks = 0.004)
+input <- pg_carbon_input_profile(p$lambda, g)
+s <- pg_initial_state(g)
+out <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 100)
+# carbon budget of the step (kg C m-2): input = stock + respired
+c(input = num(p$I_tot) * 100,
+  stock = sum(num(out$Cf + out$Cs)) * g$dz,
+  respired = sum(num(out$respired)) * g$dz)
+```
+
+## Steady state and approach to it
+
+Without anything else, every layer tends to $C_f^* = I/k_f$ and
+$C_s^* = h I / k_s$, and the column to the stock
+
+$$
+C^*_\mathrm{tot} = I_\mathrm{tot}\left(\frac{1}{k_f} + \frac{h}{k_s}\right).
+$$
+
+Mixing does not change this total: it moves carbon without creating or
+destroying it, and decay is the same at every depth. Starting from no
+carbon, the column total follows
+
+$$
+C_f(t) = \frac{I_\mathrm{tot}}{k_f}\left(1 - e^{-k_f t}\right), \qquad
+C_s(t) = h I_\mathrm{tot}\left[\frac{1 - e^{-k_s t}}{k_s} - \frac{e^{-k_f t} - e^{-k_s t}}{k_s - k_f}\right].
+$$
+
+The simulation reproduces it, even with steps of 50 years, a hundred times
+the turnover time of the fast pool:
+
+```{r approach, fig.height = 3.8, fig.cap = "Figure 2. Carbon stock of the column against time: simulation with 50-year steps (points) and the analytical solution (line)."}
+sim <- pg_simulate(pg_params(), g, years = 3000, dt = 50, record_every = 100)
+t <- sim$times[, 1]
+stock <- sapply(seq_along(t), function(k) num(pg_stock(sim$history[[k]], g)))
+pr <- pg_params()
+Itot <- num(pr$I_tot); kf <- num(pr$kf); ks <- num(pr$ks); h <- num(pr$h)
+tt <- seq(0, 3000, by = 10)
+analytic <- Itot / kf * (1 - exp(-kf * tt)) +
+  h * Itot * ((1 - exp(-ks * tt)) / ks - (exp(-kf * tt) - exp(-ks * tt)) / (ks - kf))
+op <- par(mar = c(4, 4, 1, 1))
+plot(tt, analytic, type = "l", lwd = 2, col = "grey40", las = 1,
+     xlab = "Time (yr)", ylab = "Carbon stock (kg C m-2)")
+points(t, stock, pch = 19, col = "#D55E00")
+abline(h = Itot * (1 / kf + h / ks), lty = 2)
+text(3000, Itot * (1 / kf + h / ks), "steady state", adj = c(1, 1.5), cex = 0.85)
+legend("bottomright", c("simulation, 50-yr steps", "analytical"), pch = c(19, NA),
+       lty = c(NA, 1), lwd = c(NA, 2), col = c("#D55E00", "grey40"), bty = "n", inset = c(0, 0.08))
+par(op)
+```
+
+The defaults (`kf` 0.5 yr⁻¹, `ks` 0.004 yr⁻¹, `h` 0.15, `I_tot` 0.3
+kg C m⁻² yr⁻¹) give a stock of `r round(Itot * (1 / kf + h / ks), 2)` kg C
+m⁻², 95 % of it in the slow pool.
+
+# Bioturbation
+
+Earthworms, ants, termites and roots mix the soil. The model treats mixing
+as diffusion of every state variable, strongest near the surface:
+
+$$
+\frac{\partial C}{\partial t} = \frac{\partial}{\partial z}\left(D(z)\,\frac{\partial C}{\partial z}\right),
+\qquad D(z) = D_0\, e^{-z/z_b},
+$$
+
+with no flux through the surface or the base of the column. On the grid,
+the flux between layers $i$ and $i+1$ is
+$D_{i+1/2}(C_{i+1} - C_i)/\Delta z$; with $k_{i+1/2} = D_{i+1/2}\Delta t/\Delta z^2$,
+one backward-Euler step solves
+
+$$
+-k_{i-1/2}\, C_{i-1}^{n+1} + \left(1 + k_{i-1/2} + k_{i+1/2}\right) C_i^{n+1} - k_{i+1/2}\, C_{i+1}^{n+1} = C_i^n .
+$$
+
+The matrix $A$ of this system does not change in time, so
+`pg_diffusion_operator()` inverts it once per simulation and
+`pg_apply_transport()` applies $A^{-1}$ to the whole batch with a matrix
+product. The columns of $A$ sum to one, so mass is conserved exactly; the
+step is stable for any $\Delta t$ (an explicit step would need
+$\Delta t \le \Delta z^2/2D$, a fraction of a year at 2 cm resolution).
+
+A tracer put into one layer spreads, and its total stays the same:
+
+```{r tracer, fig.cap = "Figure 3. A tracer placed at 40-45 cm, mixed for 10 to 1000 years with D0 = 1e-3 m2/yr and zb = 0.3 m. Mixing is faster above the tracer than below, so it spreads further upward; the total stays the same."}
+g <- pg_grid(1, 0.01)
+op_d <- pg_diffusion_operator(torch::torch_tensor(1e-3, dtype = f64),
+                              torch::torch_tensor(0.3, dtype = f64), g, dt = 10)
+x <- torch::torch_zeros(1, g$n, dtype = f64)
+x[1, 41:45] <- 1
+steps <- c(1, 10, 30, 100)
+cols <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7")
+op <- par(mar = c(4, 4, 1, 1))
+plot(num(x), g$mid * 100, type = "s", ylim = c(100, 0), las = 1, col = "grey60",
+     xlab = "Tracer (relative concentration)", ylab = "Depth (cm)")
+y <- x
+k0 <- 0
+mass <- numeric()
+for (k in seq_along(steps)) {
+  for (i in seq_len(steps[k] - k0)) y <- pg_apply_transport(op_d, y)
+  k0 <- steps[k]
+  lines(num(y), g$mid * 100, col = cols[k], lwd = 2)
+  mass[k] <- sum(num(y))
+}
+legend("bottomright", c("start", paste(steps * 10, "yr")), col = c("grey60", cols),
+       lwd = c(1, 2, 2, 2, 2), bty = "n")
+par(op)
+data.frame(years = c(0, steps * 10), tracer = c(sum(num(x)), mass))
+```
+
+## Mixing shapes the carbon profile
+
+Without mixing the carbon profile follows the input. Mixing carries carbon
+below the roots. Decay is the same at every depth, so the stock of the
+column does not change; only where the carbon sits does.
+
+```{r mixing, fig.cap = "Figure 4. Organic carbon after 5000 years for four bioturbation rates. The fast pool turns over in a few years and stays where it is put; the slow pool lives long enough to be mixed. The stock does not change."}
+g <- pg_grid(1.5, 0.02)
+D0 <- c(1e-7, 1e-5, 1e-4, 1e-3)
+sim <- pg_simulate(pg_params(D0 = D0, zb = 0.3, B = 4), g, years = 5000, dt = 25,
+                   processes = c("carbon", "bioturbation"))
+plot(sim, vars = c("soc_pct", "soc_fast", "soc_slow"), labels = paste("D0 =", format(D0)),
+     ylim = c(150, 0))
+data.frame(D0 = D0, stock = num(pg_stock(sim)))
+```
+
+## Clay and the other states are mixed too
+
+Bioturbation applies the same operator to clay, primary minerals, iron
+oxides and exchangeable bases. It therefore competes with clay
+illuviation: strong mixing erases a textural B horizon, as observed under
+intense faunal activity (`vignette("weathering-clay")`).
+
+# Parameters of this vignette
+
+```{r table, echo = FALSE}
+tab <- pg_param_table()
+knitr::kable(tab[tab$process %in% c("carbon", "bioturbation"),
+                 c("name", "default", "unit", "description")], row.names = FALSE)
+```

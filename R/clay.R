@@ -16,6 +16,10 @@ grid_tensor <- function(x, like) {
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor of rates (yr-1).
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.1)
+#' f <- pg_forcing(temp = c(5, 25), perc = 0.3, B = 2)
+#' pg_weathering_rate(pg_params(B = 2), f, g)[, 1]
 pg_weathering_rate <- function(p, forcing, grid) {
   temp_k <- forcing$temp + 273.15
   arrhenius <- torch::torch_exp(-p$Ea / .R_GAS * (1 / temp_k - 1 / .T_REF))
@@ -35,6 +39,13 @@ pg_weathering_rate <- function(p, forcing, grid) {
 #' @return A list with the new `P`, `Cl`, and `dissolved`, the mass lost in
 #'   solution during the step, `[B, N]` (kg m-3).
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.1)
+#' p <- pg_params()
+#' s <- pg_initial_state(g, clay = 50, primary = 400)
+#' rate <- pg_weathering_rate(p, pg_forcing(), g)
+#' w <- pg_weathering_step(s$P, s$Cl, rate, p, dt = 1000)
+#' w$Cl[1, 1:3]
 pg_weathering_step <- function(P, Cl, rate, p, dt) {
   P_new <- P * torch::torch_exp(-rate * dt)
   weathered <- P - P_new
@@ -99,6 +110,10 @@ pg_hematite_fraction <- function(p, forcing, age = NULL) {
 #'   step) and `route` (`[B, N, N]`, flux leaving each layer per unit of clay
 #'   mobilised in each layer above or at it).
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' op <- pg_illuviation_operator(pg_params(), pg_forcing(), g, dt = 10)
+#' dim(op$route)
 pg_illuviation_operator <- function(p, forcing, grid, dt) {
   n <- grid$n
   z <- grid_tensor(grid$mid, p$kd)
@@ -123,6 +138,12 @@ pg_illuviation_operator <- function(p, forcing, grid, dt) {
 #' @return A list with the new `Cl` and `leached`, the clay mass leaving the
 #'   base of the column during the step, length `B` (kg m-2).
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' op <- pg_illuviation_operator(pg_params(), pg_forcing(perc = 0.5), g, dt = 10)
+#' s <- pg_initial_state(g, clay = 100)
+#' for (i in 1:100) s$Cl <- pg_illuviation_step(s$Cl, op, g)$Cl
+#' round(as.numeric(s$Cl), 1)
 pg_illuviation_step <- function(Cl, op, grid) {
   M <- Cl * op$mobile
   out <- pg_route_mobile(M, op, grid)

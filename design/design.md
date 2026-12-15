@@ -21,7 +21,8 @@ end to end, so that:
    giving **taxonomic trajectories**: when did this profile become an Argissolo?
 
 Non-goals for v1: lateral (hillslope) transport, full geochemistry, landscape
-evolution. These are v2+.
+evolution. v2 adds a hillslope catena, redox and decalcification (section
+4.10); full geochemistry and landscape evolution stay out of scope.
 
 ## 2. The scientific problem we must solve: soil age
 
@@ -125,8 +126,11 @@ Clay-dependent filtering (a positive feedback that sharpens Bt horizons,
 ### 4.4.1 Order of processes within a step
 
 carbon (input + decay) → weathering (→ iron oxides, opt-in) → kaolinisation
-(opt-in) → gibbsite (opt-in) → illuviation → biocycling (opt-in) →
-leaching (opt-in) → bioturbation.
+(opt-in) → gibbsite (opt-in) → illuviation → redox (opt-in) → lateral
+bases (catena, opt-in) → biocycling and leaching (opt-in; with calcite and
+its CO2-dependent solubility) → bioturbation → tillage (opt-in) → soil
+creep (catena, opt-in). Value and chroma (`"colour"`) are computed from the
+state, not stepped.
 Bioturbation mixes every state variable, so it competes with illuviation:
 strong mixing erases textural contrast, as observed in the field.
 
@@ -236,7 +240,7 @@ and `Fg`.
   1.63 to 0.99 (1.27 held out), Cowlitz River 2.73 to 1.69 (as held out),
   Ventura 0.38 to 0.49, the Colorado alpine site unchanged at 0.73 (its
   7.5YR horizons, mostly organic A horizons at 11 kyr, do not follow the
-  oxides at -3.8 degC). Value and chroma are not simulated.
+  oxides at -3.8 degC). Value and chroma: section 4.10.1.
 
 - Parent-material iron (applications, `dev/m6_iron.R`): the terraces of a
   chronosequence are not all cut in one alluvium. At Merced the Modesto,
@@ -687,15 +691,208 @@ against 8.05); with a limit of their own (`c_na` = 1 molc m-3; above 3
 the water takes all the sodium out) the calcite stays in the calcic
 horizons.
 
-### 4.10 v2 candidates
+### 4.10 v2 processes
 
-Colour value and chroma (organic matter); redox and Fe redistribution;
-decalcification; lateral transport on hillslopes (catena); a leaching
-concentration that follows the concentration of the soil water by
-evapotranspiration, so that dry sites can receive their rain's bases
-without saturating (section 4.5); the minimum of base saturation in the
-clay-rich Bt (section 4.5). (pH buffering by organic acids was tested on
-the measured horizons and rejected, section 4.7.)
+Four opt-in processes, added in v2 (2026-12-15): Munsell value and chroma,
+redox and iron redistribution, decalcification, and lateral transport on a
+hillslope (catena). Without them every earlier result is unchanged.
+Calibration and checks: `dev/v2_run.R`, `design/v2-results.md`. pH
+buffering by organic acids was tested on the measured horizons and rejected
+(2026-12-15, section 4.7). Still candidates: a leaching concentration that
+follows the concentration of the soil water by evapotranspiration, so that
+dry sites can receive their rain's bases without saturating (section 4.5);
+the minimum of base saturation in the clay-rich Bt (section 4.5); a carbon
+pool that tillage exposes, for the fast losses of cultivated soils
+(section 6.5).
+
+#### 4.10.1 Munsell value and chroma (`"colour"`)
+
+Diagnostic, like the hue (section 4.4.5): no state, a differentiable
+function of the simulated organic carbon `OC` (% of the fine earth) and
+iron oxides `Fe` (% Fe2O3) (`pg_munsell()`, columns `value_moist`,
+`chroma_moist` and, rounded to the chips of the charts,
+`munsell_value_moist`, `munsell_chroma_moist`):
+
+    value  = v_dark + (v_light - v_dark) exp(-OC / oc_v) exp(-Fe / fe_v)
+    chroma = c_dark + (c_grey + c_fe (1 - exp(-Fe / fe_c)) (1 + a_red red) - c_dark) exp(-OC / oc_c)
+
+Organic matter darkens a soil and masks the colour of its oxides; the
+oxides darken it a little and give it its chroma, hematite more than
+goethite. `red` (0 to 1) is the form of the oxides, from the redness `R`
+of the hue relation (hematite plus `w_gt` times goethite, % Fe2O3):
+`red = clamp(log(R / 0.3) / log(5 / 0.3), 0, 1)`, 0 at 10YR and 1 at 10R.
+A matrix with neither oxides nor organic matter has chroma `c_grey` = 1
+(gleyed). With redox, the colour is that of the matrix (`Fo - Fm`).
+
+Calibrated on measured horizons only, as the hue: the 306
+non-calcareous horizons of five USGS chronosequences with moist value and
+chroma, organic carbon and dithionite iron; `red` from the observed hue
+(the centre of the redness range each hue stands for). Least squares,
+`c_grey` fixed at 1: `v_dark` 2.36, `v_light` 4.42, `oc_v` 1.78 %, `fe_v`
+7.95 %, `c_dark` 2.21, `c_fe` 2.98, `fe_c` 0.332 %, `oc_c` 1.04 %, `a_red`
+1.01. Value RMSE 0.60 (sd 0.75; organic carbon alone 0.64), chroma RMSE
+0.92 (sd 1.41; without the form of the oxides 1.01). Leaving one
+chronosequence out, both beat the mean of the training horizons at every
+site (value 0.57-0.76 against 0.64-0.92, chroma 0.87-1.33 against
+1.29-1.92).
+
+Validation on the simulated chronosequences (M4 rates, parent iron of
+`dev/m6_iron.R`, 354 horizons of Cowlitz River, Honcut, Merced and
+Ventura): value RMSE 0.67 (mean 0.73), chroma RMSE 0.94 (mean 1.45). The
+same relation on the measured carbon and iron gives 0.61 and 0.87, so most
+of the error is the relation's, not the simulated carbon and iron's. The
+topsoil darkening and the rise of chroma with depth are reproduced (0-20,
+20-50, below 50 cm: value 3.35, 3.48, 3.69 against 3.12, 3.54, 3.84;
+chroma 3.15, 3.56, 4.30 against 2.97, 3.53, 4.55). Cowlitz River is
+simulated 0.5 value units too dark and Ventura 0.7 chroma units too
+high.
+
+Limits: calcite lightens a soil (calcareous horizons are 1.24 value units
+lighter than the relation), and so do sand grains and bleaching; dry
+colours, mottles in the matrix colour and manganese are not represented.
+
+#### 4.10.2 Redox and iron redistribution (`"redox"`)
+
+Needs `"iron_oxides"` and a water table in the forcing (`pg_forcing(wt,
+wt_amp, wt_base)`, m). The water table oscillates over the year around
+its mean depth `wt` with half-range `wt_amp` (a sinusoid), so a layer at
+depth `z` is saturated for the share of the year
+
+    s(z) = 1/2 + asin(clamp((z - wt) / wt_amp, -1, 1)) / pi
+
+(`pg_saturation()`); a perched water table stands on a slowly permeable
+layer at `wt_base`, below which `s = 0`. In the saturated part of the
+year, microbes respiring the fresh organic matter reduce the iron oxides:
+
+    r = k_red A(T) s I / (I + oc_red)
+
+with `A(T)` the Arrhenius factor of weathering and `I` the carbon input of
+the layer (kg C m-3 yr-1, the profile of section 4.1). Fe(II) is mobile:
+it moves down with the percolating water (velocity `q / r_fe`), spreads by
+dispersion (`d_fe`), is oxidised where the soil is aerated (rate
+`k_ox (1 - s)`), where it precipitates as redox concentrations (mottles,
+nodules), and leaves the column with flowing groundwater (`k_lat s`) or
+through the base. Fe(II) lives days to months, so within a step its
+transport is at steady state: a source `M` gives `K c = M`, with `K` the
+tridiagonal transport-reaction operator, and redeposits
+`diag(k_ox (1 - s)) K^-1 M`. The oxides then follow a linear system,
+
+    dFo/dt = Q Fo,   Q = (diag(k_ox (1 - s)) K^-1 - I) diag(r)
+
+integrated exactly over a step, `Fo(t + dt) = exp(Q dt) Fo(t)`
+(`pg_redox_operator()`, built once per simulation with
+`torch_matrix_exp`, differentiable). `Q` is a Metzler matrix (non-negative
+off the diagonal, columns summing to at most 0), so the oxides stay
+non-negative and the result does not depend on the step. The redeposited
+oxides are a new state `Fm` (kg Fe m-3), a part of `Fo`: matrix oxides
+(`Fo - Fm`) are reduced at the rate `r` alone (`exp(-r dt)`) and
+everything redeposited goes to `Fm`. Illuviation moves only matrix oxides;
+bioturbation mixes `Fm` with the rest. What leaves is the budget
+`iron_lost` (kg Fe m-2). Horizons report `iron_conc` (Fe in
+concentrations) and `redox_conc_pct` (its share of the oxides, a proxy of
+the area of redox concentrations), and the hue, value and chroma are those
+of the matrix.
+
+Defaults chosen, not fitted (no chronosequence of the data is gleyed: one
+horizon in all of USGS Bulletin 1590): `k_red` 1e-3 yr-1, `oc_red` 0.01 kg
+C m-3 yr-1, `k_ox` 10 yr-1, `d_fe` 0.01 m2 yr-1, `r_fe` 30, `k_lat` 0.01
+yr-1. Checks (a hydrosequence of five profiles, 10 kyr, mean water table
+0.3 to 5 m, `wt_amp` 0.4 m): with the water table at 0.3 and 0.6 m the
+matrix is depleted (chroma 2 or less, value 4 or more) at 35-105 cm and
+the redox concentrations hold up to 97-99 % of the oxides; at 1 m the
+concentrations form in the zone of fluctuation and the matrix keeps chroma
+3; at 2 and 5 m nothing changes. Iron is conserved to 7e-15 kg m-2, and 50
+and 400 steps differ by 1e-2 kg m-3 (0.1 %).
+
+Limits: the electron donor is the fresh carbon input only, so a subsoil
+saturated all year but without roots keeps its oxides (with the water
+table at 0.3 m the matrix is grey only to 105 cm, where real Cg horizons
+are grey to depth); bioturbation carries concentrations up into layers
+that are never saturated; no manganese; the water table is a forcing, not
+computed from the water balance.
+
+#### 4.10.3 Decalcification (`"decalcification"`)
+
+Needs `"carbonates"`. The water carries at most the calcite solubility
+times its flux (section 4.8); with this process the solubility is no
+longer the constant `c_cal` but follows the soil CO2 and the temperature
+(open system calcite-CO2-water, where Ca rises with the cube root of the
+CO2 pressure and falls with warming):
+
+    c(z) = c_cal exp(-0.015 (T - 10)) (pCO2(z) / 0.01)^(1/3)
+
+so `c_cal` becomes the solubility at 1 % CO2 and 10 degC. The CO2 comes
+from respiration: the carbon respired in the step (section 4.1) plus root
+respiration `f_root` times the carbon input of each layer, diffusing to
+the atmosphere (CO2 0.042 %) with coefficient `d_co2` (default 30 m2
+yr-1, a moist loam) and no flux at the base. The steady
+diffusion-production profile is solved layer by layer with cumulative sums
+(`pg_soil_co2()`) and converted to a partial pressure with the ideal gas
+law. Defaults: `f_root` 1 (root respiration equal to the input),
+`d_co2` 30 m2 yr-1. The front is reported by `pg_calcite_front()`, the top
+of the first layer with at least 0.5 % CaCO3.
+
+Checks. Humid case (10 degC, 800 mm, 10 kyr): CO2 0.09 % at 2.5 cm and
+0.33 % below 50 cm, solubility 1.3-2.1 molc m-3; with constant solubility
+the front follows the mass balance `c_cal q t / Cc0` (20 % CaCO3: 170 cm
+against 167), and with the CO2 dependence it is 10-20 % shallower (145
+cm). Arid case: the Kane fan chronosequence (Bighorn Basin, 165 mm, 5 to
+585 kyr) has horizons designated `ca` from 3-17 cm down at every age. The
+model, from a parent material with 5 to 20 % CaCO3, takes the top of the
+calcareous material to 50-115 cm at 65 kyr and 140-280 cm at 410 kyr;
+with calcareous dust (0.03 molc m-2 yr-1) the top stays at 75 cm and the
+calcite peaks at 90-120 cm. A negative result: in section 4.8 the water flux falls with depth by
+root uptake only, so all of the 165 mm of rain passes the topsoil. In a
+dry climate most rain evaporates from the top decimetres, which keeps the
+carbonate near the surface (the depth of wetting). Soil evaporation in the
+water flux of section 4.8 is the fix; it changes the leaching of the bases
+too, and is left for later.
+
+#### 4.10.4 Catena (`"catena"`, `pg_catena()`)
+
+The profiles of the batch are chained down a hillslope: profile `b` has a
+length `L_b` along the slope, a gradient `S_b` and a receiver (by default
+the next profile; none at the foot), which define the receiver matrix
+`R` (`R[b, d] = 1` when `d` drains to `b`). Three couplings, all
+conservative and differentiable:
+
+- **Lateral water.** A share `f_b = f_lat S_b / (S_b + 0.1)` of the water
+  that reaches the base of a profile (its own percolation over its length
+  plus what it receives) leaves as interflow to its receiver; the rest
+  percolates. `Q = f (q L + R Q)` is one lower-triangular solve
+  (`pg_catena_water()`); the percolation of each profile becomes
+  `(q L + R Q)(1 - f) / L` and replaces `perc` in the forcing.
+- **Lateral bases.** Interflow carries exchangeable bases at the
+  concentration `cb` from layers weighted by `exp(-z / z_lat)`: a layer
+  loses them at the rate `a = Q cb l(z) / (L cec)` and the same layer of
+  its receiver gains them. Backward Euler per layer, solved over the chain
+  as one batch of triangular systems; sodium moves `s_na` times faster.
+  The foot exports (budget `bases_lateral`).
+- **Soil creep.** Soil moves downslope with a volumetric flux per unit
+  contour `k_creep S` (m2 yr-1), distributed over depth as
+  `exp(-z / z_creep)`. Each layer loses `v dt / L` of its volume and the
+  same layer of the receiver gains it, so layers thicken or thin; they are
+  then remapped conservatively onto the fixed grid. A column that thins
+  draws fresh parent material from below (`soil_produced`), one that
+  thickens buries material below its base (`soil_buried`), and the foot
+  exports (`soil_exported`), all in kg m-2 of primary minerals and clay.
+  Every state variable moves. Sub-steps keep the share of a layer moved
+  per step at most 0.5.
+
+Checks (five profiles of 20 m, slopes 2 to 25 %, water table rising from 5
+to 0.4 m downslope, 10 kyr): the mineral balance of the hillslope closes
+to 4e-9 kg per m of contour; the summit, shoulder and backslope produce
+16-107 kg m-2 of soil (1-8 cm), the footslope and toeslope bury 123 and 66
+and the toe exports 15; percolation is 215-282 mm against 250 locally;
+the carbon stock changes by at most 2 %; the toeslope is gleyed at 50 cm
+(chroma 2, 97 % of the oxides in concentrations), the upper slope not.
+
+Limits: a one-dimensional chain (no convergence or divergence of flow in
+plan), wash erosion and deposition by overland flow not represented,
+creep linear in slope, and the water table of each profile is a forcing,
+not computed from the lateral water. No data check: KSSL records the
+hillslope position for about a quarter of the pedons, which makes a
+catena check on the regional data possible later.
 
 ## 5. Parameters
 
@@ -862,6 +1059,141 @@ Data: the five non-calcareous USGS chronosequences (Cowlitz River,
 Colorado alpine gneiss, Honcut, Merced, Ventura), spanning -3.8 to 16.7
 degC and 300 to 1375 mm. Five sites are few for learning a function; this
 is a proof of concept, and the design scales to KSSL-sized data.
+
+### Regional dPL on KSSL pedons, with latent ages
+
+The chronosequences have known ages but are only five sites. KSSL has
+thousands of pedons but no ages. The regional dPL learns the rates from
+soil-forming factors on KSSL pedons. It treats the age of each pedon as
+latent, with a prior from its landform, because rates and time trade off
+(section 6.1) and only the prior sets the time scale. Results are in
+`design/m5-regional-results.md`; the scripts are `dev/m5r_*.R`.
+
+**Data.**
+- California, Oregon and Washington: a wide range of climate, and four of
+  the five USGS chronosequences, so the regional model can also be checked
+  at known ages.
+- 1678 pedons from the labtaxa KSSL snapshot, with 10 551 horizons to 2 m.
+- Each pedon is mineral and non-andic, has coordinates, has four or more
+  horizons from the surface to at least 1 m, and has measured organic
+  carbon and clay.
+
+**Factors x.**
+- Climate: mean annual temperature, log precipitation and its seasonality
+  (WorldClim 2.1).
+- Relief: elevation, log slope and drainage class, from the pedon
+  description.
+- Parent material: six groups from `pmkind`.
+- Vegetation is recorded for 6 % of the pedons, so it acts through
+  climate only.
+- As in M5, climate also drives the physics.
+
+**Latent age.**
+
+    log a_b ~ N(log m_g, s_g^2)
+
+- g is the landform group of the pedon, or its parent-material group
+  where the landform is not recorded.
+- m_g runs from 2 kyr (flood plain) to 200 kyr (plateau), with s_g from
+  0.8 to 1.8.
+- In code: `pg_fit_dpl(fit_age = TRUE, age_sd = )`.
+
+**Validation.**
+- 1-degree spatial blocks in five folds.
+- Each fit uses 600 training pedons drawn at random, because of cost:
+  - one iteration (forward and backward through 40 steps) takes 2.4-6 s
+    on one thread of a shared machine;
+  - 300 iterations take 12-30 min.
+- A held-out pedon has no age, so it is predicted at the prior median of
+  its group.
+
+Held-out RMSLE over the five folds:
+
+| Model | Ages | SOC | Clay |
+|---|---|---|---|
+| default parameters | prior median | 3.15 | 0.88 |
+| M5 chronosequence dPL, transferred | prior median | 0.99 | 0.82 |
+| global physics | latent | 0.97 | 0.83 |
+| dPL, linear | latent | 0.87 | 0.83 |
+| dPL, network | latent | 0.92 | 0.80 |
+| global physics | fixed at the prior median | 0.96 | 0.63 |
+| dPL, linear | fixed at the prior median | **0.86** | **0.61** |
+| dPL, network | fixed at the prior median | 0.91 | 0.61 |
+| regression (lm), same factors | (predictor) | 0.76 | 0.57 |
+| random forest, same factors | (predictor) | 0.74 | 0.56 |
+
+What it shows:
+
+1. **Learning rates from the factors helps.** The linear dPL with fixed
+   ages beats:
+   - global physics: SOC 0.96 to 0.86, clay 0.63 to 0.61;
+   - the transferred chronosequence dPL: SOC 0.99 to 0.86, clay 0.82 to
+     0.61.
+
+   Its climate weights mostly agree in sign with M5. Illuviation (`kd`)
+   rises with temperature and falls with precipitation. Bioturbation
+   (`D0`) rises with temperature. Slow carbon decay (`ks`) falls with
+   precipitation, consistently across folds (sd 0.01-0.04). The exception
+   is `ks` against temperature: it rises here and falls in M5. With 600
+   pedons the network gains nothing: its training loss is 13 % lower, but
+   it predicts no better (SOC 0.91, clay 0.61).
+2. **Latent ages improve the fit but not the spatial prediction.**
+   - With latent ages the training loss falls by about 20 %. Held-out
+     clay worsens from 0.61 to 0.83, with a +0.26 log bias.
+   - The ages absorb each pedon's departures, so the rates are learned
+     for ages that a new pedon does not have.
+   - The fitted ages crowd around 10 kyr. The prior medians run from
+     2 kyr (flood plains) to 200 kyr (plateaus). The fitted medians run
+     from 6 to 14 kyr, except dunes, lake plains and volcanic parent
+     material (0.7-3 kyr). The group order is kept only partly (Spearman
+     0.69).
+   - Predicting at the median fitted age of the group recovers part of
+     the loss (clay 0.72).
+   - The landform prior adds nothing over one flat prior (0.87 and 0.83
+     either way): the data move the ages, and the prior does not hold
+     them.
+3. **At known ages the order reverses.** On the four USGS chronosequences
+   of the region, predicted at their dated ages (mean of the five fold
+   fits; M5 here has the chronosequence left out):
+
+   | Model | Clay | SOC |
+   |---|---|---|
+   | latent-age models | 0.64-0.69 | 0.74-0.76 |
+   | fixed-age models | 0.98-1.16 | 0.74-0.76 |
+   | M5 | 0.99 | 0.79 |
+
+   - Cowlitz River clay, the M5 failure, falls from 2.40 to about 1.0.
+   - The fixed-age models learn rates that compensate the errors of the
+     prior median, and the compensation fails at the true ages. The
+     latent-age models keep rates that hold in time.
+   - Spatial prediction without ages and prediction at known ages are two
+     uses. Each wants its own fit.
+4. **The process models do not beat the regressions on the same factors.**
+   - SOC is 0.86 against 0.74, and clay 0.61 against 0.56.
+   - The regressions are free in depth by factor. The process model has
+     four learned rates, three shared depth parameters and two
+     parent-material factors.
+   - For SOC the gap is about the same at every depth (0.10-0.12).
+     Carbon input and its depth profile are global in the model; no
+     factor drives them.
+   - For clay the gap is mostly in the topsoil: 0.66 against 0.59 at
+     0-30 cm, 0.51 against 0.49 below 1 m.
+
+**Limits.**
+- 600 of the 1230-1470 training pedons per fit.
+- 300 iterations: the loss still falls by 0.1-1.9 % over the last 50.
+- 40 steps.
+- Ages from expert landform priors, never measured.
+- Only SOC and clay are observed. Carbon nears equilibrium within a few
+  centuries (1 / `ks`, about 230 yr), so only clay carries the age, and
+  weakly.
+
+**Next.**
+- Observations that keep changing with age: iron oxides, base saturation
+  and colour (section 4.10).
+- Litter input from the factors.
+- Integrating the prediction over the age prior instead of using its
+  median.
 
 ## 6.4 Taxonomic trajectories (M6)
 
@@ -1045,9 +1377,17 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M3** Identifiability (synthetic twin experiments, latent age). Done.
 - **M4** Inversion on chronosequences with known ages. Done.
 - **M5** dPL across chronosequences (rates from climate), leave one site
-  out. Done. Next: regional dPL on KSSL (via labtaxa), latent age.
+  out. Done. Regional dPL on 1678 KSSL pedons of the Pacific states (via
+  labtaxa), rates from climate, relief and parent material, latent ages
+  under a landform prior, spatial blocks (section 6.3). Done. Next: age-
+  sensitive observations (iron oxides, base saturation, colour), litter
+  input from the factors.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
+- **v2 processes** Munsell value and chroma, redox and iron
+  redistribution, decalcification, hillslope catena (section 4.10). Done.
+  Next: soil evaporation in the water flux (arid carbonate), pH buffering
+  by organic acids.
 
 ## 10. Decision log
 
@@ -1356,3 +1696,67 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   too small and too slow (the illustrative presets, 25-42 %, had no
   source). Not tuned; reported.
   Published orders 24/25 kept; `kb` = 1e-4 and `cb` = 0.056 unchanged.
+- 2026-12-15 — v2: Munsell value and chroma (section 4.10.1) are
+  diagnostic, like the hue, and calibrated on measured horizons only
+  (measured carbon, dithionite iron and hue against measured value and
+  chroma), so their check on the simulated chronosequences stays a test.
+  The form of the oxides enters the chroma (RMSE 1.01 to 0.92); calcareous
+  horizons are left out of the fit and documented as a limit.
+- 2026-12-15 — v2: redox (section 4.10.2) integrated exactly, as one
+  matrix exponential per simulation of a Metzler matrix, with Fe(II)
+  transport at steady state within the step: independent of the step,
+  non-negative, differentiable. An explicit or split scheme would need
+  steps of days (Fe(II) lives days to months). Redox concentrations are a
+  part `Fm` of the oxides rather than a separate pool, so the iron budget,
+  the dithionite Fe and every model without redox are unchanged; the
+  colour and hue use the matrix. Defaults are chosen, not fitted: the USGS
+  chronosequences have one gleyed horizon.
+- 2026-12-15 — v2: decalcification (section 4.10.3) is a separate process
+  that makes the calcite solubility of section 4.8 depend on soil CO2 and
+  temperature; `"carbonates"` alone is unchanged. On the arid Kane fan the
+  calcite goes 1-2 m too deep, with or without dust: the water flux of
+  section 4.8 has root uptake but no soil evaporation. Adding evaporation
+  changes the leaching of the bases (`R/bases.R`), which is being revised
+  for M6, so it is left for later rather than mixed into this change.
+- 2026-12-15 — v2: the catena (section 4.10.4) chains the profiles of the
+  batch through a receiver matrix, with lateral water, bases and soil
+  creep as triangular solves over the chain, instead of a 2-D grid: states
+  stay `[B, N]`, batching and every process are unchanged, and a hillslope
+  of B profiles costs one batch. Creep changes layer thickness and is
+  remapped conservatively onto the fixed grid, with soil production from
+  the parent material and burial below the column. Lateral water changes
+  percolation at setup; the water table stays a forcing.
+- 2026-12-15 — v2: `pg_initial_state(calcite = )` takes one value per
+  profile.
+- 2026-12-15 — M5 regional: the region is the Pacific states (California,
+  Oregon, Washington). KSSL samples them densely over a wide climate range,
+  and they hold four of the five USGS chronosequences, so one model is
+  tested in space (held-out blocks) and in time (known ages). Andisols,
+  Histosols, Gelisols and andic subgroups are left out: the model has no
+  short-range-order minerals or peat, and allophane lowers the measured
+  clay. Vegetation is recorded for 6 % of the pedons and is left to act
+  through climate.
+- 2026-12-15 — M5 regional: no KSSL pedon is dated, so its age is latent,
+  with a log-normal prior from its landform (`landform_string`), else from
+  its parent material. The medians run from 2 kyr (flood plain) to 200 kyr
+  (plateau), with a wide sd (0.8-1.8). They are expert values, because the
+  time scale can only come from a prior (section 6.1). `pg_fit_dpl()` gains
+  `fit_age` and `age_sd`; the default `fit_age = FALSE` keeps M5 unchanged.
+- 2026-12-15 — M5 regional: validation is by 1-degree spatial blocks in
+  five folds, so pedons of one survey and landscape are never on both
+  sides. Each fit uses 600 training pedons drawn at random. One iteration
+  costs 2.4-6 s on one thread here, so 300 iterations take 12-30 min, and
+  the study needed 35 fits. A held-out pedon is predicted at the median of
+  its age prior. A second variant predicts it at the median of the fitted
+  ages of its group (`dev/m5r_predict.R`).
+- 2026-12-15 — M5 regional, result: the same rates cannot serve both uses.
+  - For spatial prediction without an age, fix the ages at the prior
+    median: held-out clay is 0.61, against 0.83 with latent ages.
+  - For prediction at a known age, fit latent ages: on the dated
+    chronosequences clay is 0.64-0.69, against 0.98-1.16 with fixed ages.
+  - Fixed ages make the rates compensate the errors of the prior.
+  - The landform prior does not hold the ages: they crowd around 10 kyr,
+    and a flat prior predicts as well.
+  - The process models stay behind regressions on the same factors (SOC
+    0.86 against 0.74, clay 0.61 against 0.56).
+  - Reported as such. No package default changes.

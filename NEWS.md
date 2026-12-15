@@ -30,6 +30,53 @@
   `fw` (water taken up by roots also leaches the root zone) and `ph_om`
   (organic share of the CEC shifts the pH); both were rejected on the
   USGS chronosequences.
+* Milestone M5 regional (`design/design.md`, section 6.3;
+  `design/m5-regional-results.md`; scripts `dev/m5r_*.R`): process rates
+  learned from climate, relief and parent material on 1678 KSSL pedons of
+  California, Oregon and Washington (via labtaxa), with and without latent
+  ages under a landform prior, validated on five spatial folds against
+  the M5 chronosequence dPL, the default parameters and two regressions,
+  and at known ages on the four USGS chronosequences of the region.
+  Summary in `vignette("dpl")`.
+* `pg_fit_dpl()` gains `fit_age` and `age_sd`: the age of each profile is
+  estimated with the rates, under a log-normal prior (as in `pg_fit()`);
+  the ages are returned in `$age`. A twin experiment in `vignette("dpl")`
+  recovers ages from a prior three times too old.
+* v2 processes, all opt-in in `pg_simulate()` (`design/design.md`,
+  section 4.10; checks in `dev/v2_run.R` and `design/v2-results.md`):
+  * `"colour"`: Munsell value and chroma (moist) from organic carbon and
+    iron oxides and their form (`pg_munsell()`; ten new parameters
+    calibrated on measured horizons). `pg_as_horizons()` reports
+    `value_moist`, `chroma_moist` and their Munsell notation, and
+    `pg_as_pedons()` passes them to soilKey.
+  * `"redox"`: reduction of iron oxides under a water table, Fe(II)
+    transport and redox concentrations (new state `Fm`), integrated
+    exactly (`pg_redox_operator()`, `pg_saturation()`; six new
+    parameters; budget `iron_lost`). `pg_forcing()` gains `wt`, `wt_amp`
+    and `wt_base`; horizons report `iron_conc` and `redox_conc_pct`, and
+    soilKey pedons `redoximorphic_features_pct`.
+  * `"decalcification"`: calcite solubility from soil CO2 and temperature
+    (`pg_soil_co2()`, `pg_calcite_solubility()`, `pg_calcite_front()`; new
+    parameters `d_co2`, `f_root`).
+  * `"catena"`: profiles chained down a hillslope (`pg_catena()`,
+    `pg_simulate(catena = )`) with lateral water (`pg_catena_water()`),
+    lateral bases and soil creep; new parameters `k_creep`, `z_creep`,
+    `f_lat`, `z_lat`; budgets `bases_lateral`, `soil_produced`,
+    `soil_buried`, `soil_exported`.
+* `pg_initial_state(calcite = )` takes one value per profile.
+* The equations and examples of the v2 processes are in
+  `vignette("iron-colour")` (value, chroma and redox),
+  `vignette("bases-ph")` (decalcification) and a new
+  `vignette("hillslope")` (catena); the new functions are in the pkgdown
+  reference, and `plot()` labels the colour and redox columns.
+* Documentation: ten vignettes, one per theme, with the equations of every
+  process, figures and tables (getting started; carbon and bioturbation;
+  weathering and clay; bases and pH; iron and colour; parameters and
+  identifiability; inversion; learning rates; classification; land use),
+  a runnable example on every help page, a rewritten README and a pkgdown
+  configuration with a grouped reference.
+* `plot()` method for simulations: depth profiles of any column of
+  `pg_as_horizons()`, one line per profile.
 * Milestone M6 (second part): land-use counterfactuals.
   `pg_counterfactual()` simulates soils under their native vegetation to
   the age of conversion and continues each under several land uses from

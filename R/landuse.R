@@ -203,6 +203,8 @@ print.pg_land_use <- function(x, ...) {
 #' cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
 #'                         land_use = list(native = pg_land_use("native"),
 #'                                         cropland = pg_land_use("cropland")),
+#'                         processes = c("carbon", "weathering", "illuviation", "biocycling",
+#'                                       "leaching", "bioturbation", "tillage"),
 #'                         steps = 50, dt = 5)
 #' summary(cf)
 pg_counterfactual <- function(params, grid, age, land_use = list(
@@ -318,6 +320,16 @@ print.pg_counterfactual <- function(x, ...) {
 #'   (differences from conversion) and, with a reference, `soc_top_vs_ref` (%) and
 #'   `bs_top_vs_ref`, `ph_top_vs_ref` (differences).
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002)
+#' cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
+#'                         land_use = list(native = pg_land_use("native"),
+#'                                         cropland = pg_land_use("cropland")),
+#'                         processes = c("carbon", "weathering", "illuviation", "biocycling",
+#'                                       "leaching", "bioturbation", "tillage"),
+#'                         steps = 50, dt = 5)
+#' summary(cf)[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref")]
 summary.pg_counterfactual <- function(object, time = nrow(object$sim$times), top = 0.3,
                                       reference = "native", ...) {
   g <- object$sim$grid

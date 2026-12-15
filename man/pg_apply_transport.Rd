@@ -17,3 +17,9 @@ The transported state, \verb{[B, N]}.
 \description{
 Apply a transport operator to a batched state
 }
+\examples{
+g <- pg_grid(0.5, 0.05)
+op <- pg_tillage_operator(torch::torch_tensor(0.2, dtype = torch::torch_float64()), g)
+x <- torch::torch_tensor(matrix(seq_len(g$n), 1), dtype = torch::torch_float64())
+pg_apply_transport(op, x)
+}

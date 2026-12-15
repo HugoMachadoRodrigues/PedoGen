@@ -38,3 +38,15 @@ other profiles with their known ages, predict the held-out profile at its
 age, and compare with the classical chronofunction (per-depth regression
 of log property on log age across the training profiles).
 }
+\examples{
+\donttest{
+g <- pg_grid(1, 0.1)
+ages <- c(500, 2000, 8000)
+sim <- pg_simulate(pg_params(B = 3), g, years = ages, steps = 30)
+h <- pg_as_horizons(sim, spc = FALSE)
+obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
+                  soc = h$soc)
+pg_cv_chronosequence(obs, ages, g, vars = "soc", fit = "ks", steps = 30, iter = 10,
+                     verbose = FALSE)
+}
+}
