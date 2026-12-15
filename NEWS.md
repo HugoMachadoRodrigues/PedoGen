@@ -1,5 +1,26 @@
 # PedoGen 0.0.0.9000
 
+* Milestone M6 (second part): land-use counterfactuals.
+  `pg_counterfactual()` simulates soils under their native vegetation to
+  the age of conversion and continues each under several land uses from
+  the same state, in one batch; `summary()` compares their topsoil carbon,
+  base saturation and pH, and `pg_classify()` classifies every fork.
+  `pg_land_use()` describes a land use (presets `"native"`, `"cropland"`,
+  `"pasture"`) by its carbon input, decay, soil fauna, percolation,
+  tillage, harvest export and liming.
+* Tillage (`processes = "tillage"`, parameter `z_till`,
+  `pg_tillage_operator()`): the ploughed layer is homogenised every step,
+  conserving mass.
+* Harvest export (parameter `f_exp`, with biocycling; budget
+  `bases_exported`): a share of the bases taken up by plants leaves the
+  column instead of returning with the litter.
+* `pg_simulate(start = )`: the age of the soil at the start of a run,
+  added to the recorded times.
+* With both biocycling and leaching, `pg_simulate()` now solves them as one
+  step with the base saturation limit inside it (a linear complementarity
+  problem, solved by active set). The split steps made the topsoil base
+  saturation of old profiles depend on the number of steps; results with
+  both processes change, the others do not.
 * Milestone M6 (first part): taxonomic trajectories. `pg_horizonate()`
   describes simulated profiles as genetic horizons; `pg_as_pedons()`
   turns them into soilKey pedons with simulated and assumed attributes

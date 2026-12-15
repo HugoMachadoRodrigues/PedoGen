@@ -234,34 +234,35 @@ Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizo
 
 ## Atmospheric deposition of bases
 
-Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (58 horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 % from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.1, `kb` = 0.01, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Fitted on the base saturation of these horizons: `bdep` = 0.01, RMSE 23.1 % (27.5 without deposition). The other chronosequences keep none (`dev/m6_deposition.R`); this rests on one site. The depth pattern is not reproduced (r close to 0): the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.
+Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (58 horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 % from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.1, `kb` = 1e-04, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Chosen with `kb` and `cb` on the published orders, ties on the base saturation of these horizons (`dev/m6_kb.R`, `design/m6-kb-results.md`): `bdep` = 0.015, RMSE 16.8 % (30.9 without deposition). Fitted on the base saturation alone (table below) it would be 0.0225 (RMSE 14.2 %), which turns the 150 and 225 kyr Ultisols, whose measured base saturation (35.7 and 34.8 %) lies at the Ultisol limit of 35 %, into Alfisols. The other chronosequences keep none (`dev/m6_deposition.R`); this rests on one site. The depth pattern is not reproduced: the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.
 
 ```
-   bdep  rmse   bias     r
- 0.0000 27.53 -19.45  0.16
- 0.0025 25.50 -14.68  0.10
- 0.0050 24.14 -10.23  0.06
- 0.0075 23.34  -6.17  0.03
- 0.0100 23.05  -2.31  0.01
- 0.0125 23.14   1.30 -0.01
- 0.0150 23.71   4.79 -0.02
- 0.0200 25.81  11.40 -0.04
- 0.0300 32.85  23.72 -0.05
+   bdep  rmse   bias    r
+ 0.0000 30.87 -27.73 0.52
+ 0.0050 25.56 -21.60 0.50
+ 0.0100 20.73 -15.47 0.49
+ 0.0125 18.61 -12.40 0.48
+ 0.0150 16.78  -9.34 0.47
+ 0.0175 15.37  -6.27 0.46
+ 0.0200 14.48  -3.21 0.45
+ 0.0225 14.21  -0.14 0.44
+ 0.0250 14.60   2.93 0.42
+ 0.0300 17.11   9.06 0.40
 ```
 
 Mean base saturation per age at Cowlitz River (%, horizons 0-300 cm):
 
 ```
      age observed no_deposition fitted
-     250     45.8          11.3   20.3
-   11000     55.1          26.5   42.9
-   14000     37.8          27.1   47.0
-   24000     23.2          32.2   48.7
-   60000     42.6          21.9   38.4
-  150000     35.7          16.4   36.9
-  225000     34.8           9.2   27.4
-  300000     30.1           5.9   24.1
-  500000     37.7           2.3   20.2
- 1200000     15.9           0.3   14.8
+     250     45.8           5.6   17.7
+   11000     55.1          16.5   34.9
+   14000     37.8          11.4   30.0
+   24000     23.2          11.5   30.0
+   60000     42.6          11.7   30.2
+  150000     35.7           4.7   23.7
+  225000     34.8           5.1   23.9
+  300000     30.1           3.5   22.3
+  500000     37.7           1.2   20.1
+ 1200000     15.9           0.1   19.0
 ```
 

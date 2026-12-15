@@ -13,7 +13,8 @@ pg_simulate(
   forcing = NULL,
   state = NULL,
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
-  record_every = NULL
+  record_every = NULL,
+  start = 0
 )
 }
 \arguments{
@@ -48,7 +49,8 @@ missing \code{Bx} is the CEC of the initial state (full base saturation).}
 \item{processes}{Processes to run: any of \code{"carbon"}, \code{"weathering"},
 \code{"iron_oxides"}, \code{"kaolinisation"}, \code{"gibbsite"}, \code{"illuviation"},
 \code{"biocycling"}, \code{"leaching"}, \code{"carbonates"}, \code{"sodium"},
-\code{"bioturbation"}. Iron oxides, kaolinisation and gibbsite
+\code{"bioturbation"}, \code{"tillage"} (mixing of the layer above \code{z_till}
+every step, after bioturbation; not run by default). Iron oxides, kaolinisation and gibbsite
 (\code{design/design.md}, sections 4.4.3-4.4.5), leaching of base cations and
 their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
 \code{leaching} and precipitation in the forcing) and sodium (4.9, needs
@@ -57,6 +59,11 @@ their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}
+
+\item{start}{Age of the soil at the start of the run (yr, length 1 or
+\code{B}), added to the recorded \code{times}: a run that continues an earlier
+one (as in \code{\link[=pg_counterfactual]{pg_counterfactual()}}) reports soil ages, which the
+ripening of the iron oxides depends on.}
 }
 \value{
 A list of class \code{pg_sim} with the final \code{state}, the recorded
@@ -66,7 +73,8 @@ mass lost by weathering and clay \code{leached} below the column (kg m-2);
 with leaching or biocycling, \code{bases_released} by weathering and
 \code{bases_leached} below the column, with leaching \code{bases_deposited}
 from the atmosphere (\code{bdep}), and with biocycling \code{bases_cycled}
-(taken up by roots and returned with litter), with sodium
+(taken up by roots) and \code{bases_exported} (taken away with the harvest,
+\code{f_exp}), with sodium
 \code{sodium_released}, \code{sodium_deposited} (\code{ndep}, part of
 \code{bases_deposited}) and \code{sodium_leached} (molc m-2). \code{params} and
 \code{forcing} keep the parameters and forcing.

@@ -8,8 +8,11 @@
 # 1.2 Myr. Deposition holds a floor: where weathering no longer supplies
 # bases, the base saturation tends to bdep / (perc cb). Cowlitz River lies
 # about 150 km from the Pacific, under 1375 mm of rain carrying sea salt;
-# 0.01 molc m-2 yr-1 (7 ueq L-1 of base cations in that rain) is fitted on its
-# 58 horizons with base saturation (dev/m6_calibrate.R scans it). Merced is
+# 0.015 molc m-2 yr-1 (11 ueq L-1 of base cations in that rain) is chosen with
+# kb and cb on the published orders, ties on the base saturation of its 58
+# horizons (dev/m6_kb.R); fitted on the base saturation alone it would be
+# 0.0225, which turns its 150-225 kyr Ultisols (measured base saturation 35 %,
+# the Ultisol limit) into Alfisols (dev/m6_calibrate.R scans it). Merced is
 # nearly saturated, so deposition cannot show there; Ventura receives calcium
 # dust and Honcut none (below). Like the volcanic iron setting, this rests on
 # one chronosequence.
@@ -17,9 +20,9 @@
 # pH (0.002 at cb = 0.1, pH RMSE 0.62) keeps its 1.6 Myr profiles from
 # becoming Ultisols below cb = 0.3, and the published orders lose more than
 # the pH gains (leave one site out 16/25 against 23).
-BASE_DEP <- c("Cowlitz River" = 0.01)
 # scans in dev/m6_calibrate.R override these through environment variables
 env_num <- function(v, default) { x <- Sys.getenv(v); if (nzchar(x)) as.numeric(x) else default }
+BASE_DEP <- c("Cowlitz River" = env_num("PG_BDEP_COWLITZ", 0.015))
 # Ventura: calcium dust onto the coastal terraces, the source of its calcic
 # horizons (Ventura is the only chronosequence with them: 12 horizons
 # designated "ca", pH 7.5-8.6, at 60-311 cm in the 2 and 80 kyr profiles).
@@ -106,13 +109,18 @@ with_sodium <- function(state, params, esp0) {
 }
 # the chemistry of the exchange complex run with leaching: calcite and sodium
 CHEM <- c("leaching", "carbonates", "sodium")
+# The scenario with biocycling: kb chosen with cb on the published orders,
+# ties on the base saturation (dev/m6_kb.R, design/m6-kb-results.md), and
+# that cb. PG_KB and PG_CB override them.
+BIO_KB <- env_num("PG_KB", 1e-4)
+CB_CHOSEN <- env_num("PG_CB", 0.0562)
 
 # Base saturation (%) simulated at the observed horizons of a chronosequence
 # for several deposition rates at once (one batch member per age and rate),
-# with the processes and rates of the full M6 scenario (cb = 0.1, kb = 0.01,
+# with the processes and rates of the full M6 scenario (cb = 0.1, kb = BIO_KB,
 # kk = 1e-6; iron oxides left out, they do not touch the exchange complex).
 # Returns one row per observed horizon with base saturation and rate.
-simulate_bases <- function(name, bdeps, cb = 0.1, kb = 0.01, kk = 1e-6, grid = pg_grid(3, 0.05)) {
+simulate_bases <- function(name, bdeps, cb = 0.1, kb = BIO_KB, kk = 1e-6, grid = pg_grid(3, 0.05)) {
   fit <- readRDS(file.path("dev/output", paste0("m4_", gsub("[^A-Za-z]", "_", name), ".rds")))$fit
   cs <- prepare_chrono(name)
   pr <- cs$profiles

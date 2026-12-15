@@ -1,0 +1,259 @@
+# Land-use counterfactuals (design.md, section 6.5).
+
+# Presets: illustrative changes relative to the native vegetation. Carbon
+# input and decay, soil fauna and percolation are multipliers; tillage depth
+# (m), harvest export (share of the plant uptake of bases) and liming
+# (molc m-2 yr-1, added to the base deposition) are values.
+.pg_land_use_presets <- list(
+  native = list(input = 1, input_depth = 1, decay = 1, fauna = 1, perc = 1,
+                till = 0, export = 0, lime = 0),
+  cropland = list(input = 0.5, input_depth = 1, decay = 1.5, fauna = 0.3, perc = 1.3,
+                  till = 0.2, export = 0.5, lime = 0),
+  pasture = list(input = 0.8, input_depth = 0.7, decay = 1, fauna = 1, perc = 1.1,
+                 till = 0, export = 0.1, lime = 0)
+)
+
+#' Land use of a counterfactual
+#'
+#' Describes a land use by how it changes the processes relative to the
+#' native vegetation the soil formed under. Presets give illustrative values
+#' (`design/design.md`, section 6.5); any of them can be overridden.
+#'
+#' @param use Preset: `"native"` (no change), `"cropland"` (annual crops,
+#'   ploughed) or `"pasture"` (grazed grassland).
+#' @param input Multiplier of the carbon input (`I_tot`).
+#' @param input_depth Multiplier of the depth of the carbon input
+#'   (`lambda`).
+#' @param decay Multiplier of the decay rates of both carbon pools (`kf`,
+#'   `ks`).
+#' @param fauna Multiplier of the bioturbation diffusivity (`D0`).
+#' @param perc Multiplier of the percolation (forcing): annual crops and
+#'   grasses transpire less than trees.
+#' @param till Depth of the ploughed layer (m), mixed every step (`z_till`;
+#'   0: no tillage).
+#' @param export Share of the bases taken up by plants that leaves with the
+#'   harvest or the animals (`f_exp`); needs `"biocycling"`.
+#' @param lime Liming (molc m-2 yr-1), added to the base deposition
+#'   (`bdep`); needs `"leaching"`.
+#' @param name Label of the land use; defaults to `use`.
+#' @return A list of class `pg_land_use`.
+#' @export
+#' @examples
+#' pg_land_use("cropland")
+#' pg_land_use("cropland", lime = 0.5, name = "limed cropland")
+pg_land_use <- function(use = c("native", "cropland", "pasture"), input = NULL, input_depth = NULL,
+                        decay = NULL, fauna = NULL, perc = NULL, till = NULL, export = NULL,
+                        lime = NULL, name = use) {
+  use <- match.arg(use)
+  out <- .pg_land_use_presets[[use]]
+  given <- list(input = input, input_depth = input_depth, decay = decay, fauna = fauna,
+                perc = perc, till = till, export = export, lime = lime)
+  given <- given[!vapply(given, is.null, logical(1))]
+  out[names(given)] <- given
+  ok <- vapply(out, function(v) is.numeric(v) && length(v) == 1L && is.finite(v) && v >= 0,
+               logical(1))
+  if (!all(ok)) stop("Land-use settings must be single non-negative numbers.", call. = FALSE)
+  if (out$export > 1) stop("`export` must be at most 1.", call. = FALSE)
+  structure(c(list(name = as.character(name)), out), class = "pg_land_use")
+}
+
+#' @export
+print.pg_land_use <- function(x, ...) {
+  cat(sprintf("<pg_land_use> %s\n", x$name))
+  cat(sprintf(
+    "  carbon input x%g (depth x%g), decay x%g, fauna x%g, percolation x%g\n",
+    x$input, x$input_depth, x$decay, x$fauna, x$perc
+  ))
+  cat(sprintf("  tillage %g m, harvest export %g, lime %g molc m-2 yr-1\n", x$till, x$export, x$lime))
+  invisible(x)
+}
+
+#' Land-use counterfactuals
+#'
+#' Simulates soils under their native vegetation up to the age of
+#' conversion, then continues each one under several land uses from the same
+#' state, in one batch: what the soil would be after `horizon` years of each
+#' use. See `design/design.md`, section 6.5.
+#'
+#' @param params A `pg_params` list for `B` profiles (native vegetation).
+#' @param grid A [pg_grid()].
+#' @param age Age of the soil at conversion (yr), length 1 or `B`.
+#' @param land_use A named list of [pg_land_use()] objects (or a single
+#'   one). Include `native` to compare with the soil left as it was.
+#' @param horizon Years under each land use after conversion.
+#' @param forcing A [pg_forcing()] for the `B` profiles (native
+#'   vegetation); each land use scales its percolation.
+#' @param state Optional initial state (parent material), see
+#'   [pg_simulate()].
+#' @param processes Processes, see [pg_simulate()]. `"tillage"` is added
+#'   after conversion when a land use ploughs.
+#' @param steps Steps of the native run (time rescaling, see
+#'   [pg_simulate()]).
+#' @param dt Time step after conversion (yr).
+#' @param spinup Years before conversion simulated with the step `dt`
+#'   (at most half the age): the soil at conversion is then the one the short
+#'   step gives, and the native fork does not drift because of the change
+#'   of step.
+#' @param record_every Record the state every this many years after
+#'   conversion (`NULL`: only the final state).
+#' @return A list of class `pg_counterfactual`: `native`, the `pg_sim` up to
+#'   conversion (its spin-up part); `sim`, the `pg_sim` after it, with `B * L` profiles (land
+#'   use by land use); `design`, a data frame giving the `profile` and `use`
+#'   of each; `age` and `horizon`.
+#' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002)
+#' cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
+#'                         land_use = list(native = pg_land_use("native"),
+#'                                         cropland = pg_land_use("cropland")),
+#'                         steps = 50, dt = 5)
+#' summary(cf)
+pg_counterfactual <- function(params, grid, age, land_use = list(
+                                native = pg_land_use("native"),
+                                cropland = pg_land_use("cropland"),
+                                pasture = pg_land_use("pasture")),
+                              horizon = 100, forcing = NULL, state = NULL,
+                              processes = c("carbon", "weathering", "illuviation", "bioturbation"),
+                              steps = 200L, dt = 1, spinup = 500, record_every = NULL) {
+  if (inherits(land_use, "pg_land_use")) land_use <- stats::setNames(list(land_use), land_use$name)
+  if (!length(land_use) || !all(vapply(land_use, inherits, logical(1), "pg_land_use"))) {
+    stop("`land_use` must be a list of `pg_land_use()` objects.", call. = FALSE)
+  }
+  if (is.null(names(land_use)) || any(!nzchar(names(land_use)))) {
+    names(land_use) <- vapply(land_use, `[[`, character(1), "name")
+  }
+  if (anyDuplicated(names(land_use))) stop("Land-use names must be unique.", call. = FALSE)
+  if (!is.numeric(horizon) || length(horizon) != 1L || horizon <= 0) {
+    stop("`horizon` must be a single positive number.", call. = FALSE)
+  }
+  ref <- params$kf
+  B <- ref$size(1)
+  L <- length(land_use)
+  age <- as.numeric(age)
+  if (!length(age) %in% c(1L, B) || any(age <= 0)) {
+    stop("`age` must be positive, of length 1 or B.", call. = FALSE)
+  }
+  age <- rep_len(age, B)
+  if (is.null(forcing)) forcing <- pg_forcing(B = B, dtype = ref$dtype, device = ref$device)
+  setting <- function(what) vapply(land_use, `[[`, numeric(1), what)
+  if (any(setting("export") > 0) && !"biocycling" %in% processes) {
+    warning("Harvest export needs the `biocycling` process; it has no effect.", call. = FALSE)
+  }
+  if (any(setting("lime") > 0) && !"leaching" %in% processes) {
+    warning("Liming needs the `leaching` process; it has no effect.", call. = FALSE)
+  }
+
+  # the last `spinup` years before conversion run with the step of the forks:
+  # with long steps the exchange complex is not converged (design.md, 6.5),
+  # and the forks would start by relaxing from it
+  spin <- pmin(spinup, age / 2)
+  native <- pg_simulate(params, grid, years = age - spin, steps = steps, forcing = forcing,
+                        state = state, processes = processes)
+  if (max(spin) > 0) {
+    native <- pg_simulate(params, grid, years = spin, steps = max(1L, ceiling(max(spin) / dt)),
+                          forcing = forcing, state = native$state, processes = processes,
+                          start = age - spin)
+  }
+
+  # B profiles, L land uses: repeat the batch L times, land use by land use
+  per_use <- function(what) {
+    new_tensor(rep(setting(what), each = B), dtype = ref$dtype, device = ref$device)
+  }
+  rep_b <- function(x) x$`repeat`(L)
+  p2 <- structure(lapply(params, rep_b), class = class(params))
+  p2$I_tot <- p2$I_tot * per_use("input")
+  p2$lambda <- p2$lambda * per_use("input_depth")
+  p2$kf <- p2$kf * per_use("decay")
+  p2$ks <- p2$ks * per_use("decay")
+  p2$D0 <- p2$D0 * per_use("fauna")
+  p2$z_till <- per_use("till")
+  p2$f_exp <- per_use("export")
+  p2$bdep <- p2$bdep + per_use("lime")
+  f2 <- structure(lapply(forcing, rep_b), class = class(forcing))
+  f2$perc <- f2$perc * per_use("perc")
+  if (!is.null(f2$prec)) f2$prec <- torch::torch_maximum(f2$prec, f2$perc)
+  s2 <- lapply(native$state, function(x) x$`repeat`(c(L, 1L)))
+  proc2 <- processes
+  if (any(setting("till") > 0)) proc2 <- union(proc2, "tillage")
+
+  sim <- pg_simulate(p2, grid, years = horizon, dt = dt, forcing = f2, state = s2,
+                     processes = proc2, record_every = record_every, start = rep(age, L))
+  structure(
+    list(
+      native = native, sim = sim,
+      design = data.frame(profile = rep(seq_len(B), L),
+                          use = factor(rep(names(land_use), each = B), levels = names(land_use))),
+      land_use = land_use, age = age, horizon = horizon
+    ),
+    class = "pg_counterfactual"
+  )
+}
+
+#' @export
+print.pg_counterfactual <- function(x, ...) {
+  cat(sprintf(
+    "<pg_counterfactual> %d profile(s) converted at %s yr, %g yr under: %s\n",
+    max(x$design$profile), paste(unique(signif(range(x$age), 4)), collapse = "-"),
+    x$horizon, paste(levels(x$design$use), collapse = ", ")
+  ))
+  invisible(x)
+}
+
+#' Summarise land-use counterfactuals
+#'
+#' Soil properties of each profile under each land use at the end of the
+#' horizon (or at another recorded time), with the change relative to the
+#' soil at conversion and, when a `native` land use is included, relative
+#' to the soil left under native vegetation.
+#'
+#' @param object A [pg_counterfactual()] result.
+#' @param time Recorded time after conversion (row of `object$sim$times`);
+#'   defaults to the last.
+#' @param top Depth of the topsoil (m) for the carbon stock, base saturation
+#'   and pH.
+#' @param reference Land use the changes are measured against.
+#' @param ... Unused.
+#' @return A data frame, one row per profile and land use: `profile`, `use`,
+#'   `age` (yr), `soc_top` and `soc_total` (kg C m-2), with bases
+#'   `bs_top` (%, the bases over the exchange capacity of the topsoil) and
+#'   `ph_top` (mean of the layers), `soc_top_change` (% of the stock at
+#'   conversion), with bases `bs_top_change` and `ph_top_change`
+#'   (differences from conversion) and, with a reference, `soc_top_vs_ref` (%) and
+#'   `bs_top_vs_ref`, `ph_top_vs_ref` (differences).
+#' @export
+summary.pg_counterfactual <- function(object, time = nrow(object$sim$times), top = 0.3,
+                                      reference = "native", ...) {
+  g <- object$sim$grid
+  w <- pg_horizon_weights(g, 0, top)[1, ] * top # layer thickness above `top` (m)
+  num <- function(x) as.numeric(torch::as_array(x$detach()$cpu()))
+  topsum <- function(m) as.numeric(m %*% w)
+  arr <- function(x) matrix(num(x), nrow = x$size(1))
+  st <- object$sim$history[[time]]
+  pr <- object$sim$params
+  out <- object$design
+  out$age <- object$sim$times[time, ]
+  out$soc_top <- topsum(arr(st$Cf + st$Cs))
+  out$soc_total <- num(pg_stock(st, g))
+  s0 <- object$native$state
+  soc0 <- rep(topsum(arr(s0$Cf + s0$Cs)), length(levels(out$use)))
+  out$soc_top_change <- 100 * (out$soc_top / soc0 - 1)
+  if (!is.null(st$Bx)) {
+    out$bs_top <- 100 * topsum(arr(st$Bx)) / topsum(arr(pg_cec(st, pr)))
+    out$ph_top <- topsum(arr(pg_ph(st, pr))) / top
+    p0 <- object$native$params
+    L <- length(levels(out$use))
+    out$bs_top_change <- out$bs_top - rep(100 * topsum(arr(s0$Bx)) / topsum(arr(pg_cec(s0, p0))), L)
+    out$ph_top_change <- out$ph_top - rep(topsum(arr(pg_ph(s0, p0))) / top, L)
+  }
+  if (reference %in% levels(out$use)) {
+    ref <- out[out$use == reference, ]
+    i <- match(out$profile, ref$profile)
+    out$soc_top_vs_ref <- 100 * (out$soc_top / ref$soc_top[i] - 1)
+    if (!is.null(st$Bx)) {
+      out$bs_top_vs_ref <- out$bs_top - ref$bs_top[i]
+      out$ph_top_vs_ref <- out$ph_top - ref$ph_top[i]
+    }
+  }
+  out
+}

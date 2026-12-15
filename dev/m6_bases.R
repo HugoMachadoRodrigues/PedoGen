@@ -1,8 +1,8 @@
 # M6, base-cation leaching: Alfisol-to-Ultisol trajectories.
 # Usage (from the package root, after dev/m4_run_chrono.R):
 #   Rscript dev/m6_bases.R "Honcut"         # leaching only
-#   Rscript dev/m6_bases.R "Honcut" 0.01    # with biocycling, kb = 0.01 yr-1
-#   Rscript dev/m6_bases.R "Honcut" 0.01 1e-6  # and clay minerals and iron oxides:
+#   Rscript dev/m6_bases.R "Honcut" 1e-4    # with biocycling, kb = 1e-4 yr-1
+#   Rscript dev/m6_bases.R "Honcut" 1e-4 1e-6  # and clay minerals and iron oxides:
 #                                              # kaolinisation (kk = 1e-6 yr-1),
 #                                              # gibbsite and iron oxides (parent
 #                                              # iron from dev/m6_iron.R)
@@ -16,7 +16,9 @@ name <- args[1]
 arg_num <- function(i) if (length(args) >= i && args[i] != "NA") as.numeric(args[i]) else NA
 kb <- arg_num(2) # biocycling rate (yr-1), NA: no biocycling
 kk <- arg_num(3) # kaolinisation rate (yr-1), NA: no kaolinisation
-tag <- paste0("m6b", if (!is.na(kb)) sprintf("c%g", kb), if (!is.na(kk)) sprintf("k%g", kk), "_")
+# PG_BTAG: a suffix for scans of a setting given by an environment variable
+# (e.g. PG_BDEP_COWLITZ, dev/m6_kb.R)
+tag <- paste0("m6b", if (!is.na(kb)) sprintf("c%g", kb), if (!is.na(kk)) sprintf("k%g", kk), Sys.getenv("PG_BTAG"), "_")
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
 options(soilKey.warn_unrecognised = FALSE)
@@ -113,7 +115,8 @@ if (minerals) {
 # dense trajectory and base-saturation profiles for every cb (for the figure
 # and the summary; the chosen cb is decided across sites in m6_summarise_bases.R)
 ages_grid <- 10^seq(2, log10(max(cs$ages) * 2), by = 0.125)
-dense <- lapply(cb_grid, function(cb) {
+# PG_NO_DENSE skips them (scans of kb, dev/m6_kb.R)
+dense <- if (nzchar(Sys.getenv("PG_NO_DENSE"))) NULL else lapply(cb_grid, function(cb) {
   p1 <- do.call(pg_params, c(utils::modifyList(vals, list(cb = cb, bdep = base_deposition(name, cb), ndep = sodium_deposition(name, cb))), list(B = 1)))
   tr <- pg_trajectory(p1, grid, ages_grid, forcing = forcing, state = state, steps = 200,
                       processes = procs, systems = c("wrb2022", "usda"), diagnostics = "argic",

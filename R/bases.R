@@ -58,13 +58,15 @@ pg_base_saturation <- function(state, params = NULL) {
 # the whole batch. Bases above the CEC (saturation) move down to the first
 # layers with room (pg_cascade_excess()); what is left leaves the column.
 pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
-                             Cc = NULL, Na = NULL, Ns = NULL, na_released = NULL, cap = NULL) {
+                             Cc = NULL, Na = NULL, Ns = NULL, na_released = NULL, cap = NULL,
+                             bio = NULL) {
   n <- grid$n
   cec <- cec$clamp(min = 1e-9)
   mu <- (forcing$perc * p$cb)$unsqueeze(2) / (cec * grid$dz) # yr-1
   a <- mu * dt
   A <- torch::torch_diag_embed(1 + a) -
     torch::torch_diag_embed(a[, 1:(n - 1), drop = FALSE], offset = -1)
+  if (!is.null(bio)) return(leach_with_roots(Bx, released, cec, p, grid, A, a, bio, Cc, Na, Ns, na_released, cap))
   if (!is.null(Na)) {
     # sodium and the other bases as two pools: the water carries sodium at
     # s_na times their concentration (it is held far more weakly)
@@ -101,6 +103,58 @@ pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
   res
 }
 
+# Leaching with biocycling (design.md, sections 4.5 and 4.6). The roots and
+# the water act on the bases other than sodium together, in one
+# backward-Euler step with saturation inside it (saturated_solve()): a
+# saturated layer keeps its CEC, is leached and taken up at it, and passes
+# its excess down within the step. Split apart, or with the cascade after
+# the step, a step as long as the residence of the bases in the root zone
+# emptied its lower layers into the surface during the step, so that they
+# were hardly leached: the base saturation depended on the step (Honcut, 1.6
+# Myr, topsoil: 50 % with 200 steps, 94 % with 3200). Sodium, not taken up
+# by plants, is leached on its own first; the other bases fill the CEC left.
+# The excess passed down is handed back to the layers it came from, so that
+# pg_settle_excess() routes it with the calcite and sodium limits.
+leach_with_roots <- function(Bx, released, cec, p, grid, A, a, bio, Cc, Na, Ns, na_released, cap) {
+  n <- grid$n
+  res <- list()
+  room <- cec
+  if (is.null(Na)) {
+    r <- Bx + released
+  } else {
+    na_rel <- if (is.null(na_released)) torch::torch_zeros_like(Na) else na_released
+    r <- Bx - Na + released - na_rel
+    an <- a * p$s_na$unsqueeze(2)
+    An <- torch::torch_diag_embed(1 + an) -
+      torch::torch_diag_embed(an[, 1:(n - 1), drop = FALSE], offset = -1)
+    Na <- torch::linalg_solve_triangular(An, (Na + na_rel)$unsqueeze(3), upper = FALSE)$squeeze(3)
+    res$na_leached <- an[, n] * Na[, n] * grid$dz
+    room <- (cec - Na)$clamp(min = 0)
+  }
+  sol <- saturated_solve(A + bio$M, r, room)
+  res[c("uptake", "exported")] <- biocycling_fluxes(bio, sol$x, grid)
+  bottom <- a[, n] * sol$x[, n] * grid$dz
+  # the excess goes back to where it came from, for the routing below
+  zero <- torch::torch_zeros_like(sol$e[, 1:1, drop = FALSE])
+  x <- sol$x + sol$e - torch::torch_cat(list(zero, sol$e[, 1:(n - 1), drop = FALSE]), dim = 2)
+  if (!is.null(Na)) x <- x + Na
+  if (is.null(Cc) && is.null(Na)) {
+    out <- pg_cascade_excess(x, cec)
+    return(c(res, list(Bx = out$Bx, leached = bottom + out$out * grid$dz)))
+  }
+  na_cap <- if (is.null(cap) || is.null(p$c_na)) NULL else cap * (p$c_na / p$c_cal)$unsqueeze(2)
+  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na, na_cap)
+  res$Bx <- out$Bx
+  res$leached <- bottom + (if (is.null(Na)) 0 else res$na_leached) + out$out * grid$dz
+  if (!is.null(Cc)) res$Cc <- out$Cc
+  if (!is.null(Na)) {
+    res$Na <- out$Na
+    res$Ns <- out$Ns
+    res$na_leached <- res$na_leached + out$na_out * grid$dz
+  }
+  res
+}
+
 # Bases above the CEC of a layer pass to the layer below, down to the first
 # layers with room. The carry out of layer i obeys the Lindley recursion
 # c_i = max(0, c_{i-1} + x_i - cec_i), whose solution is
@@ -126,12 +180,59 @@ pg_cascade_excess <- function(x, cec) {
 # the step conserves bases exactly, and it is an M-matrix, so it keeps them
 # non-negative. Returns the new Bx and the bases taken up (molc m-2).
 pg_biocycling_step <- function(Bx, p, w, grid, dt) {
+  bio <- biocycling_operator(p, w, grid, dt)
+  x <- torch::linalg_solve(torch::torch_diag_embed(torch::torch_ones_like(Bx)) + bio$M,
+                           Bx$unsqueeze(3))$squeeze(3)
+  c(list(Bx = x), biocycling_fluxes(bio, x, grid))
+}
+
+# The biocycling part of a backward-Euler step, dt (diag(k) - w (back dz)^T),
+# with back = (1 - f_exp) k dt the share the litter returns. Alone it is
+# pg_biocycling_step(); with leaching the two are solved together
+# (pg_leaching_step(bio = ), design.md, section 4.6).
+biocycling_operator <- function(p, w, grid, dt) {
   z <- grid_tensor(grid$mid, p$kb)
   k <- p$kb$unsqueeze(2) * torch::torch_exp(-z / p$zr$unsqueeze(2)) # [B, N] yr-1
   kdt <- k * dt
-  A <- torch::torch_diag_embed(1 + kdt) - w$unsqueeze(3) * (kdt * grid$dz)$unsqueeze(2)
-  x <- torch::linalg_solve(A, Bx$unsqueeze(3))$squeeze(3)
-  list(Bx = x, uptake = (kdt * x)$sum(dim = 2) * grid$dz)
+  # the harvest takes a share f_exp of the uptake; the litter returns the rest
+  back <- if (is.null(p$f_exp)) kdt else kdt * (1 - p$f_exp)$unsqueeze(2)
+  list(M = torch::torch_diag_embed(kdt) - w$unsqueeze(3) * (back * grid$dz)$unsqueeze(2),
+       kdt = kdt, back = back)
+}
+
+# Bases taken up and exported in a step, from the end-of-step bases x.
+biocycling_fluxes <- function(bio, x, grid) {
+  uptake <- (bio$kdt * x)$sum(dim = 2) * grid$dz
+  list(uptake = uptake, exported = uptake - (bio$back * x)$sum(dim = 2) * grid$dz)
+}
+
+# Backward-Euler step A x = r with x at most `room` (molc m-3): a layer that
+# would hold more stays at room and passes the excess e (>= 0) down to the
+# next layer within the step, A x + e - e_{i-1} = r; e = 0 where x < room.
+# A linear complementarity problem with an M-matrix A, solved by active set
+# (a layer joins the saturated set when x > room and leaves it when e < 0;
+# finite, usually 2-4 solves). Returns x and e (e[, n] leaves the column).
+saturated_solve <- function(A, r, room) {
+  n <- r$size(2)
+  E <- torch::torch_diag_embed(torch::torch_ones_like(r)) -
+    torch::torch_diag_embed(torch::torch_ones_like(r)[, 1:(n - 1), drop = FALSE], offset = -1)
+  solve <- function(m) {
+    cols <- m$unsqueeze(2)
+    Am <- A * (1 - cols) + E * cols
+    rhs <- r - torch::torch_matmul(A * cols, (room * m)$unsqueeze(3))$squeeze(3)
+    y <- torch::linalg_solve(Am, rhs$unsqueeze(3))$squeeze(3)
+    list(x = (1 - m) * y + m * room, e = m * y)
+  }
+  m <- (torch::linalg_solve(A, r$unsqueeze(3))$squeeze(3) > room)$to(dtype = r$dtype)$detach()
+  for (it in seq_len(2L * n)) {
+    out <- solve(m)
+    tol <- 1e-10 * (room$abs() + 1)
+    up <- (1 - m) * (out$x > room + tol)$to(dtype = r$dtype)
+    down <- m * (out$e < -tol)$to(dtype = r$dtype)
+    if (as.numeric((up + down)$sum()$item()) == 0) break
+    m <- (m + up - down)$detach()
+  }
+  out
 }
 
 # Exchangeable bases carried by illuviated clay (design.md, section 4.5).

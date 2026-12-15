@@ -317,10 +317,14 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   a floor: where weathering no longer supplies bases, BS tends to
   `bdep / (q cb)`. At Cowlitz River (801 mm percolation, 1375 mm of rain
   150 km from the Pacific) the simulated base saturation fell to 3 % at
-  500 ka and 0.4 % at 1.2 Ma against 30-40 % and 16 % measured; `bdep` =
-  0.01 (7 ueq L-1 of base cations in the rain), fitted on its 58 horizons
-  (`dev/m6_deposition.R`, `design/m6-calibration-results.md`), keeps the
-  means per age within a few points. The depth pattern is not reproduced:
+  500 ka and 0.4 % at 1.2 Ma against 30-40 % and 16 % measured. `bdep` =
+  0.015 (11 ueq L-1 of base cations in the rain) is chosen with `kb` and
+  `cb` on the published orders, ties on the base saturation of its 58
+  horizons (`dev/m6_kb.R`): fitted on the base saturation alone it would
+  be 0.0225 (RMSE 14.2 % against 15.1), which turns the 150 and 225 kyr
+  Ultisols, whose measured base saturation (35.7 and 34.8 %) lies at the
+  Ultisol limit of 35 %, into Alfisols (`dev/m6_deposition.R`,
+  `design/m6-calibration-results.md`). The depth pattern is not reproduced:
   the measured base saturation is lowest in the clay-rich Bt, the
   simulated one nearly uniform. Because the floor is `bdep / (q cb)`, the
   measured base saturation fixes the ratio `bdep / cb`: the deposition is
@@ -362,7 +366,19 @@ at the surface:
 - `kb` [yr^-1]: uptake rate at the surface (default 0.01: with 100-150
   molc m^-3 of exchangeable bases in the root zone, about 0.1-0.5 molc m^-2
   yr^-1, the order of base uptake by forests); `zr` [m]: e-folding depth of
-  uptake (default 0.3).
+  uptake (default 0.3). On the four chronosequences `kb` is chosen with
+  `cb` and the Cowlitz River deposition (`dev/m6_kb.R`,
+  `design/m6-kb-results.md`): every `kb` from 3e-5 to 0.01 yr-1 keeps 24
+  of 25 published orders at its best deposition, and the base saturation
+  at the measured horizons (Cowlitz River, Merced, Ventura) is best at
+  `kb` = 1e-4 (RMSE 13.8 %; 15.1 at 3e-5, 15.2 at 3e-4, 31.3 at 0.01,
+  where the roots keep the topsoil saturated). The uptake is then a
+  hundredth of the default: in the model the bases taken up return within
+  the step (no standing biomass) and only to the surface, so a
+  forest-like uptake saturates the root zone, which the measured profiles
+  do not show. The default stays 0.01, a physical order of magnitude; the
+  M6 scenarios use 1e-4. (Before the coupled step below, the splitting
+  error of 200 long steps hid this: `kb` = 0.01 was used.)
 - `w_i` [m^-1]: litterfall returns the bases to the surface layer
   (`w_1 = 1 / dz`, 0 below), so biocycling pumps bases upward. (Returning
   them with the carbon-input profile, which includes deep root inputs, was
@@ -380,6 +396,31 @@ at the surface:
   solved with a cumulative minimum); what reaches the base leaves the
   column. The same cascade replaces, in leaching, the earlier rule that
   removed any excess from the column.
+- With leaching (the M6 scenarios), biocycling and leaching are one step
+  (`leach_with_roots()` in `R/bases.R`): backward Euler for the two
+  together, with saturation inside the step. A layer that would hold more
+  than its CEC stays at it, is leached and taken up at it, and passes the
+  excess `e_i >= 0` to the layer below within the step:
+  `A x + e_i - e_{i-1} = r`, `x <= cec`, `e (cec - x) = 0`, with
+  `A = I + dt (L + diag(k) - w (k dz)^T)` an M-matrix. This linear
+  complementarity problem is solved by active set (2-4 solves). The excess
+  is then handed back to the layers it left, so that the calcite and
+  sodium limits route it as before (`pg_settle_excess()`). Sodium, which
+  plants do not take up, is leached on its own first and leaves the room
+  `cec - Na` to the other bases.
+  Why: split apart (biocycling, cascade, then leaching) or with the
+  cascade only after the step, a step as long as the residence of the
+  bases in the root zone (thousands of years) emptied the lower root zone
+  into the surface during the step, so those layers were hardly leached.
+  The base saturation then depended on the number of steps: the 1.6 Myr
+  Honcut topsoil 50 % with 200 steps, 79 % with 800, 94 % with 3 200, and
+  Cowlitz River at 1.2 Myr 39, 32 and 29 % over the whole profile. Coupling
+  without saturation in the step did not help, nor did an exponential
+  integrator of the linear part: the error was in the saturation. With it
+  (at `kb` = 0.01, the strongest uptake tried), 200 steps match 3 200 to
+  0.4 points at every age of the four chronosequences (whole profile;
+  Cowlitz River 1.2 Myr 27.9, 27.6, 27.5 %, Honcut 1.6 Myr 46.6, 46.5,
+  46.5 %), and a synthetic profile matches a run of 51 200 steps.
 
 Simplifications: no standing biomass pool (uptake returns in the same
 step); one uptake rate for all cations; no cation selectivity.
@@ -754,17 +795,97 @@ their M4 rates, against the published USDA taxa and the Bt designations of
 the observed profiles, and against soilKey applied to the observed clay and
 carbon with the same assumptions. soilKey is in Suggests.
 
+## 6.5 Land-use counterfactuals (M6)
+
+Question: what would this soil be after `horizon` years under another land
+use, given the soil its native vegetation made? The model answers by
+forking: `pg_counterfactual()` simulates the soil under native vegetation
+to the age of conversion, then continues that state under each land use in
+one batch (`B` profiles times `L` uses). The forks share everything before
+conversion, so their differences are the effect of the land use alone.
+`summary()` gives the topsoil (0-0.3 m) carbon stock, base saturation and
+pH of each fork, their change since conversion and their difference from
+the `native` fork; `pg_classify()` on the result classifies every fork.
+
+A land use (`pg_land_use()`) changes the processes relative to the native
+vegetation:
+
+| Setting | Acts on | native | cropland | pasture |
+|---|---|---|---|---|
+| `input` | carbon input `I_tot` (x) | 1 | 0.5 | 0.8 |
+| `input_depth` | depth of the input `lambda` (x) | 1 | 1 | 0.7 |
+| `decay` | `kf` and `ks` (x) | 1 | 1.5 | 1 |
+| `fauna` | bioturbation `D0` (x) | 1 | 0.3 | 1 |
+| `perc` | percolation (x) | 1 | 1.3 | 1.1 |
+| `till` | ploughed depth `z_till` (m) | 0 | 0.2 | 0 |
+| `export` | harvest export `f_exp` | 0 | 0.5 | 0.1 |
+| `lime` | added to `bdep` (molc m-2 yr-1) | 0 | 0 | 0 |
+
+The presets are illustrative orders of magnitude, not fitted: harvest
+removes half the residues of annual crops; tillage breaks aggregates and
+speeds decay; ploughing and pesticides reduce the fauna; annual crops and
+grasses transpire less than trees; grain takes away about half the bases
+the crop took up, animal products a tenth; grass roots put the carbon
+nearer the surface. Every setting can be overridden, and liming is a
+setting of its own (`lime`).
+
+Two processes were added for this:
+
+- **Tillage** (`processes = "tillage"`, parameter `z_till`, default 0):
+  the layer above `z_till` is homogenised once a step, after
+  bioturbation. Layer `i` has a share `s_i` (0-1) of its thickness above
+  `z_till`; it takes that share from the mean of the ploughed layer:
+  `x_i' = (1 - s_i) x_i + s_i sum_j s_j x_j / sum_j s_j`. The operator's
+  columns sum to one (mass is conserved) and it is piecewise linear in
+  `z_till`. With yearly steps after conversion, a step is a ploughing.
+- **Harvest export** (parameter `f_exp`, default 0, in biocycling): the
+  litter returns `1 - f_exp` of the bases the plants took up; the rest
+  leaves the column (budget `bases_exported`). The biocycling matrix
+  becomes `I + dt (diag(k) - (1 - f_exp) w (k dz)^T)`, still an
+  M-matrix.
+
+`pg_simulate(start = )` adds the age at the start of a run to the recorded
+times, so the forks report soil ages (the ripening of the iron oxides
+depends on it).
+
+Spin-up: the run to conversion uses long steps (`steps`, 200 by default:
+8 000 yr each at 1.6 Myr), the forks yearly ones. The last `spinup` years
+before conversion (500 by default, at most half the age) run with the step
+of the forks. It was added when biocycling and leaching were split steps:
+those did not converge (the oldest Honcut topsoil at 50 % base saturation
+with 200 steps, 94 % with 3 200), and forked from the long-step state the
+native fork drifted by up to 45 points in 100 years. With the coupled step
+(section 4.6) the long steps are converged: without spin-up the native
+fork now drifts by at most 1.1 points (5.9 % of the carbon of the 3 Myr
+Merced profile), and the effects of the land uses change by less than 1
+point and 1 % of carbon. The spin-up is kept because it costs little.
+
+Plausibility check, not a fit: meta-analyses of paired sites give losses of
+topsoil carbon of about 40 % from forest to cropland and 60 % from pasture
+to cropland, and little change (from -10 to +10 %) from forest to pasture
+(Guo & Gifford 2002, Global Change Biology 8: 345-360; Don et al. 2011,
+Global Change Biology 17: 1658-1670, for the tropics). Results on the four
+chronosequences: `dev/m6_land_use.R`, `design/m6-land-use-results.md`.
+
+Simplifications: one change at one time (no rotation, fallow or
+abandonment sequence, which would need several forks in a row); no
+erosion, which on cropland removes the topsoil; no fertiliser (nitrogen
+acidifies, potassium and phosphorus add bases); the percolation of the
+fork also drives illuviation and weathering; colour reads the current
+percolation when `hm_perc` is not 0.
+
 ## 7. Software architecture
 
 - `R/params.R` — parameter sets, transforms, defaults.
 - `R/grid.R` — column grid, horizon weights.
-- `R/transport.R` — implicit diffusion operator.
+- `R/transport.R` — implicit diffusion operator, tillage operator.
 - `R/carbon.R` — SOC input and exact decay.
 - `R/simulate.R` — the time loop, history recording, mass diagnostics.
 - `R/spc.R` — conversion to/from `aqp::SoilProfileCollection` (Suggests).
 - `R/clay.R` (weathering, illuviation), `R/fit.R` (MAP fitting), `R/dpl.R`
   (parameter learning), `R/trajectory.R` (horizonation, soilKey
-  classification, taxonomic trajectories), `R/tensor.R` (tensors from R data).
+  classification, taxonomic trajectories), `R/landuse.R` (land uses and
+  counterfactuals), `R/tensor.R` (tensors from R data).
 
 Each process is a pure function of `(state, params, dt)` returning the new
 state; composition happens in `simulate`. Pure functions over `nn_module`s
@@ -790,8 +911,8 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M4** Inversion on chronosequences with known ages. Done.
 - **M5** dPL across chronosequences (rates from climate), leave one site
   out. Done. Next: regional dPL on KSSL (via labtaxa), latent age.
-- **M6** Applications: taxonomic trajectories with soilKey (first part,
-  ← current), land-use counterfactuals; package release; papers.
+- **M6** Applications: taxonomic trajectories with soilKey (done),
+  land-use counterfactuals (← current); package release; papers.
 
 ## 10. Decision log
 
@@ -1007,3 +1128,44 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   is at most 11 % above the fitted one (at `cb` = 0.056), and the folds choose the fitted setting
   or its neighbour. They are stable within their site; no other site can
   test them.
+- 2026-12-15 — M6: land-use counterfactuals (`pg_counterfactual()`,
+  `pg_land_use()`, section 6.5): forks of the native soil at conversion,
+  in one batch; new process `tillage` (`z_till`) and harvest export
+  (`f_exp`); presets not fitted, checked against meta-analyses of paired
+  sites. On the four chronosequences (`dev/m6_land_use.R`): cropland
+  removes 24-44 % of the topsoil carbon in 100 years, pasture -1 to +2 %;
+  only Cowlitz River loses base saturation (15-20 points); one class
+  changes (Merced 40 kyr to Solonetz under cropland). Found on the way:
+  with 200 steps the topsoil base saturation of the old profiles is not
+  converged (Honcut 1.6 Myr: 50 % against 94 % with 3 200 steps), so the
+  forks start after a spin-up with short steps; the M6 calibration, run
+  with 200 steps, carries this error.
+- 2026-12-15 — M6: biocycling and leaching are one step with the
+  saturation inside it (`leach_with_roots()`, a linear complementarity
+  problem solved by active set; section 4.6). The split steps did not
+  converge: the 1.6 Myr Honcut topsoil was at 50, 79 and 94 % base
+  saturation with 200, 800 and 3 200 steps. Tried and rejected: backward
+  Euler of biocycling and leaching together without the saturation in the
+  step, a limit on the leaching rate, an exponential integrator; the error
+  was in the saturation applied after the step. Now 200 steps match 3 200
+  to 0.4 points at every age of the four chronosequences. Converged, the
+  default uptake (`kb` = 0.01) keeps the root zone saturated (Cowlitz
+  River topsoil near 100 %, measured 30-40 %), so `kb` was chosen with
+  `cb` and the Cowlitz River deposition, on the published orders, ties on
+  the measured base saturation (`dev/m6_kb.R`): `kb` = 1e-4, `cb` =
+  0.056, `bdep` = 0.015 (0.01 before). The deposition fitted on base
+  saturation alone, 0.0225, turned the 150 and 225 kyr Cowlitz River
+  Ultisols (measured 35.7 and 34.8 %, at the 35 % limit) into Alfisols and
+  the scenario into 21 of 25 orders; chosen with the orders it keeps 24 of
+  25 (22 with one site left out, 23-24 before). Validation of the full
+  scenario: base saturation RMSE 22.0 to 12.8 % (r 0.74 to 0.92), pH RMSE
+  0.74 unchanged with a bias of -0.17 (Honcut -0.46), calcareous horizons
+  pH RMSE 0.57 to 0.30, Merced's sodium lower (0.8 against 4.6 %
+  measured; its earlier 5.1 % was part of the step error). The land-use
+  results change: the harvest exports 0.1-0.3 molc m-2 of bases per
+  century instead of 10-27, and cropland raises the topsoil base
+  saturation by 0-17 points (its CEC falls with the carbon) where
+  Cowlitz River lost 15-20; the Merced Solonetz under cropland is gone,
+  and the 150 kyr Cowlitz River profile, at the Ultisol limit, becomes an
+  Alfisol under every use. The spin-up before conversion is no longer
+  needed for the bases and is kept because it costs little.

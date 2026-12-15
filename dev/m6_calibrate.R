@@ -201,7 +201,7 @@ fe_old <- do.call(rbind, lapply(list(fen, fev, feh), function(dd) {
 # Cowlitz River, the only chronosequence whose base saturation is not near
 # saturation; error: RMSE of base saturation (%) over its horizons
 source("dev/m6_deposition.R")
-dep_grid <- c(0, 0.0025, 0.005, 0.0075, 0.01, 0.0125, 0.015, 0.02, 0.03)
+dep_grid <- c(0, 0.005, 0.01, 0.0125, 0.015, 0.0175, 0.02, 0.0225, 0.025, 0.03) # holds BASE_DEP
 bsd <- simulate_bases("Cowlitz River", dep_grid)
 dep_tab <- do.call(rbind, lapply(split(bsd, bsd$bdep), function(d)
   data.frame(bdep = d$bdep[1], rmse = round(sqrt(mean((d$sim - d$obs)^2)), 2), bias = round(mean(d$sim - d$obs), 2),
@@ -253,9 +253,9 @@ md <- c(
   "Mean dithionite Fe per age at Honcut (g kg-1, horizons 0-300 cm):", "", block(feh_age),
   "Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizons; `all_oxides_move`: the fitted setting of its parent material with `fmo` = 0.99; `labile_alone`: `fe_yield` = 0.4 without resistant iron):", "", block(fe_old),
   "## Atmospheric deposition of bases", "",
-  sprintf("Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (%d horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 %% from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.1, `kb` = 0.01, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Fitted on the base saturation of these horizons: `bdep` = %g, RMSE %.1f %% (%.1f without deposition). The other chronosequences keep none (`dev/m6_deposition.R`); this rests on one site. The depth pattern is not reproduced (r close to 0): the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.",
+  sub("KBVAL", BIO_KB, sprintf("Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (%d horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 %% from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.1, `kb` = KBVAL, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Chosen with `kb` and `cb` on the published orders, ties on the base saturation of these horizons (`dev/m6_kb.R`, `design/m6-kb-results.md`): `bdep` = %g, RMSE %.1f %% (%.1f without deposition). Fitted on the base saturation alone (table below) it would be %g (RMSE %.1f %%), which turns the 150 and 225 kyr Ultisols, whose measured base saturation (35.7 and 34.8 %%) lies at the Ultisol limit of 35 %%, into Alfisols. The other chronosequences keep none (`dev/m6_deposition.R`); this rests on one site. The depth pattern is not reproduced: the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.",
           nrow(bsd) / length(dep_grid), BASE_DEP[["Cowlitz River"]],
-          dep_tab$rmse[dep_tab$bdep == BASE_DEP[["Cowlitz River"]]], dep_tab$rmse[dep_tab$bdep == 0]), "",
+          dep_tab$rmse[dep_tab$bdep == BASE_DEP[["Cowlitz River"]]], dep_tab$rmse[dep_tab$bdep == 0], dep_tab$bdep[which.min(dep_tab$rmse)], min(dep_tab$rmse))), "",
   block(dep_tab), "Mean base saturation per age at Cowlitz River (%, horizons 0-300 cm):", "", block(dep_age))
 writeLines(md, "design/m6-calibration-results.md")
 print(ph_all); print(ph_cv); print(hm_all); print(hm_cv); print(fen_all); print(fmo_tab); print(fen_cv); print(fev_tab); print(fe_age); print(feh_tab); print(feh_rfe); print(feh_age)

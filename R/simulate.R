@@ -35,7 +35,8 @@
 #' @param processes Processes to run: any of `"carbon"`, `"weathering"`,
 #'   `"iron_oxides"`, `"kaolinisation"`, `"gibbsite"`, `"illuviation"`,
 #'   `"biocycling"`, `"leaching"`, `"carbonates"`, `"sodium"`,
-#'   `"bioturbation"`. Iron oxides, kaolinisation and gibbsite
+#'   `"bioturbation"`, `"tillage"` (mixing of the layer above `z_till`
+#'   every step, after bioturbation; not run by default). Iron oxides, kaolinisation and gibbsite
 #'   (`design/design.md`, sections 4.4.3-4.4.5), leaching of base cations and
 #'   their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
 #'   `leaching` and precipitation in the forcing) and sodium (4.9, needs
@@ -43,6 +44,10 @@
 #'   `Cc`, `Na` and `Ns` start at 0.
 #' @param record_every Record the state every this many years (`NULL`: only
 #'   the final state). With `steps`, measured on the oldest profile.
+#' @param start Age of the soil at the start of the run (yr, length 1 or
+#'   `B`), added to the recorded `times`: a run that continues an earlier
+#'   one (as in [pg_counterfactual()]) reports soil ages, which the
+#'   ripening of the iron oxides depends on.
 #' @return A list of class `pg_sim` with the final `state`, the recorded
 #'   `history` (list of states) and `times`, and cumulative mass budgets per
 #'   profile: `input` and `respired` carbon (kg C m-2), `dissolved` mineral
@@ -50,7 +55,8 @@
 #'   with leaching or biocycling, `bases_released` by weathering and
 #'   `bases_leached` below the column, with leaching `bases_deposited`
 #'   from the atmosphere (`bdep`), and with biocycling `bases_cycled`
-#'   (taken up by roots and returned with litter), with sodium
+#'   (taken up by roots) and `bases_exported` (taken away with the harvest,
+#'   `f_exp`), with sodium
 #'   `sodium_released`, `sodium_deposited` (`ndep`, part of
 #'   `bases_deposited`) and `sodium_leached` (molc m-2). `params` and
 #'   `forcing` keep the parameters and forcing.
@@ -61,10 +67,10 @@
 #' sim
 pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NULL, state = NULL,
                         processes = c("carbon", "weathering", "illuviation", "bioturbation"),
-                        record_every = NULL) {
+                        record_every = NULL, start = 0) {
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
                      "illuviation", "biocycling", "leaching", "carbonates", "sodium",
-                     "bioturbation")
+                     "bioturbation", "tillage")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -120,11 +126,14 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["biocycling"]]) {
     litter_w <- grid_tensor(c(1 / grid$dz, rep(0, grid$n - 1L)), params$kb)$expand(c(B, grid$n))
   }
+  # with leaching, biocycling is solved with it (one operator for the run)
+  if (run[["biocycling"]] && run[["leaching"]]) bio_op <- biocycling_operator(params, litter_w, grid, dt_step)
   if (run[["weathering"]]) w_rate <- pg_weathering_rate(params, forcing, grid)
   if (run[["kaolinisation"]]) k_rate <- pg_kaolinisation_rate(params, forcing, grid)
   if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
+  if (run[["tillage"]]) till <- pg_tillage_operator(params$z_till, grid)
   # what the water can carry out of each layer as calcite (molc m-3 per step)
   if (run[["carbonates"]]) {
     cal_cap <- params$c_cal$unsqueeze(2) * pg_water_flux(params, forcing, grid) * dt_step / grid$dz
@@ -146,7 +155,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     budget$sodium_deposited <- zero_b
     budget$sodium_leached <- zero_b
   }
-  if (run[["biocycling"]]) budget$bases_cycled <- zero_b
+  if (run[["biocycling"]]) {
+    budget$bases_cycled <- zero_b
+    budget$bases_exported <- zero_b
+  }
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
@@ -213,11 +225,12 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       state$Cl <- out$Cl
       budget$leached <- budget$leached + out$leached
     }
-    if (run[["biocycling"]]) {
+    if (run[["biocycling"]] && !run[["leaching"]]) {
       # plants take up Ca, Mg and K, not sodium
       na <- if (run[["sodium"]]) state$Na else NULL
       out <- pg_biocycling_step(if (is.null(na)) state$Bx else state$Bx - na, params, litter_w, grid, dt_step)
       budget$bases_cycled <- budget$bases_cycled + out$uptake
+      budget$bases_exported <- budget$bases_exported + out$exported
       # litter returns Ca, Mg and K to the surface; they refill the root zone
       # (the cascade) and leave the sodium where it is
       x <- if (is.null(na)) out$Bx else out$Bx + na
@@ -243,8 +256,13 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       out <- pg_leaching_step(state$Bx, dep, pg_cec(state, params), params, forcing, grid, dt_step,
                               Cc = state$Cc, Na = state$Na, Ns = state$Ns,
                               na_released = na_dep,
-                              cap = if (run[["carbonates"]]) cal_cap)
+                              cap = if (run[["carbonates"]]) cal_cap,
+                              bio = if (run[["biocycling"]]) bio_op)
       state$Bx <- out$Bx
+      if (run[["biocycling"]]) {
+        budget$bases_cycled <- budget$bases_cycled + out$uptake
+        budget$bases_exported <- budget$bases_exported + out$exported
+      }
       budget$bases_leached <- budget$bases_leached + out$leached
       if (run[["carbonates"]]) state$Cc <- out$Cc
       if (run[["sodium"]]) {
@@ -256,6 +274,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     if (run[["bioturbation"]]) {
       state <- lapply(state, function(x) pg_apply_transport(mix, x))
     }
+    if (run[["tillage"]]) {
+      state <- lapply(state, function(x) pg_apply_transport(till, x))
+    }
     if (i %% every == 0L || i == n_steps) {
       history[[length(history) + 1L]] <- state
       recorded <- c(recorded, i)
@@ -264,7 +285,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 
   input <- if (run[["carbon"]]) params$I_tot * years_t else zero_b
   # recorded times: one row per record, one column per profile (yr)
-  times <- outer(recorded / n_steps, years_num)
+  if (!length(start) %in% c(1L, B)) stop("`start` must have length 1 or B.", call. = FALSE)
+  times <- outer(recorded / n_steps, years_num) + rep(start, each = length(recorded))
   structure(
     c(
       list(
