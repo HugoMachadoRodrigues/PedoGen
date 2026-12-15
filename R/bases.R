@@ -1,0 +1,288 @@
+#' Cation exchange capacity of simulated layers
+#'
+#' `CEC = 0.01 (a_clay Cl + a_om C)`, with clay `Cl` and organic carbon `C`
+#' (fast plus slow pool) in kg m-3, and the exchange capacity per kg of
+#' clay (`a_clay`) and of organic carbon (`a_om`) in cmolc kg-1. With
+#' kaolinisation, the kaolinite part of the clay (`Kc`) counts at `a_kaol`,
+#' and with gibbsite (`Gb`) at `a_gib`:
+#' `CEC = 0.01 (a_clay (Cl - Kc - Gb) + a_kaol Kc + a_gib Gb + a_om C)`. See
+#' `design/design.md`, sections 4.4.3, 4.4.4 and 4.5.
+#'
+#' @param state A state list (`Cf`, `Cs`, `Cl`, `[B, N]` tensors) or a
+#'   `pg_sim` object (its final state).
+#' @param params A [pg_params()] list; taken from the simulation when
+#'   `state` is a `pg_sim`.
+#' @return A `[B, N]` tensor, molc m-3.
+#' @export
+pg_cec <- function(state, params = NULL) {
+  if (inherits(state, "pg_sim")) {
+    if (is.null(params)) params <- state$params
+    state <- state$state
+  }
+  if (is.null(params)) stop("`params` is required.", call. = FALSE)
+  # tensor first: torch for R casts a left-hand R scalar to float32
+  (clay_cec(state, params) + params$a_om$unsqueeze(2) * (state$Cf + state$Cs)) * 0.01
+}
+
+# Exchange capacity held by the clay, cmolc m-3 x 100: 2:1 clay at a_clay,
+# kaolinite (state Kc) at a_kaol and gibbsite (state Gb), when simulated.
+clay_cec <- function(state, params) {
+  out <- params$a_clay$unsqueeze(2) * state$Cl
+  if (!is.null(state$Kc)) out <- out + (params$a_kaol - params$a_clay)$unsqueeze(2) * state$Kc
+  if (!is.null(state$Gb)) out <- out + (params$a_gib - params$a_clay)$unsqueeze(2) * state$Gb
+  out
+}
+
+#' Base saturation of simulated layers
+#'
+#' Exchangeable base cations (`Bx`, simulated with the `"leaching"`
+#' process) over the cation exchange capacity ([pg_cec()]).
+#'
+#' @inheritParams pg_cec
+#' @return A `[B, N]` tensor, fraction between 0 and 1.
+#' @export
+pg_base_saturation <- function(state, params = NULL) {
+  if (inherits(state, "pg_sim")) {
+    if (is.null(params)) params <- state$params
+    state <- state$state
+  }
+  if (is.null(state$Bx)) stop("The state has no exchangeable bases (`Bx`).", call. = FALSE)
+  state$Bx / pg_cec(state, params)$clamp(min = 1e-12)
+}
+
+# One step of base-cation leaching (design.md, section 4.5).
+# Bases released by weathering are added to the exchange complex; then
+# each layer loses F_i = q cb BS_i (molc m-2 yr-1) to the layer below, which
+# gains it: dBx_i/dt = (F_{i-1} - F_i) / dz. Backward Euler with the CEC of
+# the start of the step gives a lower bidiagonal system, solved exactly for
+# the whole batch. Bases above the CEC (saturation) move down to the first
+# layers with room (pg_cascade_excess()); what is left leaves the column.
+pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
+                             Cc = NULL, Na = NULL, Ns = NULL, na_released = NULL, cap = NULL) {
+  n <- grid$n
+  cec <- cec$clamp(min = 1e-9)
+  mu <- (forcing$perc * p$cb)$unsqueeze(2) / (cec * grid$dz) # yr-1
+  a <- mu * dt
+  A <- torch::torch_diag_embed(1 + a) -
+    torch::torch_diag_embed(a[, 1:(n - 1), drop = FALSE], offset = -1)
+  if (!is.null(Na)) {
+    # sodium and the other bases as two pools: the water carries sodium at
+    # s_na times their concentration (it is held far more weakly)
+    na_rel <- if (is.null(na_released)) torch::torch_zeros_like(Na) else na_released
+    rest <- torch::linalg_solve_triangular(A, (Bx - Na + released - na_rel)$unsqueeze(3), upper = FALSE)$squeeze(3)
+    an <- a * p$s_na$unsqueeze(2)
+    An <- torch::torch_diag_embed(1 + an) -
+      torch::torch_diag_embed(an[, 1:(n - 1), drop = FALSE], offset = -1)
+    Na <- torch::linalg_solve_triangular(An, (Na + na_rel)$unsqueeze(3), upper = FALSE)$squeeze(3)
+    x <- rest + Na
+    na_bottom <- an[, n] * Na[, n] * grid$dz
+    bottom <- a[, n] * rest[, n] * grid$dz + na_bottom
+  } else {
+    rhs <- (Bx + released)$unsqueeze(3)
+    x <- torch::linalg_solve_triangular(A, rhs, upper = FALSE)$squeeze(3)
+    bottom <- a[, n] * x[, n] * grid$dz # leaves the base of the column, molc m-2
+  }
+  if (is.null(Cc) && is.null(Na)) {
+    out <- pg_cascade_excess(x, cec)
+    return(list(Bx = out$Bx, leached = bottom + out$out * grid$dz))
+  }
+  res <- list()
+  if (!is.null(Na)) res$na_leached <- na_bottom
+  na_cap <- if (is.null(cap) || is.null(p$c_na)) NULL else cap * (p$c_na / p$c_cal)$unsqueeze(2)
+  out <- pg_settle_excess(x, cec, Cc, Na, Ns, cap, p$s_na, na_cap)
+  res$Bx <- out$Bx
+  res$leached <- bottom + out$out * grid$dz
+  if (!is.null(Cc)) res$Cc <- out$Cc
+  if (!is.null(Na)) {
+    res$Na <- out$Na
+    res$Ns <- out$Ns
+    res$na_leached <- res$na_leached + out$na_out * grid$dz
+  }
+  res
+}
+
+# Bases above the CEC of a layer pass to the layer below, down to the first
+# layers with room. The carry out of layer i obeys the Lindley recursion
+# c_i = max(0, c_{i-1} + x_i - cec_i), whose solution is
+# c_i = S_i - min(0, S_1, ..., S_i) with S the cumulative sum of x - cec:
+# vectorised (cummin) and differentiable. Returns the new Bx and the carry
+# out of the bottom layer (molc m-3, times dz for molc m-2).
+pg_cascade_excess <- function(x, cec) {
+  n <- x$size(2)
+  S <- torch::torch_cumsum(x - cec, dim = 2)
+  zero <- torch::torch_zeros_like(S[, 1:1, drop = FALSE])
+  m <- torch::torch_cummin(torch::torch_cat(list(zero, S), dim = 2), dim = 2)[[1]]
+  carry <- S - m[, 2:(n + 1), drop = FALSE]
+  carry_in <- torch::torch_cat(list(zero, carry[, 1:(n - 1), drop = FALSE]), dim = 2)
+  list(Bx = x + carry_in - carry, out = carry[, n])
+}
+
+# One step of base biocycling (design.md, section 4.6). Roots take up
+# exchangeable bases at u_i = kb exp(-z_i / zr) Bx_i (molc m-3 yr-1) and
+# litterfall returns the total with the profile w (m-1; the surface layer
+# in pg_simulate()):
+# dBx_i/dt = -k_i Bx_i + w_i sum_j k_j Bx_j dz. Backward Euler: the matrix
+# I + dt (diag(k) - w (k dz)^T) has unit column sums (weighted by dz), so
+# the step conserves bases exactly, and it is an M-matrix, so it keeps them
+# non-negative. Returns the new Bx and the bases taken up (molc m-2).
+pg_biocycling_step <- function(Bx, p, w, grid, dt) {
+  z <- grid_tensor(grid$mid, p$kb)
+  k <- p$kb$unsqueeze(2) * torch::torch_exp(-z / p$zr$unsqueeze(2)) # [B, N] yr-1
+  kdt <- k * dt
+  A <- torch::torch_diag_embed(1 + kdt) - w$unsqueeze(3) * (kdt * grid$dz)$unsqueeze(2)
+  x <- torch::linalg_solve(A, Bx$unsqueeze(3))$squeeze(3)
+  list(Bx = x, uptake = (kdt * x)$sum(dim = 2) * grid$dz)
+}
+
+# Exchangeable bases carried by illuviated clay (design.md, section 4.5).
+# The bases of a layer sit on clay and organic matter in proportion to their
+# shares of the CEC; the clay share moves with the clay mobilised in the
+# step (fraction `op$mobile`) and is deposited with it. Returns the new Bx
+# and the bases leaving the base of the column (molc m-2).
+pg_bases_with_clay <- function(Bx, state, p, op, grid, Na = NULL) {
+  on_clay <- clay_cec(state, p)
+  total <- on_clay + p$a_om$unsqueeze(2) * (state$Cf + state$Cs)
+  share <- on_clay / total$clamp(min = 1e-12) * op$mobile
+  M <- Bx * share
+  out <- pg_route_mobile(M, op, grid)
+  res <- list(Bx = Bx - M + out$deposited, out = out$out)
+  if (!is.null(Na)) { # exchangeable sodium moves in the same proportion
+    M_na <- Na * share
+    o <- pg_route_mobile(M_na, op, grid)
+    res$Na <- Na - M_na + o$deposited
+    res$na_out <- o$out
+  }
+  res
+}
+
+# ---- carbonates and sodium (design.md, sections 4.8 and 4.9) ----------------
+
+# Prefix composition of the clamps f_i(c) = min(H_i, max(L_i, c + D_i)),
+# applied in order down the column, evaluated at c = 0: c_i = f_i(c_{i-1}).
+# Clamps compose into clamps (g o f has D = Df + Dg, L = clamp(Lf + Dg, Lg,
+# Hg), H = clamp(Hf + Dg, Lg, Hg)), so a log-step scan gives every c_i
+# without a loop over layers; differentiable almost everywhere.
+clamp_scan <- function(D, L, H) {
+  n <- D$size(2)
+  clamp <- function(v, lo, hi) torch::torch_minimum(torch::torch_maximum(v, lo), hi)
+  k <- 1L
+  while (k < n) {
+    i0 <- seq_len(n - k)
+    i1 <- (k + 1L):n
+    Dg <- D[, i1, drop = FALSE]; Lg <- L[, i1, drop = FALSE]; Hg <- H[, i1, drop = FALSE]
+    nD <- D[, i0, drop = FALSE] + Dg
+    nL <- clamp(L[, i0, drop = FALSE] + Dg, Lg, Hg)
+    nH <- clamp(H[, i0, drop = FALSE] + Dg, Lg, Hg)
+    keep <- seq_len(k)
+    D <- torch::torch_cat(list(D[, keep, drop = FALSE], nD), dim = 2)
+    L <- torch::torch_cat(list(L[, keep, drop = FALSE], nL), dim = 2)
+    H <- torch::torch_cat(list(H[, keep, drop = FALSE], nH), dim = 2)
+    k <- 2L * k
+  }
+  clamp(D, L, H)
+}
+
+.UNBOUNDED <- 1e30
+
+# Prefix composition of f_i(m) = min(H_i, A_i m + B_i) with A_i >= 0, at
+# m = 0 (g o f: A = Ag Af, B = Ag Bf + Bg, H = min(Hg, Ag Hf + Bg)).
+affine_min_scan <- function(A, B, H) {
+  n <- A$size(2)
+  k <- 1L
+  while (k < n) {
+    i0 <- seq_len(n - k)
+    i1 <- (k + 1L):n
+    Ag <- A[, i1, drop = FALSE]; Bg <- B[, i1, drop = FALSE]
+    nA <- A[, i0, drop = FALSE] * Ag
+    nB <- Ag * B[, i0, drop = FALSE] + Bg
+    nH <- torch::torch_minimum(H[, i1, drop = FALSE], Ag * H[, i0, drop = FALSE] + Bg)
+    keep <- seq_len(k)
+    A <- torch::torch_cat(list(A[, keep, drop = FALSE], nA), dim = 2)
+    B <- torch::torch_cat(list(B[, keep, drop = FALSE], nB), dim = 2)
+    H <- torch::torch_cat(list(H[, keep, drop = FALSE], nH), dim = 2)
+    k <- 2L * k
+  }
+  torch::torch_minimum(H, B)
+}
+
+# Bases above the CEC, with calcite and sodium. In each layer the bases on
+# the exchange complex (x), its calcite (Cc, molc m-3) and what arrives from
+# above (c_{i-1}) fill the CEC; the rest r_i goes down with the water, which
+# carries at most cap_i (calcite solubility times the water leaving the
+# layer, per layer volume): c_i = min(cap_i, max(0, c_{i-1} + x_i + Cc_i -
+# cec_i)). What the water cannot carry precipitates as calcite (r_i - c_i):
+# where the water flux falls with depth (roots take it up) bases accumulate
+# as a calcic horizon, and the upper layers are washed of it. Sodium (Na,
+# part of x) is held more weakly than Ca and Mg: of the sodium in a layer
+# (Na_i + Ns_i + m_{i-1}) the water carries the share s_na c_i / (total_i +
+# (s_na - 1) Na_i), at most all of it and at most na_cap_i (its own limit,
+# c_na times the water flux: sodium salts are soluble and do not take the
+# room of calcite). What stays takes the exchange sites first, up to the
+# CEC, the rest is sodium salts (Ns, part of Cc); the other bases fill the
+# rest of the CEC and settle with the calcite limit. Without cap
+# and calcite this is pg_cascade_excess(). Returns Bx, Cc, Na, Ns and what
+# leaves the bottom (out, na_out; molc m-3, times dz for molc m-2).
+pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL, s_na = NULL,
+                             na_cap = NULL) {
+  n <- x$size(2)
+  zero <- torch::torch_zeros_like(x[, 1:1, drop = FALSE])
+  shift <- function(v) torch::torch_cat(list(zero, v[, 1:(n - 1), drop = FALSE]), dim = 2)
+  cc <- if (is.null(Cc)) torch::torch_zeros_like(x) else Cc
+  hi <- if (is.null(cap)) torch::torch_full_like(x, .UNBOUNDED) else cap
+  carry <- clamp_scan(x + cc - cec, torch::torch_zeros_like(x), hi)
+  if (is.null(Na)) {
+    total <- x + cc + shift(carry)
+    Bx <- torch::torch_minimum(total, cec)
+    return(list(Bx = Bx, Cc = total - Bx - carry, out = carry[, n]))
+  }
+  # sodium: its salts are soluble, so the water takes its share of the
+  # excess without the calcite limit; the share follows the excess the water
+  # carries (carry) and the weaker hold of sodium (s_na)
+  ns <- if (is.null(Ns)) torch::torch_zeros_like(x) else Ns
+  s <- s_na$unsqueeze(2)
+  total0 <- x + cc + shift(carry)
+  alpha <- (carry * s / (total0 + (s - 1) * Na)$clamp(min = 1e-12))$clamp(max = 1)
+  m <- affine_min_scan(alpha, alpha * (Na + ns),
+                       if (is.null(na_cap)) torch::torch_full_like(x, .UNBOUNDED) else na_cap)
+  left <- Na + ns + shift(m) - m # sodium kept in each layer
+  na_ex <- torch::torch_minimum(left, cec)
+  # the other bases fill the rest of the CEC; what is above it goes down at
+  # most at the calcite solubility
+  xr <- x - Na
+  ccr <- cc - ns
+  room <- cec - na_ex
+  cr <- clamp_scan(xr + ccr - room, torch::torch_zeros_like(x), hi)
+  totr <- xr + ccr + shift(cr)
+  Br <- torch::torch_minimum(totr, room)
+  list(Bx = Br + na_ex, Cc = totr - Br - cr + left - na_ex, out = cr[, n] + m[, n],
+       Na = na_ex, Ns = left - na_ex, na_out = m[, n])
+}
+
+# Water leaving each layer (m yr-1): precipitation enters at the surface,
+# roots take it up with depth (e-folding zr) down to the percolation below
+# the root zone. With interannual variability of the precipitation
+# (forcing$prec_cv, the coefficient of variation of the annual total), a
+# year with m times the mean precipitation wets the soil m times deeper:
+# the flux is the mean over a lognormal m (mean 1), by Gauss-Hermite
+# quadrature, w(z) = perc + E[(m prec - perc)+ exp(-z / (m zr))].
+pg_water_flux <- function(p, forcing, grid) {
+  z <- grid_tensor(grid$bottom, p$zr)
+  perc <- forcing$perc$unsqueeze(2)
+  prec <- forcing$prec$unsqueeze(2)
+  zr <- p$zr$unsqueeze(2)
+  if (is.null(forcing$prec_cv)) return(perc + (prec - perc) * torch::torch_exp(-z / zr))
+  s2 <- torch::torch_log1p(forcing$prec_cv$square())$unsqueeze(2)
+  s <- s2$sqrt()
+  w <- torch::torch_zeros_like(perc * z)
+  for (k in seq_along(.GH_NODES)) {
+    m <- torch::torch_exp(s * .GH_NODES[k] - s2 / 2)
+    w <- w + ((prec * m - perc)$clamp(min = 0) * torch::torch_exp(-z / (zr * m))) * .GH_WEIGHTS[k]
+  }
+  perc + w
+}
+
+# Gauss-Hermite rule for a standard normal variable (7 nodes)
+.GH_NODES <- c(-3.750439717725742, -2.366759410734541, -1.154405394739968, 0,
+               1.154405394739968, 2.366759410734541, 3.750439717725742)
+.GH_WEIGHTS <- c(0.0005482688559722184, 0.03075712396758654, 0.2401231786050126, 0.4571428571428571,
+                 0.2401231786050126, 0.03075712396758654, 0.0005482688559722184)

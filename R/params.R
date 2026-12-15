@@ -1,12 +1,49 @@
 # Parameter table: name, transform to the physical scale, default, unit, meaning.
-# Positive quantities are stored as logs; fractions as logits. Keeping the
+# Positive quantities are stored as logs; fractions as logits; quantities of
+# either sign as they are ("identity"). Keeping the
 # stored ("raw") values unconstrained lets gradient descent and, later, the
 # parameter network work without constraints.
 .pg_param_spec <- data.frame(
-  name = c("I_tot", "lambda", "kf", "ks", "h", "D0", "zb"),
-  transform = c("log", "log", "log", "log", "logit", "log", "log"),
-  default = c(0.30, 0.15, 0.50, 0.004, 0.15, 5e-4, 0.30),
-  unit = c("kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m"),
+  name = c(
+    "I_tot", "lambda", "kf", "ks", "h", "D0", "zb",
+    "kw", "Ea", "zw", "y", "kd", "zd", "phi",
+    "yb", "cb", "a_clay", "a_om", "kb", "zr",
+    "ph50", "ph_slope", "ph_al", "kk", "a_kaol",
+    "kgb", "a_gib", "yfe", "rfe", "rfg", "fmo", "t_hm", "hm_perc", "bdep", "w_gt", "tau_hm",
+    "c_cal", "ph_cal", "f_na", "s_na", "ndep", "c_na", "ph_na", "e_na"
+  ),
+  process = c(
+    rep("carbon", 5), rep("bioturbation", 2),
+    rep("weathering", 4), rep("illuviation", 3),
+    rep("leaching", 4), rep("biocycling", 2),
+    rep("acidity", 3), rep("kaolinisation", 2),
+    rep("gibbsite", 2), rep("iron_oxides", 6), "leaching", "iron_oxides", "iron_oxides",
+    "carbonates", "carbonates", "sodium", "sodium", "sodium", "sodium", "sodium", "sodium"
+  ),
+  transform = c(
+    "log", "log", "log", "log", "logit", "log", "log",
+    "log", "log", "log", "logit", "log", "log", "log",
+    "log", "log", "log", "log", "log", "log",
+    "log", "log", "log", "log", "log",
+    "log", "log", "logit", "log", "log", "logit", "log", "identity", "identity", "logit", "log",
+    "log", "identity", "logit", "log", "identity", "log", "identity", "logit"
+  ),
+  default = c(
+    0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
+    2e-5, 60, 1.0, 0.5, 3e-4, 0.25, 3,
+    2, 0.1, 40, 300, 0.01, 0.3,
+    5.55, 0.50, 5, 1e-6, 8,
+    2e-7, 1, 0.03, 1, 10, 0.35, 14, 0, 0, 0.08, 3e5,
+    3, 8.05, 0.2, 100, 0, 1, 10, 0.35
+  ),
+  unit = c(
+    "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
+    "yr-1", "kJ mol-1", "m", "-", "yr-1", "m", "m-1",
+    "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1", "yr-1", "m",
+    "-", "-", "-", "yr-1", "cmolc kg-1",
+    "yr-1", "cmolc kg-1", "-", "-", "-", "-", "degC", "-", "molc m-2 yr-1", "-", "yr",
+    "molc m-3", "-", "-", "-", "molc m-2 yr-1", "molc m-3", "-", "-"
+  ),
   description = c(
     "Total carbon input to the column",
     "e-folding depth of the carbon input profile",
@@ -14,10 +51,108 @@
     "Decay rate of the slow SOC pool",
     "Fraction of decayed fast carbon transferred to the slow pool",
     "Bioturbation diffusivity at the surface",
-    "e-folding depth of bioturbation"
+    "e-folding depth of bioturbation",
+    "Weathering rate of primary minerals at the surface and at 10 degC",
+    "Apparent activation energy of weathering",
+    "e-folding depth of weathering intensity",
+    "Clay yield: weathered mass fraction that becomes clay",
+    "Clay mobilisation rate at the surface and at reference percolation",
+    "e-folding depth of clay mobilisation",
+    "Filter coefficient for suspended clay",
+    "Base cations released per kg of weathered primary minerals",
+    "Base-cation concentration of percolating water at full base saturation",
+    "Exchange capacity of clay",
+    "Exchange capacity of organic carbon",
+    "Root uptake rate of exchangeable bases at the surface",
+    "e-folding depth of root uptake",
+    "pH (H2O) at 50 % base saturation",
+    "Change of pH per unit of log10(BS / (1 - BS))",
+    "pH at which half of the exchangeable acidity is aluminium",
+    "Kaolinisation rate of 2:1 clay at the surface, 10 degC and reference percolation",
+    "Exchange capacity of kaolinite",
+    "Desilication rate of kaolinite to gibbsite at the surface, 10 degC and reference percolation",
+    "Exchange capacity of gibbsite",
+    "Iron (as Fe) released per kg of weathered primary minerals, kept as oxides",
+    "Weathering rate of the resistant iron minerals (Fp), relative to the bulk primary minerals",
+    "Weathering rate of the fast iron minerals (Fg: volcanic glass, olivine, pyroxene), relative to the bulk primary minerals",
+    "Share of the iron oxides that moves with the mobilised clay (relative to the clay's mobile fraction)",
+    "Temperature at which hematite and goethite are equally likely at reference percolation",
+    "Weight of log(percolation / reference) against hematite (drier soils redder)",
+    "Atmospheric deposition of base cations (dust, sea salt) onto the surface layer",
+    "Reddening power of goethite relative to hematite (per unit Fe2O3), for the Munsell hue",
+    "Time scale over which the iron oxides ripen to hematite (ferrihydrite and goethite give way to it)",
+    "Calcite solubility in the soil water (Ca, at soil CO2): what the percolating water carries",
+    "pH (water) of a calcareous layer",
+    "Share of sodium in the bases released by weathering",
+    "Mobility of sodium relative to the other bases in the percolating water",
+    "Atmospheric deposition of sodium (sea salt) onto the surface layer",
+    "Sodium concentration the percolating water carries at most (sodium salts, apart from the calcite limit)",
+    "pH (water) of a sodic layer (sodium carbonate in the soil solution)",
+    "Exchangeable sodium (share of the CEC) at which the pH is halfway to ph_na"
   ),
   stringsAsFactors = FALSE
 )
+
+#' Climatic forcing of simulated profiles
+#'
+#' Forcings drive the processes but are not estimated: mean annual
+#' temperature controls weathering (Arrhenius) and annual percolation controls
+#' clay mobilisation. In the parameter-learning setting (dPL) they are inputs.
+#'
+#' @param temp Mean annual temperature (degC), length 1 or `B`.
+#' @param perc Annual percolation below the root zone (m yr-1), length 1 or
+#'   `B`.
+#' @param prec Annual precipitation (m yr-1), length 1 or `B`; needed by the
+#'   `"carbonates"` process (water entering the soil, taken up by roots with
+#'   depth down to the percolation).
+#' @param prec_cv Coefficient of variation of the annual precipitation
+#'   between years, length 1 or `B`, or `NULL` (no variability). Used by the
+#'   `"carbonates"` process: a wet year wets the soil deeper and carries the
+#'   calcite further down.
+#' @inheritParams pg_param_table
+#' @return A named list of tensors of class `pg_forcing`.
+#' @export
+#' @examples
+#' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
+pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NULL,
+                       dtype = torch::torch_float64(), device = "cpu") {
+  if (!length(temp) %in% c(1L, B) || !length(perc) %in% c(1L, B) ||
+      (!is.null(prec) && !length(prec) %in% c(1L, B))) {
+    stop("`temp`, `perc` and `prec` must have length 1 or B.", call. = FALSE)
+  }
+  out <- list(
+    temp = new_tensor(rep_len(temp, B), dtype = dtype, device = device),
+    perc = new_tensor(rep_len(perc, B), dtype = dtype, device = device)
+  )
+  if (!is.null(prec)) {
+    if (any(prec < perc)) stop("`prec` must be at least `perc`.", call. = FALSE)
+    out$prec <- new_tensor(rep_len(prec, B), dtype = dtype, device = device)
+  }
+  if (!is.null(prec_cv)) {
+    if (!length(prec_cv) %in% c(1L, B) || any(prec_cv < 0)) {
+      stop("`prec_cv` must be non-negative, of length 1 or B.", call. = FALSE)
+    }
+    out$prec_cv <- new_tensor(rep_len(prec_cv, B), dtype = dtype, device = device)
+  }
+  structure(out, class = "pg_forcing")
+}
+
+#' Initial state of a soil column (fresh parent material)
+#'
+#' @param grid A [pg_grid()].
+#' @param clay Initial clay concentration (kg m-3).
+#' @param primary Initial weatherable primary minerals (kg m-3).
+#' @inheritParams pg_param_table
+#' @return A named list of `[B, N]` tensors: `Cf`, `Cs` (no carbon), `P`,
+#'   `Cl`.
+#' @export
+#' @examples
+#' s <- pg_initial_state(pg_grid(1, 0.1), clay = 80, primary = 400)
+pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L,
+                             dtype = torch::torch_float64(), device = "cpu") {
+  full <- function(v) torch::torch_full(c(B, grid$n), v, dtype = dtype, device = device)
+  list(Cf = full(0), Cs = full(0), P = full(primary), Cl = full(clay))
+}
 
 #' Parameters of the soil formation model
 #'
@@ -50,7 +185,7 @@ pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu
   values[names(user)] <- user
   out <- lapply(values, function(v) {
     if (!length(v) %in% c(1L, B)) stop("Each parameter must have length 1 or B.", call. = FALSE)
-    torch::torch_tensor(rep_len(v, B), dtype = dtype, device = device)
+    new_tensor(rep_len(v, B), dtype = dtype, device = device)
   })
   structure(out, class = "pg_params")
 }
@@ -58,7 +193,8 @@ pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu
 #' Move parameters between the physical and the unconstrained scale
 #'
 #' `pg_unconstrain()` maps physical parameters to the unconstrained scale
-#' (log or logit), on which they are optimised; `pg_constrain()` maps back.
+#' (log, logit, or unchanged for parameters of either sign), on which they
+#' are optimised; `pg_constrain()` maps back.
 #' Both are differentiable.
 #'
 #' @param params A `pg_params` list (physical scale).
@@ -69,7 +205,7 @@ pg_unconstrain <- function(params) {
   tr <- stats::setNames(.pg_param_spec$transform, .pg_param_spec$name)
   out <- lapply(names(params), function(nm) {
     x <- params[[nm]]
-    if (tr[[nm]] == "log") torch::torch_log(x) else torch::torch_logit(x)
+    switch(tr[[nm]], log = torch::torch_log(x), logit = torch::torch_logit(x), x)
   })
   stats::setNames(out, names(params))
 }
@@ -80,7 +216,7 @@ pg_constrain <- function(raw) {
   tr <- stats::setNames(.pg_param_spec$transform, .pg_param_spec$name)
   out <- lapply(names(raw), function(nm) {
     x <- raw[[nm]]
-    if (tr[[nm]] == "log") torch::torch_exp(x) else torch::torch_sigmoid(x)
+    switch(tr[[nm]], log = torch::torch_exp(x), logit = torch::torch_sigmoid(x), x)
   })
   structure(stats::setNames(out, names(raw)), class = "pg_params")
 }

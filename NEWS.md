@@ -1,5 +1,113 @@
 # PedoGen 0.0.0.9000
 
+* Milestone M6 (first part): taxonomic trajectories. `pg_horizonate()`
+  describes simulated profiles as genetic horizons; `pg_as_pedons()`
+  turns them into soilKey pedons with simulated and assumed attributes
+  and their provenance; `pg_classify()` classifies them (WRB 2022, SiBCS,
+  USDA); `pg_trajectory()` and `pg_onset()` follow the classes of a profile
+  through time.
+* Base-cation leaching (`pg_simulate(processes = "leaching")`, opt-in):
+  exchangeable bases released by weathering and leached down the profile
+  by percolation; `pg_cec()` and `pg_base_saturation()`. New parameters
+  `yb`, `cb`, `a_clay`, `a_om`. Simulated CEC and base saturation are
+  reported by `pg_as_horizons()` and passed to soilKey.
+* Biocycling of bases (`pg_simulate(processes = "biocycling")`, opt-in):
+  roots take up exchangeable bases and litter returns them at the surface.
+  New parameters `kb` and `zr`; budget `bases_cycled`. Bases above the CEC
+  now move down to layers with room instead of leaving the column.
+* Atmospheric deposition of bases into the surface layer (parameter
+  `bdep`, default 0; budget `bases_deposited`): a floor of base saturation
+  where weathering no longer supplies bases.
+* Calcite (`processes = "carbonates"`, with `leaching`; state `Cc`):
+  bases above the CEC move down with the water, which carries at most the
+  calcite solubility (`c_cal`) times its flux; the flux falls with depth as
+  roots take up the water, so calcite settles as a calcic horizon. Needs
+  precipitation in the forcing (`pg_forcing(prec = )`). Calcareous layers
+  have pH near `ph_cal`; horizons report `calcite` and `caco3_pct`, passed
+  to soilKey.
+* Exchangeable sodium (`processes = "sodium"`, with `leaching`; states
+  `Na` and `Ns`): a share `f_na` of the weathered bases, carried by the
+  water `s_na` times faster than the other bases and as salts up to
+  `c_na` apart from the calcite limit, deposition `ndep`;
+  budgets `sodium_released`, `sodium_deposited`, `sodium_leached`.
+  Horizons report `na_cmol` and `esp_pct`; soilKey receives sodium.
+  Sodium raises the pH above about `e_na` (35 % of the CEC) toward
+  `ph_na` (10).
+* Precipitation that varies between years: `pg_percolation(cv = )`
+  averages the Turc percolation over lognormal years, and
+  `pg_forcing(prec_cv = )` lets wet years wet the soil deeper and carry
+  calcite and sodium salts further down.
+* Base saturation enters the pH relation up to 99.5 %, as in its
+  calibration.
+* The hematite share ripens with soil age (new parameter `tau_hm`, 300
+  kyr; `pg_hematite_fraction(age = )`).
+* Illuviated clay carries its exchangeable bases (in proportion to the
+  clay share of the CEC) when bases are simulated.
+* pH (H2O) and exchangeable Al from the simulated exchange complex:
+  `pg_ph()`, `pg_exchangeable_al()`, parameters `ph50`, `ph_slope`,
+  `ph_al`. Horizons and soilKey pedons carry them, with the sum of
+  exchangeable bases.
+* Kaolinisation of clay (`pg_simulate(processes = "kaolinisation")`,
+  opt-in): 2:1 clay turns into kaolinite (state `Kc`), lowering the CEC of
+  old soils. Parameters `kk`, `a_kaol`; horizons report `kaolinite` and
+  `kaolinite_frac`.
+* Gibbsite (`processes = "gibbsite"`): kaolinite loses silica and turns
+  into gibbsite (state `Gb`); parameters `kgb`, `a_gib`. Horizons report
+  Ki (SiO2 / Al2O3 of the clay), `kaolinite_pct` and `gibbsite_pct`.
+* Iron oxides (`processes = "iron_oxides"`): iron released by weathering
+  is kept as oxides (state `Fo`), a share `fmo` of which moves with the
+  mobilised clay (default 0.35); the hematite share
+  depends on temperature and percolation (`yfe`, `t_hm`). Iron of resistant
+  minerals such as magnetite (optional state `Fp`) turns into oxides at
+  `rfe` times the weathering rate, that of fast-weathering ones such as
+  volcanic glass (optional state `Fg`) at `rfg` times. Horizons report
+  `fe_dcb_pct`, `hematite_pct` and a Munsell hue. All passed to soilKey.
+* Package data: `usgs1590_horizons` gains pH (water), exchangeable cations,
+  base saturation by sum of cations, oxalate Fe and Al, and the moist
+  Munsell hue, value and chroma, and total Fe (`fe_total`); new
+  `usgs1590_clay_minerals` (X-ray clay mineralogy, 0-3 classes).
+  Dithionite Fe recorded as 0 (two Cowlitz River horizons) is missing.
+  Base saturation counts missing exchangeable Na as 0 (Cowlitz River has
+  none), so Cowlitz River now has base saturation.
+  Honcut pH, recorded under a method the release leaves open (water or
+  KCl), is taken as pH in water and flagged (`ph_h2o_assumed`). Total Ca,
+  Mg, Na and K (`ca_total`, `mg_total`, `na_total`, `k_total`).
+* Calibrated defaults from those data: `ph50` = 5.55, `ph_slope` = 0.50,
+  `t_hm` = 14 degC; new parameters `hm_perc` (weight of percolation in the
+  hematite fraction, default 0) and `w_gt` (reddening power of goethite
+  relative to hematite, default 0.08): the Munsell hue follows hematite plus
+  `w_gt` times goethite, and horizons report `goethite_pct` and
+  `redness_pct`.
+
+* Milestone M5: differentiable parameter learning across sites.
+  `pg_fit_dpl()` predicts rates from site covariates (linear or a small
+  network) and fits them jointly to all profiles through the simulator;
+  `pg_predict_dpl()` predicts profiles at sites not used in the fit.
+  `pg_fit_dpl(site_sd = )` adds a hierarchical prior: site deviations
+  (summing to zero over sites) around the covariate trend.
+
+* Milestone M4 (infrastructure): unit harmonisation (`pg_harmonize()`),
+  percolation from climate (`pg_percolation()`, Turc), parent material
+  estimated in `pg_fit(fit_initial = )`, predictions from a fit
+  (`pg_predict_fit()`), and leave-one-profile-out validation against the
+  classical chronofunction (`pg_cv_chronosequence()`).
+* New datasets `usgs1590_profiles` and `usgs1590_horizons`: nine western US
+  soil chronosequences (USGS Bulletin 1590, Rogness et al. 2024, CC0).
+* `pg_harmonize()` gains a coarse-fragment correction.
+
+* Milestone M3: continuous, differentiable age (`pg_simulate(steps = )`,
+  one age per profile); observation operator (`pg_obs_design()`,
+  `pg_observe()`); MAP fitting with shared and per-profile parameters and
+  latent ages (`pg_fit()`); local identifiability analysis
+  (`pg_sensitivity()`) and the exact time-scale symmetry of the model
+  (`pg_time_symmetry()`).
+
+* Milestone M2: weathering of primary minerals into clay (Arrhenius
+  temperature dependence, exact integration) and clay illuviation
+  (mobilisation driven by percolation, filtering operator), climatic
+  forcings (`pg_forcing()`), parent material (`pg_initial_state()`),
+  switchable processes, mineral mass budget, `pg_textural_ratio()`.
+
 * Milestone M1 prototype: two-pool soil organic carbon model with exact
   integration, implicit bioturbation, horizon-support weights, conversion to
   `aqp::SoilProfileCollection`, and gradient tests.
