@@ -2,7 +2,7 @@ skip_if_no_torch()
 
 test_that("autograd gradients match finite differences", {
   g <- pg_grid(0.6, 0.05)
-  W <- torch::torch_tensor(
+  W <- new_tensor(
     pg_horizon_weights(g, top = c(0, 0.1, 0.3), bottom = c(0.1, 0.3, 0.6)),
     dtype = torch::torch_float64()
   )
@@ -59,7 +59,7 @@ test_that("rates can be recovered from a synthetic profile", {
 
 test_that("gradients through weathering and illuviation match finite differences", {
   g <- pg_grid(1, 0.05)
-  W <- torch::torch_tensor(
+  W <- new_tensor(
     pg_horizon_weights(g, top = c(0, 0.2, 0.5), bottom = c(0.2, 0.5, 1)),
     dtype = torch::torch_float64()
   )

@@ -19,6 +19,7 @@ A named list of tensors.
 }
 \description{
 \code{pg_unconstrain()} maps physical parameters to the unconstrained scale
-(log or logit), on which they are optimised; \code{pg_constrain()} maps back.
+(log, logit, or unchanged for parameters of either sign), on which they
+are optimised; \code{pg_constrain()} maps back.
 Both are differentiable.
 }

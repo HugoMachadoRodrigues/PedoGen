@@ -3,7 +3,7 @@
 .Q_REF <- 0.3 # m yr-1
 
 grid_tensor <- function(x, like) {
-  torch::torch_tensor(x, dtype = like$dtype, device = like$device)$unsqueeze(1)
+  new_tensor(x, dtype = like$dtype, device = like$device)$unsqueeze(1)
 }
 
 #' Weathering rate of primary minerals in each layer
@@ -39,7 +39,49 @@ pg_weathering_step <- function(P, Cl, rate, p, dt) {
   P_new <- P * torch::torch_exp(-rate * dt)
   weathered <- P - P_new
   y <- p$y$unsqueeze(2)
-  list(P = P_new, Cl = Cl + y * weathered, dissolved = (1 - y) * weathered)
+  list(P = P_new, Cl = Cl + y * weathered, dissolved = (1 - y) * weathered,
+       weathered = weathered)
+}
+
+# Desilication of clay (design.md, sections 4.4.3 and 4.4.4): 2:1 clay
+# turns into kaolinite (Kc, part of Cl), and kaolinite into gibbsite (Gb,
+# part of Cl), at rates k exp(-Ea/R (1/T - 1/Tref)) (q / q_ref) exp(-z / zw):
+# the temperature and depth dependence of weathering and the leaching
+# dependence of silica removal. Each is exact over a step.
+pg_desilication_rate <- function(k, p, forcing, grid) {
+  temp_k <- forcing$temp + 273.15
+  arrhenius <- torch::torch_exp(-p$Ea / .R_GAS * (1 / temp_k - 1 / .T_REF))
+  z <- grid_tensor(grid$mid, k)
+  (k * arrhenius * forcing$perc / .Q_REF)$unsqueeze(2) * torch::torch_exp(-z / p$zw$unsqueeze(2))
+}
+pg_kaolinisation_rate <- function(p, forcing, grid) pg_desilication_rate(p$kk, p, forcing, grid)
+
+# 2:1 clay is Cl - Kc - Gb; clay mass is unchanged.
+pg_kaolinisation_step <- function(Kc, Cl, rate, dt, Gb = NULL) {
+  other <- if (is.null(Gb)) Kc else Kc + Gb
+  Kc + (Cl - other)$clamp(min = 0) * (1 - torch::torch_exp(-rate * dt))
+}
+
+# Al2Si2O5(OH)4 (258 g mol-1) -> 2 Al(OH)3 (2 x 78 g mol-1): the silica and
+# water lost leave the column in solution.
+.GIBBSITE_YIELD <- 156.0 / 258.2
+
+# Returns the new Kc, Gb, Cl and the mass dissolved (kg m-3).
+pg_gibbsite_step <- function(Kc, Gb, Cl, rate, dt) {
+  conv <- Kc * (1 - torch::torch_exp(-rate * dt))
+  lost <- conv * (1 - .GIBBSITE_YIELD)
+  list(Kc = Kc - conv, Gb = Gb + conv * .GIBBSITE_YIELD, Cl = Cl - lost, dissolved = lost)
+}
+
+# Share of the iron oxides that is hematite (design.md, section 4.4.5):
+# hematite is favoured by warmth and dryness, goethite by cool, wet soils,
+# f = 1 / (1 + exp(-((T - t_hm) / 3 - hm_perc log(q / q_ref)))); given the
+# soil age (yr, length B), it ripens towards f as ferrihydrite and goethite
+# give way to hematite: f (1 - exp(-age / tau_hm)). Length B.
+pg_hematite_fraction <- function(p, forcing, age = NULL) {
+  f <- torch::torch_sigmoid((forcing$temp - p$t_hm) / 3 - p$hm_perc * torch::torch_log(forcing$perc / .Q_REF))
+  if (is.null(age)) return(f)
+  f * (1 - torch::torch_exp(-new_tensor(age, dtype = p$tau_hm$dtype, device = p$tau_hm$device) / p$tau_hm))
 }
 
 #' Clay illuviation operators
@@ -83,12 +125,20 @@ pg_illuviation_operator <- function(p, forcing, grid, dt) {
 #' @export
 pg_illuviation_step <- function(Cl, op, grid) {
   M <- Cl * op$mobile
+  out <- pg_route_mobile(M, op, grid)
+  list(Cl = Cl - M + out$deposited, leached = out$out)
+}
+
+# Routes a mobilised quantity M ([B, N], per layer volume) down the profile
+# with the illuviation operator: returns what is deposited in each layer
+# (per layer volume) and what leaves the base of the column (per m2).
+# Linear in M, so the same routing carries the bases held on the clay.
+pg_route_mobile <- function(M, op, grid) {
   flux <- torch::torch_bmm(op$route, M$unsqueeze(3))$squeeze(3) # F_i, per layer volume
   n <- grid$n
   flux_in <- torch::torch_cat(
     list(torch::torch_zeros_like(flux[, 1, drop = FALSE]), flux[, 1:(n - 1)]),
     dim = 2
   )
-  deposited <- flux_in + M - flux
-  list(Cl = Cl - M + deposited, leached = flux[, n] * grid$dz)
+  list(deposited = flux_in + M - flux, out = flux[, n] * grid$dz)
 }
