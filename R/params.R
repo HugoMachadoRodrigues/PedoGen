@@ -96,6 +96,37 @@
   stringsAsFactors = FALSE
 )
 
+# v2 processes (design.md, section 4.10): colour value and chroma, redox,
+# decalcification and catenas. One row per parameter: name, process,
+# transform, default, unit, description.
+.pg_param_spec <- rbind(.pg_param_spec, do.call(rbind, lapply(list(
+  list("v_dark", "colour", "log", 2.36, "-", "Munsell value (moist) of a horizon rich in organic matter"),
+  list("v_light", "colour", "log", 4.42, "-", "Munsell value (moist) of the mineral matrix without organic matter or iron oxides"),
+  list("oc_v", "colour", "log", 1.78, "%", "Organic carbon (% of the fine earth) that darkens the value by a factor e towards v_dark"),
+  list("fe_v", "colour", "log", 7.95, "%", "Iron oxides (% Fe2O3 of the fine earth) that darken the value by a factor e"),
+  list("c_grey", "colour", "log", 1, "-", "Munsell chroma (moist) of a matrix without iron oxides or organic matter (gleyed)"),
+  list("c_dark", "colour", "log", 2.21, "-", "Munsell chroma (moist) of a horizon rich in organic matter"),
+  list("c_fe", "colour", "log", 2.98, "-", "Chroma given by abundant yellow-brown (goethitic) iron oxides"),
+  list("fe_c", "colour", "log", 0.332, "%", "Iron oxides (% Fe2O3 of the fine earth) at which their chroma is reached to 1 - 1/e"),
+  list("oc_c", "colour", "log", 1.04, "%", "Organic carbon (% of the fine earth) that masks the chroma of the oxides by a factor e"),
+  list("a_red", "colour", "log", 1.01, "-", "Extra chroma of red (hematitic, 10R) oxides relative to yellow-brown ones"),
+  list("k_red", "redox", "log", 1e-3, "yr-1", "Reduction rate of iron oxides in a saturated layer with ample fresh carbon, at 10 degC"),
+  list("oc_red", "redox", "log", 0.01, "kg C m-3 yr-1", "Carbon input at which iron reduction is half its maximum"),
+  list("k_ox", "redox", "log", 10, "yr-1", "Oxidation rate of ferrous iron in aerated soil"),
+  list("d_fe", "redox", "log", 0.01, "m2 yr-1", "Dispersion of ferrous iron in the soil water"),
+  list("r_fe", "redox", "log", 30, "-", "Retardation of ferrous iron relative to the percolating water (water content times sorption)"),
+  list("k_lat", "redox", "log", 0.01, "yr-1", "Export of ferrous iron by flowing groundwater from a saturated layer"),
+  list("d_co2", "decalcification", "log", 30, "m2 yr-1", "Effective diffusivity of CO2 in the soil"),
+  list("f_root", "decalcification", "log", 1, "-", "Root respiration relative to the carbon input (distributed like it)"),
+  list("k_creep", "catena", "log", 0.003, "m2 yr-1", "Soil creep coefficient: soil flux per unit gradient"),
+  list("z_creep", "catena", "log", 0.2, "m", "e-folding depth of the creep velocity"),
+  list("f_lat", "catena", "logit", 0.3, "-", "Share of the water entering a profile that flows laterally to the one below"),
+  list("z_lat", "catena", "log", 0.5, "m", "e-folding depth of the lateral flow")
+), function(r) {
+  data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
+             unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)
+})))
+
 #' Climatic forcing of simulated profiles
 #'
 #' Forcings drive the processes but are not estimated: mean annual
@@ -112,12 +143,21 @@
 #'   between years, length 1 or `B`, or `NULL` (no variability). Used by the
 #'   `"carbonates"` process: a wet year wets the soil deeper and carries the
 #'   calcite further down.
+#' @param wt Mean depth of the water table (m), length 1 or `B`, or `NULL`
+#'   (no water table). Needed by the `"redox"` process.
+#' @param wt_amp Half-range of the seasonal fluctuation of the water table
+#'   (m), length 1 or `B`.
+#' @param wt_base Depth of the slowly permeable layer on which the water
+#'   is perched (m), length 1 or `B`: no saturation below it. `NULL` or
+#'   `Inf` for groundwater.
 #' @inheritParams pg_param_table
 #' @return A named list of tensors of class `pg_forcing`.
 #' @export
 #' @examples
 #' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
+#' pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
 pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NULL,
+                       wt = NULL, wt_amp = 0, wt_base = NULL,
                        dtype = torch::torch_float64(), device = "cpu") {
   if (!length(temp) %in% c(1L, B) || !length(perc) %in% c(1L, B) ||
       (!is.null(prec) && !length(prec) %in% c(1L, B))) {
@@ -137,6 +177,17 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NUL
     }
     out$prec_cv <- new_tensor(rep_len(prec_cv, B), dtype = dtype, device = device)
   }
+  if (!is.null(wt)) {
+    if (!length(wt) %in% c(1L, B) || !length(wt_amp) %in% c(1L, B) || any(wt_amp < 0) ||
+        (!is.null(wt_base) && !length(wt_base) %in% c(1L, B))) {
+      stop("`wt`, `wt_amp` and `wt_base` must have length 1 or B, `wt_amp` non-negative.", call. = FALSE)
+    }
+    out$wt <- new_tensor(rep_len(wt, B), dtype = dtype, device = device)
+    out$wt_amp <- new_tensor(rep_len(wt_amp, B), dtype = dtype, device = device)
+    if (!is.null(wt_base) && any(is.finite(wt_base))) {
+      out$wt_base <- new_tensor(rep_len(pmin(wt_base, 1e6), B), dtype = dtype, device = device)
+    }
+  }
   structure(out, class = "pg_forcing")
 }
 
@@ -145,16 +196,26 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NUL
 #' @param grid A [pg_grid()].
 #' @param clay Initial clay concentration (kg m-3).
 #' @param primary Initial weatherable primary minerals (kg m-3).
+#' @param calcite Calcite inherited from the parent material (molc m-3 of
+#'   base equivalents; 1 % CaCO3 at 1400 kg m-3 is 280 molc m-3), for the
+#'   `"carbonates"` and `"decalcification"` processes; one value or one per
+#'   profile. 0: no `Cc`.
 #' @inheritParams pg_param_table
 #' @return A named list of `[B, N]` tensors: `Cf`, `Cs` (no carbon), `P`,
-#'   `Cl`.
+#'   `Cl`, and `Cc` when `calcite` is positive.
 #' @export
 #' @examples
 #' s <- pg_initial_state(pg_grid(1, 0.1), clay = 80, primary = 400)
-pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L,
+#' s <- pg_initial_state(pg_grid(1, 0.1), calcite = 2800) # 10 % CaCO3
+pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L, calcite = 0,
                              dtype = torch::torch_float64(), device = "cpu") {
   full <- function(v) torch::torch_full(c(B, grid$n), v, dtype = dtype, device = device)
-  list(Cf = full(0), Cs = full(0), P = full(primary), Cl = full(clay))
+  out <- list(Cf = full(0), Cs = full(0), P = full(primary), Cl = full(clay))
+  if (any(calcite > 0)) {
+    if (!length(calcite) %in% c(1L, B)) stop("`calcite` must have length 1 or B.", call. = FALSE)
+    out$Cc <- new_tensor(rep_len(calcite, B), dtype = dtype, device = device)$unsqueeze(2)$expand(c(B, grid$n))$clone()
+  }
+  out
 }
 
 #' Parameters of the soil formation model

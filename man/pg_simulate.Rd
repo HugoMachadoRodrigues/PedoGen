@@ -14,7 +14,8 @@ pg_simulate(
   state = NULL,
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
   record_every = NULL,
-  start = 0
+  start = 0,
+  catena = NULL
 )
 }
 \arguments{
@@ -55,7 +56,14 @@ every step, after bioturbation; not run by default). Iron oxides, kaolinisation 
 their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
 \code{leaching} and precipitation in the forcing) and sodium (4.9, needs
 \code{leaching}) are not run by default. Missing \code{Kc}, \code{Gb}, \code{Fo}, \code{Fp}, \code{Fg},
-\code{Cc}, \code{Na} and \code{Ns} start at 0.}
+\code{Cc}, \code{Na} and \code{Ns} start at 0. The v2 processes (section 4.10) are
+also opt-in: \code{"colour"} (Munsell value and chroma reported by
+\code{\link[=pg_as_horizons]{pg_as_horizons()}} and passed to soilKey; \code{\link[=pg_munsell]{pg_munsell()}}), \code{"redox"}
+(reduction of iron oxides under a water table and their redeposition as
+redox concentrations, state \code{Fm}; needs \code{iron_oxides} and a water table
+in the forcing), \code{"decalcification"} (calcite solubility from the soil
+CO2; needs \code{carbonates}) and \code{"catena"} (profiles chained down a
+hillslope exchange water, bases and soil; needs \code{catena}).}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}
@@ -64,6 +72,10 @@ the final state). With \code{steps}, measured on the oldest profile.}
 \code{B}), added to the recorded \code{times}: a run that continues an earlier
 one (as in \code{\link[=pg_counterfactual]{pg_counterfactual()}}) reports soil ages, which the
 ripening of the iron oxides depends on.}
+
+\item{catena}{A \code{\link[=pg_catena]{pg_catena()}} chaining the profiles down hillslopes, for
+the \code{"catena"} process: lateral flow of water and exchangeable bases,
+and soil creep. All profiles then have the same age.}
 }
 \value{
 A list of class \code{pg_sim} with the final \code{state}, the recorded
@@ -76,8 +88,14 @@ from the atmosphere (\code{bdep}), and with biocycling \code{bases_cycled}
 (taken up by roots) and \code{bases_exported} (taken away with the harvest,
 \code{f_exp}), with sodium
 \code{sodium_released}, \code{sodium_deposited} (\code{ndep}, part of
-\code{bases_deposited}) and \code{sodium_leached} (molc m-2). \code{params} and
-\code{forcing} keep the parameters and forcing.
+\code{bases_deposited}) and \code{sodium_leached} (molc m-2), with redox \code{iron_lost} (kg Fe m-2), with
+a catena \code{bases_lateral} (bases leaving the foot of the hillslope with
+the lateral flow, molc m-2) and, for the mineral mass (primary minerals
+and clay, kg m-2), \code{soil_produced} (from the parent material at the
+base), \code{soil_buried} (below the column) and \code{soil_exported} (from the
+foot of the hillslope). \code{params}, \code{forcing} and \code{processes} keep the
+parameters, forcing (with a catena, its routed percolation) and
+processes.
 }
 \description{
 Runs the column model forward in time for a batch of profiles. Each step

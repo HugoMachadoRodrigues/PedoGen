@@ -4,3 +4,4 @@
 ^design$
 ^\.github$
 ^data-raw$
+^\.git$

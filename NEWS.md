@@ -1,5 +1,27 @@
 # PedoGen 0.0.0.9000
 
+* v2 processes, all opt-in in `pg_simulate()` (`design/design.md`,
+  section 4.10; checks in `dev/v2_run.R` and `design/v2-results.md`):
+  * `"colour"`: Munsell value and chroma (moist) from organic carbon and
+    iron oxides and their form (`pg_munsell()`; ten new parameters
+    calibrated on measured horizons). `pg_as_horizons()` reports
+    `value_moist`, `chroma_moist` and their Munsell notation, and
+    `pg_as_pedons()` passes them to soilKey.
+  * `"redox"`: reduction of iron oxides under a water table, Fe(II)
+    transport and redox concentrations (new state `Fm`), integrated
+    exactly (`pg_redox_operator()`, `pg_saturation()`; six new
+    parameters; budget `iron_lost`). `pg_forcing()` gains `wt`, `wt_amp`
+    and `wt_base`; horizons report `iron_conc` and `redox_conc_pct`, and
+    soilKey pedons `redoximorphic_features_pct`.
+  * `"decalcification"`: calcite solubility from soil CO2 and temperature
+    (`pg_soil_co2()`, `pg_calcite_solubility()`, `pg_calcite_front()`; new
+    parameters `d_co2`, `f_root`).
+  * `"catena"`: profiles chained down a hillslope (`pg_catena()`,
+    `pg_simulate(catena = )`) with lateral water (`pg_catena_water()`),
+    lateral bases and soil creep; new parameters `k_creep`, `z_creep`,
+    `f_lat`, `z_lat`; budgets `bases_lateral`, `soil_produced`,
+    `soil_buried`, `soil_exported`.
+* `pg_initial_state(calcite = )` takes one value per profile.
 * Milestone M6 (second part): land-use counterfactuals.
   `pg_counterfactual()` simulates soils under their native vegetation to
   the age of conversion and continues each under several land uses from

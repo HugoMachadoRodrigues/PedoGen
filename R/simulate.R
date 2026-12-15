@@ -41,7 +41,17 @@
 #'   their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
 #'   `leaching` and precipitation in the forcing) and sodium (4.9, needs
 #'   `leaching`) are not run by default. Missing `Kc`, `Gb`, `Fo`, `Fp`, `Fg`,
-#'   `Cc`, `Na` and `Ns` start at 0.
+#'   `Cc`, `Na` and `Ns` start at 0. The v2 processes (section 4.10) are
+#'   also opt-in: `"colour"` (Munsell value and chroma reported by
+#'   [pg_as_horizons()] and passed to soilKey; [pg_munsell()]), `"redox"`
+#'   (reduction of iron oxides under a water table and their redeposition as
+#'   redox concentrations, state `Fm`; needs `iron_oxides` and a water table
+#'   in the forcing), `"decalcification"` (calcite solubility from the soil
+#'   CO2; needs `carbonates`) and `"catena"` (profiles chained down a
+#'   hillslope exchange water, bases and soil; needs `catena`).
+#' @param catena A [pg_catena()] chaining the profiles down hillslopes, for
+#'   the `"catena"` process: lateral flow of water and exchangeable bases,
+#'   and soil creep. All profiles then have the same age.
 #' @param record_every Record the state every this many years (`NULL`: only
 #'   the final state). With `steps`, measured on the oldest profile.
 #' @param start Age of the soil at the start of the run (yr, length 1 or
@@ -58,8 +68,14 @@
 #'   (taken up by roots) and `bases_exported` (taken away with the harvest,
 #'   `f_exp`), with sodium
 #'   `sodium_released`, `sodium_deposited` (`ndep`, part of
-#'   `bases_deposited`) and `sodium_leached` (molc m-2). `params` and
-#'   `forcing` keep the parameters and forcing.
+#'   `bases_deposited`) and `sodium_leached` (molc m-2), with redox `iron_lost` (kg Fe m-2), with
+#'   a catena `bases_lateral` (bases leaving the foot of the hillslope with
+#'   the lateral flow, molc m-2) and, for the mineral mass (primary minerals
+#'   and clay, kg m-2), `soil_produced` (from the parent material at the
+#'   base), `soil_buried` (below the column) and `soil_exported` (from the
+#'   foot of the hillslope). `params`, `forcing` and `processes` keep the
+#'   parameters, forcing (with a catena, its routed percolation) and
+#'   processes.
 #' @export
 #' @examples
 #' g <- pg_grid(1, 0.05)
@@ -67,10 +83,10 @@
 #' sim
 pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NULL, state = NULL,
                         processes = c("carbon", "weathering", "illuviation", "bioturbation"),
-                        record_every = NULL, start = 0) {
+                        record_every = NULL, start = 0, catena = NULL) {
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
                      "illuviation", "biocycling", "leaching", "carbonates", "sodium",
-                     "bioturbation", "tillage")
+                     "bioturbation", "tillage", "colour", "redox", "decalcification", "catena")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -106,6 +122,25 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["carbonates"]] && is.null(forcing$prec)) {
     stop("`carbonates` needs precipitation in the forcing (`pg_forcing(prec = )`).", call. = FALSE)
   }
+  if (run[["redox"]] && (!run[["iron_oxides"]] || is.null(forcing$wt))) {
+    stop("`redox` needs `iron_oxides` and a water table in the forcing (`pg_forcing(wt = )`).", call. = FALSE)
+  }
+  if (run[["decalcification"]] && !run[["carbonates"]]) {
+    stop("`decalcification` needs `carbonates`.", call. = FALSE)
+  }
+  if (run[["catena"]]) {
+    if (!inherits(catena, "pg_catena") || catena$B != B) {
+      stop("`catena` needs a `pg_catena()` with one entry per profile.", call. = FALSE)
+    }
+    if (length(unique(signif(years_num, 12))) > 1L) {
+      stop("The profiles of a catena must have the same age.", call. = FALSE)
+    }
+    # water routed down the hillslope: the vertical percolation of each
+    # profile drives every other process
+    cat_water <- pg_catena_water(catena, params, forcing)
+    forcing$perc <- cat_water$perc
+    if (!is.null(forcing$prec)) forcing$prec <- torch::torch_maximum(forcing$prec, forcing$perc)
+  }
   if ((run[["kaolinisation"]] || run[["gibbsite"]]) && is.null(state$Kc)) {
     state$Kc <- torch::torch_zeros_like(state$Cl)
   }
@@ -113,6 +148,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["iron_oxides"]] && is.null(state$Fo)) state$Fo <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fp)) state$Fp <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fg)) state$Fg <- torch::torch_zeros_like(state$Cl)
+  if (run[["redox"]] && is.null(state$Fm)) state$Fm <- torch::torch_zeros_like(state$Cl)
   # exchangeable bases: fully saturated parent material unless given
   if (bases && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
   if (run[["carbonates"]] && is.null(state$Cc)) state$Cc <- torch::torch_zeros_like(state$Cl)
@@ -134,9 +170,16 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
   if (run[["tillage"]]) till <- pg_tillage_operator(params$z_till, grid)
+  if (run[["redox"]]) redox <- pg_redox_operator(params, forcing, grid, dt_step)
+  if (run[["catena"]]) {
+    creep <- pg_creep_operator(params, catena, grid, dt_step)
+    # parent material: the base of the initial column
+    parent <- lapply(state, function(x) x[, grid$n])
+  }
   # what the water can carry out of each layer as calcite (molc m-3 per step)
   if (run[["carbonates"]]) {
-    cal_cap <- params$c_cal$unsqueeze(2) * pg_water_flux(params, forcing, grid) * dt_step / grid$dz
+    w_flux <- pg_water_flux(params, forcing, grid)
+    cal_cap <- params$c_cal$unsqueeze(2) * w_flux * dt_step / grid$dz
   }
 
   every <- if (is.null(record_every)) n_steps else
@@ -159,6 +202,14 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     budget$bases_cycled <- zero_b
     budget$bases_exported <- zero_b
   }
+  if (run[["redox"]]) budget$iron_lost <- zero_b
+  if (run[["catena"]]) {
+    if (bases) budget$bases_lateral <- zero_b
+    budget$soil_produced <- zero_b
+    budget$soil_buried <- zero_b
+    budget$soil_exported <- zero_b
+  }
+  respired_rate <- torch::torch_zeros_like(state$Cl)
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
@@ -166,6 +217,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       state$Cf <- out$Cf
       state$Cs <- out$Cs
       budget$respired <- budget$respired + out$respired$sum(dim = 2) * grid$dz
+      respired_rate <- out$respired / dt_step
     }
     if (run[["weathering"]]) {
       out <- pg_weathering_step(state$P, state$Cl, w_rate, params, dt_step)
@@ -208,7 +260,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       # fraction and routing); iron oxides coat the clay but also the silt and
       # sand and cement aggregates, so only a share fmo of them moves with it
       for (v in intersect(c("Kc", "Gb", "Fo"), names(state))) {
-        M_v <- state[[v]] * illu$mobile
+        # redox concentrations (Fm, part of Fo) do not move with the clay
+        M_v <- (if (v == "Fo") matrix_iron(state) else state[[v]]) * illu$mobile
         if (v == "Fo" && !is.null(params$fmo)) M_v <- M_v * params$fmo$unsqueeze(2)
         state[[v]] <- state[[v]] - M_v + pg_route_mobile(M_v, illu, grid)$deposited
       }
@@ -224,6 +277,20 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       out <- pg_illuviation_step(state$Cl, illu, grid)
       state$Cl <- out$Cl
       budget$leached <- budget$leached + out$leached
+    }
+    if (run[["redox"]]) {
+      out <- pg_redox_step(state$Fo, state$Fm, redox, grid)
+      state$Fo <- out$Fo
+      state$Fm <- out$Fm
+      budget$iron_lost <- budget$iron_lost + out$lost
+    }
+    if (run[["catena"]] && bases) {
+      # exchangeable bases move with the lateral flow to the profile below
+      out <- catena_bases_step(state$Bx, pg_cec(state, params), state$Na, params, cat_water,
+                               catena, grid, dt_step)
+      state$Bx <- out$Bx
+      if (!is.null(out$Na)) state$Na <- out$Na
+      budget$bases_lateral <- budget$bases_lateral + out$out
     }
     if (run[["biocycling"]] && !run[["leaching"]]) {
       # plants take up Ca, Mg and K, not sodium
@@ -253,6 +320,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       }
       dep <- top(dep_top)
       budget$bases_deposited <- budget$bases_deposited + dep_top$squeeze(2)
+      if (run[["decalcification"]]) {
+        # calcite solubility from the CO2 of the soil air of this step
+        sol <- pg_calcite_solubility(pg_soil_co2(respired_rate, params, forcing, grid), params, forcing)
+        cal_cap <- sol * w_flux * dt_step / grid$dz
+      }
       out <- pg_leaching_step(state$Bx, dep, pg_cec(state, params), params, forcing, grid, dt_step,
                               Cc = state$Cc, Na = state$Na, Ns = state$Ns,
                               na_released = na_dep,
@@ -277,6 +349,18 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     if (run[["tillage"]]) {
       state <- lapply(state, function(x) pg_apply_transport(till, x))
     }
+    if (run[["catena"]]) {
+      # soil creeps down the hillslope (every state variable moves with it)
+      for (v in names(state)) {
+        out <- pg_creep_apply(creep, state[[v]], parent[[v]])
+        state[[v]] <- out$x
+        if (v %in% c("P", "Cl")) {
+          budget$soil_produced <- budget$soil_produced + out$produced
+          budget$soil_buried <- budget$soil_buried + out$buried
+          budget$soil_exported <- budget$soil_exported + out$exported
+        }
+      }
+    }
     if (i %% every == 0L || i == n_steps) {
       history[[length(history) + 1L]] <- state
       recorded <- c(recorded, i)
@@ -292,7 +376,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       list(
         state = state, history = history, times = times, grid = grid,
         dt = dt_num, steps = n_steps, years = years_t,
-        initial = initial, input = input, params = params, forcing = forcing
+        initial = initial, input = input, params = params, forcing = forcing,
+        processes = processes, catena = catena
       ),
       budget
     ),

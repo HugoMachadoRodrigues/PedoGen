@@ -42,7 +42,7 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
   if (k < 1L) stop("`k` must be at least 1.", call. = FALSE)
   avg <- intersect(c("soc", "primary", "clay", "soc_pct", "clay_pct", "bases", "cec",
                      "cec_cmol", "bases_cmol", "kaolinite", "gibbsite", "iron", "hematite",
-                     "goethite", "redness", "calcite", "na", "age"), names(hz))
+                     "goethite", "redness", "calcite", "na", "iron_conc", "age"), names(hz))
   # pH and Al of a horizon follow from its own base saturation and acidity
   # (the relations are not linear, so layer values are not averaged)
   acid <- NULL
@@ -57,6 +57,10 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
   } else {
     avg <- c(avg, intersect(c("ph_h2o", "al", "al_cmol"), names(hz)))
   }
+  # Munsell value and chroma of a horizon follow from its own carbon and
+  # iron oxides (not averaged)
+  colour <- if (inherits(x, "pg_sim") && "colour" %in% x$processes) colour_params(x$params)
+  if (is.null(colour)) avg <- c(avg, intersect(c("value_moist", "chroma_moist"), names(hz)))
   out <- lapply(split(hz, factor(hz$id, levels = unique(hz$id))), function(p) {
     p <- p[order(p$top), ]
     n <- nrow(p)
@@ -77,6 +81,7 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
       res$esp_pct <- 100 * res$na / pmax(res$cec, 1e-12)
     }
     res <- mineral_columns(res)
+    if (!is.null(colour)) res <- colour_columns(res, colour[colour$id == p$id[1], ])
     if (!is.null(acid)) {
       a <- acid[acid$id == p$id[1], ]
       res$ph_h2o <- ph_from_bs(res$bs_pct / 100, a$ph50, a$slope,
@@ -181,10 +186,12 @@ pg_as_pedons <- function(x, static = list(), site = list(), k = 5L, min_thicknes
     tab <- data.frame(top_cm = h$top, bottom_cm = h$bottom, clay_pct = h$clay_pct,
                       oc_pct = h$soc_pct)
     for (v in c("cec_cmol", "bs_pct", "ph_h2o", "al_cmol", "kaolinite_pct", "gibbsite_pct",
-                "fe_dcb_pct", "munsell_hue_moist", "caco3_pct")) {
+                "fe_dcb_pct", "munsell_hue_moist", "munsell_value_moist",
+                "munsell_chroma_moist", "caco3_pct")) {
       if (v %in% names(h)) tab[[v]] <- h[[v]]
     }
     if ("ki" %in% names(h)) tab$sio2_al2o3_clay <- h$ki
+    if ("redox_conc_pct" %in% names(h)) tab$redoximorphic_features_pct <- h$redox_conc_pct
     # the simulated sum of exchangeable bases, reported as Ca (soilKey keys
     # compare the sum Ca + Mg + K + Na with Al)
     if ("bases_cmol" %in% names(h)) {
