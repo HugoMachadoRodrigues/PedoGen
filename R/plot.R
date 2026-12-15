@@ -14,8 +14,10 @@
 #' @param labels Legend labels, one per drawn profile; defaults to the
 #'   profile ages.
 #' @param col Line colours, one per drawn profile.
+#' @param lty Line types, one per drawn profile (recycled).
 #' @param legend Draw a legend in the first panel?
-#' @param ... Passed to [graphics::plot()] for every panel (e.g. `ylim`).
+#' @param ... Passed to [graphics::plot()] for every panel, e.g. `ylim =
+#'   c(100, 0)` to show the upper metre (depth in cm, surface last).
 #' @return `x`, invisibly.
 #' @export
 #' @examples
@@ -23,7 +25,7 @@
 #' sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
 #' plot(sim, vars = c("soc_pct", "clay_pct"))
 plot.pg_sim <- function(x, vars = c("soc_pct", "clay_pct"), time = nrow(x$times), profiles = NULL,
-                        labels = NULL, col = NULL, legend = TRUE, ...) {
+                        labels = NULL, col = NULL, lty = 1, legend = TRUE, ...) {
   h <- pg_as_horizons(x, time = time, spc = FALSE)
   ids <- unique(h$id)
   if (is.null(profiles)) profiles <- seq_along(ids)
@@ -34,23 +36,28 @@ plot.pg_sim <- function(x, vars = c("soc_pct", "clay_pct"), time = nrow(x$times)
   }
   if (is.null(col)) col <- rep_len(pg_palette(), length(profiles))
   if (is.null(labels)) labels <- format_age(x$times[time, profiles])
+  lty <- rep_len(lty, length(profiles))
   old <- graphics::par(mfrow = c(1, length(vars)), mar = c(4.2, 4.2, 1.5, 0.8), mgp = c(2.4, 0.7, 0),
                        las = 1, tcl = -0.3)
   on.exit(graphics::par(old))
-  depth <- c(0, max(h$bottom))
+  dots <- list(...)
+  ylim <- if (is.null(dots$ylim)) c(max(h$bottom), 0) else dots$ylim
+  dots$ylim <- NULL
   for (v in seq_along(vars)) {
     rng <- range(h[h$id %in% ids[profiles], vars[v]], na.rm = TRUE)
     if (diff(rng) == 0) rng <- rng + c(-0.5, 0.5)
-    graphics::plot(NA, xlim = rng, ylim = rev(depth), xlab = pg_label(vars[v]),
-                   ylab = if (v == 1) "Depth (cm)" else "", frame.plot = FALSE, ...)
+    do.call(graphics::plot, c(list(NA, xlim = rng, ylim = ylim, xlab = pg_label(vars[v]),
+                                   ylab = if (v == 1) "Depth (cm)" else "", frame.plot = FALSE),
+                              dots))
     graphics::grid(col = "grey90", lty = 1)
     for (k in seq_along(profiles)) {
       d <- h[h$id == ids[profiles[k]], ]
       graphics::lines(rep(d[[vars[v]]], each = 2), as.vector(rbind(d$top, d$bottom)),
-                      col = col[k], lwd = 2)
+                      col = col[k], lty = lty[k], lwd = 2)
     }
     if (legend && v == 1 && length(profiles) > 1) {
-      graphics::legend("bottomright", legend = labels, col = col, lwd = 2, bty = "n", cex = 0.85)
+      graphics::legend("bottomright", legend = labels, col = col, lty = lty, lwd = 2, bty = "n",
+                       cex = 0.85)
     }
   }
   invisible(x)
@@ -68,7 +75,8 @@ format_age <- function(a) {
 
 # axis labels of the horizon-table columns
 pg_label <- function(v) {
-  labs <- c(soc_pct = "Organic carbon (%)", clay_pct = "Clay (%)", soc = "Organic carbon (kg m-3)",
+  labs <- c(soc_pct = "Organic carbon (%)", soc_fast = "Fast carbon (kg m-3)",
+            soc_slow = "Slow carbon (kg m-3)", clay_pct = "Clay (%)", soc = "Organic carbon (kg m-3)",
             clay = "Clay (kg m-3)", primary = "Primary minerals (kg m-3)",
             bs_pct = "Base saturation (%)", ph_h2o = "pH (H2O)", cec_cmol = "CEC (cmolc kg-1)",
             al_cmol = "Exchangeable Al (cmolc kg-1)", bases_cmol = "Exchangeable bases (cmolc kg-1)",

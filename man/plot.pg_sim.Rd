@@ -11,6 +11,7 @@
   profiles = NULL,
   labels = NULL,
   col = NULL,
+  lty = 1,
   legend = TRUE,
   ...
 )
@@ -31,9 +32,11 @@ profile ages.}
 
 \item{col}{Line colours, one per drawn profile.}
 
+\item{lty}{Line types, one per drawn profile (recycled).}
+
 \item{legend}{Draw a legend in the first panel?}
 
-\item{...}{Passed to \code{\link[graphics:plot]{graphics::plot()}} for every panel (e.g. \code{ylim}).}
+\item{...}{Passed to \code{\link[graphics:plot]{graphics::plot()}} for every panel, e.g. \code{ylim = c(100, 0)} to show the upper metre (depth in cm, surface last).}
 }
 \value{
 \code{x}, invisibly.

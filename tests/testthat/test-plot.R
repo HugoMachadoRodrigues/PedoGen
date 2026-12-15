@@ -6,6 +6,7 @@ test_that("plot.pg_sim draws depth profiles and returns the simulation", {
   on.exit({ grDevices::dev.off(); unlink(f) })
   expect_identical(plot(sim, vars = c("soc_pct", "clay_pct")), sim)
   expect_silent(plot(sim, vars = "soc", profiles = 2, legend = FALSE))
+  expect_silent(plot(sim, vars = "clay", ylim = c(30, 0)))
   expect_error(plot(sim, vars = "bs_pct"), "Not in the simulation")
 })
 

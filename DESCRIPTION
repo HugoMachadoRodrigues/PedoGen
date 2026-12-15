@@ -20,6 +20,8 @@ Suggests:
     soilKey,
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
+Remotes: 
+    HugoMachadoRodrigues/soilKey
 Config/testthat/edition: 3
 Imports: 
     graphics,
