@@ -22,6 +22,11 @@
     `f_lat`, `z_lat`; budgets `bases_lateral`, `soil_produced`,
     `soil_buried`, `soil_exported`.
 * `pg_initial_state(calcite = )` takes one value per profile.
+* The equations and examples of the v2 processes are in
+  `vignette("iron-colour")` (value, chroma and redox),
+  `vignette("bases-ph")` (decalcification) and a new
+  `vignette("hillslope")` (catena); the new functions are in the pkgdown
+  reference, and `plot()` labels the colour and redox columns.
 * Documentation: ten vignettes, one per theme, with the equations of every
   process, figures and tables (getting started; carbon and bioturbation;
   weathering and clay; bases and pH; iron and colour; parameters and

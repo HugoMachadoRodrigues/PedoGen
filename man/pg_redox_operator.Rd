@@ -42,3 +42,8 @@ stay non-negative. Oxides of the matrix are reduced at the rate \code{r}
 alone (\verb{exp(-r dt)}); what is redeposited goes to the redox
 concentrations (\code{Fm}).
 }
+\examples{
+g <- pg_grid(1, 0.1)
+op <- pg_redox_operator(pg_params(), pg_forcing(wt = 0.5, wt_amp = 0.3), g, dt = 50)
+round(as.numeric(op$keep[1, ]), 3) # matrix oxides left unreduced after 50 yr
+}

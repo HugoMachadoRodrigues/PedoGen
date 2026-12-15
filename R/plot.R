@@ -82,6 +82,8 @@ pg_label <- function(v) {
             al_cmol = "Exchangeable Al (cmolc kg-1)", bases_cmol = "Exchangeable bases (cmolc kg-1)",
             fe_dcb_pct = "Dithionite Fe (%)", kaolinite_pct = "Kaolinite (% of clay)",
             gibbsite_pct = "Gibbsite (%)", caco3_pct = "CaCO3 (%)", esp_pct = "Exchangeable Na (% of CEC)",
-            redness_pct = "Redness, Fe2O3 (%)", hematite_pct = "Hematite (%)", goethite_pct = "Goethite (%)")
+            redness_pct = "Redness, Fe2O3 (%)", hematite_pct = "Hematite (%)", goethite_pct = "Goethite (%)",
+            value_moist = "Moist value", chroma_moist = "Moist chroma",
+            redox_conc_pct = "Oxides in concentrations (%)", iron_conc = "Fe in concentrations (kg m-3)")
   if (v %in% names(labs)) labs[[v]] else v
 }

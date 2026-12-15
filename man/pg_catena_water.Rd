@@ -14,9 +14,9 @@ pg_catena_water(catena, p, forcing)
 \item{forcing}{A \code{\link[=pg_forcing]{pg_forcing()}} list: local percolation.}
 }
 \value{
-A list with \code{perc} (vertical percolation, m yr-1, length \code{B})
-and \code{lateral} (lateral flow leaving each profile, m2 yr-1 per m of
-contour, length \code{B}).
+A list of two tensors of length \code{B}: \code{perc} (vertical
+percolation, m yr-1) and \code{lateral} (lateral flow leaving each profile,
+m2 yr-1 per m of contour).
 }
 \description{
 Of the water that enters a profile, the local percolation (\code{perc} of the
@@ -29,4 +29,10 @@ The lateral share grows with the gradient (Darcy flow along the slope),
 on flat summits and toeslopes, where the water from upslope percolates.
 Profiles at the foot of the slope then get more water than the rain
 gives them.
+}
+\examples{
+ct <- pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
+w <- pg_catena_water(ct, pg_params(B = 5), pg_forcing(perc = 0.25, B = 5))
+round(as.numeric(w$perc), 3)    # vertical percolation, m yr-1
+round(as.numeric(w$lateral), 3) # lateral flow leaving each profile
 }

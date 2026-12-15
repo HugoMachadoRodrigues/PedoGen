@@ -23,8 +23,11 @@ num <- function(x) as.numeric(torch::as_array(x$detach()))
 pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 ```
 
-Process covered: `"iron_oxides"`, read through `pg_as_horizons()`
-(dithionite Fe, hematite, goethite, redness and Munsell hue).
+Processes covered: `"iron_oxides"`, read through `pg_as_horizons()`
+(dithionite Fe, hematite, goethite, redness and Munsell hue), and the
+opt-in `"colour"` (Munsell value and chroma, `pg_munsell()`) and `"redox"`
+(reduction under a water table and redox concentrations,
+`pg_saturation()`, `pg_redox_operator()`).
 
 Old soils redden. Weathering frees the iron of primary minerals, which
 precipitates as oxides: goethite (yellowish brown) and hematite (red).
@@ -101,14 +104,15 @@ goethite, as % Fe₂O₃ of the fine earth, and the moist Munsell hue follows:
 | 1.5 - 5 | 2.5YR |
 | ≥ 5 | 10R |
 
-Value and chroma are not simulated in this version.
+Value and chroma come from the opt-in process `"colour"` (see
+[Value and chroma](#value-and-chroma)).
 
 # Hue across climate and age
 
 Twenty-five profiles in one batch: five temperatures by five ages, a parent
 material rich in weatherable minerals.
 
-```{r chart, fig.height = 4.2, fig.cap = "Figure 2. Simulated moist hue of the reddest layer of each profile, with its dithionite Fe. Tiles are drawn at value 4 and chroma 8, which the model does not simulate."}
+```{r chart, fig.height = 4.2, fig.cap = "Figure 2. Simulated moist hue of the reddest layer of each profile, with its dithionite Fe. Tiles are drawn at value 4 and chroma 8, to show the hue alone."}
 g <- pg_grid(2, 0.05)
 temps <- c(5, 10, 15, 20, 25)
 ages <- c(1e3, 1e4, 1e5, 3e5, 1e6)
@@ -190,12 +194,150 @@ The goethite weight alone brings the error of all horizons to 1.51; the
 ripening of hematite does the rest. Source: `design/m6-calibration-results.md`
 in the repository.
 
+# Value and chroma
+
+With `processes = "colour"`, the moist Munsell value and chroma are
+computed from the simulated organic carbon $OC$ (% of the fine earth) and
+iron oxides $Fe$ (% Fe₂O₃). Organic matter darkens a soil and masks the
+colour of its oxides; the oxides darken it a little and give it its
+chroma, hematite more than goethite:
+
+$$
+V = v_\mathrm{dark} + (v_\mathrm{light} - v_\mathrm{dark})\,e^{-OC/oc_v}\,e^{-Fe/fe_v},
+$$
+
+$$
+C = c_\mathrm{dark} + \left[c_\mathrm{grey} + c_\mathrm{fe}\left(1 - e^{-Fe/fe_c}\right)(1 + a_\mathrm{red}\,\rho) - c_\mathrm{dark}\right] e^{-OC/oc_c} .
+$$
+
+The form of the oxides $\rho$ (0 at 10YR, 1 at 10R) comes from the
+redness $R$ of the hue relation, $\rho = \min(1, \max(0, \ln(R/0.3) /
+\ln(5/0.3)))$. A matrix with neither oxides nor organic matter has chroma
+$c_\mathrm{grey}$ = 1: it is gleyed. Value and chroma are diagnostic, like
+the hue: no state, a differentiable function of the state
+(`pg_munsell()`). `pg_as_horizons()` reports them as `value_moist` and
+`chroma_moist`, and rounded to the chips of the charts as
+`munsell_value_moist` and `munsell_chroma_moist`.
+
+The nine coefficients were fitted on the 306 non-calcareous horizons of
+five USGS chronosequences with measured moist colour, organic carbon and
+dithionite iron. The value error is 0.60 units (sd of the data 0.75) and
+the chroma error 0.92 (sd 1.41). On the simulated chronosequences, from
+simulated carbon and iron, they are 0.67 and 0.94: most of the error is
+the relation's. Calcite, sand grains and bleaching lighten a soil, which
+the relation does not represent.
+
+```{r munsell, fig.height = 3.8, fig.cap = "Figure 5. Moist value and chroma against organic carbon, for three iron oxide contents of goethite (10YR)."}
+p <- pg_params()
+k <- function(nm) num(p[[nm]])
+oc <- seq(0, 6, by = 0.05)
+fe <- c(0.1, 0.5, 3)
+val <- function(oc, fe) k("v_dark") + (k("v_light") - k("v_dark")) * exp(-oc / k("oc_v")) * exp(-fe / k("fe_v"))
+chr <- function(oc, fe) k("c_dark") + (k("c_grey") + k("c_fe") * (1 - exp(-fe / k("fe_c"))) - k("c_dark")) *
+  exp(-oc / k("oc_c"))
+op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
+plot(NA, xlim = range(oc), ylim = c(2, 4.5), xlab = "Organic carbon (%)", ylab = "Moist value")
+for (j in seq_along(fe)) lines(oc, val(oc, fe[j]), lwd = 2, col = pal[j])
+legend("topright", paste(fe, "% Fe2O3"), col = pal[1:3], lwd = 2, bty = "n")
+plot(NA, xlim = range(oc), ylim = c(1, 5), xlab = "Organic carbon (%)", ylab = "Moist chroma")
+for (j in seq_along(fe)) lines(oc, chr(oc, fe[j]), lwd = 2, col = pal[j])
+par(op)
+```
+
+# Redox and iron redistribution
+
+Under a water table, microbes respiring fresh organic matter reduce the
+iron oxides. The Fe(II) they free is mobile: it moves with the water and
+precipitates again where the soil is aerated, as mottles and nodules, or
+leaves with the groundwater. The matrix is depleted of its iron and turns
+grey, the redoximorphic features of hydric soils.
+
+The opt-in process `"redox"` needs `"iron_oxides"` and a water table in
+the forcing: `pg_forcing(wt = , wt_amp = )` gives its mean depth $z_w$ and
+the half-range $a$ of its yearly oscillation (m). A layer at depth $z$ is
+saturated for the share of the year
+
+$$
+s(z) = \frac{1}{2} + \frac{1}{\pi}\,\arcsin\!\left(\min\!\left(1, \max\!\left(-1, \frac{z - z_w}{a}\right)\right)\right)
+$$
+
+(`pg_saturation()`); a perched water table stands on a slowly permeable
+layer at `wt_base`, below which $s = 0$. In the saturated part of the
+year the oxides are reduced at the rate
+
+$$
+r = k_\mathrm{red}\,A(T)\,s\,\frac{I}{I + oc_\mathrm{red}},
+$$
+
+with $A(T)$ the Arrhenius factor of weathering and $I$ the carbon input of
+the layer (kg C m⁻³ yr⁻¹). Fe(II) moves down with the percolating water
+(velocity $q/r_\mathrm{fe}$), spreads by dispersion ($d_\mathrm{fe}$), is
+oxidised where the soil is aerated (rate $k_\mathrm{ox}(1 - s)$) and
+leaves with flowing groundwater ($k_\mathrm{lat}\,s$) or through the base.
+It lives days to months, so within a step its transport is at steady
+state: a source $M$ gives $K c = M$, with $K$ the tridiagonal
+transport-reaction operator. The oxides then follow a linear system,
+
+$$
+\frac{dF_o}{dt} = Q\,F_o, \qquad
+Q = \left(\mathrm{diag}\!\left(k_\mathrm{ox}(1 - s)\right) K^{-1} - I\right) \mathrm{diag}(r),
+$$
+
+integrated exactly over a step, $F_o(t + \Delta t) = e^{Q \Delta t}
+F_o(t)$ (`pg_redox_operator()`). $Q$ has non-negative entries off the
+diagonal and columns summing to at most 0, so the oxides stay
+non-negative and the result does not depend on the step. The redeposited
+oxides are a new state $F_m$, a part of $F_o$: the matrix oxides
+($F_o - F_m$) are only reduced, and everything redeposited goes to $F_m$.
+`pg_as_horizons()` reports `iron_conc` (Fe in concentrations) and
+`redox_conc_pct` (its share of the oxides), and the hue, value and chroma
+are those of the matrix. The iron that leaves is the budget `iron_lost`.
+
+A hydrosequence of four profiles, 10 kyr old, with an inherited 1 % of
+iron oxides and the mean water table at 0.3, 0.6, 1 and 5 m:
+
+```{r redox, fig.cap = "Figure 6. Saturated share of the year, iron in redox concentrations and moist chroma of a hydrosequence. The shallower the water table, the deeper the grey (chroma 2 or less) matrix."}
+g <- pg_grid(2, 0.05)
+wt <- c(0.3, 0.6, 1, 5)
+st <- pg_initial_state(g, clay = 150, primary = 400, B = length(wt))
+st$Fo <- torch::torch_full(c(length(wt), g$n), 14, dtype = torch::torch_float64())
+fw <- pg_forcing(temp = 12, perc = 0.25, prec = 0.8, B = length(wt), wt = wt, wt_amp = 0.4)
+sim_r <- pg_simulate(pg_params(B = length(wt)), g, years = 1e4, steps = 50, forcing = fw, state = st,
+                     processes = c("carbon", "weathering", "iron_oxides", "illuviation", "redox",
+                                   "bioturbation", "colour"))
+hr <- pg_as_horizons(sim_r, spc = FALSE)
+hr$saturation <- as.vector(t(matrix(num(pg_saturation(fw, g)), length(wt))))
+op <- par(mfrow = c(1, 3), mar = c(4, 0.5, 1, 0.5), oma = c(0, 4, 0, 0), las = 1)
+panel <- function(v, xlab, xlim, first = FALSE) {
+  plot(NA, xlim = xlim, ylim = c(200, 0), xlab = xlab, ylab = "", yaxt = if (first) "s" else "n")
+  for (b in seq_along(wt)) {
+    d <- hr[hr$id == unique(hr$id)[b], ]
+    lines(d[[v]], (d$top + d$bottom) / 2, lwd = 2, col = pal[b])
+  }
+}
+panel("saturation", "Saturated share of the year", c(0, 1), first = TRUE)
+legend("bottomleft", paste("water table", wt, "m"), col = pal[seq_along(wt)], lwd = 2, bty = "n")
+panel("redox_conc_pct", "Oxides in concentrations (%)", c(0, 100))
+panel("chroma_moist", "Moist chroma of the matrix", c(0, 5))
+mtext("Depth (cm)", side = 2, outer = TRUE, line = 2.5, las = 0)
+par(op)
+```
+
+With the water table at 0.3 and 0.6 m, the matrix is grey through the
+saturated zone and nearly all the oxides are in concentrations. At 1 m the
+concentrations form in the zone where the water table moves, and the
+matrix keeps some colour. At 5 m nothing changes. The defaults are chosen,
+not fitted: none of the calibration chronosequences is gleyed. Two limits:
+the electron donor is the fresh carbon input only, so a subsoil saturated
+all year but without roots keeps its oxides; and the water table is a
+forcing, not computed from the water balance.
+
 # Parameters of this vignette
 
 ```{r table, echo = FALSE}
 tab <- pg_param_table()
-knitr::kable(tab[tab$process == "iron_oxides", c("name", "default", "unit", "description")],
-             row.names = FALSE)
+knitr::kable(tab[tab$process %in% c("iron_oxides", "colour", "redox"),
+                 c("name", "process", "default", "unit", "description")], row.names = FALSE)
 ```
 
 # References

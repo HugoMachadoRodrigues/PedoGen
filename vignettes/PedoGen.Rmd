@@ -104,6 +104,7 @@ unstable.
 | `Cl` | kg m⁻³ | Clay (all clay minerals) | weathering, illuviation |
 | `Kc`, `Gb` | kg m⁻³ | Kaolinite and gibbsite (part of the clay) | kaolinisation, gibbsite |
 | `Fo`, `Fp`, `Fg` | kg Fe m⁻³ | Iron oxides; iron of resistant and of fast-weathering minerals | iron_oxides |
+| `Fm` | kg Fe m⁻³ | Iron oxides in redox concentrations (part of `Fo`) | redox |
 | `Bx` | molc m⁻³ | Exchangeable bases (Ca, Mg, K, Na) | leaching, biocycling |
 | `Cc`, `Ns` | molc m⁻³ | Calcite; sodium salts (part of `Cc`) | carbonates, sodium |
 | `Na` | molc m⁻³ | Exchangeable sodium (part of `Bx`) | sodium |
@@ -201,7 +202,8 @@ data.frame(age = ages,
 # More processes
 
 The default run has four processes. The exchange complex, the soil reaction,
-clay mineralogy, iron oxides, calcite and sodium are opt-in. With leaching
+clay mineralogy, iron oxides, soil colour, redox, calcite, decalcification,
+sodium and the hillslope catena are opt-in. With leaching
 and biocycling the profile acidifies from the top down:
 
 ```{r acid, fig.cap = "Figure 4. Base saturation and pH once bases are leached and cycled by roots. A depletion front moves down with age."}
@@ -280,7 +282,8 @@ exchange complex, with its own coupled step, converges faster
 
 # Where to go next
 
-- The equations of each process: the four process vignettes.
+- The equations of each process: the process vignettes, including
+  `vignette("hillslope")` for profiles chained down a slope.
 - Fitting the model to measured profiles: `vignette("inversion")`.
 - Classifying simulated profiles: `vignette("classification")`.
 - The design document, `design/design.md` in the source repository, is the
