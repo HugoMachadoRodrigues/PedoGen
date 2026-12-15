@@ -385,6 +385,7 @@ simulated exchange complex, computed when bases are simulated
 
     pH = ph50 + ph_slope log10(BS / (1 - BS)),   BS up to 99.5 %, pH 3.5-7.5
     pH -> pH + (1 - exp(-Cc / 28)) (ph_cal - pH)  with calcite (section 4.8)
+    pH -> pH + w (ph_na - pH), w = ESP^8 / (ESP^8 + e_na^8)  with sodium (4.9)
     Al = (CEC - Bx) / (1 + exp((pH - ph_al) / 0.25))
 
 - The pH relation has the form of Henderson-Hasselbalch for a weak acid
@@ -415,20 +416,30 @@ simulated exchange complex, computed when bases are simulated
 - Calcareous and sodic horizons: their pH is set by calcite (section 4.8)
   or by sodium, not by the base saturation. The validation reports them
   apart (designation "ca"; exchangeable Na at least 15 % of the CEC, or
-  the "n" suffix). The sodic ones are out of reach: Merced M31 (10 kyr, Na
-  80-120 % of the CEC, pH 9.6-10) is local sodium, from groundwater or
-  its landscape position (the other 10 kyr profiles have 3.5 %), and the
-  model has no sodium effect on pH.
-- Merced 3 Myr (China Hat, pH 3.9-4.9 at base saturation 40-76 %) is
-  simulated 1.7 units too alkaline, for two reasons the model does not
-  remove: its own pH-base saturation relation is steeper than the common
-  one (about `ph50` 4.1 and `ph_slope` 1.1, while Cowlitz River at the
-  same base saturation follows the common one), with 12-20 % exchangeable
-  Na in CH2 and CH3, whose salts lower the pH in water; and its simulated
-  base saturation is 85 % against 61 %, because the annual (Turc)
-  percolation, 1.5 mm, misses the winter leaching of a Mediterranean
-  climate. A monthly water balance would change the percolation of every
-  site and with it the clay fits of M4.
+  the "n" suffix).
+- Sodium raises the pH once it holds a large share of the CEC (sodium
+  carbonate in the soil solution): toward `ph_na` = 10, halfway at `e_na`
+  = 35 % exchangeable sodium, with a steep exponent (8). Fitted on 162
+  measured horizons not designated calcareous, from their measured base
+  saturation and sodium (`dev/m6_sodium_ph.R`,
+  `design/m6-sodium-ph-results.md`): RMSE 0.86 against 1.05 without it;
+  below 25 % sodium the pH does not rise (Merced horizons at 15-25 % are
+  at pH 5.3). The fit rests on Merced M31 (four horizons at 80-120 %, pH
+  9.6-10) and two Ventura horizons at 25-50 %: fitted without Merced it
+  does not hold for Merced (RMSE 1.42). The simulated M31 stays 1 unit
+  too low: its sodium is local, from groundwater or its landscape
+  position (the other 10 kyr profile has 3.5 %), which a one-dimensional
+  column does not make.
+- Merced 3 Myr (China Hat, pH 3.9-4.9 at base saturation 40-76 %) was
+  simulated 1.7 units too alkaline, at 85 % base saturation against 61 %:
+  the percolation of the mean year (Turc), 1.5 mm, missed the wet years
+  of a Mediterranean climate. With precipitation that varies between
+  years (section 6, harmonisation) the percolation is 3.8 mm and China
+  Hat is at 65 % base saturation and pH 5.8 (measured 4.5). The rest is
+  its own pH-base saturation relation, steeper than the common one (about
+  `ph50` 4.1 and `ph_slope` 1.1, while Cowlitz River at the same base
+  saturation follows the common one), with 12-20 % exchangeable Na in
+  CH2 and CH3, whose salts lower the pH in water.
 - Exchangeable acidity (CEC - bases) is Al below `ph_al` (default 5) and H
   above, with a transition 0.25 pH units wide: Al3+ hydrolyses and leaves
   the exchange complex as the pH rises above about 5.5.
@@ -449,10 +460,13 @@ down with the water, which carries at most the calcite solubility `c_cal`
 (Ca at soil CO2, default 3 molc m-3) times its flux. The flux leaving a
 layer falls with depth as roots take the water up,
 
-    w(z) = q + (P - q) exp(-z / zr)
+    w(z) = q + E[(m P - q)+ exp(-z / (m zr))]
 
 (P precipitation, q percolation below the root zone, zr the rooting depth
-of section 4.6). In each layer the exchange complex, its calcite and what
+of section 4.6; m the precipitation of a year relative to the mean,
+lognormal with the coefficient of variation `prec_cv` of the forcing, by
+Gauss-Hermite quadrature: a wet year wets the soil deeper. Without
+`prec_cv`, w(z) = q + (P - q) exp(-z / zr).) In each layer the exchange complex, its calcite and what
 arrives from above fill the CEC; the rest r_i goes down, at most cap_i =
 c_cal w_i dt / dz:
 
@@ -472,12 +486,17 @@ The calcium comes from the atmosphere. Merced (granitic alluvium, 300 mm
 of rain, 1.5 mm percolation) and Ventura (marine sandstone, 360 mm, 14 mm)
 have the same total Ca (about 1.5 %), yet only Ventura has calcic
 horizons: weathering alone leaves none at either. At Ventura, dust and sea
-spray: `bdep` = 0.1 molc m-2 yr-1, scanned on the validation (0.02-1), puts
-calcite at 80-120 cm at 2 kyr and from 90 cm at 80 kyr, as measured
-(C1ca from 60 and 120 cm; 4B22tca from 90 cm); the horizons it makes
-calcareous without the "ca" suffix have measured pH 7.9-8.7 but one. A
-setting fitted on one chronosequence, like the base deposition at Cowlitz
-River.
+spray: `bdep` = 0.15 molc m-2 yr-1, scanned on the validation (0.1-0.2),
+with the variable years of the forcing. With the mean year alone (`bdep`
+= 0.1) the calcite stopped at about 2 m and 5 of the 12 "ca" horizons
+were calcareous (their pH 7.53 against 8.05, RMSE 0.87); wet years carry
+it deeper, to 217-266 cm at 80 kyr, and 8 of the 12 are calcareous (pH
+7.81, RMSE 0.59). Of the 22 horizons designated "ca" or with measured pH
+at least 7.8, 18 have calcite; of the 8 others with calcite, five are the
+Bt of V4 (40 kyr, pH 6.3-7.2), whose twin V5 at the same age is
+calcareous below 1 m. A setting fitted on one chronosequence, like the
+base deposition at Cowlitz River; leaving one age out, the pH error is
+unchanged (`design/m6-holdout-results.md`).
 
 ### 4.9 Exchangeable sodium (M6)
 
@@ -491,7 +510,7 @@ pools, each solved implicitly), and of the bases above the CEC it carries
 the share s_na c_i / (total_i + (s_na - 1) Na_i), at most all the sodium
 of the layer and at most `c_na` times the water flux (an affine-min
 recursion, also a log-step scan). Sodium salts are soluble: they move
-apart from the calcite limit, with `c_na` (1.5 molc m-3) their own. The
+apart from the calcite limit, with `c_na` (1 molc m-3) their own. The
 sodium that stays takes the exchange sites first, the rest is sodium salt
 (`Ns`, part of `Cc`); the other bases fill the rest of the CEC and settle
 with the calcite limit. Plants take up Ca, Mg and K, not sodium, and the litter bases
@@ -502,29 +521,27 @@ surface layer (default 0).
 The parent material keeps the exchangeable sodium of the youngest
 profiles (Merced 8.5 %, Ventura 5.3 % of the CEC): at Merced the measured
 exchangeable sodium stays at 2-7 % from the youngest to the oldest
-terraces, a stock, not a supply. `s_na` = 300 is scanned on the non-sodic
-horizons of Merced (3-500): with less, the sodium released by weathering
-stays in a profile that 1.5 mm of annual percolation hardly washes
-(exchangeable Na 51 % at `s_na` = 10, 3.0 % at 300 against 4.6 %). Sodium
+terraces, a stock, not a supply. `s_na` = 100 is scanned on the non-sodic
+horizons of Merced (45-500): with less, the sodium released by weathering
+stays in a profile that 3.8 mm of annual percolation hardly washes
+(3.3 % at 100 against 4.6 %; 300 with the mean year's 1.5 mm). Sodium
 deposition at Merced was rejected: even 0.002 molc m-2 yr-1 piles up where
 the water stops and doubles the error. Ventura, on the coast, is the
 opposite: its calcic horizons are also sodic (15-22 % in V8, 80 kyr), and
 without a supply the water and the deposited calcium take its sodium out
-(0 %). Sea salt, `ndep` = 0.08 molc m-2 yr-1 there (18 kg Na ha-1 yr-1).
-When the sodium salts shared the calcite-limited carrying capacity of the
-water, the sea salt gave 10.0 % against 10.9 % but moved the calcite above
-the sodic zone (pH of the "ca" horizons 6.85 against 8.05, RMSE 1.26).
-With a limit of their own, `c_na` scanned on Ventura (0.5-100; above 3
-the water takes all the sodium out): 1.5 molc m-3 gives 5.4 % against 5.2
-% on the non-sodic horizons and 8.9 % against 10.9 % on all (r 0.66), and
-the "ca" horizons pH 7.53 (RMSE 0.87; 7.95 and 0.43 without sea salt, the
-sodium on the exchange sites then pushing calcium higher). At Merced the
-level is right but not the pattern (r 0.0): what sets the sodium of a
-horizon there is not in the model.
+(0 %). Sea salt, `ndep` = 0.05 molc m-2 yr-1 there (11 kg Na ha-1 yr-1),
+scanned with `bdep` (0.02-0.05): 10.1 % against 10.9 % on all horizons (r
+0.70) and 5.5 % against 5.2 % on the non-sodic ones. When the sodium salts
+shared the calcite-limited carrying capacity of the water, the sea salt
+moved the calcite above the sodic zone (pH of the "ca" horizons 6.85
+against 8.05); with a limit of their own (`c_na` = 1 molc m-3; above 3
+the water takes all the sodium out) the calcite stays in the calcic
+horizons. At Merced the level is right but not the pattern (r 0.0): what
+sets the sodium of a horizon there is not in the model.
 
 ### 4.10 v2 candidates
 
-pH buffering by organic acids; sodium effects on pH; colour value and chroma
+pH buffering by organic acids; colour value and chroma
 (organic matter); redox and Fe redistribution; decalcification; lateral transport on
 hillslopes (catena).
 
@@ -628,7 +645,16 @@ carbon. Raw files go to `data-raw/usgs-bulletin-1590/` (not shipped);
   values are flagged.
 - Percolation from mean annual precipitation and temperature with Turc's
   actual evapotranspiration, `AET = P / sqrt(0.9 + P^2 / L^2)`,
-  `L = 300 + 25 T + 0.05 T^3` (mm), `perc = P - AET`.
+  `L = 300 + 25 T + 0.05 T^3` (mm), `perc = P - AET`. In M6 the annual
+  precipitation varies between years (`pg_percolation(cv = )`: lognormal,
+  Gauss-Hermite quadrature), with the coefficient of variation of the
+  region (about 0.2 at Cowlitz River, 0.35 at Honcut and Merced, 0.45 at
+  Ventura) damped by half, because the soil carries a water deficit from
+  a dry year into the next (`dev/m6_deposition.R`). The mean percolation
+  then rises where the mean year barely exceeds evapotranspiration:
+  Merced 1.5 to 3.8 mm, Ventura 13.9 to 17.7, Honcut 62 to 67; Cowlitz
+  River is unchanged. `kd` is rescaled with it, so the clay fits of M4
+  are unchanged.
 - Parent material: initial clay and weatherable primary minerals are
   shared unknowns of the chronosequence (`pg_fit(fit_initial = )`), with
   priors centred on the youngest profile / deepest horizons.
@@ -933,3 +959,26 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   limit (`c_na` = 1.5 molc m-3), apart from the calcite one: sharing it,
   the sea salt moved the calcite above the sodic zone. The validation now
   reports the pH of calcareous and sodic horizons apart from the others.
+- 2026-12-14 — M6: precipitation that varies between years. The annual
+  percolation of the mean year missed the wet years of the dry sites:
+  China Hat (Merced, 3 Myr) at 85 % base saturation against 61 %, and the
+  calcite of Ventura stopped at about 2 m. `pg_percolation(cv = )` and
+  the forcing `prec_cv` (deeper wetting in wet years, `pg_water_flux()`)
+  take the regional coefficient of variation, damped by half: undamped,
+  China Hat fell to 46 % and became an Ultisol (20 of 25 published orders
+  instead of 24). Refitted with it: `s_na` 300 to 100, `c_na` 1.5 to 1,
+  Ventura `bdep` 0.1 to 0.15 and `ndep` 0.08 to 0.05. pH RMSE 0.81 to
+  0.76 (Merced 1.08 to 0.99), "ca" horizons 5 to 8 of 12 calcareous (pH
+  RMSE 0.87 to 0.59), China Hat 65 % base saturation and pH 5.8. The
+  leaching-only scenario now chooses `cb` = 0.056.
+- 2026-12-14 — M6: sodium raises the pH (`ph_na` = 10, `e_na` = 35 % of
+  the CEC, exponent 8; `dev/m6_sodium_ph.R`), fitted on measured horizons
+  and resting mostly on Merced M31. The simulated M31 keeps its low
+  sodium, so its pH stays 1 unit low.
+- 2026-12-14 — M6: the settings fitted on one chronosequence (base
+  deposition at Cowlitz River, dust and sea salt at Ventura, the iron of
+  the volcanic drift and of Honcut) refitted leaving one age out
+  (`dev/m6_holdout.R`, `design/m6-holdout-results.md`): the held-out error
+  is 0-13 % above the fitted one, and the folds choose the fitted setting
+  or its neighbour. They are stable within their site; no other site can
+  test them.

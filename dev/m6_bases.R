@@ -28,7 +28,7 @@ cs <- prepare_chrono(name)
 pr <- cs$profiles
 hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
 
-perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat)))
+perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat, PREC_CV[[name]])))
 vals <- lapply(fit$params, function(x) x[1])
 vals$kd <- vals$kd * 0.3 / perc # same illuviation as M4 (fitted with perc = 0.3)
 vals$bdep <- base_deposition(name)
@@ -49,7 +49,7 @@ site <- list(soil_moisture_regime = "xeric",
              soil_temperature_regime = if (cs$mat >= 15) "thermic" else "mesic")
 
 grid <- pg_grid(3, 0.05)
-forcing <- pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000)
+forcing <- pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, prec_cv = prec_variability(name))
 state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1])
 minerals <- !is.na(kk)
 # observed dithionite Fe (mg g-1 = g kg-1), thickness-weighted over 0-100 cm
@@ -98,7 +98,7 @@ if (minerals) {
   stA <- iron_state(stA, fe_parent)
   stA <- with_sodium(stA, pA, sodium_initial(pr, hz_obs))
   simA <- pg_simulate(pA, grid, years = obs_ages, steps = 200,
-                      forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, B = A), state = stA,
+                      forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, prec_cv = prec_variability(name), B = A), state = stA,
                       processes = procs)
   hA <- pg_as_horizons(simA, spc = FALSE)
   hA <- hA[hA$top < 100, ]

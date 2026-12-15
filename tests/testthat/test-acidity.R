@@ -88,3 +88,19 @@ test_that("horizons and pedons carry the simulated pH and Al", {
   pd2 <- pg_as_pedons(sim, k = 4, static = list(ph_h2o = 6))[[1]]
   expect_equal(pd2$horizons$ph_h2o, rep(6, 4))
 })
+
+test_that("exchangeable sodium raises the pH towards ph_na above e_na", {
+  g <- pg_grid(0.6, 0.1)
+  p <- pg_params()
+  st <- state_bs(g, p, rep(0.99, 6))
+  ph0 <- num(pg_ph(st, p))
+  cec <- pg_cec(st, p)
+  st$Na <- cec * torch::torch_tensor(matrix(c(0, 0.05, 0.15, 0.35, 0.7, 1), 1), dtype = torch::torch_float64())
+  ph <- num(pg_ph(st, p))
+  expect_equal(ph[1], ph0[1], tolerance = 1e-12)
+  expect_lt(ph[3] - ph0[3], 0.01) # 15 % barely moves it
+  expect_equal(ph[4], (ph0[4] + 10) / 2, tolerance = 1e-9) # halfway at e_na
+  expect_gt(ph[6], 9.9)
+  expect_true(all(diff(ph) >= 0))
+  expect_equal(ph_from_bs(0.99, 5.55, 0.5, esp = 0.35, ph_na = 10, e_na = 0.35), (ph0[4] + 10) / 2, tolerance = 1e-9)
+})

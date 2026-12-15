@@ -10,7 +10,7 @@
     "yb", "cb", "a_clay", "a_om", "kb", "zr",
     "ph50", "ph_slope", "ph_al", "kk", "a_kaol",
     "kgb", "a_gib", "yfe", "rfe", "rfg", "fmo", "t_hm", "hm_perc", "bdep", "w_gt", "tau_hm",
-    "c_cal", "ph_cal", "f_na", "s_na", "ndep", "c_na"
+    "c_cal", "ph_cal", "f_na", "s_na", "ndep", "c_na", "ph_na", "e_na"
   ),
   process = c(
     rep("carbon", 5), rep("bioturbation", 2),
@@ -18,7 +18,7 @@
     rep("leaching", 4), rep("biocycling", 2),
     rep("acidity", 3), rep("kaolinisation", 2),
     rep("gibbsite", 2), rep("iron_oxides", 6), "leaching", "iron_oxides", "iron_oxides",
-    "carbonates", "carbonates", "sodium", "sodium", "sodium", "sodium"
+    "carbonates", "carbonates", "sodium", "sodium", "sodium", "sodium", "sodium", "sodium"
   ),
   transform = c(
     "log", "log", "log", "log", "logit", "log", "log",
@@ -26,7 +26,7 @@
     "log", "log", "log", "log", "log", "log",
     "log", "log", "log", "log", "log",
     "log", "log", "logit", "log", "log", "logit", "log", "identity", "identity", "logit", "log",
-    "log", "identity", "logit", "log", "identity", "log"
+    "log", "identity", "logit", "log", "identity", "log", "identity", "logit"
   ),
   default = c(
     0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
@@ -34,7 +34,7 @@
     2, 0.1, 40, 300, 0.01, 0.3,
     5.55, 0.50, 5, 1e-6, 8,
     2e-7, 1, 0.03, 1, 10, 0.35, 14, 0, 0, 0.08, 3e5,
-    3, 8.05, 0.2, 300, 0, 1.5
+    3, 8.05, 0.2, 100, 0, 1, 10, 0.35
   ),
   unit = c(
     "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
@@ -42,7 +42,7 @@
     "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1", "yr-1", "m",
     "-", "-", "-", "yr-1", "cmolc kg-1",
     "yr-1", "cmolc kg-1", "-", "-", "-", "-", "degC", "-", "molc m-2 yr-1", "-", "yr",
-    "molc m-3", "-", "-", "-", "molc m-2 yr-1", "molc m-3"
+    "molc m-3", "-", "-", "-", "molc m-2 yr-1", "molc m-3", "-", "-"
   ),
   description = c(
     "Total carbon input to the column",
@@ -86,7 +86,9 @@
     "Share of sodium in the bases released by weathering",
     "Mobility of sodium relative to the other bases in the percolating water",
     "Atmospheric deposition of sodium (sea salt) onto the surface layer",
-    "Sodium concentration the percolating water carries at most (sodium salts, apart from the calcite limit)"
+    "Sodium concentration the percolating water carries at most (sodium salts, apart from the calcite limit)",
+    "pH (water) of a sodic layer (sodium carbonate in the soil solution)",
+    "Exchangeable sodium (share of the CEC) at which the pH is halfway to ph_na"
   ),
   stringsAsFactors = FALSE
 )
@@ -103,12 +105,16 @@
 #' @param prec Annual precipitation (m yr-1), length 1 or `B`; needed by the
 #'   `"carbonates"` process (water entering the soil, taken up by roots with
 #'   depth down to the percolation).
+#' @param prec_cv Coefficient of variation of the annual precipitation
+#'   between years, length 1 or `B`, or `NULL` (no variability). Used by the
+#'   `"carbonates"` process: a wet year wets the soil deeper and carries the
+#'   calcite further down.
 #' @inheritParams pg_param_table
 #' @return A named list of tensors of class `pg_forcing`.
 #' @export
 #' @examples
 #' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
-pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL,
+pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NULL,
                        dtype = torch::torch_float64(), device = "cpu") {
   if (!length(temp) %in% c(1L, B) || !length(perc) %in% c(1L, B) ||
       (!is.null(prec) && !length(prec) %in% c(1L, B))) {
@@ -121,6 +127,12 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL,
   if (!is.null(prec)) {
     if (any(prec < perc)) stop("`prec` must be at least `perc`.", call. = FALSE)
     out$prec <- new_tensor(rep_len(prec, B), dtype = dtype, device = device)
+  }
+  if (!is.null(prec_cv)) {
+    if (!length(prec_cv) %in% c(1L, B) || any(prec_cv < 0)) {
+      stop("`prec_cv` must be non-negative, of length 1 or B.", call. = FALSE)
+    }
+    out$prec_cv <- new_tensor(rep_len(prec_cv, B), dtype = dtype, device = device)
   }
   structure(out, class = "pg_forcing")
 }

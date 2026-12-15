@@ -92,6 +92,7 @@ hue_honcut$fe_dith <- round(tapply(e$fe_dith[e$chronosequence == "Honcut"], e$ag
 # with its total Fe estimated from that of its silt and clay, likewise.
 source("dev/m4_prepare.R")
 source("dev/m6_iron.R")
+source("dev/m6_deposition.R") # PREC_CV, the variability of the precipitation
 fe_rmse <- function(d, k) sqrt(mean((d$sim[d$key == k] - d$obs[d$key == k])^2))
 fe_best <- function(d, G) G[which.min(vapply(G$key, fe_rmse, numeric(1), d = d)), ]
 key <- function(G) paste(G$fe_yield, G$fast, G$rfg, G$rfe, G$fmo)

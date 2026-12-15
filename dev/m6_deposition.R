@@ -20,27 +20,44 @@ env_num <- function(v, default) { x <- Sys.getenv(v); if (nzchar(x)) as.numeric(
 # Ventura: calcium dust onto the coastal terraces, the source of its calcic
 # horizons (Ventura is the only chronosequence with them: 12 horizons
 # designated "ca", pH 7.5-8.6, at 60-311 cm in the 2 and 80 kyr profiles).
-# Scanned on the validation (0.02-1): 0.1 puts calcite at 80-120 cm at
-# 2 kyr and from 90 cm at 80 kyr, as measured; the horizons it makes
-# calcareous without the "ca" suffix have measured pH 7.9-8.7 but one (V4,
-# 40 kyr). Ventura pH RMSE 1.01 to 0.66 (r 0.22 to 0.52). Like Cowlitz River,
-# a setting fitted on one chronosequence.
-BASE_DEP["Ventura"] <- env_num("PG_BDEP_VENTURA", 0.1)
+# Scanned on the validation with the variable years of PREC_CV (0.1-0.2;
+# 0.1 with the mean year): 0.15 makes 8 of the 12 "ca" horizons calcareous,
+# down to 217-266 cm at 80 kyr, their pH 7.81 against 8.05 (RMSE 0.59);
+# Ventura pH RMSE 0.66. Like Cowlitz River, a setting fitted on one
+# chronosequence (dev/m6_holdout.R tests it leaving one age out).
+BASE_DEP["Ventura"] <- env_num("PG_BDEP_VENTURA", 0.15)
 SODIUM_DEP <- env_num("PG_NDEP", 0)
 base_deposition <- function(name) if (name %in% names(BASE_DEP)) BASE_DEP[[name]] else 0
 # Ventura: sea-salt sodium with the calcium. Its calcic horizons are also
 # sodic (exchangeable Na 15-22 % of the CEC in V8, 80 kyr); without a
 # supply the water and the calcium take the sodium out and Ventura ends at
-# 0 %. Scanned on the validation (0.005-0.6 with s_na = 300): 0.08 molc m-2
-# yr-1 (18 kg Na ha-1 yr-1, within coastal sea-salt deposition) gives
-# exchangeable Na 10.0 % against 10.9 % (r 0.64) when sodium salts shared
-# the calcite limit; with their own (c_na = 1.5) 8.9 % (r 0.66), and the
-# calcite stays in the "ca" horizons. Merced, inland, gets none: there even
-# 0.002 doubles the error.
-SODIUM_DEP_VENTURA <- env_num("PG_NDEP_VENTURA", 0.08)
+# 0 %. Scanned on the validation with bdep (0.02-0.05, s_na = 100, c_na =
+# 1): 0.05 molc m-2 yr-1 (11 kg Na ha-1 yr-1, within coastal sea-salt
+# deposition) gives exchangeable Na 10.1 % against 10.9 % (r 0.70). With
+# the mean year it was 0.08 (s_na = 300, c_na = 1.5). Merced, inland, gets
+# none: there even 0.002 doubles the error.
+SODIUM_DEP_VENTURA <- env_num("PG_NDEP_VENTURA", 0.05)
 sodium_deposition <- function(name) if (name == "Ventura") SODIUM_DEP_VENTURA else SODIUM_DEP
 SODIUM_MOBILITY <- env_num("PG_SNA", NA) # NA: the package default
 SODIUM_WATER <- env_num("PG_CNA", NA)
+# Interannual variability of the annual precipitation (coefficient of
+# variation), a climatic input like the mean: about 0.2 in the Pacific
+# Northwest (Cowlitz River), 0.35 in the Sacramento and San Joaquin valleys
+# (Honcut, Merced) and 0.45 on the southern California coast (Ventura). A wet
+# year wets the soil deeper and carries the calcite and the sodium salts
+# further down (pg_water_flux()), and percolates far more where the mean
+# year barely exceeds evapotranspiration (pg_percolation(); Merced 1.5 mm
+# with the mean year, 8.4 mm over variable years). Year by year, that
+# overstates it: the soil carries a water deficit from a dry year into the
+# next, so a wet year first refills it. The variability is damped by a
+# factor scanned on the full scenario (1, 0.75, 0.5): at 1 the 3 Myr Merced
+# terrace (China Hat) falls to 46 % base saturation against 61 % and becomes
+# an Ultisol (published: Ultic Palexeralfs), 20 of 25 published orders; at
+# 0.5 it is at 65 %, 24 of 25 as without variability. PG_CV sets the factor
+# (0 turns the variability off).
+PREC_CV <- c("Cowlitz River" = 0.2, "Honcut" = 0.35, "Merced" = 0.35, "Ventura" = 0.45) *
+  env_num("PG_CV", 0.5)
+prec_variability <- function(name) if (PREC_CV[[name]] > 0) PREC_CV[[name]]
 
 # Sodium share of the bases released by weathering (f_na): Na / (Na + K +
 # 2 Ca + 2 Mg) in molc of the total analyses of the chronosequence's
@@ -83,7 +100,7 @@ simulate_bases <- function(name, bdeps, cb = 0.1, kb = 0.01, kk = 1e-6, grid = p
   cs <- prepare_chrono(name)
   pr <- cs$profiles
   hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
-  perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat)))
+  perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat, PREC_CV[[name]])))
   vals <- lapply(fit$params, function(x) x[1])
   vals$kd <- vals$kd * 0.3 / perc
   vals$cb <- cb
@@ -99,7 +116,7 @@ simulate_bases <- function(name, bdeps, cb = 0.1, kb = 0.01, kk = 1e-6, grid = p
   vals$bdep <- run$bdep
   state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1], B = B)
   sim <- pg_simulate(do.call(pg_params, c(vals, list(B = B))), grid, years = run$age, steps = 200,
-                     forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, B = B),
+                     forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, prec_cv = prec_variability(name), B = B),
                      state = state,
                      processes = c("carbon", "weathering", "kaolinisation", "gibbsite", "illuviation",
                                    "biocycling", CHEM, "bioturbation"))

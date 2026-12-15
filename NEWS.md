@@ -31,6 +31,12 @@
   `c_na` apart from the calcite limit, deposition `ndep`;
   budgets `sodium_released`, `sodium_deposited`, `sodium_leached`.
   Horizons report `na_cmol` and `esp_pct`; soilKey receives sodium.
+  Sodium raises the pH above about `e_na` (35 % of the CEC) toward
+  `ph_na` (10).
+* Precipitation that varies between years: `pg_percolation(cv = )`
+  averages the Turc percolation over lognormal years, and
+  `pg_forcing(prec_cv = )` lets wet years wet the soil deeper and carry
+  calcite and sodium salts further down.
 * Base saturation enters the pH relation up to 99.5 %, as in its
   calibration.
 * The hematite share ripens with soil age (new parameter `tau_hm`, 300

@@ -51,7 +51,9 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
     acid <- data.frame(id = sprintf("p%03d", seq_along(num(x$params$ph50))),
                        ph50 = num(x$params$ph50), slope = num(x$params$ph_slope),
                        ph_al = num(x$params$ph_al),
-                       ph_cal = if (is.null(x$params$ph_cal)) NA else num(x$params$ph_cal))
+                       ph_cal = if (is.null(x$params$ph_cal)) NA else num(x$params$ph_cal),
+                       ph_na = if (is.null(x$params$ph_na)) NA else num(x$params$ph_na),
+                       e_na = if (is.null(x$params$e_na)) NA else num(x$params$e_na))
   } else {
     avg <- c(avg, intersect(c("ph_h2o", "al", "al_cmol"), names(hz)))
   }
@@ -77,8 +79,11 @@ pg_horizonate <- function(x, k = 5L, min_thickness = 10, time = NULL) {
     res <- mineral_columns(res)
     if (!is.null(acid)) {
       a <- acid[acid$id == p$id[1], ]
-      res$ph_h2o <- if ("calcite" %in% avg) ph_from_bs(res$bs_pct / 100, a$ph50, a$slope, res$calcite, a$ph_cal) else
-        ph_from_bs(res$bs_pct / 100, a$ph50, a$slope)
+      res$ph_h2o <- ph_from_bs(res$bs_pct / 100, a$ph50, a$slope,
+                               cc = if ("calcite" %in% avg) res$calcite else 0,
+                               ph_cal = if ("calcite" %in% avg) a$ph_cal else NA,
+                               esp = if ("na" %in% avg) res$esp_pct / 100 else 0,
+                               ph_na = if ("na" %in% avg) a$ph_na else NA, e_na = a$e_na)
       res$al <- al_from_acidity(res$cec - res$bases, res$ph_h2o, a$ph_al)
       res$al_cmol <- res$al * res$cec_cmol / pmax(res$cec, 1e-12)
     }

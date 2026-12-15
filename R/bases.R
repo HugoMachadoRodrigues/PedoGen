@@ -260,9 +260,29 @@ pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL
 
 # Water leaving each layer (m yr-1): precipitation enters at the surface,
 # roots take it up with depth (e-folding zr) down to the percolation below
-# the root zone.
+# the root zone. With interannual variability of the precipitation
+# (forcing$prec_cv, the coefficient of variation of the annual total), a
+# year with m times the mean precipitation wets the soil m times deeper:
+# the flux is the mean over a lognormal m (mean 1), by Gauss-Hermite
+# quadrature, w(z) = perc + E[(m prec - perc)+ exp(-z / (m zr))].
 pg_water_flux <- function(p, forcing, grid) {
   z <- grid_tensor(grid$bottom, p$zr)
   perc <- forcing$perc$unsqueeze(2)
-  perc + (forcing$prec$unsqueeze(2) - perc) * torch::torch_exp(-z / p$zr$unsqueeze(2))
+  prec <- forcing$prec$unsqueeze(2)
+  zr <- p$zr$unsqueeze(2)
+  if (is.null(forcing$prec_cv)) return(perc + (prec - perc) * torch::torch_exp(-z / zr))
+  s2 <- torch::torch_log1p(forcing$prec_cv$square())$unsqueeze(2)
+  s <- s2$sqrt()
+  w <- torch::torch_zeros_like(perc * z)
+  for (k in seq_along(.GH_NODES)) {
+    m <- torch::torch_exp(s * .GH_NODES[k] - s2 / 2)
+    w <- w + ((prec * m - perc)$clamp(min = 0) * torch::torch_exp(-z / (zr * m))) * .GH_WEIGHTS[k]
+  }
+  perc + w
 }
+
+# Gauss-Hermite rule for a standard normal variable (7 nodes)
+.GH_NODES <- c(-3.750439717725742, -2.366759410734541, -1.154405394739968, 0,
+               1.154405394739968, 2.366759410734541, 3.750439717725742)
+.GH_WEIGHTS <- c(0.0005482688559722184, 0.03075712396758654, 0.2401231786050126, 0.4571428571428571,
+                 0.2401231786050126, 0.03075712396758654, 0.0005482688559722184)

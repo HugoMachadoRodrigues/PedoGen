@@ -15,6 +15,11 @@
 # effervesces, set the pH.
 .CAL_REF <- 28
 .CACO3_PER_MOLC <- 0.05 # kg CaCO3 per molc
+# Exchangeable sodium raises the pH towards ph_na (sodium carbonate in the
+# soil solution) with weight ESP^q / (ESP^q + e_na^q): the sodium of a
+# horizon barely moves its pH below e_na and sets it above. q is fitted with
+# e_na and ph_na on the measured horizons (dev/m6_sodium_ph.R).
+.NA_EXP <- 8
 .AL_WIDTH <- 0.25 # pH units over which Al replaces H on the exchange complex
 
 #' pH of simulated layers
@@ -23,8 +28,11 @@
 #' `pH = ph50 + ph_slope * log10(BS / (1 - BS))`, with BS up to 99.5 %
 #' and pH limited to 3.5-7.5 (non-calcareous soils); with calcite (`Cc`,
 #' process `"carbonates"`) it tends to `ph_cal`, with weight
-#' `1 - exp(-Cc / 28)` (Cc in molc m-3; 28 is 0.1 % CaCO3). Needs exchangeable bases (`"leaching"` or
-#' `"biocycling"` in [pg_simulate()]).
+#' `1 - exp(-Cc / 28)` (Cc in molc m-3; 28 is 0.1 % CaCO3); with
+#' exchangeable sodium (process `"sodium"`) it then tends to `ph_na`, with
+#' weight `ESP^8 / (ESP^8 + e_na^8)` (ESP, the sodium share of the CEC).
+#' Needs exchangeable bases (`"leaching"` or `"biocycling"` in
+#' [pg_simulate()]).
 #'
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor.
@@ -37,9 +45,14 @@ pg_ph <- function(state, params = NULL) {
   bs <- pg_base_saturation(state, params)$clamp(min = 1e-6, max = .BS_MAX_PH)
   ph <- params$ph50$unsqueeze(2) + params$ph_slope$unsqueeze(2) * torch::torch_log10(bs / (1 - bs))
   ph <- ph$clamp(min = .PH_RANGE[1], max = .PH_RANGE[2])
-  if (is.null(state$Cc) || is.null(params$ph_cal)) return(ph)
-  w <- 1 - torch::torch_exp(-state$Cc / .CAL_REF)
-  ph + w * (params$ph_cal$unsqueeze(2) - ph)
+  if (!is.null(state$Cc) && !is.null(params$ph_cal)) {
+    w <- 1 - torch::torch_exp(-state$Cc / .CAL_REF)
+    ph <- ph + w * (params$ph_cal$unsqueeze(2) - ph)
+  }
+  if (is.null(state$Na) || is.null(params$ph_na)) return(ph)
+  esp <- (state$Na / pg_cec(state, params)$clamp(min = 1e-9))$clamp(min = 0)
+  r <- (esp / params$e_na$unsqueeze(2))$pow(.NA_EXP)
+  ph + r / (1 + r) * (params$ph_na$unsqueeze(2) - ph)
 }
 
 #' Exchangeable aluminium of simulated layers
@@ -62,12 +75,13 @@ pg_exchangeable_al <- function(state, params = NULL) {
 }
 
 # The same relations on plain numbers (horizons): bs a fraction.
-ph_from_bs <- function(bs, ph50, slope, cc = 0, ph_cal = NA) {
+ph_from_bs <- function(bs, ph50, slope, cc = 0, ph_cal = NA, esp = 0, ph_na = NA, e_na = NA) {
   bs <- pmin(pmax(bs, 1e-6), .BS_MAX_PH)
   ph <- pmin(pmax(ph50 + slope * log10(bs / (1 - bs)), .PH_RANGE[1]), .PH_RANGE[2])
-  if (is.na(ph_cal)) return(ph)
-  w <- 1 - exp(-cc / .CAL_REF)
-  ph + w * (ph_cal - ph)
+  if (!is.na(ph_cal)) ph <- ph + (1 - exp(-cc / .CAL_REF)) * (ph_cal - ph)
+  if (is.na(ph_na)) return(ph)
+  r <- (pmax(esp, 0) / e_na)^.NA_EXP
+  ph + r / (1 + r) * (ph_na - ph)
 }
 al_from_acidity <- function(acidity, ph, ph_al) {
   pmax(acidity, 0) * stats::plogis((ph_al - ph) / .AL_WIDTH)

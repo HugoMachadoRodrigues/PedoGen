@@ -37,7 +37,7 @@ sim_site <- function(name) {
   cs <- prepare_chrono(name)
   pr <- cs$profiles
   hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
-  perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat)))
+  perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat, PREC_CV[[name]])))
   vals <- lapply(fit$params, function(x) x[1])
   vals$kd <- vals$kd * 0.3 / perc
   vals$cb <- cb
@@ -64,7 +64,7 @@ sim_site <- function(name) {
   pA <- do.call(pg_params, c(vals, list(B = A)))
   state <- with_sodium(state, pA, sodium_initial(pr, hz_obs))
   sim <- pg_simulate(pA, grid, years = ages, steps = 200,
-                     forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, B = A), state = state,
+                     forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000, prec_cv = prec_variability(name), B = A), state = state,
                      processes = procs)
   hs <- pg_as_horizons(sim, spc = FALSE)
   hs$age <- ages[match(hs$id, sprintf("p%03d", seq_len(A)))]

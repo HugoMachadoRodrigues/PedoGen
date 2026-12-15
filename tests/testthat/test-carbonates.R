@@ -100,3 +100,17 @@ test_that("sodium leaves first, is conserved, and stays part of the bases", {
   expect_lt(hi[["na"]], lo[["na"]])
   expect_gt(hi[["calcite"]], 0)
 })
+
+test_that("variable years percolate more and carry calcite deeper", {
+  expect_equal(pg_percolation(300, 16, cv = 0), pg_percolation(300, 16))
+  expect_gt(pg_percolation(300, 16, cv = 0.35), 3 * pg_percolation(300, 16))
+  expect_equal(pg_percolation(1375, 10.6, cv = 0.2), pg_percolation(1375, 10.6), tolerance = 0.01)
+  g <- pg_grid(3, 0.05)
+  p <- pg_params()
+  w0 <- num(pg_water_flux(p, pg_forcing(perc = 0.01, prec = 0.35), g))
+  w1 <- num(pg_water_flux(p, pg_forcing(perc = 0.01, prec = 0.35, prec_cv = 0.45), g))
+  expect_true(w1[60] > 0.01 && w1[60] < 0.012) # near the percolation at 3 m
+  expect_true(all(w1[10:40] > w0[10:40])) # wet years reach deeper
+  expect_equal(num(pg_water_flux(p, pg_forcing(perc = 0.01, prec = 0.35, prec_cv = 0), g)), w0, tolerance = 1e-12)
+  expect_error(pg_forcing(prec = 0.35, prec_cv = -1), "prec_cv")
+})

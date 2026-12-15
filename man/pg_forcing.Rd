@@ -9,6 +9,7 @@ pg_forcing(
   perc = 0.3,
   B = 1L,
   prec = NULL,
+  prec_cv = NULL,
   dtype = torch::torch_float64(),
   device = "cpu"
 )
@@ -24,6 +25,11 @@ pg_forcing(
 \item{prec}{Annual precipitation (m yr-1), length 1 or \code{B}; needed by the
 \code{"carbonates"} process (water entering the soil, taken up by roots with
 depth down to the percolation).}
+
+\item{prec_cv}{Coefficient of variation of the annual precipitation
+between years, length 1 or \code{B}, or \code{NULL} (no variability). Used by the
+\code{"carbonates"} process: a wet year wets the soil deeper and carries the
+calcite further down.}
 
 \item{dtype, device}{Torch dtype and device.}
 }
