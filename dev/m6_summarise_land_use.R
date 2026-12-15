@@ -103,9 +103,9 @@ for (v in c("soc_top_vs_ref", "bs_top_vs_ref", "ph_top_vs_ref")) {
   for (u in names(cols)) for (s in sites) for (pf in unique(d$profile[d$chronosequence == s])) {
     e <- d[d$use == u & d$chronosequence == s & d$profile == pf, ]
     e <- rbind(data.frame(years = 0, val = 0), data.frame(years = e$years, val = e[[v]]))
-    lines(e$years, e$val, col = adjustcolor(cols[[u]], 0.5))
+    lines(e$years, e$val, col = adjustcolor(cols[[u]], 0.5), lty = if (u == "limed") 2 else 1)
   }
-  if (v == "soc_top_vs_ref") legend("bottomleft", names(cols), col = cols, lwd = 2, bty = "n")
+  if (v == "soc_top_vs_ref") legend("bottomleft", names(cols), col = cols, lwd = 2, lty = c(1, 1, 2), bty = "n")
 }
 par(op)
 dev.off()
