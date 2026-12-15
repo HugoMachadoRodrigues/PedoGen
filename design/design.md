@@ -754,17 +754,97 @@ their M4 rates, against the published USDA taxa and the Bt designations of
 the observed profiles, and against soilKey applied to the observed clay and
 carbon with the same assumptions. soilKey is in Suggests.
 
+## 6.5 Land-use counterfactuals (M6)
+
+Question: what would this soil be after `horizon` years under another land
+use, given the soil its native vegetation made? The model answers by
+forking: `pg_counterfactual()` simulates the soil under native vegetation
+to the age of conversion, then continues that state under each land use in
+one batch (`B` profiles times `L` uses). The forks share everything before
+conversion, so their differences are the effect of the land use alone.
+`summary()` gives the topsoil (0-0.3 m) carbon stock, base saturation and
+pH of each fork, their change since conversion and their difference from
+the `native` fork; `pg_classify()` on the result classifies every fork.
+
+A land use (`pg_land_use()`) changes the processes relative to the native
+vegetation:
+
+| Setting | Acts on | native | cropland | pasture |
+|---|---|---|---|---|
+| `input` | carbon input `I_tot` (x) | 1 | 0.5 | 0.8 |
+| `input_depth` | depth of the input `lambda` (x) | 1 | 1 | 0.7 |
+| `decay` | `kf` and `ks` (x) | 1 | 1.5 | 1 |
+| `fauna` | bioturbation `D0` (x) | 1 | 0.3 | 1 |
+| `perc` | percolation (x) | 1 | 1.3 | 1.1 |
+| `till` | ploughed depth `z_till` (m) | 0 | 0.2 | 0 |
+| `export` | harvest export `f_exp` | 0 | 0.5 | 0.1 |
+| `lime` | added to `bdep` (molc m-2 yr-1) | 0 | 0 | 0 |
+
+The presets are illustrative orders of magnitude, not fitted: harvest
+removes half the residues of annual crops; tillage breaks aggregates and
+speeds decay; ploughing and pesticides reduce the fauna; annual crops and
+grasses transpire less than trees; grain takes away about half the bases
+the crop took up, animal products a tenth; grass roots put the carbon
+nearer the surface. Every setting can be overridden, and liming is a
+setting of its own (`lime`).
+
+Two processes were added for this:
+
+- **Tillage** (`processes = "tillage"`, parameter `z_till`, default 0):
+  the layer above `z_till` is homogenised once a step, after
+  bioturbation. Layer `i` has a share `s_i` (0-1) of its thickness above
+  `z_till`; it takes that share from the mean of the ploughed layer:
+  `x_i' = (1 - s_i) x_i + s_i sum_j s_j x_j / sum_j s_j`. The operator's
+  columns sum to one (mass is conserved) and it is piecewise linear in
+  `z_till`. With yearly steps after conversion, a step is a ploughing.
+- **Harvest export** (parameter `f_exp`, default 0, in biocycling): the
+  litter returns `1 - f_exp` of the bases the plants took up; the rest
+  leaves the column (budget `bases_exported`). The biocycling matrix
+  becomes `I + dt (diag(k) - (1 - f_exp) w (k dz)^T)`, still an
+  M-matrix.
+
+`pg_simulate(start = )` adds the age at the start of a run to the recorded
+times, so the forks report soil ages (the ripening of the iron oxides
+depends on it).
+
+Spin-up: the run to conversion uses long steps (`steps`, 200 by default:
+8 000 yr each at 1.6 Myr), the forks yearly ones. Biocycling acts within
+about a century (1 / `kb`), and with steps much longer than that the split
+steps do not reach the balance between biocycling and leaching that short
+steps give: at the oldest Honcut profile the topsoil base saturation is
+50 % with 200 steps, 79 % with 800 and 94 % with 3 200 (the whole profile:
+40, 45, 46 %). Forked from the long-step state, the native fork drifted by
+up to 45 points in 100 years. The last `spinup` years before conversion
+(500 by default, at most half the age) therefore run with the step of the
+forks; the drift of the native fork is then at most 5 points, mostly young
+soils still accumulating carbon and bases.
+
+Plausibility check, not a fit: meta-analyses of paired sites give losses of
+topsoil carbon of about 40 % from forest to cropland and 60 % from pasture
+to cropland, and little change (from -10 to +10 %) from forest to pasture
+(Guo & Gifford 2002, Global Change Biology 8: 345-360; Don et al. 2011,
+Global Change Biology 17: 1658-1670, for the tropics). Results on the four
+chronosequences: `dev/m6_land_use.R`, `design/m6-land-use-results.md`.
+
+Simplifications: one change at one time (no rotation, fallow or
+abandonment sequence, which would need several forks in a row); no
+erosion, which on cropland removes the topsoil; no fertiliser (nitrogen
+acidifies, potassium and phosphorus add bases); the percolation of the
+fork also drives illuviation and weathering; colour reads the current
+percolation when `hm_perc` is not 0.
+
 ## 7. Software architecture
 
 - `R/params.R` — parameter sets, transforms, defaults.
 - `R/grid.R` — column grid, horizon weights.
-- `R/transport.R` — implicit diffusion operator.
+- `R/transport.R` — implicit diffusion operator, tillage operator.
 - `R/carbon.R` — SOC input and exact decay.
 - `R/simulate.R` — the time loop, history recording, mass diagnostics.
 - `R/spc.R` — conversion to/from `aqp::SoilProfileCollection` (Suggests).
 - `R/clay.R` (weathering, illuviation), `R/fit.R` (MAP fitting), `R/dpl.R`
   (parameter learning), `R/trajectory.R` (horizonation, soilKey
-  classification, taxonomic trajectories), `R/tensor.R` (tensors from R data).
+  classification, taxonomic trajectories), `R/landuse.R` (land uses and
+  counterfactuals), `R/tensor.R` (tensors from R data).
 
 Each process is a pure function of `(state, params, dt)` returning the new
 state; composition happens in `simulate`. Pure functions over `nn_module`s
@@ -790,8 +870,8 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M4** Inversion on chronosequences with known ages. Done.
 - **M5** dPL across chronosequences (rates from climate), leave one site
   out. Done. Next: regional dPL on KSSL (via labtaxa), latent age.
-- **M6** Applications: taxonomic trajectories with soilKey (first part,
-  ← current), land-use counterfactuals; package release; papers.
+- **M6** Applications: taxonomic trajectories with soilKey (done),
+  land-use counterfactuals (← current); package release; papers.
 
 ## 10. Decision log
 
@@ -1007,3 +1087,15 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   is at most 11 % above the fitted one (at `cb` = 0.056), and the folds choose the fitted setting
   or its neighbour. They are stable within their site; no other site can
   test them.
+- 2026-12-15 — M6: land-use counterfactuals (`pg_counterfactual()`,
+  `pg_land_use()`, section 6.5): forks of the native soil at conversion,
+  in one batch; new process `tillage` (`z_till`) and harvest export
+  (`f_exp`); presets not fitted, checked against meta-analyses of paired
+  sites. On the four chronosequences (`dev/m6_land_use.R`): cropland
+  removes 24-44 % of the topsoil carbon in 100 years, pasture -1 to +2 %;
+  only Cowlitz River loses base saturation (15-20 points); one class
+  changes (Merced 40 kyr to Solonetz under cropland). Found on the way:
+  with 200 steps the topsoil base saturation of the old profiles is not
+  converged (Honcut 1.6 Myr: 50 % against 94 % with 3 200 steps), so the
+  forks start after a spin-up with short steps; the M6 calibration, run
+  with 200 steps, carries this error.

@@ -129,9 +129,12 @@ pg_biocycling_step <- function(Bx, p, w, grid, dt) {
   z <- grid_tensor(grid$mid, p$kb)
   k <- p$kb$unsqueeze(2) * torch::torch_exp(-z / p$zr$unsqueeze(2)) # [B, N] yr-1
   kdt <- k * dt
-  A <- torch::torch_diag_embed(1 + kdt) - w$unsqueeze(3) * (kdt * grid$dz)$unsqueeze(2)
+  # the harvest takes a share f_exp of the uptake; the litter returns the rest
+  back <- if (is.null(p$f_exp)) kdt else kdt * (1 - p$f_exp)$unsqueeze(2)
+  A <- torch::torch_diag_embed(1 + kdt) - w$unsqueeze(3) * (back * grid$dz)$unsqueeze(2)
   x <- torch::linalg_solve(A, Bx$unsqueeze(3))$squeeze(3)
-  list(Bx = x, uptake = (kdt * x)$sum(dim = 2) * grid$dz)
+  uptake <- (kdt * x)$sum(dim = 2) * grid$dz
+  list(Bx = x, uptake = uptake, exported = uptake - (back * x)$sum(dim = 2) * grid$dz)
 }
 
 # Exchangeable bases carried by illuviated clay (design.md, section 4.5).

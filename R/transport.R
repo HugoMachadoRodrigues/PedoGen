@@ -38,3 +38,27 @@ pg_diffusion_operator <- function(D0, zb, grid, dt) {
 pg_apply_transport <- function(op, x) {
   torch::torch_bmm(op, x$unsqueeze(3))$squeeze(3)
 }
+
+#' Operator for tillage (mixing of the ploughed layer)
+#'
+#' Ploughing homogenises the layer above `z_till` once a step. Each layer
+#' takes the share `s_i` of its thickness that lies above `z_till` (0 to 1)
+#' from the mean of the ploughed layer and keeps the rest:
+#' `x_i' = (1 - s_i) x_i + s_i sum_j s_j x_j / sum_j s_j`. The columns of the
+#' operator sum to one, so mass is conserved, and it is piecewise linear in
+#' `z_till`. With `z_till = 0` it is the identity. See `design/design.md`,
+#' section 6.5.
+#'
+#' @param z_till Tensor of length `B`: depth of the ploughed layer (m).
+#' @param grid A [pg_grid()].
+#' @return A `[B, N, N]` tensor; apply with [pg_apply_transport()].
+#' @export
+#' @examples
+#' g <- pg_grid(0.5, 0.05)
+#' op <- pg_tillage_operator(torch::torch_tensor(0.2, dtype = torch::torch_float64()), g)
+pg_tillage_operator <- function(z_till, grid) {
+  top <- grid_tensor(grid$top, z_till)
+  s <- ((z_till$unsqueeze(2) - top) / grid$dz)$clamp(min = 0, max = 1) # [B, N]
+  S <- s$sum(dim = 2, keepdim = TRUE)$clamp(min = 1e-12)
+  torch::torch_diag_embed(1 - s) + s$unsqueeze(3) * (s / S)$unsqueeze(2)
+}

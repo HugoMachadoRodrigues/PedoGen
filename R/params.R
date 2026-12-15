@@ -10,7 +10,7 @@
     "yb", "cb", "a_clay", "a_om", "kb", "zr",
     "ph50", "ph_slope", "ph_al", "kk", "a_kaol",
     "kgb", "a_gib", "yfe", "rfe", "rfg", "fmo", "t_hm", "hm_perc", "bdep", "w_gt", "tau_hm",
-    "c_cal", "ph_cal", "f_na", "s_na", "ndep", "c_na", "ph_na", "e_na"
+    "c_cal", "ph_cal", "f_na", "s_na", "ndep", "c_na", "ph_na", "e_na", "z_till", "f_exp"
   ),
   process = c(
     rep("carbon", 5), rep("bioturbation", 2),
@@ -18,7 +18,8 @@
     rep("leaching", 4), rep("biocycling", 2),
     rep("acidity", 3), rep("kaolinisation", 2),
     rep("gibbsite", 2), rep("iron_oxides", 6), "leaching", "iron_oxides", "iron_oxides",
-    "carbonates", "carbonates", "sodium", "sodium", "sodium", "sodium", "sodium", "sodium"
+    "carbonates", "carbonates", "sodium", "sodium", "sodium", "sodium", "sodium", "sodium",
+    "tillage", "biocycling"
   ),
   transform = c(
     "log", "log", "log", "log", "logit", "log", "log",
@@ -26,7 +27,7 @@
     "log", "log", "log", "log", "log", "log",
     "log", "log", "log", "log", "log",
     "log", "log", "logit", "log", "log", "logit", "log", "identity", "identity", "logit", "log",
-    "log", "identity", "logit", "log", "identity", "log", "identity", "logit"
+    "log", "identity", "logit", "log", "identity", "log", "identity", "logit", "identity", "identity"
   ),
   default = c(
     0.30, 0.15, 0.50, 0.004, 0.15, 1e-4, 0.15,
@@ -34,7 +35,7 @@
     2, 0.1, 40, 300, 0.01, 0.3,
     5.55, 0.50, 5, 1e-6, 8,
     2e-7, 1, 0.03, 1, 10, 0.35, 14, 0, 0, 0.08, 3e5,
-    3, 8.05, 0.2, 100, 0, 1, 10, 0.35
+    3, 8.05, 0.2, 100, 0, 1, 10, 0.35, 0, 0
   ),
   unit = c(
     "kg C m-2 yr-1", "m", "yr-1", "yr-1", "-", "m2 yr-1", "m",
@@ -42,7 +43,7 @@
     "molc kg-1", "molc m-3", "cmolc kg-1", "cmolc kg-1", "yr-1", "m",
     "-", "-", "-", "yr-1", "cmolc kg-1",
     "yr-1", "cmolc kg-1", "-", "-", "-", "-", "degC", "-", "molc m-2 yr-1", "-", "yr",
-    "molc m-3", "-", "-", "-", "molc m-2 yr-1", "molc m-3", "-", "-"
+    "molc m-3", "-", "-", "-", "molc m-2 yr-1", "molc m-3", "-", "-", "m", "-"
   ),
   description = c(
     "Total carbon input to the column",
@@ -88,7 +89,9 @@
     "Atmospheric deposition of sodium (sea salt) onto the surface layer",
     "Sodium concentration the percolating water carries at most (sodium salts, apart from the calcite limit)",
     "pH (water) of a sodic layer (sodium carbonate in the soil solution)",
-    "Exchangeable sodium (share of the CEC) at which the pH is halfway to ph_na"
+    "Exchangeable sodium (share of the CEC) at which the pH is halfway to ph_na",
+    "Depth of the ploughed layer, mixed every step (0: no tillage)",
+    "Share of the bases taken up by plants that leaves with the harvest instead of returning with the litter"
   ),
   stringsAsFactors = FALSE
 )
