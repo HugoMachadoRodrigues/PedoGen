@@ -4,35 +4,109 @@
 [![R-CMD-check](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-Differentiable soil formation models in R.
+**Differentiable models of soil formation in R.**
 
-PedoGen simulates how a soil profile forms over time with process-based
-models written in [torch](https://torch.mlverse.org/), so every simulation is
-differentiable. Process rates can be estimated from observed profiles by
-gradient descent and, following differentiable parameter learning from
-hydrology, predicted from soil-forming factors by neural networks.
+PedoGen simulates how a soil profile forms, from fresh parent material
+through thousands to millions of years. Organic carbon builds up, primary
+minerals weather into clay, clay moves down into a textural B horizon,
+bases are leached and the profile acidifies, iron oxides redden it, and in
+dry climates calcite and sodium accumulate. The model is written in
+[torch](https://torch.mlverse.org/), so every simulated property is a
+differentiable function of the rates, the climate and the age. With it you
+can:
 
-> Status: early development (milestone M1). Only soil organic carbon and
-> bioturbation are implemented. See [`design/design.md`](design/design.md).
+- **simulate** batches of profiles, each with its own parameters, climate
+  and age, in one call;
+- **fit** process rates to measured profiles by gradient descent, with
+  chronosequences as the anchor of the time scale;
+- **learn** rates from soil-forming factors across sites (differentiable
+  parameter learning);
+- **classify** simulated profiles with the WRB, SiBCS and USDA keys of
+  [soilKey](https://github.com/HugoMachadoRodrigues/soilKey) and follow
+  their **taxonomic trajectory** through time;
+- ask **what if**: the same soil under cropland, pasture or liming.
 
-## Example
+![Four profiles of a simulated chronosequence, 1 to 300 kyr old: organic carbon, clay, base saturation and pH.](man/figures/README-chronosequence.png)
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("HugoMachadoRodrigues/PedoGen", build_vignettes = TRUE)
+torch::install_torch() # once, downloads the torch libraries
+```
+
+Classification needs soilKey (`remotes::install_github("HugoMachadoRodrigues/soilKey")`);
+horizon tables become `SoilProfileCollection`s when
+[aqp](https://ncss-tech.github.io/aqp/) is installed.
+
+## A first simulation
 
 ```r
 library(PedoGen)
 
-grid <- pg_grid(depth = 2, dz = 0.02)
-sim <- pg_simulate(pg_params(), grid, years = 5000, record_every = 500)
-sim
+g <- pg_grid(depth = 2, dz = 0.05)            # 40 layers of 5 cm
+ages <- c(1e3, 1e4, 1e5, 3e5)                  # four profiles, one batch
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+sim <- pg_simulate(pg_params(B = 4, kb = 1e-4, cb = 0.0562), g, years = ages, steps = 200,
+                   forcing = pg_forcing(B = 4), processes = proc)
 
-# Simulated profile as horizons (an aqp SoilProfileCollection if aqp is installed)
-pg_as_horizons(sim)
+plot(sim, vars = c("soc_pct", "clay_pct", "bs_pct", "ph_h2o"))   # the figure above
+pg_as_horizons(sim)                            # horizon table or SoilProfileCollection
+pg_textural_ratio(sim)                         # one value per profile
 ```
 
 Gradients flow through the whole simulation:
 
 ```r
-raw <- lapply(pg_unconstrain(pg_params()), \(x) x$requires_grad_(TRUE))
-sim <- pg_simulate(pg_constrain(raw), grid, years = 1000)
-pg_stock(sim)$sum()$backward()
-raw$ks$grad
+raw <- pg_unconstrain(pg_params())
+raw$kd$requires_grad_(TRUE)
+tr <- pg_textural_ratio(pg_simulate(pg_constrain(raw), g, years = 1e5, steps = 100))
+tr$backward()
+raw$kd$grad   # d textural ratio / d log kd
 ```
+
+## Processes
+
+| Process | What it does | Default |
+|---|---|---|
+| `carbon` | Input with an exponential root profile; fast and slow pools, exact decay | on |
+| `bioturbation` | Diffusive mixing of every state, implicit | on |
+| `weathering` | Primary minerals to clay, Arrhenius in temperature, exact | on |
+| `illuviation` | Clay mobilised near the surface, filtered below, exact routing | on |
+| `iron_oxides` | Iron oxides from weathering; hematite share with climate and age; Munsell hue | opt-in |
+| `kaolinisation`, `gibbsite` | Desilication of the clay; Ki; clay activity | opt-in |
+| `leaching`, `biocycling` | Exchangeable bases, CEC, base saturation, pH, exchangeable Al; one coupled step | opt-in |
+| `carbonates`, `sodium` | Calcite and sodium where the water stops | opt-in |
+| `tillage` | Mixing of the plough layer | opt-in |
+
+## Documentation
+
+| Vignette | Topic |
+|---|---|
+| [Getting started](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/PedoGen.Rmd) | The column, parameters, climate, outputs, gradients |
+| [Carbon and bioturbation](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/carbon-bioturbation.Rmd) | Carbon input and decay; mixing |
+| [Weathering and clay](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/weathering-clay.Rmd) | Weathering, illuviation, kaolinite and gibbsite |
+| [Bases and pH](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/bases-ph.Rmd) | Exchange complex, leaching, biocycling, pH, calcite, sodium |
+| [Iron and colour](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/iron-colour.Rmd) | Iron oxides, hematite and goethite, hue |
+| [Parameters and identifiability](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/parameters-identifiability.Rmd) | All parameters, gradients, the rate-age symmetry |
+| [Inversion](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/inversion.Rmd) | Fitting rates to the USGS chronosequences |
+| [Learning rates](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/dpl.Rmd) | Rates from climate across sites |
+| [Classification](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/classification.Rmd) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
+| [Land use](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/land-use.Rmd) | Counterfactuals under cropland, pasture and liming |
+
+After installation, `browseVignettes("PedoGen")` lists them. Every function
+has a help page with a runnable example. The design document,
+[`design/design.md`](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/design/design.md), is the contract between the
+equations and the code, with every calibration decision and its evidence.
+
+## Data
+
+The package ships the soil data of USGS Bulletin 1590 (Rogness et al.
+2024, public domain): 119 profiles and 765 horizons of western US
+chronosequences, from modern to 3 Myr, with particle size, organic carbon,
+bulk density, exchangeable cations, pH, iron and colour.
+
+## Status
+
+Experimental (version 0.0.0.9000). The interface may change.

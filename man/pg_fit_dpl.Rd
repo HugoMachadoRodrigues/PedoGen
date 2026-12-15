@@ -130,6 +130,21 @@ with the rates, with a Gaussian prior on its logarithm centred on \code{age}
 section 6.1), so the prior sets the time scale: a profile whose age is
 known to a factor of two has \code{age_sd} = 0.7.
 }
+\examples{
+# two sites with different temperature; learn ks from temperature
+g <- pg_grid(1, 0.1)
+ages <- c(2000, 2000)
+truth <- pg_params(ks = c(0.004, 0.001), B = 2)
+sim <- pg_simulate(truth, g, years = ages, steps = 30,
+                   forcing = pg_forcing(temp = c(20, 5), B = 2))
+h <- pg_as_horizons(sim, spc = FALSE)
+obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
+                  soc = h$soc)
+m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = data.frame(temp = c(20, 5)),
+                learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 30,
+                iter = 20, verbose = FALSE)
+m
+}
 \references{
 Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
 calibration to parameter learning: harnessing the scaling effects of

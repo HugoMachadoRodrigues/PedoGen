@@ -27,3 +27,9 @@ weight \code{ESP^8 / (ESP^8 + e_na^8)} (ESP, the sodium share of the CEC).
 Needs exchangeable bases (\code{"leaching"} or \code{"biocycling"} in
 \code{\link[=pg_simulate]{pg_simulate()}}).
 }
+\examples{
+g <- pg_grid(1, 0.1)
+sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.6),
+                   processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
+round(as.numeric(pg_ph(sim)), 2)
+}

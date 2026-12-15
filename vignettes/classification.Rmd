@@ -1,0 +1,163 @@
+---
+title: "Horizons, classification and taxonomic trajectories"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Horizons, classification and taxonomic trajectories}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+has_soilkey <- has_torch && requireNamespace("soilKey", quietly = TRUE)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
+                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
+                      out.width = "100%", fig.align = "center")
+```
+
+```{r library, message = FALSE}
+library(PedoGen)
+pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
+```
+
+Functions covered: `pg_horizonate()`, `pg_as_pedons()`, `pg_classify()`,
+`pg_trajectory()`, `pg_onset()`.
+
+A simulated profile can be classified at any age, which gives its
+taxonomic trajectory: when did this soil become a Luvisol, an Alfisol, an
+Argissolo? Classification uses the keys of the
+[soilKey](https://github.com/HugoMachadoRodrigues/soilKey) package (WRB
+2022, SiBCS and USDA Soil Taxonomy), which is suggested, not required.
+`r if (!has_soilkey) "**soilKey is not installed, so the classification chunks below are not run.**"`
+
+# From layers to horizons
+
+A key reads genetic horizons, not a stack of thin layers: the WRB argic
+horizon, for example, needs its clay increase within 15 cm of transition,
+so a smooth gradient cut into 5-cm layers never passes. `pg_horizonate()`
+cuts each profile into `k` contiguous horizons of at least `min_thickness`
+cm by optimal one-dimensional segmentation. With $y_i$ the standardised log
+clay and log organic carbon of layer $i$, it chooses the boundaries
+$0 = b_0 < b_1 < \dots < b_k = N$ that minimise
+
+$$
+\sum_{j=1}^{k}\ \sum_{i = b_{j-1}+1}^{b_j} \left\lVert y_i - \bar y_j \right\rVert^2,
+$$
+
+by dynamic programming (exact, $O(kN^2)$). Each horizon takes the mean of
+its layers, so stocks are conserved.
+
+```{r horizonate, fig.cap = "Figure 1. Clay of a 100 kyr profile (thin line) and its horizons for k = 3, 5 and 7."}
+g <- pg_grid(2, 0.05)
+sim <- pg_simulate(pg_params(), g, years = 1e5, steps = 100)
+layers <- pg_as_horizons(sim, spc = FALSE)
+op <- par(mfrow = c(1, 3), mar = c(4, 0.6, 2, 0.6), oma = c(0, 3.6, 0, 0), las = 1)
+for (k in c(3, 5, 7)) {
+  hz <- pg_horizonate(sim, k = k)
+  plot(layers$clay_pct, (layers$top + layers$bottom) / 2, type = "l", col = "grey50",
+       ylim = c(200, 0), xlim = c(0, max(layers$clay_pct)), xlab = "Clay (%)", ylab = "",
+       yaxt = if (k == 3) "s" else "n", main = paste("k =", k), font.main = 1)
+  rect(0, hz$bottom, hz$clay_pct, hz$top, col = adjustcolor(pal[2], 0.35), border = pal[2])
+}
+mtext("Depth (cm)", side = 2, outer = TRUE, line = 2.4, las = 0)
+par(op)
+knitr::kable(pg_horizonate(sim, k = 5)[, c("horizon", "top", "bottom", "clay_pct", "soc_pct")],
+             digits = 2)
+```
+
+`k = 5` is the default; results should be checked for several `k`.
+
+# Pedons
+
+`pg_as_pedons()` turns the horizons into `soilKey::PedonRecord`s. Clay,
+organic carbon and, when simulated, CEC, base saturation, pH, exchangeable
+Al and bases, calcite, sodium, iron and kaolinite come from the model and
+are recorded with provenance `inferred_prior`. Anything else a key reads
+must be given in `static` (a value, one per horizon, or a function of the
+horizon table) and is recorded as `user_assumed`, so that the evidence
+grade of the classification shows it. Site attributes, such as the moisture
+and temperature regimes of Soil Taxonomy, go in `site`.
+
+```{r assumptions}
+static <- list(
+  silt_pct = 30,
+  # clay films where illuviation has enriched a horizon in clay
+  clay_films_amount = function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)
+)
+site <- list(soil_moisture_regime = "udic", soil_temperature_regime = "mesic")
+```
+
+# Classifying a batch
+
+`pg_classify()` classifies every profile of a simulation, in each system,
+and evaluates named diagnostics:
+
+```{r classify, eval = has_soilkey}
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+ages <- c(1e3, 1e4, 3e5)
+sim_b <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = 3), g, years = ages, steps = 100,
+                     forcing = pg_forcing(B = 3), processes = proc)
+cl <- pg_classify(sim_b, systems = c("wrb2022", "usda", "sibcs"), static = static, site = site)
+knitr::kable(cl[, c("age", "wrb2022", "usda", "sibcs", "argic")])
+```
+
+# Taxonomic trajectories
+
+`pg_trajectory()` simulates one profile at a vector of ages, in one batch
+(each age in `steps` steps), and classifies each state. `pg_onset()` gives
+the age range of each class.
+
+```{r trajectory, eval = has_soilkey}
+ages <- 10^seq(2.5, 5.75, by = 0.25)
+tr <- pg_trajectory(pg_params(kb = 1e-4, cb = 0.0562), g, ages = ages,
+                    forcing = pg_forcing(), steps = 100, processes = proc,
+                    systems = c("wrb2022", "usda", "sibcs"), static = static, site = site)
+knitr::kable(pg_onset(tr, by = "usda_order"), row.names = FALSE)
+```
+
+```{r timeline, eval = has_soilkey, fig.height = 3.4, fig.cap = "Figure 2. Taxonomic trajectory of one profile in three systems: the age ranges of its classes. Colours mark the stage: no B horizon (blue), argic horizon (orange), argic and acid (green); grey where the key returns no class. The argic horizon appears after 2-5 kyr; the base saturation of the subsoil falls below the Alisol and Ultisol limits between 56 and 100 kyr."}
+# one colour per stage of development, the same in every system
+stage <- c(Regosols = 1, Entisols = 1, Cambisols = 4, Inceptisols = 4, Luvisols = 2,
+           Alfisols = 2, Argissolos = 2, Alisols = 3, Acrisols = 3, Ultisols = 3)
+colour_of <- function(v) ifelse(v %in% names(stage), pal[stage[v]], pal[5])
+rows <- c(WRB = "wrb2022_rsg", USDA = "usda_order", SiBCS = "sibcs_order")
+la <- log10(tr$age)
+edges <- c(la[1] - 0.125, (la[-1] + la[-length(la)]) / 2, la[length(la)] + 0.125)
+op <- par(mar = c(4, 5, 1, 1), las = 1)
+plot(NA, xlim = range(edges), ylim = c(0.5, 3.5), axes = FALSE, xlab = "Age (yr)", ylab = "")
+for (r in seq_along(rows)) {
+  v <- tr[[rows[r]]]
+  for (i in seq_along(v)) {
+    col <- if (is.na(v[i])) "grey92" else colour_of(v[i])
+    rect(edges[i], r - 0.38, edges[i + 1], r + 0.38, col = col, border = NA)
+  }
+  runs <- rle(ifelse(is.na(v), "", v))
+  ends <- cumsum(runs$lengths); starts <- ends - runs$lengths + 1
+  for (j in seq_along(runs$values)) {
+    if (nzchar(runs$values[j])) {
+      text((edges[starts[j]] + edges[ends[j] + 1]) / 2, r, runs$values[j], col = "white", cex = 0.85)
+    }
+  }
+}
+axis(1, at = 3:5, labels = c("1 kyr", "10 kyr", "100 kyr"))
+axis(2, at = 1:3, labels = names(rows), tick = FALSE)
+par(op)
+```
+
+The profile goes from a Regosol (Entisol) to a Luvisol (Alfisol) when its
+argic horizon forms, and to an Alisol (Ultisol) when leaching takes the
+base saturation of its subsoil below 50 % (WRB) and 35 % (USDA). The SiBCS
+key needs more than the simulated attributes for the youngest stages;
+there the class is missing.
+
+# How it compares with the field
+
+On three USGS chronosequences with published Alfisols and Ultisols
+(Honcut, Merced, Cowlitz River), with the rates fitted in
+`vignette("inversion")` and the exchange complex of `vignette("bases-ph")`,
+the simulated profiles fall on the published side of the Alfisol-Ultisol
+boundary for 24 of 25 profiles (Honcut 10 of 10, Merced 9 of 9, Cowlitz
+River 5 of 6). The scripts are `dev/m6_bases.R` and `dev/m6_kb.R` in the
+repository; the report is `design/m6-kb-results.md`.

@@ -20,3 +20,10 @@ base of the column during the step, length \code{B} (kg m-2).
 \description{
 One time step of clay illuviation
 }
+\examples{
+g <- pg_grid(1, 0.05)
+op <- pg_illuviation_operator(pg_params(), pg_forcing(perc = 0.5), g, dt = 10)
+s <- pg_initial_state(g, clay = 100)
+for (i in 1:100) s$Cl <- pg_illuviation_step(s$Cl, op, g)$Cl
+round(as.numeric(s$Cl), 1)
+}

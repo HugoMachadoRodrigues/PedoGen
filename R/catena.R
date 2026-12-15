@@ -67,9 +67,14 @@ catena_receive <- function(catena, like) {
 #' @param catena A [pg_catena()].
 #' @param p A `pg_params` list (`f_lat`).
 #' @param forcing A [pg_forcing()] list: local percolation.
-#' @return A list with `perc` (vertical percolation, m yr-1, length `B`)
-#'   and `lateral` (lateral flow leaving each profile, m2 yr-1 per m of
-#'   contour, length `B`).
+#' @return A list of two tensors of length `B`: `perc` (vertical
+#'   percolation, m yr-1) and `lateral` (lateral flow leaving each profile,
+#'   m2 yr-1 per m of contour).
+#' @examples
+#' ct <- pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
+#' w <- pg_catena_water(ct, pg_params(B = 5), pg_forcing(perc = 0.25, B = 5))
+#' round(as.numeric(w$perc), 3)    # vertical percolation, m yr-1
+#' round(as.numeric(w$lateral), 3) # lateral flow leaving each profile
 #' @export
 pg_catena_water <- function(catena, p, forcing) {
   q <- forcing$perc

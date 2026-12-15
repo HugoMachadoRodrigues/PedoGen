@@ -24,6 +24,11 @@
 #'   air).
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor: pCO2 at the middle of each layer (atm).
+#' @examples
+#' g <- pg_grid(1, 0.1)
+#' # respiration decreasing with depth (kg C m-3 yr-1)
+#' respired <- torch::torch_tensor(matrix(0.2 * exp(-g$mid / 0.2), 1), dtype = torch::torch_float64())
+#' round(as.numeric(pg_soil_co2(respired, pg_params(), pg_forcing(), g)), 4)
 #' @export
 pg_soil_co2 <- function(respired, p, forcing, grid) {
   dz <- grid$dz
@@ -51,6 +56,10 @@ pg_soil_co2 <- function(respired, p, forcing, grid) {
 #' @param p A `pg_params` list.
 #' @param forcing A [pg_forcing()] list.
 #' @return A `[B, N]` tensor (molc m-3).
+#' @examples
+#' # atmospheric, reference and high soil CO2 (atm), at 10 degC
+#' pco2 <- torch::torch_tensor(matrix(c(0.0004, 0.01, 0.05), 1), dtype = torch::torch_float64())
+#' round(as.numeric(pg_calcite_solubility(pco2, pg_params(), pg_forcing(temp = 10))), 2)
 #' @export
 pg_calcite_solubility <- function(pco2, p, forcing) {
   t_fac <- torch::torch_exp((forcing$temp - 10) * (-.CAL_T_COEF))
@@ -68,6 +77,13 @@ pg_calcite_solubility <- function(pco2, p, forcing) {
 #' @param time Recorded time (row of `sim$times`).
 #' @param rho Fine-earth density (kg m-3).
 #' @return A numeric vector, one depth per profile (cm).
+#' @examples
+#' g <- pg_grid(2, 0.1)
+#' sim <- pg_simulate(pg_params(), g, years = 2000, steps = 20,
+#'                    forcing = pg_forcing(temp = 10, perc = 0.3, prec = 0.8),
+#'                    state = pg_initial_state(g, calcite = 1400),
+#'                    processes = c("carbon", "leaching", "carbonates", "decalcification"))
+#' pg_calcite_front(sim) # cm
 #' @export
 pg_calcite_front <- function(sim, threshold = 0.5, time = nrow(sim$times), rho = 1400) {
   cc <- sim$history[[time]]$Cc

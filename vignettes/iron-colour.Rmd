@@ -1,0 +1,350 @@
+---
+title: "Iron oxides and soil colour"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Iron oxides and soil colour}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+has_aqp <- requireNamespace("aqp", quietly = TRUE)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
+                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
+                      out.width = "100%", fig.align = "center")
+```
+
+```{r library, message = FALSE}
+library(PedoGen)
+num <- function(x) as.numeric(torch::as_array(x$detach()))
+pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
+```
+
+Processes covered: `"iron_oxides"`, read through `pg_as_horizons()`
+(dithionite Fe, hematite, goethite, redness and Munsell hue), and the
+opt-in `"colour"` (Munsell value and chroma, `pg_munsell()`) and `"redox"`
+(reduction under a water table and redox concentrations,
+`pg_saturation()`, `pg_redox_operator()`).
+
+Old soils redden. Weathering frees the iron of primary minerals, which
+precipitates as oxides: goethite (yellowish brown) and hematite (red).
+Hematite is favoured by warmth and dryness and forms slowly, so the hue of
+a soil records its climate and its age.
+
+# Iron from weathering
+
+With `processes = "iron_oxides"`, a mass share $y_\mathrm{fe}$ of the
+weathered primary minerals stays as iron oxides $F_o$ (kg Fe m⁻³) instead
+of leaving in solution (default 0.03, the iron of a granite; up to about
+0.08 for a basalt). Two more pools of iron can be given in the initial
+state: the iron of resistant minerals (magnetite, ilmenite) $F_p$, and the
+iron of fast-weathering ones (volcanic glass, olivine, pyroxene) $F_g$.
+Both turn into oxides in proportion to the weathering rate $k_w$ of the
+bulk primary minerals, exactly over a step:
+
+$$
+F_p^{n+1} = F_p^n\,e^{-r_\mathrm{fe}\,k_w\,\Delta t}, \qquad
+F_g^{n+1} = F_g^n\,e^{-r_\mathrm{fg}\,k_w\,\Delta t},
+$$
+
+$$
+\frac{dF_o}{dt} = y_\mathrm{fe}\,k_w P + r_\mathrm{fe}\,k_w F_p + r_\mathrm{fg}\,k_w F_g .
+$$
+
+Iron oxides coat clay, so illuviation carries them, but they also coat silt
+and sand and cement aggregates: only a share $f_\mathrm{mo}$ (default
+0.35) moves with the mobilised clay. Bioturbation mixes all three pools.
+Dithionite-extractable iron is $\mathrm{Fe_d} = 100\,F_o/\rho$ (%).
+
+# Hematite or goethite
+
+Hematite is favoured by warmth and dryness (Schwertmann). Its share of the
+oxides at temperature $T$ and percolation $q$ is logistic, and it ripens
+with the soil age $t$, because hematite forms slowly from ferrihydrite and
+at the expense of goethite:
+
+$$
+f_\mathrm{hm} = \frac{1 - e^{-t/\tau_\mathrm{hm}}}{1 + \exp\!\left[-\left(\dfrac{T - T_\mathrm{hm}}{3} - h_q \ln\dfrac{q}{q_\mathrm{ref}}\right)\right]} .
+$$
+
+The defaults, calibrated on the observed hue and dithionite Fe of the USGS
+chronosequences, are $T_\mathrm{hm}$ = 14 °C, $\tau_\mathrm{hm}$ = 300 kyr
+and $h_q$ = 0 (these western US sites do not support a dryness effect:
+their warm sites are also their dry ones).
+
+```{r fhm, fig.height = 3.6, fig.cap = "Figure 1. Hematite share of the iron oxides against temperature, for four soil ages."}
+temps <- seq(-5, 30, by = 0.5)
+ages <- c(1e4, 1e5, 3e5, 1e6)
+p <- pg_params()
+t_hm <- num(p$t_hm); tau <- num(p$tau_hm)
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+plot(NA, xlim = range(temps), ylim = c(0, 1), xlab = "Mean annual temperature (°C)",
+     ylab = "Hematite share of the oxides")
+for (k in seq_along(ages)) {
+  lines(temps, (1 - exp(-ages[k] / tau)) / (1 + exp(-(temps - t_hm) / 3)), lwd = 2, col = pal[k])
+}
+legend("topleft", paste(ages / 1000, "kyr"), col = pal[1:4], lwd = 2, bty = "n")
+par(op)
+```
+
+# From oxides to hue
+
+A few per mille of hematite redden a soil (Torrent et al. 1983); goethite
+reddens far less. The redness is hematite plus $w_\mathrm{gt}$ = 0.08 times
+goethite, as % Fe₂O₃ of the fine earth, and the moist Munsell hue follows:
+
+| Redness (% Fe₂O₃) | Hue |
+|---|---|
+| < 0.3 | 10YR |
+| 0.3 - 0.7 | 7.5YR |
+| 0.7 - 1.5 | 5YR |
+| 1.5 - 5 | 2.5YR |
+| ≥ 5 | 10R |
+
+Value and chroma come from the opt-in process `"colour"` (see
+[Value and chroma](#value-and-chroma)).
+
+# Hue across climate and age
+
+Twenty-five profiles in one batch: five temperatures by five ages, a parent
+material rich in weatherable minerals.
+
+```{r chart, fig.height = 4.2, fig.cap = "Figure 2. Simulated moist hue of the reddest layer of each profile, with its dithionite Fe. Tiles are drawn at value 4 and chroma 8, to show the hue alone."}
+g <- pg_grid(2, 0.05)
+temps <- c(5, 10, 15, 20, 25)
+ages <- c(1e3, 1e4, 1e5, 3e5, 1e6)
+B <- length(temps) * length(ages)
+sim <- pg_simulate(pg_params(yfe = 0.04, kd = 5e-5, phi = 5, B = B), g,
+                   years = rep(ages, length(temps)), steps = 150,
+                   forcing = pg_forcing(temp = rep(temps, each = length(ages)), perc = 0.4, B = B),
+                   state = pg_initial_state(g, clay = 50, primary = 800, B = B),
+                   processes = c("carbon", "weathering", "iron_oxides", "illuviation", "bioturbation"))
+h <- pg_as_horizons(sim, spc = FALSE)
+b <- do.call(rbind, lapply(split(h, h$id), function(d) d[which.max(d$redness_pct), ]))
+b$temp <- rep(temps, each = length(ages))
+hues <- c("10YR", "7.5YR", "5YR", "2.5YR", "10R")
+hex <- if (has_aqp) {
+  aqp::munsell2rgb(hues, rep(4, 5), rep(8, 5))
+} else {
+  c("#855700", "#8B530F", "#91501B", "#964C26", "#9A4832")
+}
+names(hex) <- hues
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+plot(NA, xlim = c(0.5, length(ages) + 0.5), ylim = c(0.5, length(temps) + 0.5), axes = FALSE,
+     xlab = "Age", ylab = "Mean annual temperature (°C)")
+for (i in seq_len(nrow(b))) {
+  x <- match(b$age[i], ages); y <- match(b$temp[i], temps)
+  rect(x - 0.48, y - 0.48, x + 0.48, y + 0.48, col = hex[b$munsell_hue_moist[i]], border = "white")
+  text(x, y, sprintf("%s\n%.1f %% Fe", b$munsell_hue_moist[i], b$fe_dcb_pct[i]), col = "white", cex = 0.8)
+}
+axis(1, at = seq_along(ages), labels = c("1 kyr", "10 kyr", "100 kyr", "300 kyr", "1 Myr"), tick = FALSE)
+axis(2, at = seq_along(temps), labels = temps, tick = FALSE)
+par(op)
+```
+
+The cold profiles stay yellowish brown (10YR to 7.5YR): their oxides
+are mostly goethite. The warm ones redden once enough iron has been freed and the
+hematite has ripened, which takes hundreds of thousands of years.
+
+```{r profiles, fig.cap = "Figure 3. Dithionite Fe and redness of the 20 °C profiles. Iron accumulates where weathering is fastest, near the surface; illuviation carries a share of it into the Bt."}
+idx <- which(rep(temps, each = length(ages)) == 20)
+plot(sim, vars = c("fe_dcb_pct", "redness_pct", "clay_pct"), profiles = idx)
+```
+
+# Measured colours of the USGS chronosequences
+
+The calibration data ship with the package. Each measured horizon below is
+drawn in its own moist Munsell colour:
+
+```{r observed, eval = has_torch && has_aqp, fig.height = 4.6, fig.cap = "Figure 4. Dithionite Fe of measured horizons against profile age, each point in its own moist Munsell colour (USGS Bulletin 1590 data)."}
+hz <- merge(usgs1590_horizons, usgs1590_profiles[, c("profile_id", "chronosequence", "age")])
+hz <- hz[!is.na(hz$fe_dith) & hz$fe_dith > 0 & !is.na(hz$hue_moist) &
+           !is.na(hz$value_moist) & !is.na(hz$chroma_moist), ]
+hz$col <- aqp::munsell2rgb(hz$hue_moist, hz$value_moist, hz$chroma_moist)
+sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
+op <- par(mfrow = c(1, 4), mar = c(4, 0.5, 2, 0.5), oma = c(0, 3.8, 0, 0), las = 1)
+for (s in sites) {
+  d <- hz[hz$chronosequence == s, ]
+  plot(d$age / 1000, d$fe_dith, log = "x", pch = 21, bg = d$col, col = "grey30", cex = 1.5,
+       xlab = "Age (kyr)", ylab = "", main = s, cex.main = 0.95, font.main = 1, xaxt = "n",
+       ylim = c(0, max(hz$fe_dith)), yaxt = if (s == sites[1]) "s" else "n")
+  axis(1, at = c(0.1, 1, 10, 100, 1000), labels = c("0.1", "1", "10", "100", "1000"))
+}
+mtext("Dithionite Fe (g/kg)", side = 2, outer = TRUE, line = 2.5, las = 0)
+par(op)
+```
+
+Calibrating $T_\mathrm{hm}$, $\tau_\mathrm{hm}$ and $w_\mathrm{gt}$ on these
+horizons brought the hue error, on measured Fe, from 1.69 hue steps
+(hematite alone, no ripening) to 0.85 over 362 horizons:
+
+| Site | Hematite alone, no ripening | Goethite weight and ripening | Held out |
+|---|---|---|---|
+| Honcut | 2.00 | 0.64 | 0.79 |
+| Merced | 1.63 | 0.99 | 1.27 |
+| Cowlitz River | 2.73 | 1.69 | 1.69 |
+| Ventura | 0.38 | 0.49 | |
+| Colorado alpine | 0.73 | 0.73 | |
+| All 362 horizons | 1.69 | 0.85 | |
+
+The goethite weight alone brings the error of all horizons to 1.51; the
+ripening of hematite does the rest. Source: `design/m6-calibration-results.md`
+in the repository.
+
+# Value and chroma
+
+With `processes = "colour"`, the moist Munsell value and chroma are
+computed from the simulated organic carbon $OC$ (% of the fine earth) and
+iron oxides $Fe$ (% Fe₂O₃). Organic matter darkens a soil and masks the
+colour of its oxides; the oxides darken it a little and give it its
+chroma, hematite more than goethite:
+
+$$
+V = v_\mathrm{dark} + (v_\mathrm{light} - v_\mathrm{dark})\,e^{-OC/oc_v}\,e^{-Fe/fe_v},
+$$
+
+$$
+C = c_\mathrm{dark} + \left[c_\mathrm{grey} + c_\mathrm{fe}\left(1 - e^{-Fe/fe_c}\right)(1 + a_\mathrm{red}\,\rho) - c_\mathrm{dark}\right] e^{-OC/oc_c} .
+$$
+
+The form of the oxides $\rho$ (0 at 10YR, 1 at 10R) comes from the
+redness $R$ of the hue relation, $\rho = \min(1, \max(0, \ln(R/0.3) /
+\ln(5/0.3)))$. A matrix with neither oxides nor organic matter has chroma
+$c_\mathrm{grey}$ = 1: it is gleyed. Value and chroma are diagnostic, like
+the hue: no state, a differentiable function of the state
+(`pg_munsell()`). `pg_as_horizons()` reports them as `value_moist` and
+`chroma_moist`, and rounded to the chips of the charts as
+`munsell_value_moist` and `munsell_chroma_moist`.
+
+The nine coefficients were fitted on the 306 non-calcareous horizons of
+five USGS chronosequences with measured moist colour, organic carbon and
+dithionite iron. The value error is 0.60 units (sd of the data 0.75) and
+the chroma error 0.92 (sd 1.41). On the simulated chronosequences, from
+simulated carbon and iron, they are 0.67 and 0.94: most of the error is
+the relation's. Calcite, sand grains and bleaching lighten a soil, which
+the relation does not represent.
+
+```{r munsell, fig.height = 3.8, fig.cap = "Figure 5. Moist value and chroma against organic carbon, for three iron oxide contents of goethite (10YR)."}
+p <- pg_params()
+k <- function(nm) num(p[[nm]])
+oc <- seq(0, 6, by = 0.05)
+fe <- c(0.1, 0.5, 3)
+val <- function(oc, fe) k("v_dark") + (k("v_light") - k("v_dark")) * exp(-oc / k("oc_v")) * exp(-fe / k("fe_v"))
+chr <- function(oc, fe) k("c_dark") + (k("c_grey") + k("c_fe") * (1 - exp(-fe / k("fe_c"))) - k("c_dark")) *
+  exp(-oc / k("oc_c"))
+op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
+plot(NA, xlim = range(oc), ylim = c(2, 4.5), xlab = "Organic carbon (%)", ylab = "Moist value")
+for (j in seq_along(fe)) lines(oc, val(oc, fe[j]), lwd = 2, col = pal[j])
+legend("topright", paste(fe, "% Fe2O3"), col = pal[1:3], lwd = 2, bty = "n")
+plot(NA, xlim = range(oc), ylim = c(1, 5), xlab = "Organic carbon (%)", ylab = "Moist chroma")
+for (j in seq_along(fe)) lines(oc, chr(oc, fe[j]), lwd = 2, col = pal[j])
+par(op)
+```
+
+# Redox and iron redistribution
+
+Under a water table, microbes respiring fresh organic matter reduce the
+iron oxides. The Fe(II) they free is mobile: it moves with the water and
+precipitates again where the soil is aerated, as mottles and nodules, or
+leaves with the groundwater. The matrix is depleted of its iron and turns
+grey, the redoximorphic features of hydric soils.
+
+The opt-in process `"redox"` needs `"iron_oxides"` and a water table in
+the forcing: `pg_forcing(wt = , wt_amp = )` gives its mean depth $z_w$ and
+the half-range $a$ of its yearly oscillation (m). A layer at depth $z$ is
+saturated for the share of the year
+
+$$
+s(z) = \frac{1}{2} + \frac{1}{\pi}\,\arcsin\!\left(\min\!\left(1, \max\!\left(-1, \frac{z - z_w}{a}\right)\right)\right)
+$$
+
+(`pg_saturation()`); a perched water table stands on a slowly permeable
+layer at `wt_base`, below which $s = 0$. In the saturated part of the
+year the oxides are reduced at the rate
+
+$$
+r = k_\mathrm{red}\,A(T)\,s\,\frac{I}{I + oc_\mathrm{red}},
+$$
+
+with $A(T)$ the Arrhenius factor of weathering and $I$ the carbon input of
+the layer (kg C m⁻³ yr⁻¹). Fe(II) moves down with the percolating water
+(velocity $q/r_\mathrm{fe}$), spreads by dispersion ($d_\mathrm{fe}$), is
+oxidised where the soil is aerated (rate $k_\mathrm{ox}(1 - s)$) and
+leaves with flowing groundwater ($k_\mathrm{lat}\,s$) or through the base.
+It lives days to months, so within a step its transport is at steady
+state: a source $M$ gives $K c = M$, with $K$ the tridiagonal
+transport-reaction operator. The oxides then follow a linear system,
+
+$$
+\frac{dF_o}{dt} = Q\,F_o, \qquad
+Q = \left(\mathrm{diag}\!\left(k_\mathrm{ox}(1 - s)\right) K^{-1} - I\right) \mathrm{diag}(r),
+$$
+
+integrated exactly over a step, $F_o(t + \Delta t) = e^{Q \Delta t}
+F_o(t)$ (`pg_redox_operator()`). $Q$ has non-negative entries off the
+diagonal and columns summing to at most 0, so the oxides stay
+non-negative and the result does not depend on the step. The redeposited
+oxides are a new state $F_m$, a part of $F_o$: the matrix oxides
+($F_o - F_m$) are only reduced, and everything redeposited goes to $F_m$.
+`pg_as_horizons()` reports `iron_conc` (Fe in concentrations) and
+`redox_conc_pct` (its share of the oxides), and the hue, value and chroma
+are those of the matrix. The iron that leaves is the budget `iron_lost`.
+
+A hydrosequence of four profiles, 10 kyr old, with an inherited 1 % of
+iron oxides and the mean water table at 0.3, 0.6, 1 and 5 m:
+
+```{r redox, fig.cap = "Figure 6. Saturated share of the year, iron in redox concentrations and moist chroma of a hydrosequence. The shallower the water table, the deeper the grey (chroma 2 or less) matrix."}
+g <- pg_grid(2, 0.05)
+wt <- c(0.3, 0.6, 1, 5)
+st <- pg_initial_state(g, clay = 150, primary = 400, B = length(wt))
+st$Fo <- torch::torch_full(c(length(wt), g$n), 14, dtype = torch::torch_float64())
+fw <- pg_forcing(temp = 12, perc = 0.25, prec = 0.8, B = length(wt), wt = wt, wt_amp = 0.4)
+sim_r <- pg_simulate(pg_params(B = length(wt)), g, years = 1e4, steps = 50, forcing = fw, state = st,
+                     processes = c("carbon", "weathering", "iron_oxides", "illuviation", "redox",
+                                   "bioturbation", "colour"))
+hr <- pg_as_horizons(sim_r, spc = FALSE)
+hr$saturation <- as.vector(t(matrix(num(pg_saturation(fw, g)), length(wt))))
+op <- par(mfrow = c(1, 3), mar = c(4, 0.5, 1, 0.5), oma = c(0, 4, 0, 0), las = 1)
+panel <- function(v, xlab, xlim, first = FALSE) {
+  plot(NA, xlim = xlim, ylim = c(200, 0), xlab = xlab, ylab = "", yaxt = if (first) "s" else "n")
+  for (b in seq_along(wt)) {
+    d <- hr[hr$id == unique(hr$id)[b], ]
+    lines(d[[v]], (d$top + d$bottom) / 2, lwd = 2, col = pal[b])
+  }
+}
+panel("saturation", "Saturated share of the year", c(0, 1), first = TRUE)
+legend("bottomleft", paste("water table", wt, "m"), col = pal[seq_along(wt)], lwd = 2, bty = "n")
+panel("redox_conc_pct", "Oxides in concentrations (%)", c(0, 100))
+panel("chroma_moist", "Moist chroma of the matrix", c(0, 5))
+mtext("Depth (cm)", side = 2, outer = TRUE, line = 2.5, las = 0)
+par(op)
+```
+
+With the water table at 0.3 and 0.6 m, the matrix is grey through the
+saturated zone and nearly all the oxides are in concentrations. At 1 m the
+concentrations form in the zone where the water table moves, and the
+matrix keeps some colour. At 5 m nothing changes. The defaults are chosen,
+not fitted: none of the calibration chronosequences is gleyed. Two limits:
+the electron donor is the fresh carbon input only, so a subsoil saturated
+all year but without roots keeps its oxides; and the water table is a
+forcing, not computed from the water balance.
+
+# Parameters of this vignette
+
+```{r table, echo = FALSE}
+tab <- pg_param_table()
+knitr::kable(tab[tab$process %in% c("iron_oxides", "colour", "redox"),
+                 c("name", "process", "default", "unit", "description")], row.names = FALSE)
+```
+
+# References
+
+Schwertmann, U. (1985). The effect of pedogenic environments on iron oxide
+minerals. Advances in Soil Science 1, 171-200.
+
+Torrent, J., Schwertmann, U., Fechter, H., Alférez, F. (1983).
+Quantitative relationships between soil color and hematite content. Soil
+Science 136, 354-358.
