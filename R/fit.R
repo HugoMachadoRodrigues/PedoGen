@@ -27,11 +27,11 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
   W <- pg_horizon_weights(grid, obs$top / 100, obs$bottom / 100)
   vars <- intersect(.pg_vars, names(obs))
   values <- lapply(vars, function(v) {
-    torch::torch_tensor(obs[[v]], dtype = dtype, device = device)
+    new_tensor(obs[[v]], dtype = dtype, device = device)
   })
   structure(
     list(
-      W = torch::torch_tensor(W, dtype = dtype, device = device),
+      W = new_tensor(W, dtype = dtype, device = device),
       profile = as.integer(obs$profile),
       n_profiles = max(obs$profile),
       vars = vars,
@@ -103,6 +103,12 @@ assemble_raw <- function(fixed, free, B) {
 #'   tiny value for one profile acts as a dated profile.
 #' @param start Starting (and prior centre) parameters, a `pg_params` list
 #'   with B profiles. Defaults to the package defaults.
+#' @param initial Parent material: named list with `clay` and `primary`
+#'   (kg m-3), each of length 1 or B. Fixed values, or the prior median and
+#'   starting point of those listed in `fit_initial`.
+#' @param fit_initial Parent-material quantities to estimate (`"clay"`,
+#'   `"primary"`), shared by all profiles (one parent material per fit), with
+#'   a log-normal prior of standard deviation `prior_sd`.
 #' @param forcing A [pg_forcing()] list.
 #' @param steps Number of time steps of each simulation (time rescaling).
 #' @param sigma Log-scale observation error, a named list or a single number.
@@ -111,11 +117,13 @@ assemble_raw <- function(fixed, free, B) {
 #' @param processes Processes to simulate, see [pg_simulate()].
 #' @param verbose Print progress.
 #' @return A list of class `pg_fit` with `estimates` (data frame, one row per
-#'   profile, physical scale), `age`, the `loss` trace, and the final
-#'   unconstrained `raw` tensors.
+#'   profile, physical scale, including estimated parent material), `age`,
+#'   the `loss` trace, the final unconstrained `raw` tensors, and `params`
+#'   and `initial`, the fitted model inputs ready for [pg_simulate()].
 #' @export
 pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, age_sd = 1,
-                   start = NULL, forcing = NULL, steps = 50, sigma = 0.1, prior_sd = 2,
+                   start = NULL, initial = list(clay = 100, primary = 300),
+                   fit_initial = character(), forcing = NULL, steps = 50, sigma = 0.1, prior_sd = 2,
                    iter = 300, lr = 0.05,
                    processes = c("carbon", "weathering", "illuviation", "bioturbation"),
                    verbose = FALSE) {
@@ -135,26 +143,49 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
   })
   prior_centre <- lapply(free, function(x) x$detach()$clone())
 
-  log_age0 <- torch::torch_log(torch::torch_tensor(rep_len(age, B), dtype = torch::torch_float64()))
-  age_sd <- torch::torch_tensor(rep_len(age_sd, B), dtype = torch::torch_float64())
+  log_age0 <- torch::torch_log(new_tensor(rep_len(age, B)))
+  age_sd <- new_tensor(rep_len(age_sd, B))
   log_age <- log_age0$clone()
   if (fit_age) log_age$requires_grad_(TRUE)
 
-  opt <- torch::optim_adam(c(free, if (fit_age) list(log_age)), lr = lr)
+  if (!all(fit_initial %in% c("clay", "primary"))) {
+    stop("`fit_initial` must be among \"clay\" and \"primary\".", call. = FALSE)
+  }
+  f64 <- function(x) new_tensor(x)
+  log_init0 <- lapply(c(clay = "clay", primary = "primary"), function(v) torch::torch_log(f64(rep_len(initial[[v]], B))))
+  log_init <- lapply(names(log_init0), function(v) {
+    x <- log_init0[[v]]
+    if (v %in% fit_initial) x$mean()$reshape(1)$clone()$requires_grad_(TRUE) else x
+  })
+  names(log_init) <- names(log_init0)
+  make_state <- function() {
+    col <- function(v) torch::torch_exp(log_init[[v]])$expand(B)$unsqueeze(2)$expand(c(B, grid$n))
+    zero <- torch::torch_zeros(B, grid$n, dtype = torch::torch_float64())
+    list(Cf = zero, Cs = zero, P = col("primary"), Cl = col("clay"))
+  }
+
+  opt_params <- c(free, if (fit_age) list(log_age), log_init[fit_initial])
+  if (!length(opt_params)) iter <- 1L # nothing to estimate: evaluate the loss once
+  opt <- if (length(opt_params)) torch::optim_adam(opt_params, lr = lr)
   trace <- numeric(iter)
   for (i in seq_len(iter)) {
-    opt$zero_grad()
+    if (!is.null(opt)) opt$zero_grad()
     params <- pg_constrain(assemble_raw(raw_start, free, B))
     sim <- pg_simulate(params, grid, years = torch::torch_exp(log_age), steps = steps,
-                       forcing = forcing, processes = processes)
+                       forcing = forcing, state = make_state(), processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
     loss <- 0.5 * (r^2)$sum()
+    for (v in fit_initial) {
+      loss <- loss + 0.5 * (((log_init[[v]] - log_init0[[v]]$mean()) / prior_sd)^2)$sum()
+    }
     for (nm in names(free)) {
       loss <- loss + 0.5 * (((free[[nm]] - prior_centre[[nm]]) / prior_sd)^2)$sum()
     }
     if (fit_age) loss <- loss + 0.5 * (((log_age - log_age0) / age_sd)^2)$sum()
-    loss$backward()
-    opt$step()
+    if (!is.null(opt)) {
+      loss$backward()
+      opt$step()
+    }
     trace[i] <- loss$item()
     if (verbose && (i %% 50 == 0 || i == 1)) message(sprintf("iter %4d  loss %.4f", i, trace[i]))
   }
@@ -162,11 +193,21 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
   final <- lapply(pg_constrain(assemble_raw(raw_start, free, B)), function(x) {
     as.numeric(torch::as_array(x$detach()$cpu()))
   })
-  est <- as.data.frame(final[fit])
+  est <- data.frame(row.names = seq_len(B))
+  for (nm in fit) est[[nm]] <- final[[nm]]
   age_hat <- as.numeric(torch::as_array(torch::torch_exp(log_age)$detach()$cpu()))
   est$age <- age_hat
+  init_hat <- lapply(log_init, function(x) {
+    rep_len(as.numeric(torch::as_array(torch::torch_exp(x)$detach()$cpu())), B)
+  })
+  for (v in fit_initial) est[[paste0("initial_", v)]] <- init_hat[[v]]
+  params_hat <- lapply(pg_constrain(assemble_raw(raw_start, free, B)), function(x) x$detach())
+  class(params_hat) <- "pg_params"
   structure(
-    list(estimates = est, age = age_hat, loss = trace, raw = free, fit = fit, local = local),
+    list(
+      estimates = est, age = age_hat, loss = trace, raw = free, fit = fit, local = local,
+      params = params_hat, initial = init_hat, steps = steps, processes = processes
+    ),
     class = "pg_fit"
   )
 }
@@ -218,7 +259,7 @@ pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
   theta <- lapply(stats::setNames(which, which), function(nm) {
     raw[[nm]][1]$reshape(1)$clone()$requires_grad_(TRUE)
   })
-  log_age <- torch::torch_log(torch::torch_tensor(rep_len(age, B), dtype = torch::torch_float64()))
+  log_age <- torch::torch_log(new_tensor(rep_len(age, B)))
   inputs <- theta
   if (include_age) {
     log_age$requires_grad_(TRUE)

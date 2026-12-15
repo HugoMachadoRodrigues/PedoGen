@@ -36,11 +36,24 @@ exactly \code{steps} steps of length \code{years / steps} (time rescaling, see
 of percolation for every profile.}
 
 \item{state}{Optional initial state, a list of \verb{[B, N]} tensors (\code{Cf},
-\code{Cs}, \code{P}, \code{Cl}). Missing variables are taken from
-\code{\link[=pg_initial_state]{pg_initial_state()}} (fresh parent material without carbon).}
+\code{Cs}, \code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
+kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the
+iron of resistant primary minerals such as magnetite and \code{Fg} for the iron
+of fast-weathering ones such as volcanic glass, \code{Cc} for calcite (with
+any sodium salts, molc m-3), \code{Na} for exchangeable sodium (part of \code{Bx})
+and \code{Ns} for sodium salts (part of \code{Cc})). Missing variables are taken
+from \code{\link[=pg_initial_state]{pg_initial_state()}} (fresh parent material without carbon); a
+missing \code{Bx} is the CEC of the initial state (full base saturation).}
 
 \item{processes}{Processes to run: any of \code{"carbon"}, \code{"weathering"},
-\code{"illuviation"}, \code{"bioturbation"}.}
+\code{"iron_oxides"}, \code{"kaolinisation"}, \code{"gibbsite"}, \code{"illuviation"},
+\code{"biocycling"}, \code{"leaching"}, \code{"carbonates"}, \code{"sodium"},
+\code{"bioturbation"}. Iron oxides, kaolinisation and gibbsite
+(\code{design/design.md}, sections 4.4.3-4.4.5), leaching of base cations and
+their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
+\code{leaching} and precipitation in the forcing) and sodium (4.9, needs
+\code{leaching}) are not run by default. Missing \code{Kc}, \code{Gb}, \code{Fo}, \code{Fp}, \code{Fg},
+\code{Cc}, \code{Na} and \code{Ns} start at 0.}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}
@@ -49,12 +62,23 @@ the final state). With \code{steps}, measured on the oldest profile.}
 A list of class \code{pg_sim} with the final \code{state}, the recorded
 \code{history} (list of states) and \code{times}, and cumulative mass budgets per
 profile: \code{input} and \code{respired} carbon (kg C m-2), \code{dissolved} mineral
-mass lost by weathering and clay \code{leached} below the column (kg m-2).
+mass lost by weathering and clay \code{leached} below the column (kg m-2);
+with leaching or biocycling, \code{bases_released} by weathering and
+\code{bases_leached} below the column, with leaching \code{bases_deposited}
+from the atmosphere (\code{bdep}), and with biocycling \code{bases_cycled}
+(taken up by roots and returned with litter), with sodium
+\code{sodium_released}, \code{sodium_deposited} (\code{ndep}, part of
+\code{bases_deposited}) and \code{sodium_leached} (molc m-2). \code{params} and
+\code{forcing} keep the parameters and forcing.
 }
 \description{
 Runs the column model forward in time for a batch of profiles. Each step
 applies, in order: carbon input and decay (exact), weathering (exact), clay
-illuviation (exact filtering operator) and bioturbation (implicit mixing of
+iron oxides from weathering, kaolinisation of 2:1 clay and desilication
+of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
+filtering operator, carrying kaolinite, gibbsite, iron oxides and the
+exchangeable bases held on the clay), base biocycling and base-cation
+leaching (implicit, when requested) and bioturbation (implicit mixing of
 every state variable). Every operation is a torch operation, so gradients
 of any function of the output with respect to the parameters are available
 with \verb{$backward()}.

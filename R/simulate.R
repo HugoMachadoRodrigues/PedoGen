@@ -2,7 +2,11 @@
 #'
 #' Runs the column model forward in time for a batch of profiles. Each step
 #' applies, in order: carbon input and decay (exact), weathering (exact), clay
-#' illuviation (exact filtering operator) and bioturbation (implicit mixing of
+#' iron oxides from weathering, kaolinisation of 2:1 clay and desilication
+#' of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
+#' filtering operator, carrying kaolinite, gibbsite, iron oxides and the
+#' exchangeable bases held on the clay), base biocycling and base-cation
+#' leaching (implicit, when requested) and bioturbation (implicit mixing of
 #' every state variable). Every operation is a torch operation, so gradients
 #' of any function of the output with respect to the parameters are available
 #' with `$backward()`.
@@ -20,16 +24,36 @@
 #' @param forcing A [pg_forcing()] list. Defaults to 15 degC and 0.3 m yr-1
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
-#'   `Cs`, `P`, `Cl`). Missing variables are taken from
-#'   [pg_initial_state()] (fresh parent material without carbon).
+#'   `Cs`, `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
+#'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
+#'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
+#'   of fast-weathering ones such as volcanic glass, `Cc` for calcite (with
+#'   any sodium salts, molc m-3), `Na` for exchangeable sodium (part of `Bx`)
+#'   and `Ns` for sodium salts (part of `Cc`)). Missing variables are taken
+#'   from [pg_initial_state()] (fresh parent material without carbon); a
+#'   missing `Bx` is the CEC of the initial state (full base saturation).
 #' @param processes Processes to run: any of `"carbon"`, `"weathering"`,
-#'   `"illuviation"`, `"bioturbation"`.
+#'   `"iron_oxides"`, `"kaolinisation"`, `"gibbsite"`, `"illuviation"`,
+#'   `"biocycling"`, `"leaching"`, `"carbonates"`, `"sodium"`,
+#'   `"bioturbation"`. Iron oxides, kaolinisation and gibbsite
+#'   (`design/design.md`, sections 4.4.3-4.4.5), leaching of base cations and
+#'   their biocycling by plants (sections 4.5 and 4.6), calcite (4.8, needs
+#'   `leaching` and precipitation in the forcing) and sodium (4.9, needs
+#'   `leaching`) are not run by default. Missing `Kc`, `Gb`, `Fo`, `Fp`, `Fg`,
+#'   `Cc`, `Na` and `Ns` start at 0.
 #' @param record_every Record the state every this many years (`NULL`: only
 #'   the final state). With `steps`, measured on the oldest profile.
 #' @return A list of class `pg_sim` with the final `state`, the recorded
 #'   `history` (list of states) and `times`, and cumulative mass budgets per
 #'   profile: `input` and `respired` carbon (kg C m-2), `dissolved` mineral
-#'   mass lost by weathering and clay `leached` below the column (kg m-2).
+#'   mass lost by weathering and clay `leached` below the column (kg m-2);
+#'   with leaching or biocycling, `bases_released` by weathering and
+#'   `bases_leached` below the column, with leaching `bases_deposited`
+#'   from the atmosphere (`bdep`), and with biocycling `bases_cycled`
+#'   (taken up by roots and returned with litter), with sodium
+#'   `sodium_released`, `sodium_deposited` (`ndep`, part of
+#'   `bases_deposited`) and `sodium_leached` (molc m-2). `params` and
+#'   `forcing` keep the parameters and forcing.
 #' @export
 #' @examples
 #' g <- pg_grid(1, 0.05)
@@ -38,7 +62,12 @@
 pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NULL, state = NULL,
                         processes = c("carbon", "weathering", "illuviation", "bioturbation"),
                         record_every = NULL) {
-  processes <- match.arg(processes, several.ok = TRUE)
+  all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
+                     "illuviation", "biocycling", "leaching", "carbonates", "sodium",
+                     "bioturbation")
+  if (!length(processes) || !all(processes %in% all_processes)) {
+    stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
+  }
   ref <- params$kf
   B <- ref$size(1)
   if (is.null(steps)) {
@@ -53,7 +82,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     n_steps <- as.integer(steps)
     if (n_steps < 1L) stop("`steps` must be positive.", call. = FALSE)
     years_t <- if (inherits(years, "torch_tensor")) years else
-      torch::torch_tensor(years, dtype = ref$dtype, device = ref$device)
+      new_tensor(years, dtype = ref$dtype, device = ref$device)
     if (years_t$numel() == 1L) years_t <- years_t$reshape(1)$expand(B)
     if (years_t$numel() != B) stop("`years` must have length 1 or B.", call. = FALSE)
     dt_step <- (years_t / n_steps)$unsqueeze(2)
@@ -63,16 +92,43 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (is.null(forcing)) forcing <- pg_forcing(B = B, dtype = ref$dtype, device = ref$device)
   init <- pg_initial_state(grid, B = B, dtype = ref$dtype, device = ref$device)
   state <- utils::modifyList(init, as.list(state))
+  run <- stats::setNames(all_processes %in% processes, all_processes)
+  bases <- run[["leaching"]] || run[["biocycling"]]
+  if ((run[["carbonates"]] || run[["sodium"]]) && !run[["leaching"]]) {
+    stop("`carbonates` and `sodium` need `leaching`.", call. = FALSE)
+  }
+  if (run[["carbonates"]] && is.null(forcing$prec)) {
+    stop("`carbonates` needs precipitation in the forcing (`pg_forcing(prec = )`).", call. = FALSE)
+  }
+  if ((run[["kaolinisation"]] || run[["gibbsite"]]) && is.null(state$Kc)) {
+    state$Kc <- torch::torch_zeros_like(state$Cl)
+  }
+  if (run[["gibbsite"]] && is.null(state$Gb)) state$Gb <- torch::torch_zeros_like(state$Cl)
+  if (run[["iron_oxides"]] && is.null(state$Fo)) state$Fo <- torch::torch_zeros_like(state$Cl)
+  if (run[["iron_oxides"]] && is.null(state$Fp)) state$Fp <- torch::torch_zeros_like(state$Cl)
+  if (run[["iron_oxides"]] && is.null(state$Fg)) state$Fg <- torch::torch_zeros_like(state$Cl)
+  # exchangeable bases: fully saturated parent material unless given
+  if (bases && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
+  if (run[["carbonates"]] && is.null(state$Cc)) state$Cc <- torch::torch_zeros_like(state$Cl)
+  if (run[["sodium"]] && is.null(state$Na)) state$Na <- torch::torch_zeros_like(state$Cl)
+  if (run[["sodium"]] && run[["carbonates"]] && is.null(state$Ns)) {
+    state$Ns <- torch::torch_zeros_like(state$Cl)
+  }
   initial <- state
-
-  run <- stats::setNames(
-    c("carbon", "weathering", "illuviation", "bioturbation") %in% processes,
-    c("carbon", "weathering", "illuviation", "bioturbation")
-  )
   if (run[["carbon"]]) input_w <- pg_carbon_input_profile(params$lambda, grid)
+  # litterfall returns the bases taken up by roots to the surface layer
+  if (run[["biocycling"]]) {
+    litter_w <- grid_tensor(c(1 / grid$dz, rep(0, grid$n - 1L)), params$kb)$expand(c(B, grid$n))
+  }
   if (run[["weathering"]]) w_rate <- pg_weathering_rate(params, forcing, grid)
+  if (run[["kaolinisation"]]) k_rate <- pg_kaolinisation_rate(params, forcing, grid)
+  if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
+  # what the water can carry out of each layer as calcite (molc m-3 per step)
+  if (run[["carbonates"]]) {
+    cal_cap <- params$c_cal$unsqueeze(2) * pg_water_flux(params, forcing, grid) * dt_step / grid$dz
+  }
 
   every <- if (is.null(record_every)) n_steps else
     max(1L, as.integer(round(record_every / max(dt_num))))
@@ -80,6 +136,17 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   recorded <- integer()
   zero_b <- torch::torch_zeros_like(ref)
   budget <- list(respired = zero_b, dissolved = zero_b, leached = zero_b)
+  if (bases) {
+    budget$bases_released <- zero_b
+    budget$bases_leached <- zero_b
+    if (run[["leaching"]]) budget$bases_deposited <- zero_b
+  }
+  if (run[["sodium"]]) {
+    budget$sodium_released <- zero_b
+    budget$sodium_deposited <- zero_b
+    budget$sodium_leached <- zero_b
+  }
+  if (run[["biocycling"]]) budget$bases_cycled <- zero_b
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
@@ -93,11 +160,98 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       state$P <- out$P
       state$Cl <- out$Cl
       budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
+      if (bases) {
+        released <- params$yb$unsqueeze(2) * out$weathered
+        state$Bx <- state$Bx + released
+        if (run[["sodium"]]) {
+          na_rel <- params$f_na$unsqueeze(2) * released
+          state$Na <- state$Na + na_rel
+          budget$sodium_released <- budget$sodium_released + na_rel$sum(dim = 2) * grid$dz
+        }
+        budget$bases_released <- budget$bases_released + released$sum(dim = 2) * grid$dz
+      }
+      if (run[["iron_oxides"]]) {
+        # part of the dissolved mass stays as Fe oxides; the iron of resistant
+        # (Fp) and fast-weathering (Fg) minerals, kept apart from P, turns
+        # into oxides at rfe and rfg times the rate
+        fe <- params$yfe$unsqueeze(2) * out$weathered
+        fp <- state$Fp * (1 - torch::torch_exp(-params$rfe$unsqueeze(2) * w_rate * dt_step))
+        fg <- state$Fg * (1 - torch::torch_exp(-params$rfg$unsqueeze(2) * w_rate * dt_step))
+        state$Fp <- state$Fp - fp
+        state$Fg <- state$Fg - fg
+        state$Fo <- state$Fo + fe + fp + fg
+        budget$dissolved <- budget$dissolved - fe$sum(dim = 2) * grid$dz
+      }
+    }
+    if (run[["kaolinisation"]]) {
+      state$Kc <- pg_kaolinisation_step(state$Kc, state$Cl, k_rate, dt_step, state$Gb)
+    }
+    if (run[["gibbsite"]]) {
+      out <- pg_gibbsite_step(state$Kc, state$Gb, state$Cl, g_rate, dt_step)
+      state[c("Kc", "Gb", "Cl")] <- out[c("Kc", "Gb", "Cl")]
+      budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
     }
     if (run[["illuviation"]]) {
+      # kaolinite and gibbsite are clay and move with it (the same mobile
+      # fraction and routing); iron oxides coat the clay but also the silt and
+      # sand and cement aggregates, so only a share fmo of them moves with it
+      for (v in intersect(c("Kc", "Gb", "Fo"), names(state))) {
+        M_v <- state[[v]] * illu$mobile
+        if (v == "Fo" && !is.null(params$fmo)) M_v <- M_v * params$fmo$unsqueeze(2)
+        state[[v]] <- state[[v]] - M_v + pg_route_mobile(M_v, illu, grid)$deposited
+      }
+      if (bases) { # bases held on the mobilised clay move with it
+        out <- pg_bases_with_clay(state$Bx, state, params, illu, grid, Na = state$Na)
+        state$Bx <- out$Bx
+        budget$bases_leached <- budget$bases_leached + out$out
+        if (run[["sodium"]]) {
+          state$Na <- out$Na
+          budget$sodium_leached <- budget$sodium_leached + out$na_out
+        }
+      }
       out <- pg_illuviation_step(state$Cl, illu, grid)
       state$Cl <- out$Cl
       budget$leached <- budget$leached + out$leached
+    }
+    if (run[["biocycling"]]) {
+      # plants take up Ca, Mg and K, not sodium
+      na <- if (run[["sodium"]]) state$Na else NULL
+      out <- pg_biocycling_step(if (is.null(na)) state$Bx else state$Bx - na, params, litter_w, grid, dt_step)
+      budget$bases_cycled <- budget$bases_cycled + out$uptake
+      # litter returns Ca, Mg and K to the surface; they refill the root zone
+      # (the cascade) and leave the sodium where it is
+      x <- if (is.null(na)) out$Bx else out$Bx + na
+      out <- pg_cascade_excess(x, pg_cec(state, params))
+      state$Bx <- out$Bx
+      budget$bases_leached <- budget$bases_leached + out$out * grid$dz
+    }
+    if (run[["leaching"]]) {
+      # atmospheric deposition enters the surface layer
+      # atmospheric deposition enters the surface layer (sodium: sea salt)
+      top <- function(v) torch::torch_cat(list(v / grid$dz,
+                                               torch::torch_zeros_like(state$Bx)[, 2:grid$n, drop = FALSE]), dim = 2)
+      dep_top <- params$bdep$unsqueeze(2) * dt_step # [B, 1], molc m-2
+      na_dep <- NULL
+      if (run[["sodium"]]) {
+        na_top <- params$ndep$unsqueeze(2) * dt_step
+        na_dep <- top(na_top)
+        dep_top <- dep_top + na_top
+        budget$sodium_deposited <- budget$sodium_deposited + na_top$squeeze(2)
+      }
+      dep <- top(dep_top)
+      budget$bases_deposited <- budget$bases_deposited + dep_top$squeeze(2)
+      out <- pg_leaching_step(state$Bx, dep, pg_cec(state, params), params, forcing, grid, dt_step,
+                              Cc = state$Cc, Na = state$Na, Ns = state$Ns,
+                              na_released = na_dep,
+                              cap = if (run[["carbonates"]]) cal_cap)
+      state$Bx <- out$Bx
+      budget$bases_leached <- budget$bases_leached + out$leached
+      if (run[["carbonates"]]) state$Cc <- out$Cc
+      if (run[["sodium"]]) {
+        state$Na <- out$Na
+        if (!is.null(state$Ns)) state$Ns <- out$Ns
+        budget$sodium_leached <- budget$sodium_leached + out$na_leached
+      }
     }
     if (run[["bioturbation"]]) {
       state <- lapply(state, function(x) pg_apply_transport(mix, x))
@@ -116,7 +270,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       list(
         state = state, history = history, times = times, grid = grid,
         dt = dt_num, steps = n_steps, years = years_t,
-        initial = initial, input = input
+        initial = initial, input = input, params = params, forcing = forcing
       ),
       budget
     ),

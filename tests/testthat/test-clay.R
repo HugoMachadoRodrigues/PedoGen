@@ -44,7 +44,7 @@ test_that("illuviation operator equals the layer-by-layer recursion", {
   op <- pg_illuviation_operator(p, pg_forcing(perc = 0.5), g, dt = 10)
   set.seed(1)
   cl <- runif(g$n, 50, 200)
-  Cl <- torch::torch_tensor(matrix(cl, 1), dtype = torch::torch_float64())
+  Cl <- new_tensor(matrix(cl, 1), dtype = torch::torch_float64())
   out <- pg_illuviation_step(Cl, op, g)
   ref <- illuviation_loop(cl, num(op$mobile), phi = 4, dz = g$dz)
   expect_equal(num(out$Cl), ref$Cl, tolerance = 1e-12)

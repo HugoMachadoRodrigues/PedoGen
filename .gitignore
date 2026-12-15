@@ -8,3 +8,4 @@ dev/output/
 *.Rcheck/
 PedoGen_*.tar.gz
 _targets/
+data-raw/usgs-bulletin-1590/
