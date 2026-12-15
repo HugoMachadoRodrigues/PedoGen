@@ -1,5 +1,13 @@
 # PedoGen 0.0.0.9000
 
+* Documentation: ten vignettes, one per theme, with the equations of every
+  process, figures and tables (getting started; carbon and bioturbation;
+  weathering and clay; bases and pH; iron and colour; parameters and
+  identifiability; inversion; learning rates; classification; land use),
+  a runnable example on every help page, a rewritten README and a pkgdown
+  configuration with a grouped reference.
+* `plot()` method for simulations: depth profiles of any column of
+  `pg_as_horizons()`, one line per profile.
 * Milestone M6 (second part): land-use counterfactuals.
   `pg_counterfactual()` simulates soils under their native vegetation to
   the age of conversion and continues each under several land uses from

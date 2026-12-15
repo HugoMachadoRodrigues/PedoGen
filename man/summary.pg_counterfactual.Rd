@@ -40,3 +40,14 @@ horizon (or at another recorded time), with the change relative to the
 soil at conversion and, when a \code{native} land use is included, relative
 to the soil left under native vegetation.
 }
+\examples{
+g <- pg_grid(1, 0.05)
+p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002)
+cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
+                        land_use = list(native = pg_land_use("native"),
+                                        cropland = pg_land_use("cropland")),
+                        processes = c("carbon", "weathering", "illuviation", "biocycling",
+                                      "leaching", "bioturbation", "tillage"),
+                        steps = 50, dt = 5)
+summary(cf)[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref")]
+}

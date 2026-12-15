@@ -1,0 +1,170 @@
+---
+title: "Land-use counterfactuals"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Land-use counterfactuals}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
+                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
+                      out.width = "100%", fig.align = "center")
+```
+
+```{r library, message = FALSE}
+library(PedoGen)
+f64 <- torch::torch_float64()
+num <- function(x) as.numeric(torch::as_array(x$detach()))
+pal <- c("#009E73", "#D55E00", "#E69F00", "#0072B2", "#CC79A7", "#56B4E9")
+```
+
+Functions covered: `pg_land_use()`, `pg_counterfactual()`,
+`summary.pg_counterfactual()`, `pg_tillage_operator()`.
+
+A soil that formed under forest over thousands of years is cleared,
+ploughed or grazed. What would it look like in a century under each land
+use, compared with the same soil left under its native vegetation? The
+simulator answers this as a counterfactual: one soil, forked at the time of
+conversion into one future per land use.
+
+# Describing a land use
+
+`pg_land_use()` describes a land use by how it changes the processes
+relative to the native vegetation. Presets give illustrative values; any
+setting can be overridden.
+
+```{r presets}
+uses <- list(native = pg_land_use("native"),
+             cropland = pg_land_use("cropland"),
+             pasture = pg_land_use("pasture"),
+             limed = pg_land_use("cropland", lime = 0.05, name = "limed cropland"))
+uses$cropland
+settings <- c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime")
+tab <- t(sapply(uses, function(u) unlist(u[settings])))
+knitr::kable(tab, col.names = c("Carbon input x", "Input depth x", "Decay x", "Fauna x",
+                                "Percolation x", "Tillage (m)", "Harvest export", "Lime (molc/m2/yr)"))
+```
+
+Each setting acts on a parameter or the forcing of the fork:
+
+| Setting | Acts on | Meaning |
+|---|---|---|
+| `input` | $I_\mathrm{tot} \times$ | Carbon input: crops return less than a forest |
+| `input_depth` | $\lambda \times$ | Depth of the input: grass roots are shallower |
+| `decay` | $k_f, k_s \times$ | Decay of both pools: tillage breaks aggregates |
+| `fauna` | $D_0 \times$ | Bioturbation: ploughing and pesticides reduce the fauna |
+| `perc` | $q \times$ | Percolation: crops and grass transpire less than trees |
+| `till` | $z_\mathrm{till}$ | Depth of the ploughed layer, mixed every step |
+| `export` | $f_\mathrm{exp}$ | Share of the base uptake that leaves with the harvest or the animals |
+| `lime` | $b_\mathrm{dep} +$ | Liming, added to the base deposition |
+
+## Tillage
+
+Ploughing homogenises the layer above $z_\mathrm{till}$ once a step. Each
+layer takes the share $s_i \in [0, 1]$ of its thickness that lies above
+$z_\mathrm{till}$ from the mean of the ploughed layer and keeps the rest:
+
+$$
+x_i' = (1 - s_i)\,x_i + s_i\,\frac{\sum_j s_j x_j}{\sum_j s_j}.
+$$
+
+The columns of the operator sum to one, so mass is conserved; it is
+piecewise linear in $z_\mathrm{till}$, hence differentiable, and the
+identity when $z_\mathrm{till} = 0$.
+
+```{r tillage, fig.height = 3.6, fig.cap = "Figure 1. A carbon profile before and after one pass of a 22-cm plough. The layer cut by the plough depth is mixed in proportion to the share above it."}
+g <- pg_grid(0.6, 0.05)
+op_t <- pg_tillage_operator(torch::torch_tensor(0.22, dtype = f64), g)
+x <- torch::torch_tensor(matrix(40 * exp(-g$mid / 0.1), 1), dtype = f64)
+y <- pg_apply_transport(op_t, x)
+c(before = sum(num(x)), after = sum(num(y)))
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+plot(num(x), g$mid * 100, type = "s", ylim = c(60, 0), lwd = 2, col = "grey50",
+     xlab = "Carbon (kg m-3)", ylab = "Depth (cm)")
+lines(num(y), g$mid * 100, type = "s", lwd = 2, col = pal[2])
+abline(h = 22, lty = 2, col = "grey60")
+legend("bottomright", c("before", "after one pass"), col = c("grey50", pal[2]), lwd = 2, bty = "n")
+par(op)
+```
+
+## Harvest export
+
+With biocycling, roots take up bases and the litter returns them to the
+surface. A harvest or grazing animals take a share $f_\mathrm{exp}$ of that
+return away:
+
+$$
+\frac{dB_{x,i}}{dt}\Big|_\mathrm{bio} = -k_i B_{x,i} + (1 - f_\mathrm{exp})\,w_i \sum_j k_j B_{x,j}\,\Delta z .
+$$
+
+# Running a counterfactual
+
+`pg_counterfactual()` simulates the native soil to its age at conversion,
+then forks it, one future per land use, in one batch. With long steps the
+exchange complex of the native soil is not fully relaxed, so the last
+`spinup` years before conversion run with the short step of the forks;
+otherwise the native fork would itself drift at the start.
+
+```{r counterfactual}
+g <- pg_grid(1.5, 0.05)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+p <- pg_params(kb = 1e-4, cb = 0.0562, I_tot = 0.4)
+cf <- pg_counterfactual(p, g, age = 2e4, land_use = uses, horizon = 100, processes = proc,
+                        forcing = pg_forcing(perc = 0.4), steps = 100, dt = 1, spinup = 200,
+                        record_every = 5)
+cf
+```
+
+```{r trajectories, fig.height = 3.8, fig.cap = "Figure 2. Carbon stock and base saturation of the top 30 cm in the century after conversion."}
+times <- cf$sim$times[, 1]
+s <- lapply(seq_along(times), function(k) summary(cf, time = k))
+soc <- sapply(s, `[[`, "soc_top")
+bs <- sapply(s, `[[`, "bs_top")
+yrs <- times - times[1] + 5
+op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
+lt <- c(1, 1, 1, 2)
+matplot(yrs, t(soc), type = "l", lty = lt, lwd = 2, col = pal[1:4],
+        xlab = "Years after conversion", ylab = "Carbon, 0-30 cm (kg C m-2)")
+legend("bottomleft", names(uses), col = pal[1:4], lty = lt, lwd = 2, bty = "n", cex = 0.85)
+matplot(yrs, t(bs), type = "l", lty = lt, lwd = 2, col = pal[1:4],
+        xlab = "Years after conversion", ylab = "Base saturation, 0-30 cm (%)")
+par(op)
+```
+
+`summary()` gives the state of each fork at the end of the horizon, its
+change since conversion, and its difference from the native fork:
+
+```{r summary}
+sm <- summary(cf)
+knitr::kable(sm[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref", "bs_top",
+                    "bs_top_vs_ref", "ph_top", "ph_top_vs_ref")], digits = 2, row.names = FALSE,
+             col.names = c("Land use", "C 0-30 cm (kg/m2)", "Change (%)", "vs native (%)",
+                           "BS 0-30 cm (%)", "vs native", "pH", "vs native"))
+```
+
+```{r profiles, fig.cap = "Figure 3. Profiles of each fork after 100 years."}
+plot(cf$sim, vars = c("soc_pct", "bs_pct", "ph_h2o"), labels = names(uses), col = pal[1:4],
+     lty = lt, ylim = c(100, 0))
+```
+
+Cropland loses about a third of its topsoil carbon in a century: half the
+input and faster decay (limed cropland, dashed, has the same carbon).
+Ploughing spreads what is left evenly over the plough layer. Base
+saturation rises a little under cropland although bases leave with the
+harvest: the CEC falls with the carbon, so the same bases fill a larger
+share of it. Liming adds bases directly and raises the pH of the plough
+layer.
+
+# Limitations
+
+The presets are illustrative orders of magnitude, not calibrated values: no
+measured land-use comparison in the package data constrains them. In the
+USGS scenarios the harvest export is 0.1-0.3 molc m⁻² per century, small
+against the exchange complex, because the calibrated uptake is low
+(`vignette("bases-ph")`). Results should be read as the direction and rough
+size of the changes, with the settings varied over their plausible range.

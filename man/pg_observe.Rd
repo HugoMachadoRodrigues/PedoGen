@@ -20,3 +20,10 @@ Differentiable.
 \description{
 Simulated values at observed horizons
 }
+\examples{
+g <- pg_grid(1, 0.05)
+sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
+obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
+                  soc = NA, clay = NA)
+pg_observe(sim, pg_obs_design(obs, g))
+}

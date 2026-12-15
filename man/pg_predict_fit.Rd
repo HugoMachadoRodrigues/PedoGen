@@ -36,3 +36,14 @@ Runs the model with the shared parameters and parent material of a
 \code{\link[=pg_fit]{pg_fit()}} result for new profiles, e.g. a profile held out of the fit,
 and returns simulated values at its observed horizons.
 }
+\examples{
+g <- pg_grid(1, 0.05)
+truth <- pg_params(kf = 0.3, ks = 0.003, B = 2)
+sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 40)
+h <- pg_as_horizons(sim, spc = FALSE)
+obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
+                  soc = h$soc)
+fit <- pg_fit(obs, g, fit = "ks", age = c(500, 5000), steps = 40, iter = 20, verbose = FALSE)
+new <- data.frame(profile = 1, top = c(0, 20), bottom = c(20, 50), soc = NA)
+pg_predict_fit(fit, new, g, age = 2000, vars = "soc")
+}

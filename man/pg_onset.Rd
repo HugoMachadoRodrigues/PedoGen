@@ -20,3 +20,11 @@ that value.
 \description{
 Age range of each class along a trajectory
 }
+\examples{
+\dontshow{if (requireNamespace("soilKey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+g <- pg_grid(1.5, 0.05)
+tr <- pg_trajectory(pg_params(), g, ages = c(500, 5e3, 5e4), forcing = pg_forcing(perc = 0.5),
+                    steps = 60, systems = "wrb2022", static = list(silt_pct = 30))
+pg_onset(tr, by = "wrb2022_rsg")
+\dontshow{\}) # examplesIf}
+}

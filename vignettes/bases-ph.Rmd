@@ -1,0 +1,290 @@
+---
+title: "Exchange complex, leaching, biocycling and soil reaction"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Exchange complex, leaching, biocycling and soil reaction}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
+                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
+                      out.width = "100%", fig.align = "center")
+```
+
+```{r library, message = FALSE}
+library(PedoGen)
+f64 <- torch::torch_float64()
+num <- function(x) as.numeric(torch::as_array(x$detach()))
+pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
+```
+
+Functions covered: `pg_cec()`, `pg_base_saturation()`, `pg_ph()`,
+`pg_exchangeable_al()`, and the opt-in processes `"leaching"`,
+`"biocycling"`, `"carbonates"` and `"sodium"`.
+
+As soils age, rain washes out the calcium, magnesium, potassium and sodium
+that weathering released, and hydrogen and aluminium take their place on
+the exchange complex. This is the path from a young, base-rich soil to an
+acid one: from Alfisols to Ultisols, from Luvisols to Acrisols. In dry
+climates the water stops in the profile and calcite and sodium accumulate
+instead.
+
+# The exchange complex
+
+The cation exchange capacity follows the clay and the organic carbon:
+
+$$
+\mathrm{CEC} = 0.01\left[a_\mathrm{clay}\,(C_l - K_c - G_b) + a_\mathrm{kaol} K_c + a_\mathrm{gib} G_b + a_\mathrm{om}\,(C_f + C_s)\right]
+\quad [\mathrm{mol_c\,m^{-3}}],
+$$
+
+with the activities $a$ in cmolc kg⁻¹ (defaults: 2:1 clay 40, kaolinite 8,
+gibbsite 1, organic carbon 300). The exchangeable bases $B_x$ (molc m⁻³)
+are a state variable; base saturation is $\mathrm{BS} = B_x/\mathrm{CEC}$.
+Both are tensors with one value per layer:
+
+```{r cec}
+g <- pg_grid(1, 0.1)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562), g, years = 2e4, steps = 100,
+                   processes = proc)
+data.frame(depth_cm = g$mid * 100,
+           cec = num(pg_cec(sim)), bases = num(sim$state$Bx),
+           bs_pct = 100 * num(pg_base_saturation(sim)), ph = num(pg_ph(sim)))
+```
+
+# Leaching
+
+Weathering releases $y_b$ molc of bases per kg of primary minerals
+dissolved (default 2, a feldspar-rich rock). The percolating water $q$
+leaves each layer with a base concentration proportional to its base
+saturation, $c_b$ at full saturation; what leaves a layer enters the one
+below and is adsorbed there:
+
+$$
+F_i = q\,c_b\,\mathrm{BS}_i, \qquad
+\frac{dB_{x,i}}{dt} = y_b\,w_i + \frac{F_{i-1} - F_i}{\Delta z}, \qquad F_0 = b_\mathrm{dep},
+$$
+
+where $w_i$ is the primary-mineral mass weathered and $b_\mathrm{dep}$ the
+atmospheric deposition of bases (dust, sea salt; molc m⁻² yr⁻¹). A
+depletion front moves down with time. Where weathering no longer supplies
+bases, the base saturation tends to the floor that deposition holds:
+
+$$
+\mathrm{BS} \to \frac{b_\mathrm{dep}}{q\,c_b}.
+$$
+
+```{r front, fig.cap = "Figure 1. Base saturation of one profile recorded every 50 kyr: the depletion front moves down."}
+g <- pg_grid(2, 0.05)
+one <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562), g, years = 3e5, steps = 300,
+                   processes = proc, record_every = 50000)
+cols <- hcl.colors(nrow(one$times) + 2, "Blues 3", rev = TRUE)[-(1:2)]
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+plot(NA, xlim = c(0, 100), ylim = c(200, 0), xlab = "Base saturation (%)", ylab = "Depth (cm)")
+for (k in seq_len(nrow(one$times))) {
+  d <- pg_as_horizons(one, time = k, spc = FALSE)
+  lines(d$bs_pct, (d$top + d$bottom) / 2, col = cols[k], lwd = 2)
+}
+legend("bottomright", paste(one$times[, 1] / 1000, "kyr"), col = cols, lwd = 2, bty = "n")
+par(op)
+```
+
+The deposition floor in action: three profiles with 800 mm of percolation,
+with and without deposition, followed to 1.2 Myr.
+
+```{r floor, fig.height = 3.8, fig.cap = "Figure 2. Base saturation of the whole profile against age for three deposition rates; dashed lines are the floors bdep / (q cb)."}
+ages <- c(1e4, 3e4, 1e5, 2e5, 5e5, 1.2e6)
+bdep <- c(0, 0.005, 0.015)
+n <- length(ages)
+cb <- 0.0562
+q <- 0.8
+s_f <- pg_simulate(pg_params(kb = 1e-4, cb = cb, bdep = rep(bdep, each = n), B = 3 * n), g,
+                   years = rep(ages, 3), steps = 200, processes = proc,
+                   forcing = pg_forcing(perc = q, B = 3 * n))
+bs_tot <- rowSums(torch::as_array(s_f$state$Bx)) / rowSums(torch::as_array(pg_cec(s_f)))
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+matplot(ages / 1000, 100 * matrix(bs_tot, n), log = "x", type = "b", pch = 19, lty = 1,
+        col = pal[1:3], ylim = c(0, 100), xlab = "Age (kyr)", ylab = "Base saturation (%)")
+abline(h = 100 * bdep[-1] / (q * cb), lty = 2, col = pal[2:3])
+legend("topright", paste("bdep =", bdep, "molc/m2/yr"), col = pal[1:3], lwd = 2, pch = 19, bty = "n")
+par(op)
+```
+
+At Cowlitz River (Washington, 1375 mm of rain 150 km from the Pacific),
+deposition of 0.015 molc m⁻² yr⁻¹ at $c_b$ = 0.1 (11 µeq L⁻¹ of base cations
+in the rain) keeps the old surfaces at the measured 30-40 % base
+saturation; without it they fell to 3 %.
+
+# Biocycling
+
+Roots take up exchangeable bases and litter returns them to the surface.
+Uptake falls with depth over $z_r$:
+
+$$
+k_i = k_b\,e^{-z_i/z_r}, \qquad
+\frac{dB_{x,i}}{dt}\Big|_\mathrm{bio} = -k_i B_{x,i} + w_i \sum_j k_j B_{x,j}\,\Delta z,
+$$
+
+with $w_1 = 1/\Delta z$ and $w_i = 0$ below: biocycling pumps bases upward.
+Uptake is proportional to $B_x$, so a depleted subsoil feeds little.
+
+## One coupled step
+
+With long steps, biocycling and leaching cannot be applied one after the
+other: a step as long as the residence time of bases in the root zone
+would empty the lower root zone into the surface layer before the water
+reached it, and the result would depend on the number of steps. The two
+are solved together, backward Euler, with saturation inside the step. A
+layer that would hold more than its CEC stays at it and passes the excess
+$e_i \ge 0$ to the layer below:
+
+$$
+A\,x + e_i - e_{i-1} = r, \qquad x \le \mathrm{CEC}, \qquad e \ge 0, \qquad e\,(\mathrm{CEC} - x) = 0,
+$$
+
+$$
+A = I + \Delta t\left(L_\mathrm{leach} + \mathrm{diag}(k) - w\,(k\,\Delta z)^\top\right).
+$$
+
+$A$ is an M-matrix, so the solution stays non-negative and conserves
+bases. This linear complementarity problem is solved by active set, in 2-4
+linear solves. With it, 200 steps match 3 200 to 0.4 points of base
+saturation at every age of the four USGS chronosequences.
+
+```{r biocycling, fig.cap = "Figure 3. Base saturation after 100 kyr for three uptake rates. Strong uptake keeps the topsoil saturated over a depleted subsoil."}
+kb <- c(1e-4, 1e-3, 1e-2)
+s_b <- pg_simulate(pg_params(kb = kb, cb = 0.0562, B = 3), g, years = 1e5, steps = 200,
+                   processes = proc, forcing = pg_forcing(B = 3))
+plot(s_b, vars = c("bs_pct", "ph_h2o"), labels = paste("kb =", format(kb), "1/yr"))
+```
+
+On the USGS chronosequences `kb` is chosen with `cb` and the Cowlitz River
+deposition: every `kb` from 3e-5 to 1e-2 keeps 24 of 25 published soil
+orders, and base saturation at the measured horizons is best at 1e-4 (RMSE
+13.8 %). The default stays at 1e-2, the physical order of base uptake by
+forests; in the model the bases return within the step and only to the
+surface, so a forest-like uptake saturates the root zone more than the
+measured profiles show.
+
+| Setting | Value | Chosen on |
+|---|---|---|
+| `kb` | 1e-4 yr⁻¹ | published orders, then base saturation |
+| `cb` | 0.0562 molc m⁻³ | published orders (24/25; 22/25 leaving one site out) |
+| `bdep`, Cowlitz River | 0.015 molc m⁻² yr⁻¹ at `cb` = 0.1, scaled with `cb` | jointly with `kb` and `cb` |
+
+# Soil reaction and exchangeable aluminium
+
+pH and exchangeable aluminium are not state variables: they are computed
+from the exchange complex, so they are differentiable in the parameters.
+`pg_ph()` uses a relation of the Henderson-Hasselbalch form for a weak-acid
+exchanger,
+
+$$
+\mathrm{pH} = \mathrm{pH}_{50} + s\,\log_{10}\frac{\mathrm{BS}}{1 - \mathrm{BS}},
+\qquad \mathrm{BS} \le 99.5\,\%, \quad 3.5 \le \mathrm{pH} \le 7.5,
+$$
+
+with $\mathrm{pH}_{50}$ = 5.55 and $s$ = 0.50 calibrated on 198
+non-calcareous horizons of four USGS chronosequences. Calcite pulls the pH
+toward `ph_cal` = 8.05, with weight $1 - e^{-C_c/28}$ (28 molc m⁻³ is
+0.1 % CaCO₃); exchangeable sodium pulls it toward `ph_na` = 10, with
+weight $\mathrm{ESP}^8/(\mathrm{ESP}^8 + e_\mathrm{na}^8)$, halfway at
+`e_na` = 35 % of the CEC.
+
+`pg_exchangeable_al()` splits the exchangeable acidity between Al and H:
+Al3+ hydrolyses and leaves the exchange complex as the pH rises above about
+5.5,
+
+$$
+\mathrm{Al} = \frac{\mathrm{CEC} - B_x}{1 + \exp\left[(\mathrm{pH} - \mathrm{pH}_\mathrm{Al})/0.25\right]},
+\qquad \mathrm{pH}_\mathrm{Al} = 5 .
+$$
+
+Both functions take a state and parameters, so they can be evaluated on a
+constructed exchange complex:
+
+```{r ph-curve, fig.height = 3.8, fig.cap = "Figure 4. pH and the aluminium share of the exchangeable acidity against base saturation, from pg_ph() and pg_exchangeable_al() on a constructed exchange complex."}
+gc <- pg_grid(1, 0.01)
+p <- pg_params()
+s <- pg_initial_state(gc)
+bs <- seq(0.005, 1, length.out = gc$n)
+s$Bx <- pg_cec(s, p) * torch::torch_tensor(matrix(bs, 1), dtype = f64)
+ph <- num(pg_ph(s, p))
+al_share <- num(pg_exchangeable_al(s, p)) / pmax(num(pg_cec(s, p) - s$Bx), 1e-9)
+op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
+plot(100 * bs, ph, type = "l", lwd = 2, col = pal[1], xlab = "Base saturation (%)", ylab = "pH (H2O)")
+abline(h = num(p$ph50), v = 50, col = "grey80")
+plot(ph, 100 * al_share, type = "l", lwd = 2, col = pal[2], xlab = "pH (H2O)",
+     ylab = "Al (% of the acidity)")
+abline(v = num(p$ph_al), col = "grey80")
+par(op)
+```
+
+| Base saturation | pH |
+|---|---|
+| 9 % | 5.05 |
+| 50 % | 5.55 |
+| 91 % | 6.05 |
+| 99.5 % and above, no calcite | 6.70 |
+
+# Calcite and sodium in dry climates
+
+Where little water percolates, the bases released or deposited above the
+CEC move down with the water, which carries at most the calcite
+solubility $c_\mathrm{cal}$ (3 molc m⁻³) times its flux. The flux falls
+with depth as roots take the water up:
+
+$$
+w(z) = q + \mathrm{E}\!\left[(mP - q)^+\, e^{-z/(m z_r)}\right],
+$$
+
+with $P$ the precipitation and $m$ the precipitation of a year relative to
+the mean (lognormal, coefficient of variation `prec_cv`): a wet year wets
+the soil deeper. In each layer the exchange complex, its calcite and what
+arrives from above fill the CEC; the rest goes down, at most
+$\mathrm{cap}_i = c_\mathrm{cal}\,w_i\,\Delta t/\Delta z$:
+
+$$
+c_i = \min\!\left(\mathrm{cap}_i,\ \max\!\left(0,\ c_{i-1} + x_i + C_{c,i} - \mathrm{CEC}_i\right)\right),
+\qquad C_{c,i} \leftarrow r_i - c_i .
+$$
+
+The surface is washed of calcite, which accumulates where the water stops:
+a calcic horizon. Sodium, released by weathering (`f_na` of the bases) or
+deposited as sea salt (`ndep`), is carried by the water at `s_na` = 100
+times the concentration of the other bases; plants take up Ca, Mg and K
+but not sodium. A coastal, semi-arid profile (360 mm of rain, 15 °C), with
+calcium dust and sea salt:
+
+```{r calcite, fig.cap = "Figure 5. Calcite, exchangeable sodium and pH of a semi-arid coastal profile at three ages. Calcite accumulates where the water stops; sodium below it; the pH follows both."}
+g3 <- pg_grid(3, 0.1)
+cv <- 0.225
+ages <- c(1e4, 4e4, 8e4)
+sim_c <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, bdep = 0.15, ndep = 0.035, f_na = 0.29, B = 3),
+                     g3, years = ages, steps = 150,
+                     forcing = pg_forcing(temp = 15, perc = pg_percolation(360, 15, cv = cv),
+                                          prec = 0.36, prec_cv = cv, B = 3),
+                     processes = c(proc, "carbonates", "sodium"))
+plot(sim_c, vars = c("caco3_pct", "esp_pct", "ph_h2o"))
+```
+
+The climate, deposition and sodium settings are those chosen for the
+Ventura chronosequence (marine sandstone on the California coast): calcium
+dust and sea spray of 0.15 molc m⁻² yr⁻¹, 0.035 molc m⁻² yr⁻¹ of sea-salt
+sodium (8 kg Na ha⁻¹ yr⁻¹) and a sodium share of 0.29 of the bases
+released by weathering. The other rates are the generic defaults, so the
+profile is an illustration, not a fit to Ventura.
+
+# Parameters of this vignette
+
+```{r table, echo = FALSE}
+tab <- pg_param_table()
+knitr::kable(tab[tab$process %in% c("leaching", "biocycling", "acidity", "carbonates", "sodium"),
+                 c("name", "process", "default", "unit", "description")], row.names = FALSE)
+```

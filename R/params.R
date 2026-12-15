@@ -204,6 +204,11 @@ pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu
 #' @param raw A named list of tensors on the unconstrained scale.
 #' @return A named list of tensors.
 #' @export
+#' @examples
+#' p <- pg_params(kf = 0.4)
+#' raw <- pg_unconstrain(p)
+#' raw$kf                      # log(0.4)
+#' pg_constrain(raw)$kf        # back to 0.4
 pg_unconstrain <- function(params) {
   tr <- stats::setNames(.pg_param_spec$transform, .pg_param_spec$name)
   out <- lapply(names(params), function(nm) {

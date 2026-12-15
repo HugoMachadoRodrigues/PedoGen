@@ -43,3 +43,11 @@ in \code{steps} steps) and classifies every state with \code{\link[=pg_classify]
 sequence of classes a profile passes through as it forms, e.g. from a
 Regosol to a Luvisol when the argic horizon appears.
 }
+\examples{
+\dontshow{if (requireNamespace("soilKey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+g <- pg_grid(1.5, 0.05)
+tr <- pg_trajectory(pg_params(), g, ages = c(500, 5e3, 5e4), forcing = pg_forcing(perc = 0.5),
+                    steps = 60, systems = "wrb2022", static = list(silt_pct = 30))
+tr[, c("age", "wrb2022_rsg")]
+\dontshow{\}) # examplesIf}
+}

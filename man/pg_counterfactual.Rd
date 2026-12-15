@@ -72,6 +72,8 @@ p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002)
 cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
                         land_use = list(native = pg_land_use("native"),
                                         cropland = pg_land_use("cropland")),
+                        processes = c("carbon", "weathering", "illuviation", "biocycling",
+                                      "leaching", "bioturbation", "tillage"),
                         steps = 50, dt = 5)
 summary(cf)
 }

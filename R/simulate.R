@@ -305,6 +305,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 #' @inheritParams pg_stock
 #' @return Tensor of length `B`: primary minerals plus clay (kg m-2).
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' sim <- pg_simulate(pg_params(), g, years = 1e4, dt = 100)
+#' # mineral mass lost by weathering (kg m-2)
+#' pg_mineral_mass(pg_initial_state(g), g) - pg_mineral_mass(sim)
 pg_mineral_mass <- function(x, grid = x$grid) {
   s <- if (inherits(x, "pg_sim")) x$state else x
   (s$P + s$Cl)$sum(dim = 2) * grid$dz
@@ -316,6 +321,10 @@ pg_mineral_mass <- function(x, grid = x$grid) {
 #' @param grid Grid, needed when `x` is a state list.
 #' @return Tensor of length `B`: total SOC stock (kg C m-2).
 #' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' sim <- pg_simulate(pg_params(B = 2), g, years = c(100, 1e4), steps = 50)
+#' pg_stock(sim)
 pg_stock <- function(x, grid = x$grid) {
   s <- if (inherits(x, "pg_sim")) x$state else x
   (s$Cf + s$Cs)$sum(dim = 2) * grid$dz

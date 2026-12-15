@@ -59,6 +59,14 @@ near-zero eigenvalues are non-identifiable combinations), the collinearity
 index of Brun et al. (2001) and the posterior standard deviations and
 correlations under a Gaussian prior with standard deviation \code{prior_sd}.
 }
+\examples{
+g <- pg_grid(1, 0.1)
+obs <- data.frame(profile = rep(1:2, each = 3), top = rep(c(0, 20, 50), 2),
+                  bottom = rep(c(20, 50, 100), 2), soc = 1, clay = 1)
+s <- pg_sensitivity(pg_params(B = 2), obs, g, which = c("kf", "ks", "I_tot"),
+                    age = c(1e3, 1e4), steps = 30)
+s
+}
 \references{
 Brun, R., Reichert, P., Kunsch, H. R. (2001). Practical
 identifiability analysis of large environmental simulation models.

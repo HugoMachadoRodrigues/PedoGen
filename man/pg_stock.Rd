@@ -17,3 +17,8 @@ Tensor of length \code{B}: total SOC stock (kg C m-2).
 \description{
 Carbon stock of simulated profiles
 }
+\examples{
+g <- pg_grid(1, 0.05)
+sim <- pg_simulate(pg_params(B = 2), g, years = c(100, 1e4), steps = 50)
+pg_stock(sim)
+}

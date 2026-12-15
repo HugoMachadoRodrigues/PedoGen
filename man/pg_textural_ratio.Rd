@@ -22,3 +22,9 @@ mean clay content of the surface layer. Values above about 1.2-1.8
 (depending on clay content and classification system) indicate a textural
 B horizon (argic / B textural).
 }
+\examples{
+g <- pg_grid(1.5, 0.05)
+sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e5), steps = 100,
+                   forcing = pg_forcing(perc = 0.5))
+pg_textural_ratio(sim)
+}
