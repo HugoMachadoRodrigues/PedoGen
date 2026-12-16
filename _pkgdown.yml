@@ -43,6 +43,7 @@ reference:
   - pg_grid
   - pg_params
   - pg_param_table
+  - pg_param_sources
   - pg_forcing
   - pg_percolation
   - pg_initial_state
@@ -126,6 +127,7 @@ reference:
   - pg_counterfactual
   - summary.pg_counterfactual
   - pg_tillage_operator
+  - pg_erosion_operator
 - title: Data
   contents:
   - usgs1590_profiles

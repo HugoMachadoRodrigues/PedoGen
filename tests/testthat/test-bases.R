@@ -78,7 +78,7 @@ test_that("leaching is opt-in and checked", {
   sim <- pg_simulate(pg_params(), g, years = 100)
   expect_null(sim$state$Bx)
   expect_null(sim$bases_leached)
-  expect_error(pg_simulate(pg_params(), g, years = 100, processes = "erosion"), "must be among")
+  expect_error(pg_simulate(pg_params(), g, years = 100, processes = "glaciation"), "must be among")
   expect_error(pg_base_saturation(sim), "no exchangeable bases")
 })
 

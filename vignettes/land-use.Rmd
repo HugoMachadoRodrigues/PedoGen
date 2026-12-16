@@ -45,11 +45,12 @@ uses <- list(native = pg_land_use("native"),
              pasture = pg_land_use("pasture"),
              limed = pg_land_use("cropland", lime = 0.05, name = "limed cropland"))
 uses$cropland
-settings <- c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime")
+settings <- c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime",
+              "fertiliser", "nitrate", "erosion")
 tab <- t(sapply(uses, function(u) unlist(u[settings])))
 knitr::kable(tab, col.names = c("Carbon input x", "Input depth x", "Decay x", "Fauna x",
-                                "Percolation x", "Tillage (m)", "Harvest export (molc/m2/yr)",
-                                "Lime (molc/m2/yr)"))
+                                "Percolation x", "Tillage (m)", "Harvest export", "Lime",
+                                "Fertiliser", "Nitrate", "Erosion (mm/yr)"))
 ```
 
 Each setting acts on a parameter or the forcing of the fork:
@@ -64,10 +65,14 @@ Each setting acts on a parameter or the forcing of the fork:
 | `till` | $z_\mathrm{till}$ | Depth of the ploughed layer, mixed every step |
 | `export` | $h_\mathrm{exp}$ | Ca, Mg and K removed with the harvest (molc m⁻² yr⁻¹) |
 | `lime` | $b_\mathrm{dep} +$ | Liming, added to the base deposition |
+| `fertiliser` | $b_\mathrm{dep} +$ | Bases added with fertiliser, potassium mostly (molc m⁻² yr⁻¹) |
+| `nitrate` | $a_\mathrm{dep} +$ | Nitrate leached, a mobile anion that takes bases with it (molc m⁻² yr⁻¹) |
+| `erosion` | $e$ | Lowering of the surface (mm yr⁻¹) |
 
 `pg_land_use_ranges()` gives each setting with the range the sources allow
 and the source. Settings without a published multiplier (the depth of the
-input; fauna and decay under pasture) keep the native value.
+input; fauna and decay under pasture) keep the native value. Harvest
+export, lime, fertiliser and nitrate are in molc m⁻² yr⁻¹.
 
 ```{r ranges}
 rg <- pg_land_use_ranges()
@@ -175,6 +180,67 @@ Ca + Mg + K of 10 t ha⁻¹ of maize grain; wheat at 6 t ha⁻¹ takes 0.13, and
 uptake calibrated on the USGS chronosequences it removes a hundredth of
 what a harvest takes.)
 
+## Fertiliser and nitrate
+
+A fertilised field gets back part of what the harvest takes, and loses
+bases another way. Potassium fertiliser replaces the potassium of the
+grain: the cropland preset adds 0.12 molc m⁻² yr⁻¹ to the base deposition
+(the 0.19 of maize less its 0.07 of calcium and magnesium). Nitrogen
+fertiliser leaves part of its nitrogen as nitrate in the water that
+percolates, 57.4 kg N ha⁻¹ yr⁻¹ under maize (0.41 molc m⁻² yr⁻¹) and 29.0
+under wheat, means of 20 and 12 field studies (Zhou and Butterbach-Bahl
+2014). Nitrate is a mobile anion: it leaves with cations, bases where the
+soil is saturated, acidity where it is not. It adds to the mobile anions
+of the leaching water ($a_\mathrm{dep}$, vignette *Exchange complex, leaching,
+biocycling and soil reaction*):
+
+$$
+F_i = \mathrm{BS}_i\,(q\,c_b + a_\mathrm{dep} + n_\mathrm{NO_3}) .
+$$
+
+## Erosion
+
+Erosion lowers the surface by $e$ a year. On the grid, which is measured
+from the surface, the column moves up: in a step every layer takes the
+share $f = e\,\Delta t/\Delta z$ of the layer below, the top of the surface
+layer leaves and parent material enters at the base,
+
+$$
+x_i' = (1 - f)\,x_i + f\,x_{i+1}, \qquad x_{N+1} = x_\mathrm{parent} ,
+$$
+
+which conserves what it moves (budgets `soil_eroded` and
+`carbon_eroded`). Conventionally tilled fields erode at a median 1.54
+mm yr⁻¹, fields under conservation agriculture or perennial cover at
+0.082, native vegetation at 0.013 (448, 47 and 65 measurements; Montgomery
+2007). How much a field erodes depends on its slope, which a land use does
+not set: the presets take 0, a level field, and `erosion` sets it.
+
+```{r erosion, fig.height = 3.4, fig.cap = "Figure 3. Carbon in the top 30 cm of a ploughed field on level ground and eroding at the median rate of tilled fields."}
+g_e <- pg_grid(1.5, 0.05)
+p_e <- pg_params(I_tot = 0.4)
+ero <- list(native = pg_land_use("native"),
+            level = pg_land_use("cropland", name = "level field"),
+            eroding = pg_land_use("cropland", erosion = 1.54, name = "eroding field"))
+cf_e <- pg_counterfactual(p_e, g_e, age = 2e4, land_use = ero, horizon = 100, steps = 100,
+                          dt = 1, spinup = 200, record_every = 5)
+t_e <- cf_e$sim$times[, 1]
+soc_e <- sapply(seq_along(t_e), function(k) summary(cf_e, time = k)$soc_top)
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+matplot(t_e - t_e[1] + 5, t(soc_e), type = "l", lty = 1, lwd = 2, col = pal[1:3],
+        xlab = "Years after conversion", ylab = "Carbon, 0-30 cm (kg C m-2)")
+legend("bottomleft", c("native", "level field", "eroding field (1.54 mm/yr)"), col = pal[1:3],
+       lwd = 2, bty = "n", cex = 0.85)
+par(op)
+```
+
+In a century the eroding field loses
+15 cm of soil, with
+`r round(as.numeric(torch::as_array(cf_e$sim$soil_eroded))[3])` kg m⁻² of
+weatherable minerals and clay and
+`r round(as.numeric(torch::as_array(cf_e$sim$carbon_eroded))[3], 1)` kg C m⁻²
+with it, and the subsoil that comes up is poorer in carbon.
+
 # Running a counterfactual
 
 `pg_counterfactual()` simulates the native soil to its age at conversion,
@@ -193,7 +259,7 @@ cf <- pg_counterfactual(p, g, age = 2e4, land_use = uses, horizon = 100, process
 cf
 ```
 
-```{r trajectories, fig.height = 3.8, fig.cap = "Figure 3. Carbon stock and base saturation of the top 30 cm in the century after conversion."}
+```{r trajectories, fig.height = 3.8, fig.cap = "Figure 4. Carbon stock and base saturation of the top 30 cm in the century after conversion."}
 times <- cf$sim$times[, 1]
 s <- lapply(seq_along(times), function(k) summary(cf, time = k))
 soc <- sapply(s, `[[`, "soc_top")
@@ -220,7 +286,7 @@ knitr::kable(sm[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref", "bs_to
                            "BS 0-30 cm (%)", "vs native", "pH", "vs native"))
 ```
 
-```{r profiles, fig.cap = "Figure 4. Profiles of each fork after 100 years."}
+```{r profiles, fig.cap = "Figure 5. Profiles of each fork after 100 years."}
 plot(cf$sim, vars = c("soc_pct", "bs_pct", "ph_h2o"), labels = names(uses), col = pal[1:4],
      lty = lt, ylim = c(100, 0))
 ```
@@ -237,12 +303,13 @@ times the decay and the occluded carbon of the plough layer exposed
 (limed cropland, dashed, has the same carbon); pasture, not ploughed, has
 `r round(-pas$soc_top_vs_ref)` % less. Ploughing spreads what is left evenly
 over the plough layer. The harvest takes 0.19 molc m⁻² of bases a year
-from the root zone, and the base saturation of the topsoil under cropland
-differs from the native one by `r round(crop$bs_top_vs_ref, 1)` points and
-its pH by `r round(crop$ph_top_vs_ref, 2)`. Liming adds bases directly: 0.05
-molc m⁻² yr⁻¹ replaces a quarter of what the harvest takes, and the pH of
-the plough layer falls by `r round(-limed$ph_top_vs_ref, 2)` instead of
-`r round(-crop$ph_top_vs_ref, 2)`.
+from the root zone, the potassium fertiliser returns 0.12 and the nitrate
+takes bases out with the water, and the base saturation of the topsoil
+under cropland differs from the native one by
+`r round(crop$bs_top_vs_ref, 1)` points and its pH by
+`r round(crop$ph_top_vs_ref, 2)`. Liming adds bases directly: with 0.05
+molc m⁻² yr⁻¹ the pH of the plough layer changes by
+`r round(limed$ph_top_vs_ref, 2)` instead of `r round(crop$ph_top_vs_ref, 2)`.
 
 # Within the published ranges
 
@@ -251,7 +318,7 @@ the plough layer falls by `r round(-limed$ph_top_vs_ref, 2)` instead of
 evenly), so that the uncertainty of the settings is carried through
 `pg_counterfactual()` like any other land use:
 
-```{r draws, fig.height = 3.6, fig.cap = "Figure 5. Topsoil carbon under cropland against the native fork: the preset (central values) and ten land uses drawn within the published ranges."}
+```{r draws, fig.height = 3.6, fig.cap = "Figure 6. Topsoil carbon under cropland against the native fork: the preset (central values) and ten land uses drawn within the published ranges."}
 draws <- c(list(native = pg_land_use("native")), pg_land_use_draws("cropland", 10, seed = 1))
 cf_d <- pg_counterfactual(p, g, age = 2e4, land_use = draws, horizon = 100, processes = proc,
                           forcing = pg_forcing(perc = 0.4), steps = 100, dt = 1, spinup = 200,
@@ -285,7 +352,8 @@ equilibria and within the Beillouin interval, below the losses of Wei et
 al. Without the occluded carbon the loss was 2-5 % in 10 years and 11-19 %
 in 100. The release rate was chosen on the time to the new equilibrium,
 so the pace is not an independent test; the size, set by the particulate
-share measured by fractionation, is. Erosion is not modelled. No
-fertiliser is modelled: returning the potassium lowers the export to the
-low end of its range. Results should be read as the direction and size of
+share measured by fractionation, is. The presets assume a level field: on
+a slope, erosion removes the topsoil with its carbon and bases, and
+`erosion` sets it. Fertiliser is potassium and nitrate only: no
+phosphorus, no ammonium, no rotation. Results should be read as the direction and size of
 the changes, with the settings varied over their published ranges.
