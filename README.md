@@ -70,30 +70,35 @@ raw$kd$grad   # d textural ratio / d log kd
 
 | Process | What it does | Default |
 |---|---|---|
-| `carbon` | Input with an exponential root profile; fast and slow pools, exact decay | on |
+| `carbon` | Input with an exponential root profile; fast and slow pools, exact decay; carbon occluded in aggregates | on |
 | `bioturbation` | Diffusive mixing of every state, implicit | on |
 | `weathering` | Primary minerals to clay, Arrhenius in temperature, exact | on |
 | `illuviation` | Clay mobilised near the surface, filtered below, exact routing | on |
-| `iron_oxides` | Iron oxides from weathering; hematite share with climate and age; Munsell hue | opt-in |
+| `iron_oxides`, `colour` | Iron oxides from weathering; hematite share with climate and age; Munsell hue, value and chroma | opt-in |
 | `kaolinisation`, `gibbsite` | Desilication of the clay; Ki; clay activity | opt-in |
 | `leaching`, `biocycling` | Exchangeable bases, CEC, base saturation, pH, exchangeable Al; one coupled step | opt-in |
-| `carbonates`, `sodium` | Calcite and sodium where the water stops | opt-in |
-| `tillage` | Mixing of the plough layer | opt-in |
+| `carbonates`, `sodium`, `decalcification` | Calcite and sodium where the water stops; calcite solubility from soil CO2 | opt-in |
+| `redox`, `catena` | Water table, iron reduction and loss; soils along a hillslope | opt-in |
+| `tillage`, `erosion` | Mixing of the plough layer; lowering of the surface | opt-in |
 
 ## Documentation
 
+The website, <https://hugomachadorodrigues.github.io/PedoGen/>, has every
+vignette and help page:
+
 | Vignette | Topic |
 |---|---|
-| [Getting started](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/PedoGen.Rmd) | The column, parameters, climate, outputs, gradients |
-| [Carbon and bioturbation](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/carbon-bioturbation.Rmd) | Carbon input and decay; mixing |
-| [Weathering and clay](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/weathering-clay.Rmd) | Weathering, illuviation, kaolinite and gibbsite |
-| [Bases and pH](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/bases-ph.Rmd) | Exchange complex, leaching, biocycling, pH, calcite, sodium |
-| [Iron and colour](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/iron-colour.Rmd) | Iron oxides, hematite and goethite, hue |
-| [Parameters and identifiability](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/parameters-identifiability.Rmd) | All parameters, gradients, the rate-age symmetry |
-| [Inversion](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/inversion.Rmd) | Fitting rates to the USGS chronosequences |
-| [Learning rates](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/dpl.Rmd) | Rates from climate across sites |
-| [Classification](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/classification.Rmd) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
-| [Land use](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/vignettes/land-use.Rmd) | Counterfactuals under cropland, pasture and liming |
+| [Getting started](https://hugomachadorodrigues.github.io/PedoGen/articles/PedoGen.html) | The column, parameters, climate, outputs, gradients |
+| [Carbon and bioturbation](https://hugomachadorodrigues.github.io/PedoGen/articles/carbon-bioturbation.html) | Carbon input and decay; occluded carbon; mixing |
+| [Weathering and clay](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.html) | Weathering, illuviation, kaolinite and gibbsite |
+| [Bases and pH](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.html) | Exchange complex, leaching, biocycling, pH, calcite, sodium |
+| [Iron and colour](https://hugomachadorodrigues.github.io/PedoGen/articles/iron-colour.html) | Iron oxides, hematite and goethite, colour, redox |
+| [Hillslope](https://hugomachadorodrigues.github.io/PedoGen/articles/hillslope.html) | Soils along a catena |
+| [Parameters and identifiability](https://hugomachadorodrigues.github.io/PedoGen/articles/parameters-identifiability.html) | All parameters and their sources, gradients, the rate-age symmetry |
+| [Inversion](https://hugomachadorodrigues.github.io/PedoGen/articles/inversion.html) | Fitting rates to the USGS chronosequences |
+| [Learning rates](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.html) | Rates from climate across sites |
+| [Classification](https://hugomachadorodrigues.github.io/PedoGen/articles/classification.html) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
+| [Land use](https://hugomachadorodrigues.github.io/PedoGen/articles/land-use.html) | Counterfactuals under cropland, pasture, liming, fertiliser and erosion |
 
 After installation, `browseVignettes("PedoGen")` lists them. Every function
 has a help page with a runnable example. The design document,
@@ -107,6 +112,11 @@ The package ships the soil data of USGS Bulletin 1590 (Rogness et al.
 chronosequences, from modern to 3 Myr, with particle size, organic carbon,
 bulk density, exchangeable cations, pH, iron and colour.
 
+## Citation
+
+`citation("PedoGen")` gives the reference to cite. Each release is archived
+on Zenodo with a DOI.
+
 ## Status
 
-Experimental (version 0.0.0.9000). The interface may change.
+Version 0.1.0, the first release. The interface may still change.

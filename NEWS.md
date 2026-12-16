@@ -1,4 +1,27 @@
-# PedoGen 0.0.0.9000
+# PedoGen 0.1.0
+
+First release. PedoGen simulates the formation of a soil profile, from
+fresh parent material to millions of years, with every process written in
+torch, so that every simulated property is differentiable with respect to
+the rates, the climate and the age. This release has:
+
+* the processes: carbon (with aggregate-occluded carbon), bioturbation,
+  weathering, clay illuviation, kaolinisation and gibbsite, iron oxides
+  and colour, exchangeable bases, leaching and biocycling in one coupled
+  step, pH and exchangeable aluminium, calcite and decalcification,
+  sodium, redox, the catena, tillage and erosion;
+* inversion of rates on measured profiles, and differentiable parameter
+  learning of rates from soil-forming factors;
+* classification of simulated profiles (WRB, SiBCS, USDA, via soilKey)
+  and their taxonomic trajectories;
+* land-use counterfactuals with published settings and their ranges;
+* the soil data of USGS Bulletin 1590 (four western US
+  chronosequences), on which every process is tested;
+* eleven vignettes and the design document with every calibration
+  decision and its evidence.
+
+The changes made during development follow.
+
 
 * Land use: fertiliser, nitrate and erosion. `pg_land_use()` gains
   `fertiliser` (bases added, potassium mostly; cropland 0.12 molc m-2

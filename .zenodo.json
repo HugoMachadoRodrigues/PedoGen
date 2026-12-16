@@ -1,0 +1,26 @@
+{
+  "title": "PedoGen: Differentiable Soil Formation Models",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Rodrigues, Hugo"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "pedogenesis",
+    "soil formation",
+    "differentiable modelling",
+    "torch",
+    "R",
+    "chronosequence",
+    "soil classification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://hugomachadorodrigues.github.io/PedoGen/",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-other"
+    }
+  ]
+}
