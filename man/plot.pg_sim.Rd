@@ -48,7 +48,9 @@ per simulated profile (layers drawn as steps), from the horizon table of
 distinguishable for colour-blind readers.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
 plot(sim, vars = c("soc_pct", "clay_pct"))
+\dontshow{\}) # examplesIf}
 }

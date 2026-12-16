@@ -39,7 +39,9 @@ the median of all profiles, then with \code{bd_default}; filled values are
 flagged in \code{bd_filled}.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 h <- data.frame(id = c("a", "a", "b"), oc = c(2, 0.5, 1), clay_pct = c(10, 20, 15),
                 bd = c(1.2, NA, NA))
 pg_harmonize(h, profile = "id", oc = "oc", clay = "clay_pct", bd = "bd")
+\dontshow{\}) # examplesIf}
 }

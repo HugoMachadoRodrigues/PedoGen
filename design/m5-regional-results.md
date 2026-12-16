@@ -403,3 +403,36 @@ Added 2026-12-16 by `dev/m5r_chrono_baselines.R` (`dev/output/m5r_chrono_baselin
 ```
 
 In space (section 3) the regressions predict better; in time, at ages outside the landform priors of the training pedons, the process models with latent ages predict clay far better (0.64-0.69 against 1.14 and 1.37). For SOC, which nears equilibrium within centuries, the random forest remains slightly better (0.71 against 0.74).
+
+## 9. Carbon input, its depth, pH and base saturation from the factors
+
+Added 2026-12-16 by `dev/m5r_run.R` with the suffixes `_itot` (carbon input `I_tot` learned from the factors), `_lam` (its e-folding depth `lambda` learned) and `_chem` (leaching simulated, `cb` learned, horizon pH and base saturation from `dev/m5r_chem_prepare.R` fitted too; calcareous horizons left out), and by `dev/m5r_compare.R` (`dev/output/m5r_compare.rds`). In space, on the held-out folds (mean of five; RMSLE for soc and clay, RMSE for bs in % and ph):
+
+```
+       model   bs  clay    ph   soc
+      forest 18.6 0.564 0.683 0.748
+          lm 20.4 0.569 0.695 0.772
+   known_lam   NA 0.609    NA 0.858
+  known_itot   NA 0.609    NA 0.861
+       known   NA 0.610    NA 0.862
+  known_chem 25.1 0.643 0.798 0.873
+      linear   NA 0.831    NA 0.876
+ linear_chem 28.9 0.694 0.838 0.876
+ linear_itot   NA 0.808    NA 0.915
+```
+
+In time, on the four chronosequences at their dated ages (`dev/m5r_chrono.R`, `dev/m5r_chrono_baselines.R`; pH and base saturation of the USGS horizons):
+
+```
+       model var Cowlitz River Honcut Merced Ventura   mean
+      forest  bs        17.390     NA 17.701   6.653 13.915
+          lm  bs        18.150     NA 18.344   7.098 14.531
+ linear_chem  bs        29.713     NA 14.450   7.748 17.304
+  known_chem  bs        25.148     NA 17.160  10.335 17.548
+      forest  ph         0.363  0.580  1.159   0.680  0.695
+          lm  ph         0.451  0.602  1.473   0.655  0.795
+  known_chem  ph         0.895  1.021  0.924   1.071  0.978
+ linear_chem  ph         1.157  1.266  0.879   0.984  1.071
+```
+
+Clay in time: `linear_chem` 0.668, `linear_itot` 0.690, `known_chem` 0.792, `known_itot` 1.012, `known_lam` 1.014 (section 8 for the others). The carbon input and its depth from the factors change nothing; pH and base saturation constrain the latent age (clay in space 0.69 against 0.83) but are themselves predicted worse than by the regressions, too acid by 0.6 pH units in time.

@@ -16,7 +16,7 @@ grid_tensor <- function(x, like) {
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor of rates (yr-1).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' f <- pg_forcing(temp = c(5, 25), perc = 0.3, B = 2)
 #' pg_weathering_rate(pg_params(B = 2), f, g)[, 1]
@@ -39,7 +39,7 @@ pg_weathering_rate <- function(p, forcing, grid) {
 #' @return A list with the new `P`, `Cl`, and `dissolved`, the mass lost in
 #'   solution during the step, `[B, N]` (kg m-3).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' p <- pg_params()
 #' s <- pg_initial_state(g, clay = 50, primary = 400)
@@ -110,7 +110,7 @@ pg_hematite_fraction <- function(p, forcing, age = NULL) {
 #'   step) and `route` (`[B, N, N]`, flux leaving each layer per unit of clay
 #'   mobilised in each layer above or at it).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' op <- pg_illuviation_operator(pg_params(), pg_forcing(), g, dt = 10)
 #' dim(op$route)
@@ -138,7 +138,7 @@ pg_illuviation_operator <- function(p, forcing, grid, dt) {
 #' @return A list with the new `Cl` and `leached`, the clay mass leaving the
 #'   base of the column during the step, length `B` (kg m-2).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' op <- pg_illuviation_operator(pg_params(), pg_forcing(perc = 0.5), g, dt = 10)
 #' s <- pg_initial_state(g, clay = 100)

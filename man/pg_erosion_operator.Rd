@@ -38,9 +38,11 @@ material below the last layer; sub-steps keep \code{f} at most 1/2. See
 \code{design/design.md}, section 6.5.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 e <- torch::torch_tensor(1e-3, dtype = torch::torch_float64())
 op <- pg_erosion_operator(e, g, dt = 10)
 x <- torch::torch_tensor(matrix(seq(20, 1), 1), dtype = torch::torch_float64())
 pg_erosion_apply(op, x, parent = torch::torch_zeros(1, dtype = torch::torch_float64()))$x
+\dontshow{\}) # examplesIf}
 }

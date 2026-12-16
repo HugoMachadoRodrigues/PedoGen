@@ -26,8 +26,10 @@ and with gibbsite (\code{Gb}) at \code{a_gib}:
 \code{design/design.md}, sections 4.4.3, 4.4.4 and 4.5.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50,
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 pg_cec(sim)[1, 1:4]
+\dontshow{\}) # examplesIf}
 }

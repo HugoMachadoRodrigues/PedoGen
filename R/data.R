@@ -17,7 +17,7 @@
 #' @return `horizons` with added columns `soc` and/or `clay` (kg m-3),
 #'   `bd_used` and `bd_filled`. An existing `clay` column is replaced.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' h <- data.frame(id = c("a", "a", "b"), oc = c(2, 0.5, 1), clay_pct = c(10, 20, 15),
 #'                 bd = c(1.2, NA, NA))
 #' pg_harmonize(h, profile = "id", oc = "oc", clay = "clay_pct", bd = "bd")
@@ -57,7 +57,7 @@ pg_harmonize <- function(horizons, profile = "profile", oc = "oc_pct", clay = "c
 #'   les precipitations, l'evaporation et l'ecoulement. Annales
 #'   Agronomiques 5, 491-596.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' pg_percolation(map = c(300, 800, 1500), mat = c(15, 15, 22))
 pg_percolation <- function(map, mat, cv = 0) {
   L <- 300 + 25 * mat + 0.05 * mat^3

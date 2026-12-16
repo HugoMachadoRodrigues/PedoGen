@@ -87,14 +87,16 @@ are Gaussian on the unconstrained scale, centred on \code{start}, with standard
 deviation \code{prior_sd} (2 is weak: a factor of \code{exp(2)} ~ 7).
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 # synthetic observations from known parameters, then recover kf and ks
 g <- pg_grid(1, 0.05)
 truth <- pg_params(kf = 0.3, ks = 0.003, B = 2)
-sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 40)
+sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 20)
 h <- pg_as_horizons(sim, spc = FALSE)
 obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
                   soc = h$soc)
-fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 40, iter = 30,
+fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 20, iter = 15,
               lr = 0.1, verbose = FALSE)
 fit
+\dontshow{\}) # examplesIf}
 }

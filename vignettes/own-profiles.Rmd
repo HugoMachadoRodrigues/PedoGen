@@ -1,0 +1,241 @@
+---
+title: "Your own profiles: from a table to a fitted model"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Your own profiles: from a table to a fitted model}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+# an inline value, or a note where torch is not available
+iv <- function(x) if (has_torch) x else "(not computed)"
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
+                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
+                      out.width = "100%", fig.align = "center")
+```
+
+This vignette goes once through the whole workflow with data in the form
+you are likely to have them: one table of horizons and one table of sites,
+read from files. It fits the model to the profiles, estimates the age of a
+profile that has none, and runs the fitted soil forward: into the future
+and under a change of land use. The other vignettes explain each step in
+depth; this one strings them together.
+
+```{r library, message = FALSE}
+library(PedoGen)
+num <- function(x) if (is.numeric(x)) x else as.numeric(torch::as_array(x$detach()))
+pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00")
+```
+
+# 1. Your data
+
+Two tables. The horizons: one row per horizon, with the profile it belongs
+to, its depth limits in cm, and what was measured. The sites: one row per
+profile, with its climate and, where it is known, its age. Here we write
+five profiles of the Cowlitz River chronosequence (USGS Bulletin 1590,
+shipped with the package) to CSV files, as if they were yours, and read
+them back.
+
+```{r write, include = FALSE}
+pr <- usgs1590_profiles[usgs1590_profiles$chronosequence == "Cowlitz River", ]
+pr <- pr[order(pr$age), ]
+pr <- pr[!duplicated(pr$age), ][c(1, 3, 5, 7, 9), ]
+hz <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
+dir <- tempfile()
+dir.create(dir)
+utils::write.csv(data.frame(id = pr$profile_id, mat = pr$mat, map = pr$map, age = pr$age),
+                 file.path(dir, "sites.csv"), row.names = FALSE)
+utils::write.csv(data.frame(id = hz$profile_id, top = hz$top, bottom = hz$bottom, hzn = hz$hzn,
+                            oc_pct = hz$oc_pct, clay_pct = hz$clay_pct, bd = hz$bd,
+                            gravel_pct = hz$coarse_pct, ph = hz$ph_h2o, bs = hz$bs_sum_pct),
+                 file.path(dir, "horizons.csv"), row.names = FALSE)
+```
+
+```{r read}
+sites <- read.csv(file.path(dir, "sites.csv"))
+horizons <- read.csv(file.path(dir, "horizons.csv"))
+sites
+head(horizons)
+```
+
+The columns that matter: organic carbon and clay (mass %), bulk density
+(g cm⁻³; missing values are filled), coarse fragments (volume %), pH in
+water and base saturation (%). Any of the measurements may be missing in
+any horizon.
+
+# 2. From percentages to stocks
+
+The model works in kg m⁻³ of fine earth. `pg_harmonize()` converts organic
+carbon and clay, and the profiles are numbered 1 to B in the order of the
+site table. pH and base saturation pass unchanged.
+
+```{r harmonize}
+h <- pg_harmonize(horizons, profile = "id", oc = "oc_pct", clay = "clay_pct",
+                  bd = "bd", coarse = "gravel_pct")
+h$profile <- match(h$id, sites$id)
+h <- h[h$top < 200, ]
+h$bottom <- pmin(h$bottom, 200)
+obs <- h[, c("profile", "top", "bottom", "soc", "clay", "ph", "bs")]
+# errors are on the log scale: a horizon recorded with 0 % clay is a missing value
+obs$clay[obs$clay <= 0] <- NA
+head(obs)
+```
+
+The column names `soc`, `clay`, `ph` and `bs` are those the model knows
+(`pg_obs_design()`); other columns are ignored.
+
+# 3. Climate
+
+Temperature drives every rate through the Arrhenius factor; the water that
+percolates drives leaching and illuviation. `pg_percolation()` estimates it
+from the mean annual precipitation and temperature (Turc).
+
+```{r forcing}
+perc <- pg_percolation(sites$map, sites$mat)
+forcing <- pg_forcing(temp = sites$mat, perc = perc, B = nrow(sites))
+data.frame(id = sites$id, mat = sites$mat, map = sites$map, percolation_m = round(num(perc), 3))
+```
+
+# 4. Fitting
+
+With dated profiles, the ages are fixed and the rates are estimated, shared
+by the five profiles (one soil formed over different times). Besides carbon
+and clay, the pH and base saturation are fitted too, with the leaching of
+bases simulated (`"leaching"`), and with them the concentration of bases in
+the leaching water, `cb`. The clay of the parent material is estimated as
+well; its weatherable primary minerals are set at 800 kg m⁻³, a little more
+than half the mass of the soil (with five profiles they trade off with the
+weathering rate `kw`, and a free estimate can exceed the mass of the soil). Observation errors are on the log scale:
+0.15 is about 15 %, and pH, which varies little in log units, gets 0.03.
+
+```{r fit}
+g <- pg_grid(2, 0.05)
+proc <- c("carbon", "weathering", "illuviation", "leaching", "bioturbation")
+fit <- pg_fit(obs, g, fit = c("ks", "kw", "kd", "cb"), age = sites$age,
+              initial = list(clay = 50, primary = 800), fit_initial = "clay",
+              forcing = forcing, steps = 40, processes = proc,
+              sigma = list(soc = 0.15, clay = 0.15, ph = 0.03, bs = 0.3),
+              iter = 150, lr = 0.05)
+fit
+```
+
+```{r loss, fig.height = 3.2, fig.cap = "Figure 1. Loss against iteration."}
+plot(fit$loss, type = "l", log = "y", xlab = "Iteration", ylab = "Negative log posterior",
+     col = pal[1], lwd = 2)
+```
+
+How good is the fit? Simulated against measured, horizon by horizon:
+
+```{r check, fig.height = 4.6, fig.cap = "Figure 2. Simulated against measured horizons, coloured by the age of the profile. Grey: one to one."}
+# the fitted parent material, one value for all profiles
+clay0 <- num(fit$initial$clay)[1]
+primary0 <- num(fit$initial$primary)[1]
+sim <- pg_simulate(fit$params, g, years = sites$age, steps = 40, forcing = forcing,
+                   state = pg_initial_state(g, clay = clay0, primary = primary0,
+                                            B = nrow(sites)),
+                   processes = proc)
+pred <- pg_observe(sim, pg_obs_design(obs, g))
+op <- par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
+labs <- c(soc = "Organic carbon (kg m-3)", clay = "Clay (kg m-3)", ph = "pH", bs = "Base saturation (%)")
+for (v in names(labs)) {
+  o <- obs[[v]]
+  s <- num(pred[[v]])
+  lim <- range(o, na.rm = TRUE)
+  if (v %in% c("soc", "clay")) lim <- lim * c(1 / 3, 3)
+  plot(o, pmin(pmax(s, lim[1]), lim[2]), xlim = lim, ylim = lim, pch = 19, col = pal[obs$profile], xlab = "Measured",
+       ylab = "Simulated", main = labs[[v]], log = if (v %in% c("soc", "clay")) "xy" else "")
+  abline(0, 1, col = "grey60")
+}
+par(op)
+```
+
+```{r estimates}
+fit$estimates[1, c("ks", "kw", "kd", "cb", "initial_clay")]
+```
+
+# 5. A profile with no age
+
+Most soils have no dated surface. Give such a profile a prior on its age,
+a median and a spread on the log scale, and let the fitted rates tell how
+old it must be to look as it does. Here the third profile is treated as
+undated, with a prior of 20 kyr give or take a factor of e² (about 7):
+
+```{r age}
+p3 <- obs[obs$profile == 3, ]
+p3$profile <- 1
+start <- do.call(pg_params, lapply(fit$params, function(x) num(x[1])))
+age_fit <- pg_fit(p3, g, fit = character(), age = 2e4, fit_age = TRUE, age_sd = 2,
+                  start = start, initial = list(clay = clay0, primary = primary0),
+                  forcing = pg_forcing(temp = sites$mat[3], perc = perc[3]), steps = 40,
+                  processes = proc, sigma = list(soc = 0.15, clay = 0.15, ph = 0.03, bs = 0.3),
+                  iter = 150, lr = 0.05)
+c(estimated_kyr = round(age_fit$age / 1000, 1), dated_kyr = sites$age[3] / 1000)
+```
+
+The estimate rests on what changes with age in the fitted model: clay
+accumulates and bases leave; carbon reaches equilibrium within centuries
+and says little. Its uncertainty is large, and it is the reason the model
+is fitted to dated profiles first.
+
+# 6. Forward: the future and a change of land use
+
+The fitted soil is a starting point. Here the oldest profile is run 50 kyr
+further under the same climate, and the youngest is put under cropland for
+a century (`vignette("land-use")`):
+
+```{r forward, fig.height = 3.8, fig.cap = "Figure 3. Clay and base saturation of the oldest profile now and 50 kyr later."}
+B <- nrow(sites)
+old <- lapply(fit$params, function(x) num(x[B]))
+p_old <- do.call(pg_params, c(old, list(B = 2)))
+init <- pg_initial_state(g, clay = clay0, primary = primary0, B = 2)
+fut <- pg_simulate(p_old, g, years = sites$age[B] + c(0, 5e4), steps = 40,
+                   forcing = pg_forcing(temp = sites$mat[B], perc = perc[B], B = 2),
+                   state = init, processes = proc)
+z <- g$mid * 100
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+matplot(t(matrix(num(fut$state$Cl), 2)), z, type = "l", lty = 1, lwd = 2, col = pal[1:2], ylim = rev(range(z)),
+        xlab = "Clay (kg m-3)", ylab = "Depth (cm)")
+legend("bottomright", c("now", "+50 kyr"), col = pal[1:2], lwd = 2, bty = "n")
+matplot(100 * t(matrix(num(pg_base_saturation(fut)), 2)), z, type = "l", lty = 1, lwd = 2, col = pal[1:2],
+        ylim = rev(range(z)), xlab = "Base saturation (%)", ylab = "")
+par(op)
+```
+
+```{r cropland}
+young <- do.call(pg_params, lapply(fit$params, function(x) num(x[1])))
+cf <- pg_counterfactual(young, g, age = sites$age[1],
+                        land_use = list(native = pg_land_use("native"), cropland = pg_land_use("cropland")),
+                        horizon = 100, steps = 40, processes = proc,
+                        forcing = pg_forcing(temp = sites$mat[1], perc = perc[1]),
+                        state = pg_initial_state(g, clay = clay0, primary = primary0))
+summary(cf)
+```
+
+# 7. Classification
+
+With [soilKey](https://github.com/HugoMachadoRodrigues/soilKey) installed,
+`pg_classify()` classifies the simulated profiles in WRB, SiBCS and Soil
+Taxonomy (`vignette("classification")`), now and in the future. What the
+model does not simulate comes from the site: its moisture and temperature
+regimes, and clay films where the clay increases with depth (the evidence of
+illuviation a field description would record):
+
+```{r classify, eval = has_torch && requireNamespace("soilKey", quietly = TRUE)}
+static <- list(clay_films_amount = function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA))
+site <- list(soil_moisture_regime = "udic", soil_temperature_regime = "mesic")
+pg_classify(fut, systems = c("usda", "wrb2022"), static = static, site = site)[, c("id", "usda_order", "wrb2022_rsg")]
+```
+
+# Where to go from here
+
+- Many sites with different climates: learn the rates from the
+  soil-forming factors instead of fitting them site by site
+  (`pg_fit_dpl()`, `vignette("dpl")`).
+- Which parameters your data can inform: `pg_sensitivity()` and
+  `vignette("parameters-identifiability")`.
+- More processes (iron oxides and colour, calcite, sodium, clay minerals)
+  and the observations that inform them: `vignette("bases-ph")`,
+  `vignette("iron-colour")`.
+- Where each default comes from: `pg_param_sources()`.

@@ -7,6 +7,8 @@
 # the log age as a predictor of the regressions: a test in time, not space.
 # Usage (from the package root, after dev/m5r_chrono.R):
 #   Rscript dev/m5r_chrono_baselines.R
+# pH and base saturation (absolute errors) are compared with the _chem
+# process models in the same way.
 # Writes dev/output/m5r_chrono_baselines.rds and prints the comparison.
 devtools::load_all(quiet = TRUE)
 source("dev/m5r_common.R")
@@ -35,7 +37,15 @@ chrono <- lapply(stats::setNames(sites, sites), function(s) {
   ch <- prepare_chrono(s, max_depth = 200)
   list(ch = ch, p = chrono_pedons(ch))
 })
+for (s in sites) {
+  ch <- chrono[[s]]$ch
+  hz <- usgs1590_horizons[match(paste(ch$obs$profile_id, ch$obs$top),
+                                paste(usgs1590_horizons$profile_id, usgs1590_horizons$top)), ]
+  chrono[[s]]$ch$obs$ph <- hz$ph_h2o
+  chrono[[s]]$ch$obs$bs <- pmin(hz$bs_sum_pct, 100)
+}
 rows <- list()
+chem_rows <- list()
 pred_all <- list()
 for (k in 1:5) {
   tr <- subset_pedons(d, which(d$pedons$fold != k))
@@ -59,15 +69,40 @@ for (k in 1:5) {
       }
     }
   }
+  for (v in c("bs", "ph")) {
+    ok <- !is.na(tr$obs[[v]])
+    f <- stats::as.formula(paste("y ~ splines::ns(mid, 4) * (", paste(c(FACTORS, "log_clay0", "log_age"), collapse = " + "), ")"))
+    lmf <- stats::lm(f, data = cbind(y = tr$obs[[v]], xtr)[ok, ])
+    rf <- ranger::ranger(y ~ ., data = cbind(y = tr$obs[[v]], xtr)[ok, ], num.trees = 500, seed = 1)
+    for (s in sites) {
+      ch <- chrono[[s]]$ch
+      xte <- horizon_table(ch$obs, chrono[[s]]$p, ch$ages)
+      for (m in c("lm", "forest")) {
+        pred <- if (m == "lm") stats::predict(lmf, xte) else stats::predict(rf, xte)$predictions
+        e <- pred - ch$obs[[v]]
+        e <- e[is.finite(e)]
+        chem_rows[[length(chem_rows) + 1]] <- data.frame(site = s, model = m, fold = k, var = v,
+                                                         rmse = sqrt(mean(e^2)), abs_bias = mean(e))
+      }
+    }
+  }
   message("fold ", k, " done")
 }
 base <- do.call(rbind, rows)
 proc <- readRDS("dev/output/m5r_chrono.rds")
-both <- rbind(proc[, names(base)], base)
+both <- rbind(proc[proc$var %in% c("soc", "clay"), names(base)], base)
 mcol <- "rmsle"
 tab <- stats::aggregate(both[[mcol]], both[c("model", "var", "site")], mean)
 names(tab)[4] <- mcol
 wide <- stats::reshape(tab, idvar = c("model", "var"), timevar = "site", direction = "wide")
 wide$mean <- rowMeans(wide[, grep(paste0("^", mcol), names(wide))])
 print(wide[order(wide$var, wide$mean), ], digits = 3, row.names = FALSE)
-saveRDS(list(metrics = both, table = wide, pred = do.call(rbind, pred_all)), "dev/output/m5r_chrono_baselines.rds")
+chem <- rbind(do.call(rbind, chem_rows),
+              proc[proc$var %in% c("bs", "ph"), c("site", "model", "fold", "var", "rmse", "abs_bias")])
+chem_tab <- stats::aggregate(cbind(rmse, abs_bias) ~ model + var + site, chem, mean)
+chem_wide <- stats::reshape(chem_tab[, c("model", "var", "site", "rmse")], idvar = c("model", "var"),
+                            timevar = "site", direction = "wide")
+chem_wide$mean <- rowMeans(chem_wide[, grep("^rmse", names(chem_wide))], na.rm = TRUE)
+print(chem_wide[order(chem_wide$var, chem_wide$mean), ], digits = 3, row.names = FALSE)
+saveRDS(list(metrics = both, table = wide, pred = do.call(rbind, pred_all),
+             chem = chem, chem_table = chem_wide), "dev/output/m5r_chrono_baselines.rds")

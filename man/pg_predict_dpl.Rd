@@ -42,18 +42,20 @@ the fitted factor.}
 Predict profiles at new sites with a fitted dPL model
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 ages <- c(2000, 2000)
 truth <- pg_params(ks = c(0.004, 0.001), B = 2)
-sim <- pg_simulate(truth, g, years = ages, steps = 30,
+sim <- pg_simulate(truth, g, years = ages, steps = 20,
                    forcing = pg_forcing(temp = c(20, 5), B = 2))
 h <- pg_as_horizons(sim, spc = FALSE)
 obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
                   soc = h$soc)
 m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = data.frame(temp = c(20, 5)),
-                learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 30,
-                iter = 20, verbose = FALSE)
+                learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 20,
+                iter = 10, verbose = FALSE)
 new <- data.frame(profile = 1, top = c(0, 20), bottom = c(20, 50), soc = NA)
 pg_predict_dpl(m, new, g, age = 2000, covariates = data.frame(temp = 12),
                initial_clay = 100, forcing = pg_forcing(temp = 12), vars = "soc")
+\dontshow{\}) # examplesIf}
 }

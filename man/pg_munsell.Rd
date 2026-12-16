@@ -44,8 +44,10 @@ measured horizons (\code{dev/v2_colour.R}, \code{design/design.md}, section
 oxides of the matrix (\code{Fo - Fm}), not those in redox concentrations.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 sim <- pg_simulate(pg_params(), g, years = 2000, dt = 20)
 col <- pg_munsell(sim)
 round(as.numeric(col$value[1, 1:4]), 2)
+\dontshow{\}) # examplesIf}
 }

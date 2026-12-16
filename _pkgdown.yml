@@ -35,6 +35,7 @@ articles:
   navbar: ~
   contents:
   - PedoGen
+  - own-profiles
 - title: Processes
   navbar: Processes
   contents:

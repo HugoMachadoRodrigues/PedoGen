@@ -1,3 +1,5 @@
+skip_if_no_torch()
+
 test_that("plot.pg_sim draws depth profiles and returns the simulation", {
   g <- pg_grid(0.5, 0.05)
   sim <- pg_simulate(pg_params(B = 2), g, years = c(500, 5000), steps = 20)

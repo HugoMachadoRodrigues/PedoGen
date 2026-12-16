@@ -20,7 +20,7 @@
 #'   c(100, 0)` to show the upper metre (depth in cm, surface last).
 #' @return `x`, invisibly.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
 #' plot(sim, vars = c("soc_pct", "clay_pct"))

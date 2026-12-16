@@ -18,7 +18,7 @@
 #'   the foot. Default: one hillslope, profiles in order from the top.
 #' @return A list of class `pg_catena`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
 pg_catena <- function(length, slope, receiver = NULL) {
   B <- length(slope)
@@ -70,7 +70,7 @@ catena_receive <- function(catena, like) {
 #' @return A list of two tensors of length `B`: `perc` (vertical
 #'   percolation, m yr-1) and `lateral` (lateral flow leaving each profile,
 #'   m2 yr-1 per m of contour).
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' ct <- pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
 #' w <- pg_catena_water(ct, pg_params(B = 5), pg_forcing(perc = 0.25, B = 5))
 #' round(as.numeric(w$perc), 3)    # vertical percolation, m yr-1

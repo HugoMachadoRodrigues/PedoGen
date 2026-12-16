@@ -59,7 +59,7 @@
 #'   data release of U.S. Geological Survey Bulletin 1590, collected across
 #'   the Western United States between 1975 and 1983. U.S. Geological Survey
 #'   data release, \doi{10.5066/P1LNNTHH}. Public domain (CC0 1.0).
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' table(usgs1590_profiles$chronosequence)
 #' head(usgs1590_horizons)
 "usgs1590_profiles"

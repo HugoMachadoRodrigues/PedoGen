@@ -21,5 +21,7 @@ balances. Settings without a published value keep the native one, with
 no range. See \code{design/design.md}, section 6.5.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_land_use_ranges("cropland")[, 1:6]
+\dontshow{\}) # examplesIf}
 }

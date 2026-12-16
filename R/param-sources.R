@@ -340,7 +340,7 @@
   a_gib = c(basis = "literature", source = "Published: 0-5 net negative charge, or anion exchange up to 10; the default is within it. Brady and Weil 2002 Table 8.1 as given by CTAHR Maui Soil, https://www3.ctahr.hawaii.edu/MauiSoil/a_factor_mineralogy.aspx. Gibbsite listed as +10 to -5 cmolc kg-1, positive values meaning anion exchange. pH dependent"),
   rfe = c(basis = "", source = "Published: Neutral log k mol m-2 s-1 for silicates only; no magnetite or ilmenite rate read; not the same quantity, so not comparable. Palandri and Kharaka 2004 USGS OFR 2004-1068, https://pubs.usgs.gov/of/2004/1068/. Magnetite and ilmenite are commonly called resistant; their rates were not in the version read. Fitted settings 0.05-0.07 suggest the default is high"),
   rfg = c(basis = "", source = "Published: 0.7-83 times albite: forsterite 83, diopside 28, augite 3.9, enstatite 0.7; the default is within it. Palandri and Kharaka 2004 USGS OFR 2004-1068, https://pubs.usgs.gov/of/2004/1068/. Ratio of neutral rate constants per unit area at 25 degC to albite log k -12.56; K-feldspar -12.41. Ignores surface area and glass"),
-  c_cal = c(basis = "", source = "Published: about 1.5-6.7 molc m-3 for 0.1-10 % CO2 at 25 degC; 3.1 at 1 %; the default is within it. aqion calcite dissolution example, https://www.aqion.de/sd/166. 0.53 mM Ca at atmospheric CO2, 25 degC, open system, scaled by the cube root of pCO2 as in design 4.10.3, times 2 for molc. Scaling is mine"),
+  c_cal = c(basis = "", source = "Published: about 1.5-6.7 molc m-3 for 0.1-10 % CO2 at 25 degC; 3.1 at 1 %; the default is within it. aqion calcite dissolution example, https://aqion.de/sd/166. 0.53 mM Ca at atmospheric CO2, 25 degC, open system, scaled by the cube root of pCO2 as in design 4.10.3, times 2 for molc. Scaling is mine"),
   k_creep = c(basis = "literature", source = "Published: 0.001-0.01 from scarps; about 0.005 Oregon and N California; 0.017 frost summits; the default is within it. Whipple 2004 MIT OCW 12.163 notes VIII, https://ocw.mit.edu/courses/12-163-surface-processes-and-landscape-evolution-fall-2004/. Linear hillslope diffusivity, flux per unit gradient; Heimsath et al. used 50 cm2 yr-1. Roering et al. 1999 used 0.003 in simulations"),
   z_creep = c(basis = "", source = "No published value of the same quantity found in the literature review of 2026-12-16. None found. Exponential velocity profiles are used in models but their scaling depth is poorly constrained by data"),
   f_lat = c(basis = "", source = "No published value of the same quantity found in the literature review of 2026-12-16. None found. Share of percolation leaving as interflow, scaled by slope in PedoGen; no comparable published share found"),
@@ -393,7 +393,7 @@ rm(.n, .i, .l)
 #' @return A data frame: `name`, `process`, `default`, `unit`, `basis`,
 #'   `source` and `valid_for`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' s <- pg_param_sources()
 #' table(s$basis)
 #' pg_param_sources("fitted at one site")[, c("name", "source")]

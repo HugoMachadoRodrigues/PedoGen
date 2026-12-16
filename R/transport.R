@@ -12,7 +12,7 @@
 #' @param dt Time step (yr).
 #' @return A `[B, N, N]` tensor `A^-1`; apply with [pg_apply_transport()].
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' op <- pg_diffusion_operator(torch::torch_tensor(1e-3, dtype = torch::torch_float64()),
 #'                             torch::torch_tensor(0.3, dtype = torch::torch_float64()), g, dt = 100)
@@ -44,7 +44,7 @@ pg_diffusion_operator <- function(D0, zb, grid, dt) {
 #' @param x State, `[B, N]`.
 #' @return The transported state, `[B, N]`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(0.5, 0.05)
 #' op <- pg_tillage_operator(torch::torch_tensor(0.2, dtype = torch::torch_float64()), g)
 #' x <- torch::torch_tensor(matrix(seq_len(g$n), 1), dtype = torch::torch_float64())
@@ -67,7 +67,7 @@ pg_apply_transport <- function(op, x) {
 #' @param grid A [pg_grid()].
 #' @return A `[B, N, N]` tensor; apply with [pg_apply_transport()].
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(0.5, 0.05)
 #' op <- pg_tillage_operator(torch::torch_tensor(0.2, dtype = torch::torch_float64()), g)
 pg_tillage_operator <- function(z_till, grid) {
@@ -92,7 +92,7 @@ pg_tillage_operator <- function(z_till, grid) {
 #' @param dt Step (yr), a number or a `[B, 1]` tensor.
 #' @return A list for [pg_erosion_apply()].
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' e <- torch::torch_tensor(1e-3, dtype = torch::torch_float64())
 #' op <- pg_erosion_operator(e, g, dt = 10)

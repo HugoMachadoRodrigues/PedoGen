@@ -1,0 +1,84 @@
+# Reproducing the results
+
+The scripts in this folder produce every result reported in `design/`:
+the fits to the USGS chronosequences (M4), the rates learned across sites
+(M5), the regional fits to the KSSL pedons, the validation of the soil
+chemistry, colour and mineralogy (M6), the land-use scenarios and the
+science tests of December 2026. They are not part of the package and are
+not installed with it; they run from a clone of the repository.
+
+Every script starts with a comment that says what it does, what it reads,
+what it writes and how to run it. All are run from the package root with
+`Rscript dev/<script>.R`, and all write to `dev/output/` (not under version
+control) and, for the reports, to `design/`.
+
+## Set-up
+
+```r
+# from a clone of https://github.com/HugoMachadoRodrigues/PedoGen
+install.packages(c("devtools", "aqp", "ranger", "terra", "covr"))
+install.packages("soilKey", repos = "https://hugomachadorodrigues.r-universe.dev")
+devtools::install_deps(dependencies = TRUE)
+torch::install_torch()
+```
+
+The scripts load the package with `devtools::load_all()`, so they use the
+code of the clone. `PG_THREADS` sets the torch threads of a run (default 2).
+
+## Data
+
+| Data | Used by | How to get it | Size |
+|---|---|---|---|
+| USGS Bulletin 1590 chronosequences (Rogness et al. 2024) | M4, M5, M6, `sci_*` | shipped with the package (`usgs1590_profiles`, `usgs1590_horizons`, `usgs1590_clay_minerals`); rebuilt by `data-raw/usgs_bulletin_1590.R` | none to download |
+| KSSL laboratory and morphology snapshots, release 2026.07 | `m5r_*` | `install.packages("labtaxa")`, then `labtaxa::load_labtaxa()` and `labtaxa::load_labmorph()` download and cache them | about 80 MB |
+| WorldClim 2.1, 10 arc-minutes: the 19 bioclimatic variables and elevation | `m5r_*` | `geodata::worldclim_global("bio", res = 10, path = "dev/output/worldclim")` and `geodata::elevation_global(res = 10, path = "dev/output/worldclim")`, giving `dev/output/worldclim/climate/wc2.1_10m/` | 53 MB |
+| NADP/NTN rain chemistry, 17 stations | `m6_deposition_fit.R` | the station means are written in the script (read from nadp.slh.wisc.edu) | none to download |
+
+## Order of the runs
+
+Times are on a laptop with 2 threads per run; runs of the same step are
+independent and can go in parallel.
+
+1. **M4, chronosequence fits** (about 10 min per site):
+   `m4_run_chrono.R "Cowlitz River"`, `"Honcut"`, `"Merced"` and
+   `"Ventura"`; then `m4_summarise.R`
+   (`design/m4-results.md`). Every M6 and `sci_*` script reads these fits.
+2. **M5, rates from climate across the chronosequences** (the four and
+   Colorado alpine gneiss): `m5_run.R all`, then `m5_run.R "<site>" 0.25`
+   for each site left out, as its header lists; `m5_summarise.R`.
+3. **M5 regional, KSSL pedons:**
+   - `m5r_prepare.R` (needs labtaxa and WorldClim), then
+     `m5r_chem_prepare.R` (pH and base saturation);
+   - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
+     header (about 10 min per fit; 30 min with `_chem`);
+   - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
+     `m5r_chrono_baselines.R`;
+   - `m5r_summarise.R` (`design/m5-regional-results.md`).
+   - `m5r_compare.R`: the variants `_itot`, `_lam` and `_chem` against
+     the regressions, for SOC, clay, pH and base saturation.
+4. **M6, soil chemistry, colour and mineralogy:**
+   - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
+     measured horizons and rain);
+   - `m6_bases.R <site> [kb] [kk]` and `m6_kb.R` (the choice of `cb` and
+     `kb`), then `m6_summarise_bases.R`;
+   - `m6_validate.R 0.0562`, `m6_validate.R 0.0562 0.0001` and
+     `m6_validate.R 0.0562 0.0001 1e-6`, then `m6_summarise_validation.R`
+     (`design/m6-validation-results.md`);
+   - `m6_holdout.R`, `m6_trajectories.R`, `m6_summarise.R`;
+   - `m6_land_use.R`, `PG_SPINUP=0 PG_DRAWS=2 Rscript dev/m6_land_use.R`
+     and `m6_summarise_land_use.R` (`design/m6-land-use-results.md`).
+5. **Science tests** (`sci_*.R`, a few minutes to an hour each): each tests
+   one open limit and writes `dev/output/sci_<name>.rds`; `design/design.md`
+   reports what each found.
+6. **Package:** `coverage.R` (coverage and README badge), `readme_figure.R`,
+   `benchmark_m1.R`, `m3_identifiability.R`.
+
+## Settings through the environment
+
+Several scripts read settings from environment variables, so that a scan
+does not need a copy of the script: `PG_ITER` (iterations of a regional
+fit, for a quick try), `PG_CV` (damping of the rain variability),
+`PG_SNA`, `PG_NDEP`, `PG_NDEP_VENTURA`, `PG_DUST_VENTURA`, `PG_ZB_HONCUT`,
+`PG_BDEP_LIT`, `PG_SPINUP`, `PG_DRAWS`, `PG_BTAG`. The header of
+`dev/m6_deposition.R` documents those of the deposition. Without them, the
+scripts reproduce the reported results.

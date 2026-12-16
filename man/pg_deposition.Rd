@@ -43,8 +43,10 @@ leaves out the dry deposition of dust and aerosols: give it with \code{dry}
 which apply to \code{bdep}, and \code{dry_na} for the sodium.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 # 1375 mm of rain 100 km from the coast (Cowlitz River)
 pg_deposition(1375, 100)
 # semi-arid and inland
 pg_deposition(300, 136)
+\dontshow{\}) # examplesIf}
 }

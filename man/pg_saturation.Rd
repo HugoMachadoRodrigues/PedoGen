@@ -25,6 +25,8 @@ saturated (for groundwater, \code{wt_base} is infinite). See
 \code{design/design.md}, section 4.10.2.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 f <- pg_forcing(wt = 0.8, wt_amp = 0.4)
 round(as.numeric(pg_saturation(f, pg_grid(2, 0.2))), 2)
+\dontshow{\}) # examplesIf}
 }

@@ -55,6 +55,8 @@ temperature controls weathering (Arrhenius) and annual percolation controls
 clay mobilisation. In the parameter-learning setting (dPL) they are inputs.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
 pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
+\dontshow{\}) # examplesIf}
 }

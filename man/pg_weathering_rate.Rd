@@ -21,7 +21,9 @@ A \verb{[B, N]} tensor of rates (yr-1).
 \verb{Tref = 10 degC}.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 f <- pg_forcing(temp = c(5, 25), perc = 0.3, B = 2)
 pg_weathering_rate(pg_params(B = 2), f, g)[, 1]
+\dontshow{\}) # examplesIf}
 }

@@ -28,8 +28,10 @@ Needs exchangeable bases (\code{"leaching"} or \code{"biocycling"} in
 \code{\link[=pg_simulate]{pg_simulate()}}).
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.6),
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 round(as.numeric(pg_ph(sim)), 2)
+\dontshow{\}) # examplesIf}
 }

@@ -33,7 +33,7 @@
 #' @param rho Fine-earth density used for percentages (kg m-3).
 #' @return A list of two `[B, N]` tensors, `value` and `chroma`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' sim <- pg_simulate(pg_params(), g, years = 2000, dt = 20)
 #' col <- pg_munsell(sim)

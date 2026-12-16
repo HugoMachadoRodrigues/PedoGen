@@ -28,6 +28,7 @@ at the rate \code{k_ag}, exactly over the step:
 See \code{design/design.md}, section 4.1.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(0.6, 0.05)
 p <- pg_params(z_till = 0.25)
 s <- pg_initial_state(g)
@@ -35,4 +36,5 @@ s$Cs <- s$Cs + 10
 s$Cp <- s$Cs * 0.4
 out <- pg_aggregate_release(s, p, g, dt = 1)
 as.numeric(out$Cp[1, ])
+\dontshow{\}) # examplesIf}
 }

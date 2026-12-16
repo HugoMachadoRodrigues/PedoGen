@@ -25,7 +25,9 @@ the chronosequence scenarios use (\code{kb}, \code{cb}, the deposition); \code{s
 says so. See \code{design/design.md}.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 s <- pg_param_sources()
 table(s$basis)
 pg_param_sources("fitted at one site")[, c("name", "source")]
+\dontshow{\}) # examplesIf}
 }

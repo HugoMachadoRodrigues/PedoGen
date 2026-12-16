@@ -14,7 +14,7 @@
 #'   `state` is a `pg_sim`.
 #' @return A `[B, N]` tensor, molc m-3.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50,
 #'                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
@@ -46,7 +46,7 @@ clay_cec <- function(state, params) {
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor, fraction between 0 and 1.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.6),
 #'                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))

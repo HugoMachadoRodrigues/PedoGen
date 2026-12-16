@@ -9,7 +9,7 @@
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor (m-1).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' w <- pg_carbon_input_profile(torch::torch_tensor(0.15, dtype = torch::torch_float64()), g)
 #' # the shares integrate to one over the column
@@ -47,7 +47,7 @@ pg_carbon_input_profile <- function(lambda, grid) {
 #' @return A list with the new `Cf`, `Cs` (and `Cp` when given) and
 #'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' p <- pg_params()
 #' input <- p$I_tot$unsqueeze(2) * pg_carbon_input_profile(p$lambda, g)
@@ -90,7 +90,7 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL) {
 #' @param dt Time step (yr).
 #' @return The state with `Cf`, `Cs` and `Cp` updated.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(0.6, 0.05)
 #' p <- pg_params(z_till = 0.25)
 #' s <- pg_initial_state(g)

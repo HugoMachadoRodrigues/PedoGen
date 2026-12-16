@@ -24,10 +24,12 @@ Primary minerals decay exactly over the step; a fraction \code{y} of the
 weathered mass becomes clay and the rest leaves the column in solution.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 p <- pg_params()
 s <- pg_initial_state(g, clay = 50, primary = 400)
 rate <- pg_weathering_rate(p, pg_forcing(), g)
 w <- pg_weathering_step(s$P, s$Cl, rate, p, dt = 1000)
 w$Cl[1, 1:3]
+\dontshow{\}) # examplesIf}
 }
