@@ -10,7 +10,13 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
+# On r-universe (MY_UNIVERSE is set) the torch package comes without its
+# backend: install it, so that the vignettes are built with their results.
+if (nzchar(Sys.getenv("MY_UNIVERSE")) && requireNamespace("torch", quietly = TRUE) &&
+    !torch::torch_is_installed()) try(torch::install_torch(), silent = TRUE)
 has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+# an inline value, or a note where torch is not available
+iv <- function(x) if (has_torch) x else "(not computed)"
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
                       fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
                       out.width = "100%", fig.align = "center")
@@ -242,9 +248,9 @@ par(op)
 
 In a century the eroding field loses
 15 cm of soil, with
-`r round(as.numeric(torch::as_array(cf_e$sim$soil_eroded))[3])` kg m⁻² of
+`r iv(round(as.numeric(torch::as_array(cf_e$sim$soil_eroded))[3]))` kg m⁻² of
 weatherable minerals and clay and
-`r round(as.numeric(torch::as_array(cf_e$sim$carbon_eroded))[3], 1)` kg C m⁻²
+`r iv(round(as.numeric(torch::as_array(cf_e$sim$carbon_eroded))[3], 1))` kg C m⁻²
 with it, and the subsoil that comes up is poorer in carbon.
 
 # Running a counterfactual
@@ -303,19 +309,19 @@ limed <- sm[sm$use == "limed", ]
 pas <- sm[sm$use == "pasture", ]
 ```
 
-Against the native fork, cropland has `r round(-crop$soc_top_vs_ref)` % less
+Against the native fork, cropland has `r iv(round(-crop$soc_top_vs_ref))` % less
 carbon in the top 30 cm after a century: 0.8 times the input, 1.21
 times the decay and the occluded carbon of the plough layer exposed
 (limed cropland, dashed, has the same carbon); pasture, not ploughed, has
-`r round(-pas$soc_top_vs_ref)` % less. Ploughing spreads what is left evenly
+`r iv(round(-pas$soc_top_vs_ref))` % less. Ploughing spreads what is left evenly
 over the plough layer. The harvest takes 0.19 molc m⁻² of bases a year
 from the root zone, the potassium fertiliser returns 0.12 and the nitrate
 takes bases out with the water, and the base saturation of the topsoil
 under cropland differs from the native one by
-`r round(crop$bs_top_vs_ref, 1)` points and its pH by
-`r round(crop$ph_top_vs_ref, 2)`. Liming adds bases directly: with 0.05
+`r iv(round(crop$bs_top_vs_ref, 1))` points and its pH by
+`r iv(round(crop$ph_top_vs_ref, 2))`. Liming adds bases directly: with 0.05
 molc m⁻² yr⁻¹ the pH of the plough layer changes by
-`r round(limed$ph_top_vs_ref, 2)` instead of `r round(crop$ph_top_vs_ref, 2)`.
+`r iv(round(limed$ph_top_vs_ref, 2))` instead of `r iv(round(crop$ph_top_vs_ref, 2))`.
 
 # Within the published ranges
 
