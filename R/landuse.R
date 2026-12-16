@@ -1,5 +1,12 @@
 # Land-use counterfactuals (design.md, section 6.5).
 
+# Nitrate concentration of the drainage of fertilised maize (molc m-3):
+# 15.2 mg N L-1, the 3-year flow-weighted mean in the tile drainage of
+# fertilised continuous maize (Tan et al. 2002, Agriculture, Ecosystems and
+# Environment 93: 121-130). Caps the nitrate leached by the drainage: with it
+# the 57.4 kg N ha-1 yr-1 of Zhou and Butterbach-Bahl (2014) needs 380 mm.
+.pg_nitrate_conc <- 15.2 / 14.007
+
 # Presets: changes relative to the native vegetation, from published values
 # (pg_land_use_ranges() gives each with its range and source). Carbon input
 # and decay, soil fauna and percolation are multipliers; tillage depth (m),
@@ -30,7 +37,7 @@
     "Ca + Mg + K in harvested grain (Feedipedia): maize 10 t ha-1 0.19 (0.15-0.26), wheat 6 t ha-1 0.13; 0.07 with the K returned as fertiliser (wheat Ca + Mg)",
     "No lime (pg_land_use(lime = ) adds it)",
     "Potassium fertiliser replacing the K of the grain: 0.12 (maize 10 t ha-1: 0.19 of Ca + Mg + K less 0.07 of Ca + Mg; Feedipedia); 0 without it, 0.19 replacing all the bases exported",
-    "Nitrate leached from fertilised fields: maize 57.4 kg N ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or acidity",
+    "Nitrate leached from fertilised fields: maize 57.4 kg N ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or acidity, at most the drainage times 15.2 mg N L-1 (Tan et al. 2002)",
     "Level fields 0; conventionally tilled fields erode at a median 1.54 mm yr-1 (448 measurements), conservation agriculture 0.082, native vegetation 0.013 (Montgomery 2007)",
     "Grazing lowers total plant biomass by 21 % (aboveground 39 %, belowground 15 %; Cao et al. 2023)",
     "No published multiplier",
@@ -146,9 +153,12 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
 #' @param fertiliser Base cations added with fertiliser, potassium mostly
 #'   (molc m-2 yr-1), added to the base deposition (`bdep`); needs
 #'   `"leaching"`.
-#' @param nitrate Nitrate leached (molc m-2 yr-1): mobile anions that leave
-#'   with the percolating water and carry bases out (`adep`, section 4.5 of
-#'   `design/design.md`); needs `"leaching"`.
+#' @param nitrate Nitrate leached where the drainage allows it (molc m-2
+#'   yr-1): mobile anions that leave with the percolating water and carry
+#'   bases out (`adep`, section 4.5 of `design/design.md`). The flux is at
+#'   most the percolation times the nitrate concentration of the drainage
+#'   of fertilised maize (15.2 mg N L-1, 1.09 molc m-3; Tan et al. 2002), so it falls where
+#'   little water drains; needs `"leaching"`.
 #' @param erosion Erosion rate (mm yr-1): the surface is lowered, the
 #'   column moves up and parent material enters at its base (`e_rate`,
 #'   process `"erosion"`).
@@ -293,10 +303,12 @@ pg_counterfactual <- function(params, grid, age, land_use = list(
   p2$z_till <- per_use("till")
   p2$h_exp <- per_use("export")
   p2$bdep <- p2$bdep + per_use("lime") + per_use("fertiliser")
-  p2$adep <- p2$adep + per_use("nitrate")
   p2$e_rate <- per_use("erosion") * 0.001 # mm to m
   f2 <- structure(lapply(forcing, rep_b), class = class(forcing))
   f2$perc <- f2$perc * per_use("perc")
+  # nitrate leaves with the water that drains: at most the drainage times the
+  # nitrate concentration of the drainage of fertilised maize (15.2 mg N L-1)
+  p2$adep <- p2$adep + torch::torch_minimum(per_use("nitrate"), f2$perc * .pg_nitrate_conc)
   if (!is.null(f2$prec)) f2$prec <- torch::torch_maximum(f2$prec, f2$perc)
   s2 <- lapply(native$state, function(x) x$`repeat`(c(L, 1L)))
   proc2 <- processes

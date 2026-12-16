@@ -44,6 +44,7 @@ sim_site <- function(name) {
   vals$bdep <- base_deposition(name, cb)
   vals$f_na <- sodium_share(hz_obs)
   vals$ndep <- sodium_deposition(name, cb)
+  vals$zb_zr <- root_uptake(name)
   if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
   if (!is.na(SODIUM_WATER)) vals$c_na <- SODIUM_WATER
   if (!is.na(kb)) vals$kb <- kb

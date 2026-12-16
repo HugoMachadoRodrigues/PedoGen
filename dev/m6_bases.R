@@ -36,6 +36,7 @@ vals$kd <- vals$kd * 0.3 / perc # same illuviation as M4 (fitted with perc = 0.3
 vals$bdep <- base_deposition(name)
 vals$f_na <- sodium_share(hz_obs)
 vals$ndep <- sodium_deposition(name)
+vals$zb_zr <- root_uptake(name)
 if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
 if (!is.na(SODIUM_WATER)) vals$c_na <- SODIUM_WATER
 if (!is.na(kb)) vals$kb <- kb

@@ -98,10 +98,10 @@ pH in water, all horizons:
 ```
           site   n  obs  sim  bias rmse    r
  Cowlitz River  61 5.62 5.32 -0.30 0.42 0.41
-        Honcut 148 6.62 6.18 -0.44 0.68 0.67
+        Honcut 148 6.62 6.51 -0.11 0.62 0.40
         Merced 126 6.33 6.51  0.17 0.98 0.58
        Ventura  52 7.46 7.30 -0.16 0.71 0.44
-           all 387 6.48 6.30 -0.18 0.77 0.67
+           all 387 6.48 6.43 -0.05 0.75 0.66
 ```
 
 pH in water, horizons neither calcareous (designation "ca") nor sodic (exchangeable Na >= 15 % of the CEC, or the "n" suffix):
@@ -109,10 +109,10 @@ pH in water, horizons neither calcareous (designation "ca") nor sodic (exchangea
 ```
           site   n  obs  sim  bias rmse    r
  Cowlitz River  59 5.62 5.32 -0.30 0.41 0.45
-        Honcut 148 6.62 6.18 -0.44 0.68 0.67
+        Honcut 148 6.62 6.51 -0.11 0.62 0.40
         Merced 112 6.21 6.48  0.26 0.81 0.65
        Ventura  30 7.23 6.91 -0.32 0.62 0.48
-           all 349 6.37 6.19 -0.18 0.69 0.66
+           all 349 6.37 6.33 -0.04 0.66 0.65
 ```
 
 pH in water, calcareous horizons:
@@ -185,10 +185,10 @@ pH in water, all horizons:
 ```
           site   n  obs  sim  bias rmse    r
  Cowlitz River  61 5.62 5.32 -0.30 0.42 0.41
-        Honcut 148 6.62 6.18 -0.44 0.68 0.67
+        Honcut 148 6.62 6.50 -0.12 0.62 0.41
         Merced 126 6.33 6.51  0.17 0.98 0.58
        Ventura  52 7.46 7.30 -0.16 0.71 0.44
-           all 387 6.48 6.30 -0.18 0.77 0.67
+           all 387 6.48 6.43 -0.06 0.75 0.66
 ```
 
 pH in water, horizons neither calcareous (designation "ca") nor sodic (exchangeable Na >= 15 % of the CEC, or the "n" suffix):
@@ -196,10 +196,10 @@ pH in water, horizons neither calcareous (designation "ca") nor sodic (exchangea
 ```
           site   n  obs  sim  bias rmse    r
  Cowlitz River  59 5.62 5.32 -0.30 0.41 0.45
-        Honcut 148 6.62 6.18 -0.44 0.68 0.67
+        Honcut 148 6.62 6.50 -0.12 0.62 0.41
         Merced 112 6.21 6.48  0.26 0.81 0.65
        Ventura  30 7.23 6.91 -0.32 0.62 0.48
-           all 349 6.37 6.19 -0.18 0.69 0.66
+           all 349 6.37 6.33 -0.04 0.66 0.65
 ```
 
 pH in water, calcareous horizons:

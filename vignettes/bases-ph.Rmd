@@ -189,9 +189,14 @@ that bring bases up from depth; simulated, 4.7 at the surface, and right
 in the Bt. Taking bases up to 1 m deep (`zb_zr` = 3.3, `kb` = 1e-4)
 brings the Honcut pH bias from -0.44 to -0.12, but it saturates the
 topsoil of the 3 Myr Merced terrace, where hardly any water percolates
-(base saturation RMSE 12.0 to 21.5 %). With no record of the vegetation
-of each profile, the default stays (`dev/sci_roots.R`,
-`design/design.md`, section 4.5).
+(base saturation RMSE 12.0 to 21.5 %). One depth for every site does not
+fit; the vegetation differs. The oldest Honcut profiles are under an oak
+savanna with blue oak, whose roots reach many metres; Merced's sites were
+chosen in grassland (USGS Bulletins 1590-G and 1590-A). The package
+default stays at 1, and the chronosequence scenarios take bases up to 1 m
+at Honcut only: the pH bias there falls from -0.44 to -0.11 and the
+published orders are unchanged (`dev/sci_roots.R`, `design/design.md`,
+section 4.5).
 
 ## One coupled step
 

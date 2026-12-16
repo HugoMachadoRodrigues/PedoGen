@@ -36,6 +36,7 @@ sim_site <- function(name, scen) {
     v$kb <- BIO_KB
     v$bdep <- base_deposition(name)
     v$ndep <- sodium_deposition(name)
+    v$zb_zr <- root_uptake(name)
     for (nm in names(sc$p)) v[[nm]] <- sc$p[[nm]]
     for (nm in names(sc$site[[name]])) v[[nm]] <- sc$site[[name]][[nm]]
     v
@@ -51,6 +52,9 @@ sim_site <- function(name, scen) {
   state <- iron_state(state, fe_parent[rep(seq_len(A), S), ])
   pB <- do.call(pg_params, c(vals, list(B = B)))
   state <- with_sodium(state, pB, sodium_initial(pr, hz_obs), parent_calcite(name))
+  # kaolinite inherited from the parent material: a share k0 of the clay
+  k0 <- vapply(scen, function(sc) if (is.null(sc$k0)) 0 else sc$k0, numeric(1))
+  if (any(k0 > 0)) state$Kc <- state$Cl * new_tensor(rep(k0, each = A), dtype = state$Cl$dtype)$unsqueeze(2)
   procs <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite", "illuviation",
              "biocycling", CHEM, "bioturbation")
   if (!is.null(scen[[1]]$processes)) procs <- scen[[1]]$processes
@@ -64,7 +68,7 @@ sim_site <- function(name, scen) {
   hs$scen <- rep(seq_len(S), each = A)[i]
   obs <- merge(hz_obs, pr[, c("profile_id", "profile", "age")])
   obs <- obs[obs$top < 300, ]
-  cols <- c("ph_h2o", "bs_pct", "esp_pct", "caco3_pct")
+  cols <- intersect(c("ph_h2o", "bs_pct", "esp_pct", "caco3_pct", "kaolinite_frac", "cec_cmol"), names(hs))
   val <- do.call(rbind, lapply(seq_len(S), function(k) {
     sim_at <- t(vapply(seq_len(nrow(obs)), function(j) {
       l <- hs[hs$scen == k & hs$age == obs$age[j] & hs$bottom > obs$top[j] & hs$top < min(obs$bottom[j], 300), ]
@@ -73,7 +77,7 @@ sim_site <- function(name, scen) {
     }, numeric(length(cols))))
     colnames(sim_at) <- paste0("sim_", cols)
     data.frame(scen = k, chronosequence = name, obs[, c("profile_id", "profile", "age", "top", "bottom", "hzn",
-                                                      "ph_h2o", "bs_sum_pct", "clay_pct")],
+                                                      "ph_h2o", "bs_sum_pct", "clay_pct", "cec_sum")],
                esp_pct = 100 * obs$na_exch / obs$cec_sum, calcareous = grepl("ca", obs$hzn),
                sim_at, row.names = NULL)
   }))

@@ -3,6 +3,8 @@
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25297646.svg)](https://doi.org/10.5281/zenodo.25297646)
+[![r-universe](https://hugomachadorodrigues.r-universe.dev/badges/PedoGen)](https://hugomachadorodrigues.r-universe.dev/PedoGen)
+[![coverage](https://img.shields.io/badge/coverage-94.6%25-brightgreen)](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R)
 <!-- badges: end -->
 
 **Differentiable models of soil formation in R.**
@@ -31,15 +33,26 @@ can:
 
 ## Installation
 
+Binary packages for Windows, macOS and Linux, with soilKey, from
+[r-universe](https://hugomachadorodrigues.r-universe.dev):
+
 ```r
-# install.packages("remotes")
-remotes::install_github("HugoMachadoRodrigues/PedoGen", build_vignettes = TRUE)
+install.packages("PedoGen", repos = c("https://hugomachadorodrigues.r-universe.dev",
+                                      "https://cloud.r-project.org"))
 torch::install_torch() # once, downloads the torch libraries
 ```
 
-Classification needs soilKey (`remotes::install_github("HugoMachadoRodrigues/soilKey")`);
-horizon tables become `SoilProfileCollection`s when
-[aqp](https://ncss-tech.github.io/aqp/) is installed.
+Or from GitHub, built from the source:
+
+```r
+# install.packages("remotes")
+remotes::install_github("HugoMachadoRodrigues/PedoGen", build_vignettes = TRUE)
+```
+
+Classification needs soilKey (installed with PedoGen from r-universe, or
+`remotes::install_github("HugoMachadoRodrigues/soilKey")`); horizon tables
+become `SoilProfileCollection`s when [aqp](https://ncss-tech.github.io/aqp/)
+is installed.
 
 ## A first simulation
 

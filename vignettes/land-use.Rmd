@@ -192,11 +192,17 @@ under wheat, means of 20 and 12 field studies (Zhou and Butterbach-Bahl
 2014). Nitrate is a mobile anion: it leaves with cations, bases where the
 soil is saturated, acidity where it is not. It adds to the mobile anions
 of the leaching water ($a_\mathrm{dep}$, vignette *Exchange complex, leaching,
-biocycling and soil reaction*):
+biocycling and soil reaction*), but only as far as water drains: at most
+the percolation $q$ times the nitrate concentration of the drainage of
+fertilised maize, 15.2 mg N L⁻¹ ($c_{\mathrm{NO_3}}$ = 1.09 molc m⁻³; Tan et
+al. 2002),
 
 $$
-F_i = \mathrm{BS}_i\,(q\,c_b + a_\mathrm{dep} + n_\mathrm{NO_3}) .
+F_i = \mathrm{BS}_i\,\big(q\,c_b + a_\mathrm{dep} + \min(n_\mathrm{NO_3},\; q\,c_{\mathrm{NO_3}})\big) .
 $$
+
+Where little water drains, little nitrate leaves: at 5 mm a year 0.005
+molc m⁻² instead of 0.41.
 
 ## Erosion
 
