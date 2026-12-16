@@ -1,0 +1,275 @@
+# Organic carbon and bioturbation
+
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`PedoGen`](https://github.com/HugoMachadoRodrigues/PedoGen)`)`\
+`f64`` ``<-`` ``torch``::`[`torch_float64`](https://torch.mlverse.org/docs/reference/torch_dtype.html)`(``)`\
+`num`` ``<-`` ``function``(``x``)`` `[`as.numeric`](https://rdrr.io/r/base/numeric.html)`(``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``x``$``detach``(``)``)``)`
+
+Functions covered:
+[`pg_carbon_input_profile()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md),
+[`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md),
+[`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md),
+[`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md),
+[`pg_stock()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md).
+
+## Carbon input
+
+Roots and litter put carbon into the soil at a rate that falls
+exponentially with depth. Layer `i`, spanning \\(\[z\_{i-1}, z_i\]\\),
+receives
+
+\\\[I_i = \frac{I\_\mathrm{tot}}{\Delta z}\\,
+\frac{e^{-z\_{i-1}/\lambda} - e^{-z_i/\lambda}}{\sum_j
+\left(e^{-z\_{j-1}/\lambda} - e^{-z_j/\lambda}\right)} \qquad
+\[\mathrm{kg\\,C\\,m^{-3}\\,yr^{-1}}\],\\\]
+
+the exponential profile integrated exactly over the layer and normalised
+over the column, so that the column receives exactly
+\\(I\_\mathrm{tot}\\) (kg C m⁻² yr⁻¹) whatever its depth and resolution.
+[`pg_carbon_input_profile()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)
+returns the shares \\(I_i / I\_\mathrm{tot}\\):
+
+\
+`g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1``, ``0.02``)`\
+`lambdas`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.1``, ``0.15``, ``0.35``)`\
+`w`` ``<-`` `[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``lambdas``, dtype ``=`` ``f64``)``, ``g``)`\
+`W`` ``<-`` ``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``w``)`\
+[`rowSums`](https://rdrr.io/r/base/colSums.html)`(``W``)`` ``*`` ``g``$``dz`` ``# each profile integrates to one`\
+`#> [1] 1 1 1`\
+`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
+[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``W``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, las ``=`` ``1``,`\
+`        col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``)``,`\
+`        xlab ``=`` ``"Share of the input (m-1)"``, ylab ``=`` ``"Depth (cm)"``)`\
+[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``"lambda ="``, ``lambdas``, ``"m"``)``, lwd ``=`` ``2``, bty ``=`` ``"n"``,`\
+`       col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``)``)`
+
+![Figure 1. Distribution of the carbon input with depth for three
+e-folding depths.](carbon-bioturbation_files/figure-html/input-1.png)
+
+Figure 1. Distribution of the carbon input with depth for three
+e-folding depths.
+
+\
+[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+
+## Two pools, integrated exactly
+
+Organic carbon is a fast pool \\(C_f\\) (litter, young organic matter)
+and a slow pool \\(C_s\\) (humus). A share \\(h\\) of the fast carbon
+that decays becomes slow carbon; the rest is respired:
+
+\\\[\frac{dC_f}{dt} = I(z) - k_f C_f, \qquad \frac{dC_s}{dt} = h\\,k_f
+C_f - k_s C_s .\\\]
+
+Over a step of length \\(\Delta t\\) both pools are integrated exactly
+for a constant input, so the step may be much longer than the turnover
+time of the fast pool:
+
+\\\[C_f^{n+1} = C_f^n e^{-k_f \Delta t} + \frac{I}{k_f}\left(1 - e^{-k_f
+\Delta t}\right), \qquad S = \frac{h}{\Delta t}\left(C_f^n + I\Delta t -
+C_f^{n+1}\right),\\\]
+
+\\\[C_s^{n+1} = C_s^n e^{-k_s \Delta t} + \frac{S}{k_s}\left(1 - e^{-k_s
+\Delta t}\right).\\\]
+
+\\(S\\) is the mean humification flux of the step, which keeps the
+carbon budget exact: input = change in stock + respiration.
+[`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
+applies one step to a batch:
+
+\
+`g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1``, ``0.05``)`\
+`p`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kf ``=`` ``0.5``, ks ``=`` ``0.004``)`\
+`input`` ``<-`` `[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``p``$``lambda``, ``g``)`\
+`s`` ``<-`` `[`pg_initial_state`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)`(``g``)`\
+`out`` ``<-`` `[`pg_carbon_step`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)`(``s``$``Cf``, ``s``$``Cs``, ``p``, ``input``, dt ``=`` ``100``)`\
+`# carbon budget of the step (kg C m-2): input = stock + respired`\
+[`c`](https://rdrr.io/r/base/c.html)`(``input ``=`` ``num``(``p``$``I_tot``)`` ``*`` ``100``,`\
+`  stock ``=`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``out``$``Cf`` ``+`` ``out``$``Cs``)``)`` ``*`` ``g``$``dz``,`\
+`  respired ``=`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``out``$``respired``)``)`` ``*`` ``g``$``dz``)`\
+`#>     input     stock  respired `\
+`#> 30.000000  4.234721 25.765279`
+
+### Steady state and approach to it
+
+Without anything else, every layer tends to \\(C_f^\* = I/k_f\\) and
+\\(C_s^\* = h I / k_s\\), and the column to the stock
+
+\\\[C^\*\_\mathrm{tot} = I\_\mathrm{tot}\left(\frac{1}{k_f} +
+\frac{h}{k_s}\right).\\\]
+
+Mixing does not change this total: it moves carbon without creating or
+destroying it, and decay is the same at every depth. Starting from no
+carbon, the column total follows
+
+\\\[C_f(t) = \frac{I\_\mathrm{tot}}{k_f}\left(1 - e^{-k_f t}\right),
+\qquad C_s(t) = h I\_\mathrm{tot}\left\[\frac{1 - e^{-k_s t}}{k_s} -
+\frac{e^{-k_f t} - e^{-k_s t}}{k_s - k_f}\right\].\\\]
+
+The simulation reproduces it, even with steps of 50 years, a hundred
+times the turnover time of the fast pool:
+
+\
+`sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)``, ``g``, years ``=`` ``3000``, dt ``=`` ``50``, record_every ``=`` ``100``)`\
+`t`` ``<-`` ``sim``$``times``[``, ``1``]`\
+`stock`` ``<-`` `[`sapply`](https://rdrr.io/r/base/lapply.html)`(`[`seq_along`](https://rdrr.io/r/base/seq.html)`(``t``)``, ``function``(``k``)`` ``num``(`[`pg_stock`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md)`(``sim``$``history``[[``k``]``]``, ``g``)``)``)`\
+`pr`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)`\
+`Itot`` ``<-`` ``num``(``pr``$``I_tot``)``; ``kf`` ``<-`` ``num``(``pr``$``kf``)``; ``ks`` ``<-`` ``num``(``pr``$``ks``)``; ``h`` ``<-`` ``num``(``pr``$``h``)`\
+`tt`` ``<-`` `[`seq`](https://rdrr.io/r/base/seq.html)`(``0``, ``3000``, by ``=`` ``10``)`\
+`analytic`` ``<-`` ``Itot`` ``/`` ``kf`` ``*`` ``(``1`` ``-`` `[`exp`](https://rdrr.io/r/base/Log.html)`(``-``kf`` ``*`` ``tt``)``)`` ``+`\
+`  ``h`` ``*`` ``Itot`` ``*`` ``(``(``1`` ``-`` `[`exp`](https://rdrr.io/r/base/Log.html)`(``-``ks`` ``*`` ``tt``)``)`` ``/`` ``ks`` ``-`` ``(`[`exp`](https://rdrr.io/r/base/Log.html)`(``-``kf`` ``*`` ``tt``)`` ``-`` `[`exp`](https://rdrr.io/r/base/Log.html)`(``-``ks`` ``*`` ``tt``)``)`` ``/`` ``(``ks`` ``-`` ``kf``)``)`\
+`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``tt``, ``analytic``, type ``=`` ``"l"``, lwd ``=`` ``2``, col ``=`` ``"grey40"``, las ``=`` ``1``,`\
+`     xlab ``=`` ``"Time (yr)"``, ylab ``=`` ``"Carbon stock (kg C m-2)"``)`\
+[`points`](https://rdrr.io/r/graphics/points.html)`(``t``, ``stock``, pch ``=`` ``19``, col ``=`` ``"#D55E00"``)`\
+[`abline`](https://rdrr.io/r/graphics/abline.html)`(``h ``=`` ``Itot`` ``*`` ``(``1`` ``/`` ``kf`` ``+`` ``h`` ``/`` ``ks``)``, lty ``=`` ``2``)`\
+[`text`](https://rdrr.io/r/graphics/text.html)`(``3000``, ``Itot`` ``*`` ``(``1`` ``/`` ``kf`` ``+`` ``h`` ``/`` ``ks``)``, ``"steady state"``, adj ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``1.5``)``, cex ``=`` ``0.85``)`\
+[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"simulation, 50-yr steps"``, ``"analytical"``)``, pch ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``19``, ``NA``)``,`\
+`       lty ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``1``)``, lwd ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``2``)``, col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#D55E00"``, ``"grey40"``)``, bty ``=`` ``"n"``, inset ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0.08``)``)`
+
+![Figure 2. Carbon stock of the column against time: simulation with
+50-year steps (points) and the analytical solution
+(line).](carbon-bioturbation_files/figure-html/approach-1.png)
+
+Figure 2. Carbon stock of the column against time: simulation with
+50-year steps (points) and the analytical solution (line).
+
+\
+[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+
+The defaults (`kf` 0.5 yr⁻¹, `ks` 0.004 yr⁻¹, `h` 0.15, `I_tot` 0.3 kg C
+m⁻² yr⁻¹) give a stock of 11.85 kg C m⁻², 95 % of it in the slow pool.
+
+### Carbon occluded in aggregates
+
+Part of the slow pool is particulate carbon occluded in aggregates. The
+model follows it as \\(C_p\\), which receives the share
+\\(f\_\mathrm{ag}\\) (0.35) of the humified transfer and decays at
+\\(k_s\\) like the rest of the slow pool, so it changes nothing unless
+the soil is ploughed: \\(C_p = f\_\mathrm{ag} C_s\\). The plough breaks
+the aggregates and releases it to the fast pool
+([`pg_aggregate_release()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_aggregate_release.md));
+see
+[`vignette("land-use")`](https://hugomachadorodrigues.github.io/PedoGen/articles/land-use.md).
+
+## Bioturbation
+
+Earthworms, ants, termites and roots mix the soil. The model treats
+mixing as diffusion of every state variable, strongest near the surface:
+
+\\\[\frac{\partial C}{\partial t} = \frac{\partial}{\partial
+z}\left(D(z)\\,\frac{\partial C}{\partial z}\right), \qquad D(z) =
+D_0\\, e^{-z/z_b},\\\]
+
+with no flux through the surface or the base of the column. On the grid,
+the flux between layers \\(i\\) and \\(i+1\\) is
+\\(D\_{i+1/2}(C\_{i+1} - C_i)/\Delta z\\); with \\(k\_{i+1/2} =
+D\_{i+1/2}\Delta t/\Delta z^2\\), one backward-Euler step solves
+
+\\\[-k\_{i-1/2}\\, C\_{i-1}^{n+1} + \left(1 + k\_{i-1/2} +
+k\_{i+1/2}\right) C_i^{n+1} - k\_{i+1/2}\\, C\_{i+1}^{n+1} = C_i^n .\\\]
+
+The matrix \\(A\\) of this system does not change in time, so
+[`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)
+inverts it once per simulation and
+[`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)
+applies \\(A^{-1}\\) to the whole batch with a matrix product. The
+columns of \\(A\\) sum to one, so mass is conserved exactly; the step is
+stable for any \\(\Delta t\\) (an explicit step would need \\(\Delta t
+\le \Delta z^2/2D\\), a fraction of a year at 2 cm resolution).
+
+A tracer put into one layer spreads, and its total stays the same:
+
+\
+`g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1``, ``0.01``)`\
+`op_d`` ``<-`` `[`pg_diffusion_operator`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)`(``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``1e-3``, dtype ``=`` ``f64``)``,`\
+`                              ``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``0.3``, dtype ``=`` ``f64``)``, ``g``, dt ``=`` ``10``)`\
+`x`` ``<-`` ``torch``::`[`torch_zeros`](https://torch.mlverse.org/docs/reference/torch_zeros.html)`(``1``, ``g``$``n``, dtype ``=`` ``f64``)`\
+`x``[``1``, ``41``:``45``]`` ``<-`` ``1`\
+`steps`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``10``, ``30``, ``100``)`\
+`cols`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``, ``"#CC79A7"``)`\
+`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``num``(``x``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"s"``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, las ``=`` ``1``, col ``=`` ``"grey60"``,`\
+`     xlab ``=`` ``"Tracer (relative concentration)"``, ylab ``=`` ``"Depth (cm)"``)`\
+`y`` ``<-`` ``x`\
+`k0`` ``<-`` ``0`\
+`mass`` ``<-`` `[`numeric`](https://rdrr.io/r/base/numeric.html)`(``)`\
+`for`` ``(``k`` ``in`` `[`seq_along`](https://rdrr.io/r/base/seq.html)`(``steps``)``)`` ``{`\
+`  ``for`` ``(``i`` ``in`` `[`seq_len`](https://rdrr.io/r/base/seq.html)`(``steps``[``k``]`` ``-`` ``k0``)``)`` ``y`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``op_d``, ``y``)`\
+`  ``k0`` ``<-`` ``steps``[``k``]`\
+`  `[`lines`](https://rdrr.io/r/graphics/lines.html)`(``num``(``y``)``, ``g``$``mid`` ``*`` ``100``, col ``=`` ``cols``[``k``]``, lwd ``=`` ``2``)`\
+`  ``mass``[``k``]`` ``<-`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``y``)``)`\
+`}`\
+[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"start"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``steps`` ``*`` ``10``, ``"yr"``)``)``, col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"grey60"``, ``cols``)``,`\
+`       lwd ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``2``, ``2``, ``2``, ``2``)``, bty ``=`` ``"n"``)`
+
+![Figure 3. A tracer placed at 40-45 cm, mixed for 10 to 1000 years with
+D0 = 1e-3 m2/yr and zb = 0.3 m. Mixing is faster above the tracer than
+below, so it spreads further upward; the total stays the
+same.](carbon-bioturbation_files/figure-html/tracer-1.png)
+
+Figure 3. A tracer placed at 40-45 cm, mixed for 10 to 1000 years with
+D0 = 1e-3 m2/yr and zb = 0.3 m. Mixing is faster above the tracer than
+below, so it spreads further upward; the total stays the same.
+
+\
+[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`\
+[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``years ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``steps`` ``*`` ``10``)``, tracer ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(`[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``x``)``)``, ``mass``)``)`\
+`#>   years tracer`\
+`#> 1     0      5`\
+`#> 2    10      5`\
+`#> 3   100      5`\
+`#> 4   300      5`\
+`#> 5  1000      5`
+
+### Mixing shapes the carbon profile
+
+Without mixing the carbon profile follows the input. Mixing carries
+carbon below the roots. Decay is the same at every depth, so the stock
+of the column does not change; only where the carbon sits does.
+
+\
+`g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1.5``, ``0.02``)`\
+`D0`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1e-7``, ``1e-5``, ``1e-4``, ``1e-3``)`\
+`sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``D0 ``=`` ``D0``, zb ``=`` ``0.3``, B ``=`` ``4``)``, ``g``, years ``=`` ``5000``, dt ``=`` ``25``,`\
+`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"bioturbation"``)``)`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``sim``, vars ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"soc_pct"``, ``"soc_fast"``, ``"soc_slow"``)``, labels ``=`` `[`paste`](https://rdrr.io/r/base/paste.html)`(``"D0 ="``, `[`format`](https://rdrr.io/r/base/format.html)`(``D0``)``)``,`\
+`     ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``150``, ``0``)``)`
+
+![Figure 4. Organic carbon after 5000 years for four bioturbation rates.
+The fast pool turns over in a few years and stays where it is put; the
+slow pool lives long enough to be mixed. The stock does not
+change.](carbon-bioturbation_files/figure-html/mixing-1.png)
+
+Figure 4. Organic carbon after 5000 years for four bioturbation rates.
+The fast pool turns over in a few years and stays where it is put; the
+slow pool lives long enough to be mixed. The stock does not change.
+
+\
+[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``D0 ``=`` ``D0``, stock ``=`` ``num``(`[`pg_stock`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md)`(``sim``)``)``)`\
+`#>      D0 stock`\
+`#> 1 1e-07 11.85`\
+`#> 2 1e-05 11.85`\
+`#> 3 1e-04 11.85`\
+`#> 4 1e-03 11.85`
+
+### Clay and the other states are mixed too
+
+Bioturbation applies the same operator to clay, primary minerals, iron
+oxides and exchangeable bases. It therefore competes with clay
+illuviation: strong mixing erases a textural B horizon, as observed
+under intense faunal activity
+([`vignette("weathering-clay")`](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.md)).
+
+## Parameters of this vignette
+
+| name | default | unit | description |
+|:---|---:|:---|:---|
+| I_tot | 0.3000 | kg C m-2 yr-1 | Total carbon input to the column |
+| lambda | 0.1500 | m | e-folding depth of the carbon input profile |
+| kf | 0.5000 | yr-1 | Decay rate of the fast SOC pool |
+| ks | 0.0040 | yr-1 | Decay rate of the slow SOC pool |
+| h | 0.1500 | \- | Fraction of decayed fast carbon transferred to the slow pool |
+| D0 | 0.0001 | m2 yr-1 | Bioturbation diffusivity at the surface |
+| zb | 0.1500 | m | e-folding depth of bioturbation |
+| f_ag | 0.3500 | \- | Share of the slow carbon occluded in aggregates (particulate carbon; a part of the slow pool, exposed by the plough) |

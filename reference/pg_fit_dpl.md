@@ -1,0 +1,218 @@
+# Learn rates from soil-forming factors across sites (dPL)
+
+Differentiable parameter learning: instead of one parameter set per
+site, the unconstrained value of each parameter in `learn` is a function
+of site covariates (e.g. climate),
+`theta_k(site) = theta_k0 + g_k(x_site)`, where `g` is linear
+(`hidden = 0`) or a one-hidden-layer tanh network (`hidden > 0`). The
+function is fitted jointly to all profiles of all sites by gradient
+descent through the simulator. Parameters in `shared` take one value for
+all sites. With `climate = FALSE` the learned parameters are shared too
+(no covariate effect): the "global physics" baseline, in which climate
+acts only through `forcing`.
+
+## Usage
+
+``` r
+pg_fit_dpl(
+  obs,
+  grid,
+  age,
+  site,
+  covariates,
+  learn = c("ks", "kw", "kd", "D0"),
+  shared = c("lambda", "zb", "phi"),
+  hidden = 0L,
+  climate = TRUE,
+  initial = list(clay = 100, primary = 300),
+  fit_initial = c("clay", "primary"),
+  forcing = NULL,
+  start = NULL,
+  steps = 50,
+  sigma = 0.1,
+  prior_sd = 2,
+  weight_sd = 1,
+  site_sd = NULL,
+  iter = 300,
+  lr = 0.05,
+  processes = c("carbon", "weathering", "illuviation", "bioturbation"),
+  fit_age = FALSE,
+  age_sd = 1,
+  seed = 1L,
+  verbose = FALSE
+)
+```
+
+## Arguments
+
+- obs:
+
+  Observed horizons of all sites, see
+  [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md);
+  `profile` runs from 1 to B over all sites.
+
+- grid:
+
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
+
+- age:
+
+  Profile ages (yr), length B.
+
+- site:
+
+  Site of each profile, integer 1 to S, length B.
+
+- covariates:
+
+  Numeric matrix or data frame of site covariates, one row per site (S
+  rows). Columns are standardised internally.
+
+- learn:
+
+  Parameters predicted from covariates.
+
+- shared:
+
+  Parameters estimated with one value for all sites.
+
+- hidden:
+
+  Hidden units of `g`; 0 for a linear function.
+
+- climate:
+
+  Use covariates? `FALSE` gives the global-physics baseline.
+
+- initial:
+
+  Parent material: `clay` (length 1 or B) and `primary` (length 1), kg
+  m-3.
+
+- fit_initial:
+
+  Parent-material quantities to estimate (`"clay"`, `"primary"`), shared
+  by all profiles (one parent material per fit), with a log-normal prior
+  of standard deviation `prior_sd`.
+
+- forcing:
+
+  A
+  [`pg_forcing()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)
+  list.
+
+- start:
+
+  Starting (and prior centre) parameters, a `pg_params` list with B
+  profiles. Defaults to the package defaults.
+
+- steps:
+
+  Number of time steps of each simulation (time rescaling).
+
+- sigma:
+
+  Log-scale observation error, a named list or a single number.
+
+- prior_sd:
+
+  Prior standard deviation on the unconstrained scale.
+
+- weight_sd:
+
+  Prior standard deviation of the weights of `g` (on the unconstrained
+  parameter scale per standardised covariate unit).
+
+- site_sd:
+
+  Prior standard deviation of the site deviations (on the unconstrained
+  scale), one value or one per `learn` parameter. `NULL` (default) fits
+  no site deviations.
+
+- iter, lr:
+
+  Adam iterations and learning rate.
+
+- processes:
+
+  Processes to simulate, see
+  [`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md).
+
+- fit_age:
+
+  Estimate the age of each profile (latent age)?
+
+- age_sd:
+
+  Prior standard deviation of the log age, one value or one per profile
+  (with `fit_age`).
+
+- seed:
+
+  Seed for the initial weights of a hidden layer.
+
+- verbose:
+
+  Print progress.
+
+## Value
+
+A list of class `pg_dpl` with the fitted function (`intercept`,
+`weights`, covariate `centre` and `scale`), `shared` values,
+parent-material factors, per-site parameter `estimates` (physical
+scale), the profile ages (`age`; estimated with `fit_age`), the `loss`
+trace and the settings needed by
+[`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md).
+
+## Details
+
+Hierarchical prior: with `site_sd`, each site also gets its own
+deviation, `theta_k(site) = theta_k0 + g_k(x_site) + u_k(site)`, with
+`u_k ~ N(0, site_sd_k^2)`, constrained to sum to zero over sites so that
+the intercept carries the mean across sites. The deviations absorb site
+differences that the covariates do not explain (parent material,
+stratification), so that `g` only has to carry the trend shared across
+sites. A new site has no deviation (its prior mean, 0) in
+[`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md).
+
+Parent material: the initial clay of each profile is `initial$clay`
+(e.g. measured in a young profile of its site) times a global factor;
+the initial primary-mineral content is global. Both are estimated when
+listed in `fit_initial`.
+
+Latent age: with `fit_age = TRUE` the age of each profile is estimated
+with the rates, with a Gaussian prior on its logarithm centred on `age`
+(sd `age_sd`), as in
+[`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md).
+Rates and time trade off (design.md, section 6.1), so the prior sets the
+time scale: a profile whose age is known to a factor of two has `age_sd`
+= 0.7.
+
+## References
+
+Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From calibration to
+parameter learning: harnessing the scaling effects of big data in
+geoscientific modeling. Nature Communications 12, 5988.
+
+## Examples
+
+``` r
+# two sites with different temperature; learn ks from temperature
+g <- pg_grid(1, 0.1)
+ages <- c(2000, 2000)
+truth <- pg_params(ks = c(0.004, 0.001), B = 2)
+sim <- pg_simulate(truth, g, years = ages, steps = 30,
+                   forcing = pg_forcing(temp = c(20, 5), B = 2))
+h <- pg_as_horizons(sim, spc = FALSE)
+obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
+                  soc = h$soc)
+m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = data.frame(temp = c(20, 5)),
+                learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 30,
+                iter = 20, verbose = FALSE)
+m
+#> <pg_dpl> linear; learned: ks; shared: lambda, zb, phi; final loss 36.26
+#>   site temp          ks    lambda        zb phi
+#> 1    1   20 0.004426340 0.1455777 0.2021113   3
+#> 2    2    5 0.001309228 0.1455777 0.2021113   3
+```

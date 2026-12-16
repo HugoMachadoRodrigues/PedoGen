@@ -1,0 +1,266 @@
+# PedoGen
+
+**Differentiable models of soil formation in R.**
+
+PedoGen simulates how a soil profile forms, from fresh parent material
+through thousands to millions of years. Organic carbon builds up,
+primary minerals weather into clay, clay moves down into a textural B
+horizon, bases are leached and the profile acidifies, iron oxides redden
+it, and in dry climates calcite and sodium accumulate. The model is
+written in [torch](https://torch.mlverse.org/), so every simulated
+property is a differentiable function of the rates, the climate and the
+age. With it you can:
+
+- **simulate** batches of profiles, each with its own parameters,
+  climate and age, in one call;
+- **fit** process rates to measured profiles by gradient descent, with
+  chronosequences as the anchor of the time scale;
+- **learn** rates from soil-forming factors across sites (differentiable
+  parameter learning);
+- **classify** simulated profiles with the WRB, SiBCS and USDA keys of
+  [soilKey](https://github.com/HugoMachadoRodrigues/soilKey) and follow
+  their **taxonomic trajectory** through time;
+- ask **what if**: the same soil under cropland, pasture or liming.
+
+![Four profiles of a simulated chronosequence, 1 to 300 kyr old: organic
+carbon, clay, base saturation and
+pH.](reference/figures/README-chronosequence.png)
+
+Four profiles of a simulated chronosequence, 1 to 300 kyr old: organic
+carbon, clay, base saturation and pH.
+
+## Installation
+
+\
+`# install.packages("remotes")`\
+`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"HugoMachadoRodrigues/PedoGen"``, build_vignettes ``=`` ``TRUE``)`\
+`torch``::`[`install_torch`](https://torch.mlverse.org/docs/reference/install_torch.html)`(``)`` ``# once, downloads the torch libraries`
+
+Classification needs soilKey
+(`remotes::install_github("HugoMachadoRodrigues/soilKey")`); horizon
+tables become `SoilProfileCollection`s when
+[aqp](https://ncss-tech.github.io/aqp/) is installed.
+
+## A first simulation
+
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`PedoGen`](https://github.com/HugoMachadoRodrigues/PedoGen)`)`\
+\
+`g`` ``<-`` `[`pg_grid`](reference/pg_grid.md)`(``depth ``=`` ``2``, dz ``=`` ``0.05``)``            ``# 40 layers of 5 cm`\
+`ages`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1e3``, ``1e4``, ``1e5``, ``3e5``)``                  ``# four profiles, one batch`\
+`proc`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"weathering"``, ``"illuviation"``, ``"biocycling"``, ``"leaching"``, ``"bioturbation"``)`\
+`sim`` ``<-`` `[`pg_simulate`](reference/pg_simulate.md)`(`[`pg_params`](reference/pg_param_table.md)`(``B ``=`` ``4``, kb ``=`` ``1e-4``, cb ``=`` ``0.0562``)``, ``g``, years ``=`` ``ages``, steps ``=`` ``200``,`\
+`                   forcing ``=`` `[`pg_forcing`](reference/pg_forcing.md)`(``B ``=`` ``4``)``, processes ``=`` ``proc``)`\
+\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``sim``, vars ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"soc_pct"``, ``"clay_pct"``, ``"bs_pct"``, ``"ph_h2o"``)``)``   ``# the figure above`\
+[`pg_as_horizons`](reference/pg_as_horizons.md)`(``sim``)``                            ``# horizon table or SoilProfileCollection`\
+[`pg_textural_ratio`](reference/pg_textural_ratio.md)`(``sim``)``                         ``# one value per profile`
+
+Gradients flow through the whole simulation:
+
+\
+`raw`` ``<-`` `[`pg_unconstrain`](reference/pg_unconstrain.md)`(`[`pg_params`](reference/pg_param_table.md)`(``)``)`\
+`raw``$``kd``$``requires_grad_``(``TRUE``)`\
+`tr`` ``<-`` `[`pg_textural_ratio`](reference/pg_textural_ratio.md)`(`[`pg_simulate`](reference/pg_simulate.md)`(`[`pg_constrain`](reference/pg_unconstrain.md)`(``raw``)``, ``g``, years ``=`` ``1e5``, steps ``=`` ``100``)``)`\
+`tr``$``backward``(``)`\
+`raw``$``kd``$``grad``   ``# d textural ratio / d log kd`
+
+## Processes
+
+| Process | What it does | Default |
+|----|----|----|
+| `carbon` | Input with an exponential root profile; fast and slow pools, exact decay | on |
+| `bioturbation` | Diffusive mixing of every state, implicit | on |
+| `weathering` | Primary minerals to clay, Arrhenius in temperature, exact | on |
+| `illuviation` | Clay mobilised near the surface, filtered below, exact routing | on |
+| `iron_oxides` | Iron oxides from weathering; hematite share with climate and age; Munsell hue | opt-in |
+| `kaolinisation`, `gibbsite` | Desilication of the clay; Ki; clay activity | opt-in |
+| `leaching`, `biocycling` | Exchangeable bases, CEC, base saturation, pH, exchangeable Al; one coupled step | opt-in |
+| `carbonates`, `sodium` | Calcite and sodium where the water stops | opt-in |
+| `tillage` | Mixing of the plough layer | opt-in |
+
+## Documentation
+
+| Vignette | Topic |
+|----|----|
+| [Getting started](vignettes/PedoGen.Rmd) | The column, parameters, climate, outputs, gradients |
+| [Carbon and bioturbation](vignettes/carbon-bioturbation.Rmd) | Carbon input and decay; mixing |
+| [Weathering and clay](vignettes/weathering-clay.Rmd) | Weathering, illuviation, kaolinite and gibbsite |
+| [Bases and pH](vignettes/bases-ph.Rmd) | Exchange complex, leaching, biocycling, pH, calcite, sodium |
+| [Iron and colour](vignettes/iron-colour.Rmd) | Iron oxides, hematite and goethite, hue |
+| [Parameters and identifiability](vignettes/parameters-identifiability.Rmd) | All parameters, gradients, the rate-age symmetry |
+| [Inversion](vignettes/inversion.Rmd) | Fitting rates to the USGS chronosequences |
+| [Learning rates](vignettes/dpl.Rmd) | Rates from climate across sites |
+| [Classification](vignettes/classification.Rmd) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
+| [Land use](vignettes/land-use.Rmd) | Counterfactuals under cropland, pasture and liming |
+
+After installation, `browseVignettes("PedoGen")` lists them. Every
+function has a help page with a runnable example. The design document,
+[`design/design.md`](design/design.md), is the contract between the
+equations and the code, with every calibration decision and its
+evidence.
+
+## Data
+
+The package ships the soil data of USGS Bulletin 1590 (Rogness et al.
+2024, public domain): 119 profiles and 765 horizons of western US
+chronosequences, from modern to 3 Myr, with particle size, organic
+carbon, bulk density, exchangeable cations, pH, iron and colour.
+
+## Status
+
+Experimental (version 0.0.0.9000). The interface may change.
+
+# Package index
+
+## Simulation
+
+Set up a column, its parameters and climate, and run it.
+
+- [`pg_grid()`](pg_grid.md) : Vertical grid of a simulated soil column
+- [`pg_param_table()`](pg_param_table.md)
+  [`pg_params()`](pg_param_table.md) : Parameters of the soil formation
+  model
+- [`pg_forcing()`](pg_forcing.md) : Climatic forcing of simulated
+  profiles
+- [`pg_percolation()`](pg_percolation.md) : Annual percolation from
+  climate
+- [`pg_initial_state()`](pg_initial_state.md) : Initial state of a soil
+  column (fresh parent material)
+- [`pg_simulate()`](pg_simulate.md) : Simulate soil profile formation
+
+## Outputs
+
+Read simulated profiles as horizons, stocks and gradients.
+
+- [`pg_as_horizons()`](pg_as_horizons.md) : Convert a simulation to
+  horizon data
+- [`plot(`*`<pg_sim>`*`)`](plot.pg_sim.md) : Plot simulated depth
+  profiles
+- [`pg_stock()`](pg_stock.md) : Carbon stock of simulated profiles
+- [`pg_mineral_mass()`](pg_mineral_mass.md) : Mineral mass of simulated
+  profiles
+- [`pg_textural_ratio()`](pg_textural_ratio.md) : Textural gradient of
+  simulated profiles
+
+## Carbon and bioturbation
+
+- [`pg_carbon_input_profile()`](pg_carbon_input_profile.md) : Vertical
+  distribution of carbon input
+- [`pg_carbon_step()`](pg_carbon_step.md) : One time step of the
+  two-pool carbon model
+- [`pg_diffusion_operator()`](pg_diffusion_operator.md) : Implicit
+  operator for vertical diffusion (bioturbation)
+- [`pg_apply_transport()`](pg_apply_transport.md) : Apply a transport
+  operator to a batched state
+
+## Weathering and clay
+
+- [`pg_weathering_rate()`](pg_weathering_rate.md) : Weathering rate of
+  primary minerals in each layer
+- [`pg_weathering_step()`](pg_weathering_step.md) : One time step of
+  weathering
+- [`pg_illuviation_operator()`](pg_illuviation_operator.md) : Clay
+  illuviation operators
+- [`pg_illuviation_step()`](pg_illuviation_step.md) : One time step of
+  clay illuviation
+
+## Exchange complex and soil reaction
+
+- [`pg_cec()`](pg_cec.md) : Cation exchange capacity of simulated layers
+- [`pg_base_saturation()`](pg_base_saturation.md) : Base saturation of
+  simulated layers
+- [`pg_ph()`](pg_ph.md) : pH of simulated layers
+- [`pg_exchangeable_al()`](pg_exchangeable_al.md) : Exchangeable
+  aluminium of simulated layers
+
+## Parameters and identifiability
+
+- [`pg_unconstrain()`](pg_unconstrain.md)
+  [`pg_constrain()`](pg_unconstrain.md) : Move parameters between the
+  physical and the unconstrained scale
+- [`pg_sensitivity()`](pg_sensitivity.md) : Local identifiability of
+  parameters
+- [`pg_time_symmetry()`](pg_time_symmetry.md) : Time-scale symmetry
+  direction
+
+## Observations and inversion
+
+Compare simulations with measured horizons and fit rates.
+
+- [`pg_harmonize()`](pg_harmonize.md) : Harmonise horizon data to model
+  units
+- [`pg_horizon_weights()`](pg_horizon_weights.md) : Weights that average
+  grid layers over observed horizons
+- [`pg_obs_design()`](pg_obs_design.md) : Observation design for horizon
+  data
+- [`pg_observe()`](pg_observe.md) : Simulated values at observed
+  horizons
+- [`pg_fit()`](pg_fit.md) : Fit model parameters to observed profiles
+- [`pg_predict_fit()`](pg_predict_fit.md) : Simulate observed horizons
+  with fitted parameters
+- [`pg_cv_chronosequence()`](pg_cv_chronosequence.md) :
+  Leave-one-profile-out validation on a chronosequence
+
+## Learning rates from soil-forming factors
+
+- [`pg_fit_dpl()`](pg_fit_dpl.md) : Learn rates from soil-forming
+  factors across sites (dPL)
+- [`pg_predict_dpl()`](pg_predict_dpl.md) : Predict profiles at new
+  sites with a fitted dPL model
+
+## Classification and taxonomic trajectories
+
+- [`pg_horizonate()`](pg_horizonate.md) : Describe simulated profiles as
+  genetic horizons
+- [`pg_as_pedons()`](pg_as_pedons.md) : Simulated profiles as soilKey
+  pedons
+- [`pg_classify()`](pg_classify.md) : Classify simulated profiles
+- [`pg_trajectory()`](pg_trajectory.md) : Taxonomic trajectory of a
+  profile
+- [`pg_onset()`](pg_onset.md) : Age range of each class along a
+  trajectory
+
+## Land use
+
+- [`pg_land_use()`](pg_land_use.md) : Land use of a counterfactual
+- [`pg_counterfactual()`](pg_counterfactual.md) : Land-use
+  counterfactuals
+- [`summary(`*`<pg_counterfactual>`*`)`](summary.pg_counterfactual.md) :
+  Summarise land-use counterfactuals
+- [`pg_tillage_operator()`](pg_tillage_operator.md) : Operator for
+  tillage (mixing of the ploughed layer)
+
+## Data
+
+- [`usgs1590_profiles`](usgs1590_profiles.md)
+  [`usgs1590_horizons`](usgs1590_profiles.md)
+  [`usgs1590_clay_minerals`](usgs1590_profiles.md) : Soil
+  chronosequences of the western United States (USGS Bulletin 1590)
+
+# Articles
+
+### Getting started
+
+- [Getting started with PedoGen](PedoGen.md):
+
+### Processes
+
+- [Organic carbon and bioturbation](carbon-bioturbation.md):
+- [Weathering, clay formation and illuviation](weathering-clay.md):
+- [Exchange complex, leaching, biocycling and soil
+  reaction](bases-ph.md):
+- [Iron oxides and soil colour](iron-colour.md):
+
+### Parameters and inversion
+
+- [Parameters, gradients and
+  identifiability](parameters-identifiability.md):
+- [Fitting rates to measured profiles](inversion.md):
+- [Learning rates from soil-forming factors](dpl.md):
+
+### Applications
+
+- [Horizons, classification and taxonomic
+  trajectories](classification.md):
+- [Land-use counterfactuals](land-use.md):

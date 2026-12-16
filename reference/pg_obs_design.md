@@ -1,0 +1,43 @@
+# Observation design for horizon data
+
+Precomputes, for a table of observed horizons, the weights that average
+the simulated layers over each horizon (see
+[`pg_horizon_weights()`](pg_horizon_weights.md)) and the profile each
+horizon belongs to.
+
+## Usage
+
+``` r
+pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
+```
+
+## Arguments
+
+- obs:
+
+  Data frame with columns `profile` (integer, 1 to B), `top` and
+  `bottom` (cm, as in `aqp`) and one column per observed variable
+  (`soc`, `clay` or `primary`, kg m-3; `NA` allowed).
+
+- grid:
+
+  A [`pg_grid()`](pg_grid.md).
+
+- dtype, device:
+
+  Torch dtype and device.
+
+## Value
+
+A list of class `pg_obs_design`.
+
+## Examples
+
+``` r
+g <- pg_grid(1, 0.05)
+obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
+                  soc = c(20, 5, 15), clay = c(80, 120, 90))
+d <- pg_obs_design(obs, g)
+d$vars
+#> [1] "soc"  "clay"
+```
