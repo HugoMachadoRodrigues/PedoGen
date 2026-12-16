@@ -75,7 +75,12 @@ pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
   # water leaving each layer (m yr-1): the percolation, or with fw the
   # root-zone water flux (pg_leaching_flux())
   if (is.null(wflux)) wflux <- forcing$perc$unsqueeze(2)
-  mu <- wflux * p$cb$unsqueeze(2) / (cec * grid$dz) # yr-1
+  # the water carries cb at full saturation (bicarbonate and organic anions)
+  # and, as their counter-ions, the mobile anions deposited with the rain
+  # (adep), which leave with it whatever the evapotranspiration concentrates
+  anions <- wflux * p$cb$unsqueeze(2)
+  if (!is.null(p$adep)) anions <- anions + p$adep$unsqueeze(2)
+  mu <- anions / (cec * grid$dz) # yr-1
   a <- mu * dt
   A <- torch::torch_diag_embed(1 + a) -
     torch::torch_diag_embed(a[, 1:(n - 1), drop = FALSE], offset = -1)

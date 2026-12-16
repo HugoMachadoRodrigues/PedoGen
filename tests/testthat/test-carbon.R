@@ -35,3 +35,52 @@ test_that("mass balance closes: stock = input - respired", {
   sim <- pg_simulate(p, g, years = 3000, dt = 10)
   expect_equal(num(pg_stock(sim)), num(sim$input - sim$respired), tolerance = 1e-10)
 })
+
+test_that("aggregate-occluded carbon is a part of the slow pool that changes nothing without tillage", {
+  skip_if_no_torch()
+  g <- pg_grid(1, 0.1)
+  p <- pg_params(f_ag = 0.4)
+  a <- pg_simulate(p, g, years = 2000, steps = 40, processes = c("carbon", "bioturbation"))
+  b <- pg_simulate(pg_params(f_ag = 0.1), g, years = 2000, steps = 40,
+                   processes = c("carbon", "bioturbation"))
+  # the slow pool does not depend on f_ag
+  expect_equal(torch::as_array(a$state$Cs), torch::as_array(b$state$Cs), tolerance = 1e-12)
+  # its occluded share is f_ag
+  ratio <- torch::as_array(a$state$Cp / a$state$Cs)
+  expect_equal(ratio, array(0.4, dim(ratio)), tolerance = 1e-9)
+})
+
+test_that("the plough releases occluded carbon to the fast pool, conserving carbon", {
+  skip_if_no_torch()
+  g <- pg_grid(0.6, 0.05)
+  p <- pg_params(z_till = 0.25, k_ag = 0.2)
+  s <- pg_initial_state(g)
+  s$Cf <- s$Cf + 1
+  s$Cs <- s$Cs + 10
+  s$Cp <- s$Cs * 0.4
+  out <- pg_aggregate_release(s, p, g, dt = 1)
+  total <- function(x) as.numeric(torch::as_array((x$Cf + x$Cs)$sum()))
+  expect_equal(total(out), total(s), tolerance = 1e-12)
+  cp <- as.numeric(torch::as_array(out$Cp[1, ]))
+  expect_equal(cp[1], 4 * exp(-0.2), tolerance = 1e-12) # inside the plough layer
+  expect_equal(cp[6], 4)                                 # below it
+  expect_lt(cp[5], 4)                                    # half-ploughed layer
+  expect_gt(cp[5], cp[1])
+})
+
+test_that("tillage lowers the topsoil carbon faster with occluded carbon, with gradients", {
+  skip_if_no_torch()
+  g <- pg_grid(1, 0.05)
+  proc <- c("carbon", "bioturbation")
+  nat <- pg_simulate(pg_params(), g, years = 5000, steps = 50, processes = proc)
+  raw <- pg_unconstrain(pg_params(z_till = 0.25))
+  raw$k_ag$requires_grad_(TRUE)
+  till <- pg_simulate(pg_constrain(raw), g, years = 20, dt = 1, state = nat$state,
+                      processes = c(proc, "tillage"))
+  no_ag <- pg_simulate(pg_params(z_till = 0.25, f_ag = 1e-6), g, years = 20, dt = 1,
+                       state = c(nat$state[c("Cf", "Cs", "P", "Cl")]), processes = c(proc, "tillage"))
+  top <- function(x) (x$state$Cf + x$state$Cs)[, 1:6]$sum()
+  expect_lt(as.numeric(top(till)), as.numeric(top(no_ag)))
+  top(till)$backward()
+  expect_lt(as.numeric(raw$k_ag$grad), 0)
+})

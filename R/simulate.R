@@ -24,7 +24,8 @@
 #' @param forcing A [pg_forcing()] list. Defaults to 15 degC and 0.3 m yr-1
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
-#'   `Cs`, `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
+#'   `Cs`, `Cp` for the aggregate-occluded part of `Cs` (default `f_ag Cs`),
+#'   `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
 #'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
 #'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
 #'   of fast-weathering ones such as volcanic glass, `Cc` for calcite (with
@@ -151,6 +152,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["redox"]] && is.null(state$Fm)) state$Fm <- torch::torch_zeros_like(state$Cl)
   # exchangeable bases: fully saturated parent material unless given
   if (bases && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
+  # aggregate-occluded carbon: its share of the slow pool, unless given
+  if (run[["carbon"]] && is.null(state$Cp)) state$Cp <- params$f_ag$unsqueeze(2) * state$Cs
   if (run[["carbonates"]] && is.null(state$Cc)) state$Cc <- torch::torch_zeros_like(state$Cl)
   if (run[["sodium"]] && is.null(state$Na)) state$Na <- torch::torch_zeros_like(state$Cl)
   if (run[["sodium"]] && run[["carbonates"]] && is.null(state$Ns)) {
@@ -216,9 +219,12 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
-      out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step)
+      out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp)
       state$Cf <- out$Cf
       state$Cs <- out$Cs
+      state$Cp <- out$Cp
+      # the plough exposes the carbon occluded in the aggregates it breaks
+      if (run[["tillage"]]) state <- pg_aggregate_release(state, params, grid, dt_step)
       budget$respired <- budget$respired + out$respired$sum(dim = 2) * grid$dz
       respired_rate <- out$respired / dt_step
     }

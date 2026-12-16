@@ -142,6 +142,15 @@ The defaults (`kf` 0.5 yr⁻¹, `ks` 0.004 yr⁻¹, `h` 0.15, `I_tot` 0.3
 kg C m⁻² yr⁻¹) give a stock of `r round(Itot * (1 / kf + h / ks), 2)` kg C
 m⁻², 95 % of it in the slow pool.
 
+## Carbon occluded in aggregates
+
+Part of the slow pool is particulate carbon occluded in aggregates. The
+model follows it as $C_p$, which receives the share $f_\mathrm{ag}$ (0.35)
+of the humified transfer and decays at $k_s$ like the rest of the slow
+pool, so it changes nothing unless the soil is ploughed:
+$C_p = f_\mathrm{ag} C_s$. The plough breaks the aggregates and releases it
+to the fast pool (`pg_aggregate_release()`); see `vignette("land-use")`.
+
 # Bioturbation
 
 Earthworms, ants, termites and roots mix the soil. The model treats mixing

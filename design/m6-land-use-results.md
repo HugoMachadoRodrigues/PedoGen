@@ -10,56 +10,56 @@ SOC: change of the topsoil carbon stock (%); BS: change of base saturation (poin
 
 | Chronosequence | Age (kyr) | SOC native (kg m-2) | SOC cropland (%) | SOC pasture (%) | SOC limed (%) | BS native (%) | BS cropland | BS pasture | BS limed | pH native | pH cropland | pH pasture | pH limed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Cowlitz River | 0.2 | 6.12 | -13 | -8 | -13 | 16 | -16 | -0 | 83 | 5.19 | -0.93 | -0.00 | 1.46 |
-| Cowlitz River | 11.0 | 9.62 | -10 | -5 | -10 | 24 | -23 | -0 | 76 | 5.30 | -0.99 | -0.00 | 1.40 |
-| Cowlitz River | 14.0 | 9.62 | -10 | -5 | -10 | 24 | -23 | -0 | 76 | 5.30 | -0.96 | -0.00 | 1.40 |
-| Cowlitz River | 24.0 | 9.61 | -10 | -5 | -10 | 23 | -22 | -0 | 77 | 5.29 | -0.93 | -0.00 | 1.41 |
-| Cowlitz River | 60.0 | 9.61 | -10 | -5 | -10 | 21 | -20 | -0 | 71 | 5.27 | -0.89 | -0.00 | 1.25 |
-| Cowlitz River | 150.0 | 9.61 | -10 | -5 | -10 | 19 | -17 | -0 | 65 | 5.23 | -0.87 | -0.00 | 0.81 |
-| Cowlitz River | 225.0 | 9.60 | -10 | -5 | -10 | 17 | -16 | -0 | 66 | 5.21 | -0.87 | -0.00 | 0.83 |
-| Cowlitz River | 300.0 | 9.59 | -10 | -5 | -10 | 17 | -16 | -0 | 68 | 5.20 | -0.87 | -0.00 | 0.91 |
-| Cowlitz River | 500.0 | 9.57 | -10 | -5 | -10 | 16 | -15 | -0 | 74 | 5.19 | -0.94 | -0.00 | 1.31 |
-| Cowlitz River | 1200.0 | 9.51 | -10 | -5 | -10 | 15 | -15 | -0 | 85 | 5.17 | -0.93 | -0.00 | 1.53 |
-| Honcut | 0.6 | 3.30 | -13 | -7 | -13 | 77 | -30 | 1 | 23 | 5.81 | -0.29 | 0.01 | 0.89 |
-| Honcut | 10.0 | 3.61 | -12 | -6 | -12 | 98 | -29 | 1 | 2 | 6.39 | -0.67 | 0.13 | 0.31 |
-| Honcut | 40.0 | 3.61 | -12 | -6 | -12 | 100 | -28 | 0 | -0 | 6.70 | -0.94 | -0.00 | -0.00 |
-| Honcut | 130.0 | 3.60 | -12 | -6 | -12 | 96 | -25 | 1 | 4 | 6.34 | -0.60 | 0.09 | 0.36 |
-| Honcut | 250.0 | 3.60 | -12 | -6 | -12 | 71 | -26 | 1 | 29 | 5.75 | -0.25 | 0.01 | 0.95 |
-| Honcut | 1600.0 | 3.59 | -12 | -6 | -12 | 2 | -2 | -0 | 97 | 4.72 | -0.31 | -0.01 | 1.98 |
-| Merced | 0.2 | 2.10 | -20 | -12 | -20 | 68 | -57 | 3 | 31 | 5.72 | -0.61 | 0.04 | 1.03 |
-| Merced | 3.0 | 2.47 | -19 | -10 | -19 | 100 | -73 | -0 | -1 | 6.70 | -1.37 | -0.00 | 0.14 |
-| Merced | 10.0 | 2.47 | -19 | -10 | -19 | 100 | -61 | 0 | -1 | 6.70 | -1.25 | -0.00 | 0.16 |
-| Merced | 40.0 | 2.47 | -19 | -10 | -19 | 100 | -47 | -0 | -1 | 6.70 | -1.12 | -0.00 | 0.19 |
-| Merced | 130.0 | 2.47 | -19 | -10 | -19 | 100 | -44 | -0 | -1 | 6.70 | -1.10 | -0.00 | 0.19 |
-| Merced | 250.0 | 2.47 | -19 | -10 | -19 | 100 | -47 | -0 | -1 | 6.70 | -1.13 | -0.00 | 0.18 |
-| Merced | 330.0 | 2.47 | -19 | -10 | -19 | 100 | -49 | 0 | -1 | 6.70 | -1.15 | -0.00 | 0.17 |
-| Merced | 600.0 | 2.47 | -19 | -10 | -19 | 100 | -52 | 0 | -1 | 6.70 | -1.17 | -0.00 | 0.16 |
-| Merced | 3000.0 | 2.46 | -19 | -10 | -19 | 75 | -49 | 2 | 24 | 5.81 | -0.50 | 0.03 | 1.04 |
-| Ventura | 0.7 | 4.89 | -12 | -6 | -12 | 100 | -0 | -0 | -0 | 6.70 | 0.00 | -0.00 | 0.76 |
-| Ventura | 2.0 | 5.33 | -11 | -6 | -11 | 100 | -0 | -0 | -0 | 6.70 | 0.00 | -0.00 | 0.80 |
-| Ventura | 40.0 | 5.34 | -11 | -6 | -11 | 100 | -0 | 0 | -0 | 6.70 | 0.00 | -0.00 | 0.72 |
-| Ventura | 80.0 | 5.34 | -11 | -6 | -11 | 100 | -0 | 0 | -0 | 6.70 | 0.00 | -0.00 | 0.72 |
+| Cowlitz River | 0.2 | 6.12 | -35 | -8 | -35 | 16 | -16 | -0 | 83 | 5.19 | -0.93 | -0.00 | 1.41 |
+| Cowlitz River | 11.0 | 9.62 | -34 | -5 | -34 | 24 | -23 | -0 | 76 | 5.30 | -0.97 | -0.00 | 1.40 |
+| Cowlitz River | 14.0 | 9.62 | -34 | -5 | -34 | 24 | -23 | -0 | 76 | 5.30 | -0.95 | -0.00 | 1.40 |
+| Cowlitz River | 24.0 | 9.61 | -34 | -5 | -34 | 23 | -22 | -0 | 76 | 5.29 | -0.92 | -0.00 | 1.41 |
+| Cowlitz River | 60.0 | 9.61 | -34 | -5 | -34 | 21 | -20 | -0 | 78 | 5.27 | -0.89 | -0.00 | 1.43 |
+| Cowlitz River | 150.0 | 9.61 | -34 | -5 | -34 | 19 | -17 | -0 | 75 | 5.23 | -0.87 | -0.00 | 1.31 |
+| Cowlitz River | 225.0 | 9.60 | -34 | -5 | -34 | 17 | -16 | -0 | 76 | 5.21 | -0.86 | -0.00 | 1.33 |
+| Cowlitz River | 300.0 | 9.59 | -34 | -5 | -34 | 17 | -16 | -0 | 79 | 5.20 | -0.87 | -0.00 | 1.35 |
+| Cowlitz River | 500.0 | 9.57 | -34 | -5 | -34 | 16 | -15 | -0 | 84 | 5.19 | -0.94 | -0.00 | 1.51 |
+| Cowlitz River | 1200.0 | 9.51 | -34 | -5 | -34 | 15 | -15 | -0 | 85 | 5.17 | -0.93 | -0.00 | 1.53 |
+| Honcut | 0.6 | 3.30 | -35 | -7 | -35 | 77 | -27 | 1 | 23 | 5.81 | -0.26 | 0.01 | 0.89 |
+| Honcut | 10.0 | 3.61 | -34 | -6 | -34 | 98 | -24 | 1 | 2 | 6.39 | -0.62 | 0.13 | 0.31 |
+| Honcut | 40.0 | 3.61 | -34 | -6 | -34 | 100 | -25 | 0 | -0 | 6.70 | -0.90 | -0.00 | -0.00 |
+| Honcut | 130.0 | 3.60 | -34 | -6 | -34 | 96 | -21 | 1 | 4 | 6.34 | -0.56 | 0.09 | 0.36 |
+| Honcut | 250.0 | 3.60 | -34 | -6 | -34 | 71 | -23 | 1 | 29 | 5.75 | -0.22 | 0.01 | 0.95 |
+| Honcut | 1600.0 | 3.59 | -34 | -6 | -34 | 2 | -2 | -0 | 97 | 4.72 | -0.30 | -0.01 | 1.98 |
+| Merced | 0.2 | 2.10 | -38 | -12 | -38 | 68 | -55 | 3 | 31 | 5.72 | -0.58 | 0.04 | 1.01 |
+| Merced | 3.0 | 2.47 | -38 | -10 | -38 | 100 | -71 | -0 | -1 | 6.70 | -1.37 | -0.00 | 0.33 |
+| Merced | 10.0 | 2.47 | -38 | -10 | -38 | 100 | -59 | 0 | -1 | 6.70 | -1.24 | -0.00 | 0.35 |
+| Merced | 40.0 | 2.47 | -38 | -10 | -38 | 100 | -44 | -0 | -1 | 6.70 | -1.10 | -0.00 | 0.37 |
+| Merced | 130.0 | 2.47 | -38 | -10 | -38 | 100 | -42 | -0 | -1 | 6.70 | -1.08 | -0.00 | 0.38 |
+| Merced | 250.0 | 2.47 | -38 | -10 | -38 | 100 | -45 | -0 | -1 | 6.70 | -1.11 | -0.00 | 0.36 |
+| Merced | 330.0 | 2.47 | -38 | -10 | -38 | 100 | -47 | 0 | -1 | 6.70 | -1.13 | -0.00 | 0.36 |
+| Merced | 600.0 | 2.47 | -38 | -10 | -38 | 100 | -49 | 0 | -1 | 6.70 | -1.15 | -0.00 | 0.35 |
+| Merced | 3000.0 | 2.46 | -38 | -10 | -38 | 75 | -48 | 2 | 24 | 5.81 | -0.48 | 0.03 | 1.03 |
+| Ventura | 0.7 | 4.89 | -34 | -6 | -34 | 100 | -0 | -0 | -0 | 6.70 | 0.00 | -0.00 | 0.98 |
+| Ventura | 2.0 | 5.33 | -34 | -6 | -34 | 100 | -0 | -0 | -0 | 6.70 | 0.00 | -0.00 | 1.02 |
+| Ventura | 40.0 | 5.34 | -34 | -6 | -34 | 100 | -0 | 0 | -0 | 6.70 | 0.00 | -0.00 | 0.97 |
+| Ventura | 80.0 | 5.34 | -34 | -6 | -34 | 100 | -0 | 0 | -0 | 6.70 | 0.00 | -0.00 | 0.97 |
 
 ## Means by chronosequence along the horizon
 
 | Land use | Chronosequence | Years | SOC (%) | BS (points) | pH |
 |---|---|---|---|---|---|
-| cropland | Cowlitz River |  10 | -2 | -2.7 | -0.04 |
-| cropland | Cowlitz River |  20 | -3 | -5.4 | -0.10 |
-| cropland | Cowlitz River |  50 | -6 | -12.1 | -0.33 |
-| cropland | Cowlitz River | 100 | -11 | -18.5 | -0.92 |
-| cropland | Honcut |  10 | -3 | -2.3 | -0.18 |
-| cropland | Honcut |  20 | -4 | -4.5 | -0.25 |
-| cropland | Honcut |  50 | -8 | -11.4 | -0.37 |
-| cropland | Honcut | 100 | -13 | -23.1 | -0.51 |
-| cropland | Merced |  10 | -5 | -5.0 | -0.39 |
-| cropland | Merced |  20 | -7 | -10.5 | -0.54 |
-| cropland | Merced |  50 | -12 | -27.6 | -0.79 |
-| cropland | Merced | 100 | -19 | -53.3 | -1.04 |
-| cropland | Ventura |  10 | -2 | -0.2 | 0.00 |
-| cropland | Ventura |  20 | -4 | -0.2 | 0.00 |
-| cropland | Ventura |  50 | -7 | -0.2 | 0.00 |
-| cropland | Ventura | 100 | -11 | -0.2 | 0.00 |
+| cropland | Cowlitz River |  10 | -17 | -1.1 | -0.02 |
+| cropland | Cowlitz River |  20 | -25 | -3.4 | -0.07 |
+| cropland | Cowlitz River |  50 | -31 | -11.0 | -0.30 |
+| cropland | Cowlitz River | 100 | -34 | -18.3 | -0.91 |
+| cropland | Honcut |  10 | -17 | 0.2 | 0.00 |
+| cropland | Honcut |  20 | -25 | -0.8 | -0.08 |
+| cropland | Honcut |  50 | -31 | -7.6 | -0.31 |
+| cropland | Honcut | 100 | -34 | -20.3 | -0.48 |
+| cropland | Merced |  10 | -18 | -1.2 | -0.07 |
+| cropland | Merced |  20 | -26 | -4.9 | -0.36 |
+| cropland | Merced |  50 | -33 | -23.0 | -0.73 |
+| cropland | Merced | 100 | -38 | -51.2 | -1.03 |
+| cropland | Ventura |  10 | -17 | -0.2 | -0.00 |
+| cropland | Ventura |  20 | -25 | -0.2 | -0.00 |
+| cropland | Ventura |  50 | -30 | -0.2 | 0.00 |
+| cropland | Ventura | 100 | -34 | -0.2 | 0.00 |
 | pasture | Cowlitz River |  10 | -1 | 0.0 | 0.00 |
 | pasture | Cowlitz River |  20 | -2 | -0.0 | 0.00 |
 | pasture | Cowlitz River |  50 | -3 | -0.0 | -0.00 |
@@ -76,24 +76,24 @@ SOC: change of the topsoil carbon stock (%); BS: change of base saturation (poin
 | pasture | Ventura |  20 | -2 | 0.0 | -0.00 |
 | pasture | Ventura |  50 | -4 | 0.0 | -0.00 |
 | pasture | Ventura | 100 | -6 | 0.0 | -0.00 |
-| limed | Cowlitz River |  10 | -2 | 9.1 | 0.11 |
-| limed | Cowlitz River |  20 | -3 | 18.2 | 0.19 |
-| limed | Cowlitz River |  50 | -6 | 43.8 | 0.49 |
-| limed | Cowlitz River | 100 | -11 | 74.1 | 1.23 |
-| limed | Honcut |  10 | -3 | 6.0 | 0.22 |
-| limed | Honcut |  20 | -4 | 11.1 | 0.38 |
-| limed | Honcut |  50 | -8 | 18.8 | 0.55 |
-| limed | Honcut | 100 | -13 | 25.7 | 0.75 |
-| limed | Merced |  10 | -5 | 5.0 | 0.17 |
-| limed | Merced |  20 | -7 | 5.8 | 0.23 |
-| limed | Merced |  50 | -12 | 5.7 | 0.31 |
-| limed | Merced | 100 | -19 | 5.6 | 0.36 |
-| limed | Ventura |  10 | -2 | -0.2 | 0.15 |
-| limed | Ventura |  20 | -4 | -0.2 | 0.25 |
-| limed | Ventura |  50 | -7 | -0.2 | 0.49 |
-| limed | Ventura | 100 | -11 | -0.2 | 0.75 |
+| limed | Cowlitz River |  10 | -17 | 12.0 | 0.14 |
+| limed | Cowlitz River |  20 | -25 | 24.2 | 0.25 |
+| limed | Cowlitz River |  50 | -31 | 53.0 | 0.68 |
+| limed | Cowlitz River | 100 | -34 | 78.9 | 1.41 |
+| limed | Honcut |  10 | -17 | 7.1 | 0.25 |
+| limed | Honcut |  20 | -25 | 12.4 | 0.48 |
+| limed | Honcut |  50 | -31 | 19.5 | 0.56 |
+| limed | Honcut | 100 | -34 | 25.7 | 0.75 |
+| limed | Merced |  10 | -18 | 5.4 | 0.31 |
+| limed | Merced |  20 | -26 | 5.7 | 0.39 |
+| limed | Merced |  50 | -33 | 5.7 | 0.47 |
+| limed | Merced | 100 | -38 | 5.6 | 0.50 |
+| limed | Ventura |  10 | -17 | -0.2 | 0.44 |
+| limed | Ventura |  20 | -25 | -0.2 | 0.63 |
+| limed | Ventura |  50 | -30 | -0.2 | 0.83 |
+| limed | Ventura | 100 | -34 | -0.2 | 0.98 |
 
-Half of the 100-year carbon loss under cropland is reached after 40 years (median over profiles; range 40-50).
+Half of the 100-year carbon loss under cropland is reached after 20 years (median over profiles; range 10-20).
 
 ![Land-use counterfactuals](figures/m6_land_use.png)
 
@@ -118,22 +118,22 @@ Change against the native fork at the same time (topsoil: 0-30 cm), mean over th
 
 | Chronosequence | Native vegetation | Years | SOC (%) | BS (points) | pH |
 |---|---|---|---|---|---|
-| Cowlitz River | forest |  10 | -2 (-3 to -1) | -2.7 (-3.4 to -1.3) | -0.04 (-0.06 to -0.02) |
-| Cowlitz River | forest |  20 | -3 (-4 to -2) | -5.4 (-6.8 to -2.7) | -0.10 (-0.17 to -0.04) |
-| Cowlitz River | forest |  50 | -6 (-7 to -4) | -12.1 (-14.6 to -6.6) | -0.33 (-0.45 to -0.14) |
-| Cowlitz River | forest | 100 | -11 (-12 to -6) | -18.5 (-18.9 to -11.8) | -0.92 (-1.02 to -0.32) |
-| Honcut | grassland |  10 | -3 (-3 to -2) | -2.3 (-3.0 to -1.0) | -0.18 (-0.20 to -0.11) |
-| Honcut | grassland |  20 | -4 (-4 to -2) | -4.5 (-5.9 to -2.0) | -0.25 (-0.28 to -0.17) |
-| Honcut | grassland |  50 | -8 (-8 to -4) | -11.4 (-14.8 to -5.1) | -0.37 (-0.41 to -0.27) |
-| Honcut | grassland | 100 | -13 (-14 to -7) | -23.1 (-29.9 to -10.4) | -0.51 (-0.57 to -0.37) |
-| Merced | grassland |  10 | -5 (-5 to -3) | -5.0 (-6.9 to -1.6) | -0.39 (-0.46 to -0.19) |
-| Merced | grassland |  20 | -7 (-7 to -4) | -10.5 (-14.2 to -3.8) | -0.54 (-0.61 to -0.34) |
-| Merced | grassland |  50 | -12 (-13 to -7) | -27.6 (-35.7 to -10.7) | -0.79 (-0.88 to -0.54) |
-| Merced | grassland | 100 | -19 (-21 to -11) | -53.3 (-66.7 to -23.4) | -1.04 (-1.20 to -0.74) |
-| Ventura | grassland |  10 | -2 (-3 to -1) | -0.2 (-0.3 to -0.1) | 0.00 (-0.00 to 0.00) |
-| Ventura | grassland |  20 | -4 (-4 to -2) | -0.2 (-0.3 to -0.1) | 0.00 (-0.00 to 0.00) |
-| Ventura | grassland |  50 | -7 (-7 to -4) | -0.2 (-0.3 to -0.1) | 0.00 (-0.00 to 0.00) |
-| Ventura | grassland | 100 | -11 (-12 to -7) | -0.2 (-0.3 to -0.1) | 0.00 (-0.00 to 0.00) |
+| Cowlitz River | forest |  10 | -17 (-18 to -15) | -1.1 (-1.9 to 0.5) | -0.02 (-0.03 to 0.01) |
+| Cowlitz River | forest |  20 | -25 (-28 to -23) | -3.4 (-5.0 to 0.0) | -0.07 (-0.14 to -0.00) |
+| Cowlitz River | forest |  50 | -31 (-34 to -29) | -11.0 (-13.9 to -4.4) | -0.30 (-0.43 to -0.10) |
+| Cowlitz River | forest | 100 | -34 (-38 to -31) | -18.3 (-18.9 to -10.8) | -0.91 (-1.02 to -0.29) |
+| Honcut | grassland |  10 | -17 (-19 to -15) | 0.2 (-0.5 to 1.3) | 0.00 (-0.06 to 0.06) |
+| Honcut | grassland |  20 | -25 (-28 to -22) | -0.8 (-2.1 to 1.5) | -0.08 (-0.16 to 0.07) |
+| Honcut | grassland |  50 | -31 (-35 to -28) | -7.6 (-11.1 to -1.1) | -0.31 (-0.36 to -0.15) |
+| Honcut | grassland | 100 | -34 (-39 to -30) | -20.3 (-27.2 to -7.0) | -0.48 (-0.54 to -0.32) |
+| Merced | grassland |  10 | -18 (-20 to -16) | -1.2 (-2.4 to 0.2) | -0.07 (-0.20 to 0.00) |
+| Merced | grassland |  20 | -26 (-29 to -23) | -4.9 (-8.1 to -0.2) | -0.36 (-0.47 to -0.00) |
+| Merced | grassland |  50 | -33 (-37 to -29) | -23.0 (-30.8 to -6.9) | -0.73 (-0.83 to -0.45) |
+| Merced | grassland | 100 | -38 (-42 to -32) | -51.2 (-64.6 to -21.5) | -1.03 (-1.18 to -0.71) |
+| Ventura | grassland |  10 | -17 (-18 to -15) | -0.2 (-0.3 to -0.1) | -0.00 (-0.00 to -0.00) |
+| Ventura | grassland |  20 | -25 (-28 to -23) | -0.2 (-0.3 to -0.1) | -0.00 (-0.00 to -0.00) |
+| Ventura | grassland |  50 | -30 (-35 to -28) | -0.2 (-0.3 to -0.1) | 0.00 (-0.00 to 0.00) |
+| Ventura | grassland | 100 | -34 (-38 to -30) | -0.2 (-0.3 to -0.1) | 0.00 (-0.00 to 0.00) |
 
 Published changes of topsoil carbon after conversion to cropland (meta-analyses of paired sites and chronosequences; Beillouin et al. 2023 and Wei et al. 2014 read from the papers, Poeplau et al. 2011 from summaries of its abstract):
 
@@ -160,7 +160,7 @@ Lines: preset (central values), mean over the profiles of each chronosequence; b
 | native | Honcut | 0.0 | 1.0 |
 | native | Merced | 0.0 | 1.1 |
 | native | Ventura | 0.0 | 9.4 |
-| cropland | Cowlitz River | 16.0 | 4.9 |
+| cropland | Cowlitz River | 15.9 | 5.0 |
 | cropland | Honcut | 16.4 | 1.8 |
 | cropland | Merced | 18.5 | 1.7 |
 | cropland | Ventura | 19.0 | 12.3 |
@@ -168,8 +168,8 @@ Lines: preset (central values), mean over the profiles of each chronosequence; b
 | pasture | Honcut | 0.0 | 2.2 |
 | pasture | Merced | 0.0 | 2.1 |
 | pasture | Ventura | 0.0 | 12.3 |
-| limed | Cowlitz River | 19.0 | 5.0 |
-| limed | Honcut | 18.3 | 15.4 |
+| limed | Cowlitz River | 19.0 | 5.1 |
+| limed | Honcut | 18.3 | 15.9 |
 | limed | Merced | 19.0 | 2.1 |
 | limed | Ventura | 19.0 | 12.3 |
 
@@ -199,36 +199,36 @@ WRB 2022 reference soil group, USDA order and the mollic horizon (soilKey) after
 
 Under native vegetation the soil keeps changing after conversion: over 100 years the topsoil carbon changes by at most 23 % (young soils still accumulating), the base saturation by at most 0.9 points and the pH by at most 0.02. The last 500 years before conversion run with the yearly step of the forks (`spinup`, see `design/design.md`, section 6.5).
 
+Without spin-up (forks started from the state of the long steps) the native fork drifts by at most 1.2 points of base saturation and 22.7 % of topsoil carbon, and the effects of the land uses (against the native fork) change by at most 0.7 points of base saturation and 0.5 % of carbon: since biocycling and leaching are one step with the saturation inside it (design section 4.6), the long steps are converged. Before that, the base saturation of the oldest Honcut profile rose 45 points in the first 100 years.
+
 
 ## Interpretation (written by hand; rerunning the script drops this section)
 
-- **Carbon.** With the published central values cropland removes 11-19 %
-  of the topsoil carbon in 100 years and 2-5 % in 10; the draws within the
-  published ranges give 4-24 % at 100 years. Paired sites lose more and
-  sooner: -25 % from forest and -16 to -19 % from grassland
-  (Beillouin et al. 2023), -35 % within 10 years from forest (Wei et al.
-  2014), new equilibria after 17-23 years (Poeplau et al. 2011). Only
-  Merced reaches the grassland range, after a century. The illustrative
-  presets before (input 0.5, decay 1.5) matched the size of the losses
-  (25-42 %) with multipliers that had no source; the published multipliers
-  act on the slow pool of the M4 fits, which turns over in centuries,
-  while the carbon that paired sites lose first is protected in aggregates
-  and exposed by the plough, or eroded, neither of which the model
-  represents. Not tuned: the carbon response to cultivation is reported as
-  too small and too slow.
-- **Bases and pH.** The harvest now removes 0.19 molc m-2 a year of Ca, Mg
-  and K (maize grain at 10 t ha-1), 16-19 molc m-2 in a century against
-  0.1-0.3 when it was a share of the M6 plant uptake. Where there is no
-  calcite the topsoil base saturation falls by 18-53 points and the pH by
-  0.5-1.0 (Merced, with the smallest CEC, most); Ventura stays saturated.
-  No fertiliser is modelled: returning the potassium brings the export to
-  the low end of its range (0.07).
+- **Carbon.** Since 2026-12-16 the plough releases the carbon occluded in
+  aggregates (`f_ag` = 0.35 of the slow pool, released at `k_ag` = 0.12
+  yr-1 in the ploughed layer; `design/design.md`, section 4.1). With the
+  published central values cropland removes 17-18 % of the topsoil carbon
+  in 10 years, 25-26 % in 20 and 34-38 % in 100 (30-42 %, 10th-90th
+  percentiles of the draws); half of the 100-year loss comes in 10-20
+  years. Paired sites: new equilibria at -32 to -36 % after 17-23 years
+  (Poeplau et al. 2011), -25 % (95 % CI -34 to -16) from forest and -16 to
+  -19 % from grassland (Beillouin et al. 2023), -35 % within 10 years and
+  -45 to -53 % later from forest (Wei et al. 2014). The size matches
+  Poeplau and the forest interval of Beillouin, exceeds the grassland one
+  and stays below Wei. Before the occluded carbon, the same settings
+  removed 2-5 % in 10 years and 11-19 % in 100. `k_ag` was chosen on the
+  time to the new equilibrium, so the pace is not an independent test;
+  the size, set by the particulate share measured by fractionation, is.
+  Erosion is not modelled.
+- **Bases and pH.** The harvest removes 0.19 molc m-2 a year of Ca, Mg
+  and K (maize grain at 10 t ha-1). Where there is no calcite the topsoil
+  base saturation falls by 18-51 points and the pH by 0.5-1.0 in 100
+  years (Merced, with the smallest CEC, most); Ventura stays saturated.
+  No fertiliser is modelled.
 - **Classes.** Four WRB groups and three USDA orders of 29 profiles change
-  under cropland: the 60 kyr Cowlitz River and the 10 kyr Honcut profiles
-  lose their argic horizon (Luvisols to Regosols), the 40 kyr Ventura
-  profile becomes a Calcisol and the 150 kyr Cowlitz River profile an
-  Alisol. The plough reaches 25 cm (20 before) and the harvest removes
-  bases; which of the two changes the first three was not traced.
-- **Pasture** changes the carbon by -6 to -10 % and the bases by less than
-  1 point: grazing lowers the input by 20 % and the animals return the
-  bases.
+  under cropland, as before the occluded carbon: the 60 kyr Cowlitz River
+  and the 10 kyr Honcut profiles lose their argic horizon (Luvisols to
+  Regosols), the 40 kyr Ventura profile becomes a Calcisol and the 150 kyr
+  Cowlitz River profile an Alisol.
+- **Pasture**, not ploughed, changes the carbon by -6 to -10 % and the
+  bases by less than 1 point.

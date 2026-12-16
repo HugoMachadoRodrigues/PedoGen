@@ -150,6 +150,15 @@ percolates at Merced) the same floor saturates the old profiles, because
 the leaching water carries at most $c_b$ whatever the evapotranspiration
 concentrates; the M6 scenarios give them the sodium of their rain only.
 
+The opt-in `adep` lets the anions deposited with the rain (chloride,
+sulphate, nitrate) leave with the water as counter-ions of the bases,
+$F_i = \mathrm{BS}_i\,(q\,c_b + a_\mathrm{dep})$, which lowers the floor to
+$b_\mathrm{dep} / (q\,c_b + a_\mathrm{dep})$. Tested on the USGS
+chronosequences with the rain values it strips the bases that weathering
+supplies at Merced and loses published orders (base saturation RMSE 12.8 %
+to 17.6 % at best, orders 24 to 22 of 25), so it stays 0: the pH of the
+oldest Honcut profiles (simulated 4.8, measured 5.8) remains too low.
+
 By default every layer is leached by the percolation $q$ below the root
 zone. The opt-in `fw` lets a share of the water that roots take up flush
 the layers above them first, $q_i = q + f_w\,(w(z_i) - q)$ with $w(z)$ the

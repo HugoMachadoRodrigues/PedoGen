@@ -304,3 +304,19 @@ test_that("fw lets the water taken up by roots leach the root zone (tested, off 
   b1 <- num(run(pg_params(cb = 0.5, fw = 1))$state$Bx)
   expect_lt(b1[1], b0[1])
 })
+
+test_that("mobile anions of the rain lower the deposition floor to bdep / (q cb + adep)", {
+  skip_if_no_torch()
+  g <- pg_grid(0.5, 0.05)
+  q <- 0.004
+  floor_bs <- function(adep) {
+    p <- pg_params(bdep = 0.0012, adep = adep, cb = 0.0562)
+    sim <- pg_simulate(p, g, years = 2e6, steps = 400, forcing = pg_forcing(perc = q),
+                       processes = "leaching")
+    as.numeric(torch::as_array(pg_base_saturation(sim)))
+  }
+  # without the anions the floor bdep / (q cb) = 5.3 saturates the column
+  expect_equal(floor_bs(0), rep(1, g$n), tolerance = 1e-6)
+  bs <- floor_bs(0.0012)
+  expect_equal(bs, rep(0.0012 / (q * 0.0562 + 0.0012), g$n), tolerance = 1e-4)
+})
