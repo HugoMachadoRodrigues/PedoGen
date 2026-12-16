@@ -1,17 +1,34 @@
 url: https://hugomachadorodrigues.github.io/PedoGen/
 
 template:
+  light-switch: true
+  includes:
+    # The site has its own light and dark themes; ask Dark Reader not to re-colour it
+    in_header: <meta name="darkreader-lock">
+  opengraph:
+    image:
+      src: man/figures/logo.png
+      alt: "PedoGen package logo"
+    twitter:
+      creator: "@Hugo_MRodrigues"
+      card: summary_large_image
   bootstrap: 5
   bslib:
     primary: "#8C510A"
+    navbar-bg: "#8C510A"   # keeps the brown navbar now that the site has light and dark themes
+    navbar-light-bg: "#8C510A"
   math-rendering: mathjax
+
+authors:
+  Hugo Rodrigues:
+    href: https://orcid.org/0000-0002-8070-8126
 
 navbar:
   bg: primary
   type: dark
   structure:
     left: [intro, articles, reference, news]
-    right: [search, github]
+    right: [search, github, lightswitch]
 
 articles:
 - title: Getting started
