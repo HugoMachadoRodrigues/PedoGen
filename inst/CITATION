@@ -1,9 +1,9 @@
 bibentry(
   bibtype = "Manual",
   title = "PedoGen: Differentiable Soil Formation Models",
-  author = person("Hugo", "Rodrigues"),
+  author = person("Hugo", "Rodrigues", comment = c(ORCID = "0000-0002-8070-8126")),
   year = "2026",
-  note = paste("R package version", utils::packageVersion("PedoGen")),
+  note = paste("R package version", meta$Version),
   doi = "10.5281/zenodo.25297646",
   url = "https://github.com/HugoMachadoRodrigues/PedoGen"
 )

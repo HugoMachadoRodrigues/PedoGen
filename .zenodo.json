@@ -1,26 +1,67 @@
 {
   "title": "PedoGen: Differentiable Soil Formation Models",
-  "upload_type": "software",
+  "description": "<p>PedoGen is an R package that simulates how a soil profile forms, from fresh parent material through thousands to millions of years: organic carbon builds up, primary minerals weather into clay, clay moves down into a textural B horizon, bases are leached and the profile acidifies, iron oxides redden it, and in dry climates calcite and sodium accumulate. The model is written in torch, so every simulated property is a differentiable function of the process rates, the climate, the age and the initial state.</p><p>With the gradients, PedoGen fits process rates to measured profiles by gradient descent, treats the unknown age of a soil as a continuous parameter, learns rates from soil-forming factors across sites (differentiable parameter learning), classifies simulated profiles in WRB, SiBCS and Soil Taxonomy through soilKey, and runs land-use counterfactuals. It ships the horizons of the USGS Bulletin 1590 chronosequences, which anchor the time scale.</p><p>Documentation: <a href=\"https://hugomachadorodrigues.github.io/PedoGen/\">https://hugomachadorodrigues.github.io/PedoGen/</a></p>",
   "creators": [
     {
-      "name": "Rodrigues, Hugo"
+      "name": "Rodrigues, Hugo",
+      "affiliation": "University of Florida, Range Cattle Research and Education Center",
+      "orcid": "0000-0002-8070-8126"
     }
   ],
-  "license": "MIT",
+  "license": "mit",
+  "upload_type": "software",
+  "access_right": "open",
+  "language": "eng",
   "keywords": [
     "pedogenesis",
     "soil formation",
+    "pedology",
+    "pedometrics",
     "differentiable modelling",
-    "torch",
-    "R",
+    "differentiable parameter learning",
+    "process-based model",
     "chronosequence",
-    "soil classification"
+    "soil classification",
+    "digital soil mapping",
+    "torch",
+    "R package"
   ],
   "related_identifiers": [
     {
+      "scheme": "url",
+      "identifier": "https://github.com/HugoMachadoRodrigues/PedoGen",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    },
+    {
+      "scheme": "url",
       "identifier": "https://hugomachadorodrigues.github.io/PedoGen/",
       "relation": "isDocumentedBy",
-      "resource_type": "publication-other"
+      "resource_type": "publication-softwaredocumentation"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.5281/zenodo.19930112",
+      "relation": "requires",
+      "resource_type": "software"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.5066/P1LNNTHH",
+      "relation": "references",
+      "resource_type": "dataset"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.1038/s41467-021-26107-z",
+      "relation": "references",
+      "resource_type": "publication-article"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.1038/s43017-023-00450-9",
+      "relation": "references",
+      "resource_type": "publication-article"
     }
   ]
 }
