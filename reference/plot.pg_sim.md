@@ -2,8 +2,10 @@
 
 Draws one panel per variable with depth increasing downwards and one
 line per simulated profile (layers drawn as steps), from the horizon
-table of [`pg_as_horizons()`](pg_as_horizons.md). Colours follow the
-Okabe-Ito palette, which stays distinguishable for colour-blind readers.
+table of
+[`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md).
+Colours follow the Okabe-Ito palette, which stays distinguishable for
+colour-blind readers.
 
 ## Usage
 
@@ -30,8 +32,10 @@ plot(
 
 - vars:
 
-  Columns of [`pg_as_horizons()`](pg_as_horizons.md) to plot, e.g.
-  `"soc_pct"`, `"clay_pct"`, `"bs_pct"`, `"ph_h2o"`, `"fe_dcb_pct"`.
+  Columns of
+  [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  to plot, e.g. `"soc_pct"`, `"clay_pct"`, `"bs_pct"`, `"ph_h2o"`,
+  `"fe_dcb_pct"`.
 
 - time:
 

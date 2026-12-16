@@ -22,12 +22,13 @@ pg_tillage_operator(z_till, grid)
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 ## Value
 
 A `[B, N, N]` tensor; apply with
-[`pg_apply_transport()`](pg_apply_transport.md).
+[`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md).
 
 ## Examples
 

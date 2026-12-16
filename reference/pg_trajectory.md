@@ -2,9 +2,9 @@
 
 Simulates one profile at each of `ages` (one batch, each age integrated
 in `steps` steps) and classifies every state with
-[`pg_classify()`](pg_classify.md): the sequence of classes a profile
-passes through as it forms, e.g. from a Regosol to a Luvisol when the
-argic horizon appears.
+[`pg_classify()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_classify.md):
+the sequence of classes a profile passes through as it forms, e.g. from
+a Regosol to a Luvisol when the argic horizon appears.
 
 ## Usage
 
@@ -25,11 +25,14 @@ pg_trajectory(
 
 - params:
 
-  A [`pg_params()`](pg_param_table.md) list for one profile (`B = 1`).
+  A
+  [`pg_params()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)
+  list for one profile (`B = 1`).
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 - ages:
 
@@ -37,11 +40,14 @@ pg_trajectory(
 
 - forcing:
 
-  A [`pg_forcing()`](pg_forcing.md) list for one profile.
+  A
+  [`pg_forcing()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)
+  list for one profile.
 
 - state:
 
-  Initial state for one profile, see [`pg_simulate()`](pg_simulate.md).
+  Initial state for one profile, see
+  [`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md).
 
 - steps:
 
@@ -49,17 +55,21 @@ pg_trajectory(
 
 - processes:
 
-  Processes to run, see [`pg_simulate()`](pg_simulate.md).
+  Processes to run, see
+  [`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md).
 
 - ...:
 
-  Passed to [`pg_classify()`](pg_classify.md) (`systems`, `diagnostics`,
-  `static`, `site`, `k`, `min_thickness`, `on_missing`).
+  Passed to
+  [`pg_classify()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_classify.md)
+  (`systems`, `diagnostics`, `static`, `site`, `k`, `min_thickness`,
+  `on_missing`).
 
 ## Value
 
-The [`pg_classify()`](pg_classify.md) data frame, one row per age, of
-class `pg_trajectory`.
+The
+[`pg_classify()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_classify.md)
+data frame, one row per age, of class `pg_trajectory`.
 
 ## Examples
 

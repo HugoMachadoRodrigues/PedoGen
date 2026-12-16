@@ -2,8 +2,8 @@
 
 Precomputes, for a table of observed horizons, the weights that average
 the simulated layers over each horizon (see
-[`pg_horizon_weights()`](pg_horizon_weights.md)) and the profile each
-horizon belongs to.
+[`pg_horizon_weights()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizon_weights.md))
+and the profile each horizon belongs to.
 
 ## Usage
 
@@ -21,7 +21,8 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 - dtype, device:
 

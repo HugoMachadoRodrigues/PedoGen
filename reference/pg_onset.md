@@ -12,7 +12,9 @@ pg_onset(trajectory, by = "wrb2022_rsg")
 
 - trajectory:
 
-  A [`pg_trajectory()`](pg_trajectory.md) result.
+  A
+  [`pg_trajectory()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_trajectory.md)
+  result.
 
 - by:
 

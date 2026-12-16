@@ -39,11 +39,12 @@ pg_sensitivity(
 
   Observed horizons (only `profile`, `top`, `bottom` and the variable
   columns' presence are used), see
-  [`pg_obs_design()`](pg_obs_design.md).
+  [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md).
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 - which:
 
@@ -71,7 +72,9 @@ pg_sensitivity(
 
 - forcing:
 
-  A [`pg_forcing()`](pg_forcing.md) list.
+  A
+  [`pg_forcing()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)
+  list.
 
 - steps:
 
@@ -79,7 +82,8 @@ pg_sensitivity(
 
 - processes:
 
-  Processes to simulate, see [`pg_simulate()`](pg_simulate.md).
+  Processes to simulate, see
+  [`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md).
 
 ## Value
 

@@ -24,7 +24,8 @@ pg_simulate(
   state = NULL,
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
   record_every = NULL,
-  start = 0
+  start = 0,
+  catena = NULL
 )
 ```
 
@@ -36,7 +37,8 @@ pg_simulate(
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 - years:
 
@@ -57,21 +59,25 @@ pg_simulate(
 
 - forcing:
 
-  A [`pg_forcing()`](pg_forcing.md) list. Defaults to 15 degC and 0.3 m
-  yr-1 of percolation for every profile.
+  A
+  [`pg_forcing()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)
+  list. Defaults to 15 degC and 0.3 m yr-1 of percolation for every
+  profile.
 
 - state:
 
-  Optional initial state, a list of `[B, N]` tensors (`Cf`, `Cs`, `P`,
+  Optional initial state, a list of `[B, N]` tensors (`Cf`, `Cs`, `Cp`
+  for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `P`,
   `Cl`, `Bx` for leaching and biocycling, `Kc` for kaolinisation, `Gb`
   for gibbsite, `Fo` for iron oxides, `Fp` for the iron of resistant
   primary minerals such as magnetite and `Fg` for the iron of
   fast-weathering ones such as volcanic glass, `Cc` for calcite (with
   any sodium salts, molc m-3), `Na` for exchangeable sodium (part of
   `Bx`) and `Ns` for sodium salts (part of `Cc`)). Missing variables are
-  taken from [`pg_initial_state()`](pg_initial_state.md) (fresh parent
-  material without carbon); a missing `Bx` is the CEC of the initial
-  state (full base saturation).
+  taken from
+  [`pg_initial_state()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)
+  (fresh parent material without carbon); a missing `Bx` is the CEC of
+  the initial state (full base saturation).
 
 - processes:
 
@@ -84,7 +90,18 @@ pg_simulate(
   cations and their biocycling by plants (sections 4.5 and 4.6), calcite
   (4.8, needs `leaching` and precipitation in the forcing) and sodium
   (4.9, needs `leaching`) are not run by default. Missing `Kc`, `Gb`,
-  `Fo`, `Fp`, `Fg`, `Cc`, `Na` and `Ns` start at 0.
+  `Fo`, `Fp`, `Fg`, `Cc`, `Na` and `Ns` start at 0. The v2 processes
+  (section 4.10) are also opt-in: `"colour"` (Munsell value and chroma
+  reported by
+  [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  and passed to soilKey;
+  [`pg_munsell()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_munsell.md)),
+  `"redox"` (reduction of iron oxides under a water table and their
+  redeposition as redox concentrations, state `Fm`; needs `iron_oxides`
+  and a water table in the forcing), `"decalcification"` (calcite
+  solubility from the soil CO2; needs `carbonates`) and `"catena"`
+  (profiles chained down a hillslope exchange water, bases and soil;
+  needs `catena`).
 
 - record_every:
 
@@ -95,8 +112,16 @@ pg_simulate(
 
   Age of the soil at the start of the run (yr, length 1 or `B`), added
   to the recorded `times`: a run that continues an earlier one (as in
-  [`pg_counterfactual()`](pg_counterfactual.md)) reports soil ages,
-  which the ripening of the iron oxides depends on.
+  [`pg_counterfactual()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_counterfactual.md))
+  reports soil ages, which the ripening of the iron oxides depends on.
+
+- catena:
+
+  A
+  [`pg_catena()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_catena.md)
+  chaining the profiles down hillslopes, for the `"catena"` process:
+  lateral flow of water and exchangeable bases, and soil creep. All
+  profiles then have the same age.
 
 ## Value
 
@@ -106,11 +131,19 @@ A list of class `pg_sim` with the final `state`, the recorded `history`
 by weathering and clay `leached` below the column (kg m-2); with
 leaching or biocycling, `bases_released` by weathering and
 `bases_leached` below the column, with leaching `bases_deposited` from
-the atmosphere (`bdep`), and with biocycling `bases_cycled` (taken up by
-roots) and `bases_exported` (taken away with the harvest, `f_exp`), with
-sodium `sodium_released`, `sodium_deposited` (`ndep`, part of
-`bases_deposited`) and `sodium_leached` (molc m-2). `params` and
-`forcing` keep the parameters and forcing.
+the atmosphere (`bdep`), with biocycling `bases_cycled` (taken up by
+roots), with biocycling or a harvest `bases_exported` (taken away with
+the harvest, `f_exp` or `h_exp`), with sodium `sodium_released`,
+`sodium_deposited` (`ndep`, part of `bases_deposited`) and
+`sodium_leached` (molc m-2), with redox `iron_lost` (kg Fe m-2), with a
+catena `bases_lateral` (bases leaving the foot of the hillslope with the
+lateral flow, molc m-2) and, for the mineral mass (primary minerals and
+clay, kg m-2), `soil_produced` (from the parent material at the base),
+`soil_buried` (below the column) and `soil_exported` (from the foot of
+the hillslope); with erosion `soil_eroded` (mineral mass, kg m-2) and
+`carbon_eroded` (kg C m-2) removed from the surface. `params`, `forcing`
+and `processes` keep the parameters, forcing (with a catena, its routed
+percolation) and processes.
 
 ## Examples
 

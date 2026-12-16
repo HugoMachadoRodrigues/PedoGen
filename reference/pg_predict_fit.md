@@ -1,8 +1,9 @@
 # Simulate observed horizons with fitted parameters
 
 Runs the model with the shared parameters and parent material of a
-[`pg_fit()`](pg_fit.md) result for new profiles, e.g. a profile held out
-of the fit, and returns simulated values at its observed horizons.
+[`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md)
+result for new profiles, e.g. a profile held out of the fit, and returns
+simulated values at its observed horizons.
 
 ## Usage
 
@@ -26,12 +27,14 @@ pg_predict_fit(
 
 - obs:
 
-  Horizons to predict, see [`pg_obs_design()`](pg_obs_design.md);
+  Horizons to predict, see
+  [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md);
   `profile` indexes `age`.
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 - age:
 

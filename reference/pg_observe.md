@@ -16,7 +16,8 @@ pg_observe(x, design, vars = design$vars)
 
 - design:
 
-  A [`pg_obs_design()`](pg_obs_design.md).
+  A
+  [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md).
 
 - vars:
 

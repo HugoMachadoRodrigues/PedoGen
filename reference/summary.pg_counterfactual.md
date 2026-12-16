@@ -22,7 +22,9 @@ summary(
 
 - object:
 
-  A [`pg_counterfactual()`](pg_counterfactual.md) result.
+  A
+  [`pg_counterfactual()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_counterfactual.md)
+  result.
 
 - time:
 
@@ -65,5 +67,5 @@ cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
 summary(cf)[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref")]
 #>        use  soc_top soc_top_change soc_top_vs_ref
 #> 1   native 25.01027      0.1459051        0.00000
-#> 2 cropland 22.14636    -11.3217555      -11.45095
+#> 2 cropland 17.44271    -30.1560548      -30.25781
 ```

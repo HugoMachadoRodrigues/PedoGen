@@ -31,13 +31,22 @@ carbon, clay, base saturation and pH.
 
 ## Installation
 
+Binary packages for Windows, macOS and Linux, with soilKey, from
+[r-universe](https://hugomachadorodrigues.r-universe.dev):
+
 \
-`# install.packages("remotes")`\
-`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"HugoMachadoRodrigues/PedoGen"``, build_vignettes ``=`` ``TRUE``)`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"PedoGen"``, repos ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"https://hugomachadorodrigues.r-universe.dev"``,`\
+`                                      ``"https://cloud.r-project.org"``)``)`\
 `torch``::`[`install_torch`](https://torch.mlverse.org/docs/reference/install_torch.html)`(``)`` ``# once, downloads the torch libraries`
 
-Classification needs soilKey
-(`remotes::install_github("HugoMachadoRodrigues/soilKey")`); horizon
+Or from GitHub, built from the source:
+
+\
+`# install.packages("remotes")`\
+`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"HugoMachadoRodrigues/PedoGen"``, build_vignettes ``=`` ``TRUE``)`
+
+Classification needs soilKey (installed with PedoGen from r-universe, or
+`remotes::install_github("HugoMachadoRodrigues/soilKey")`); horizon
 tables become `SoilProfileCollection`s when
 [aqp](https://ncss-tech.github.io/aqp/) is installed.
 
@@ -46,22 +55,22 @@ tables become `SoilProfileCollection`s when
 \
 [`library`](https://rdrr.io/r/base/library.html)`(`[`PedoGen`](https://github.com/HugoMachadoRodrigues/PedoGen)`)`\
 \
-`g`` ``<-`` `[`pg_grid`](reference/pg_grid.md)`(``depth ``=`` ``2``, dz ``=`` ``0.05``)``            ``# 40 layers of 5 cm`\
+`g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``depth ``=`` ``2``, dz ``=`` ``0.05``)``            ``# 40 layers of 5 cm`\
 `ages`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1e3``, ``1e4``, ``1e5``, ``3e5``)``                  ``# four profiles, one batch`\
 `proc`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"weathering"``, ``"illuviation"``, ``"biocycling"``, ``"leaching"``, ``"bioturbation"``)`\
-`sim`` ``<-`` `[`pg_simulate`](reference/pg_simulate.md)`(`[`pg_params`](reference/pg_param_table.md)`(``B ``=`` ``4``, kb ``=`` ``1e-4``, cb ``=`` ``0.0562``)``, ``g``, years ``=`` ``ages``, steps ``=`` ``200``,`\
-`                   forcing ``=`` `[`pg_forcing`](reference/pg_forcing.md)`(``B ``=`` ``4``)``, processes ``=`` ``proc``)`\
+`sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``B ``=`` ``4``, kb ``=`` ``1e-4``, cb ``=`` ``0.0562``)``, ``g``, years ``=`` ``ages``, steps ``=`` ``200``,`\
+`                   forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``B ``=`` ``4``)``, processes ``=`` ``proc``)`\
 \
 [`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``sim``, vars ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"soc_pct"``, ``"clay_pct"``, ``"bs_pct"``, ``"ph_h2o"``)``)``   ``# the figure above`\
-[`pg_as_horizons`](reference/pg_as_horizons.md)`(``sim``)``                            ``# horizon table or SoilProfileCollection`\
-[`pg_textural_ratio`](reference/pg_textural_ratio.md)`(``sim``)``                         ``# one value per profile`
+[`pg_as_horizons`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)`(``sim``)``                            ``# horizon table or SoilProfileCollection`\
+[`pg_textural_ratio`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_textural_ratio.md)`(``sim``)``                         ``# one value per profile`
 
 Gradients flow through the whole simulation:
 
 \
-`raw`` ``<-`` `[`pg_unconstrain`](reference/pg_unconstrain.md)`(`[`pg_params`](reference/pg_param_table.md)`(``)``)`\
+`raw`` ``<-`` `[`pg_unconstrain`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_unconstrain.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)``)`\
 `raw``$``kd``$``requires_grad_``(``TRUE``)`\
-`tr`` ``<-`` `[`pg_textural_ratio`](reference/pg_textural_ratio.md)`(`[`pg_simulate`](reference/pg_simulate.md)`(`[`pg_constrain`](reference/pg_unconstrain.md)`(``raw``)``, ``g``, years ``=`` ``1e5``, steps ``=`` ``100``)``)`\
+`tr`` ``<-`` `[`pg_textural_ratio`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_textural_ratio.md)`(`[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_constrain`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_unconstrain.md)`(``raw``)``, ``g``, years ``=`` ``1e5``, steps ``=`` ``100``)``)`\
 `tr``$``backward``(``)`\
 `raw``$``kd``$``grad``   ``# d textural ratio / d log kd`
 
@@ -69,36 +78,41 @@ Gradients flow through the whole simulation:
 
 | Process | What it does | Default |
 |----|----|----|
-| `carbon` | Input with an exponential root profile; fast and slow pools, exact decay | on |
+| `carbon` | Input with an exponential root profile; fast and slow pools, exact decay; carbon occluded in aggregates | on |
 | `bioturbation` | Diffusive mixing of every state, implicit | on |
 | `weathering` | Primary minerals to clay, Arrhenius in temperature, exact | on |
 | `illuviation` | Clay mobilised near the surface, filtered below, exact routing | on |
-| `iron_oxides` | Iron oxides from weathering; hematite share with climate and age; Munsell hue | opt-in |
+| `iron_oxides`, `colour` | Iron oxides from weathering; hematite share with climate and age; Munsell hue, value and chroma | opt-in |
 | `kaolinisation`, `gibbsite` | Desilication of the clay; Ki; clay activity | opt-in |
 | `leaching`, `biocycling` | Exchangeable bases, CEC, base saturation, pH, exchangeable Al; one coupled step | opt-in |
-| `carbonates`, `sodium` | Calcite and sodium where the water stops | opt-in |
-| `tillage` | Mixing of the plough layer | opt-in |
+| `carbonates`, `sodium`, `decalcification` | Calcite and sodium where the water stops; calcite solubility from soil CO2 | opt-in |
+| `redox`, `catena` | Water table, iron reduction and loss; soils along a hillslope | opt-in |
+| `tillage`, `erosion` | Mixing of the plough layer; lowering of the surface | opt-in |
 
 ## Documentation
 
+The website, <https://hugomachadorodrigues.github.io/PedoGen/>, has
+every vignette and help page:
+
 | Vignette | Topic |
 |----|----|
-| [Getting started](vignettes/PedoGen.Rmd) | The column, parameters, climate, outputs, gradients |
-| [Carbon and bioturbation](vignettes/carbon-bioturbation.Rmd) | Carbon input and decay; mixing |
-| [Weathering and clay](vignettes/weathering-clay.Rmd) | Weathering, illuviation, kaolinite and gibbsite |
-| [Bases and pH](vignettes/bases-ph.Rmd) | Exchange complex, leaching, biocycling, pH, calcite, sodium |
-| [Iron and colour](vignettes/iron-colour.Rmd) | Iron oxides, hematite and goethite, hue |
-| [Parameters and identifiability](vignettes/parameters-identifiability.Rmd) | All parameters, gradients, the rate-age symmetry |
-| [Inversion](vignettes/inversion.Rmd) | Fitting rates to the USGS chronosequences |
-| [Learning rates](vignettes/dpl.Rmd) | Rates from climate across sites |
-| [Classification](vignettes/classification.Rmd) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
-| [Land use](vignettes/land-use.Rmd) | Counterfactuals under cropland, pasture and liming |
+| [Getting started](https://hugomachadorodrigues.github.io/PedoGen/articles/PedoGen.html) | The column, parameters, climate, outputs, gradients |
+| [Carbon and bioturbation](https://hugomachadorodrigues.github.io/PedoGen/articles/carbon-bioturbation.html) | Carbon input and decay; occluded carbon; mixing |
+| [Weathering and clay](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.html) | Weathering, illuviation, kaolinite and gibbsite |
+| [Bases and pH](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.html) | Exchange complex, leaching, biocycling, pH, calcite, sodium |
+| [Iron and colour](https://hugomachadorodrigues.github.io/PedoGen/articles/iron-colour.html) | Iron oxides, hematite and goethite, colour, redox |
+| [Hillslope](https://hugomachadorodrigues.github.io/PedoGen/articles/hillslope.html) | Soils along a catena |
+| [Parameters and identifiability](https://hugomachadorodrigues.github.io/PedoGen/articles/parameters-identifiability.html) | All parameters and their sources, gradients, the rate-age symmetry |
+| [Inversion](https://hugomachadorodrigues.github.io/PedoGen/articles/inversion.html) | Fitting rates to the USGS chronosequences |
+| [Learning rates](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.html) | Rates from climate across sites |
+| [Classification](https://hugomachadorodrigues.github.io/PedoGen/articles/classification.html) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
+| [Land use](https://hugomachadorodrigues.github.io/PedoGen/articles/land-use.html) | Counterfactuals under cropland, pasture, liming, fertiliser and erosion |
 
 After installation, `browseVignettes("PedoGen")` lists them. Every
 function has a help page with a runnable example. The design document,
-[`design/design.md`](design/design.md), is the contract between the
-equations and the code, with every calibration decision and its
-evidence.
+[`design/design.md`](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/design/design.md),
+is the contract between the equations and the code, with every
+calibration decision and its evidence.
 
 ## Data
 
@@ -107,9 +121,17 @@ The package ships the soil data of USGS Bulletin 1590 (Rogness et al.
 chronosequences, from modern to 3 Myr, with particle size, organic
 carbon, bulk density, exchangeable cations, pH, iron and colour.
 
+## Citation
+
+`citation("PedoGen")` gives the reference to cite. Each release is
+archived on Zenodo:
+[10.5281/zenodo.25297646](https://doi.org/10.5281/zenodo.25297646) cites
+all versions, and each version has its own DOI (0.1.0:
+[10.5281/zenodo.25297647](https://doi.org/10.5281/zenodo.25297647)).
+
 ## Status
 
-Experimental (version 0.0.0.9000). The interface may change.
+Version 0.1.0, the first release. The interface may still change.
 
 # Package index
 
@@ -117,150 +139,215 @@ Experimental (version 0.0.0.9000). The interface may change.
 
 Set up a column, its parameters and climate, and run it.
 
-- [`pg_grid()`](pg_grid.md) : Vertical grid of a simulated soil column
-- [`pg_param_table()`](pg_param_table.md)
-  [`pg_params()`](pg_param_table.md) : Parameters of the soil formation
-  model
-- [`pg_forcing()`](pg_forcing.md) : Climatic forcing of simulated
-  profiles
-- [`pg_percolation()`](pg_percolation.md) : Annual percolation from
-  climate
-- [`pg_initial_state()`](pg_initial_state.md) : Initial state of a soil
-  column (fresh parent material)
-- [`pg_simulate()`](pg_simulate.md) : Simulate soil profile formation
+- [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)
+  : Vertical grid of a simulated soil column
+- [`pg_param_table()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)
+  [`pg_params()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)
+  : Parameters of the soil formation model
+- [`pg_param_sources()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_sources.md)
+  : Sources of the parameter defaults
+- [`pg_forcing()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)
+  : Climatic forcing of simulated profiles
+- [`pg_percolation()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_percolation.md)
+  : Annual percolation from climate
+- [`pg_initial_state()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)
+  : Initial state of a soil column (fresh parent material)
+- [`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)
+  : Simulate soil profile formation
 
 ## Outputs
 
 Read simulated profiles as horizons, stocks and gradients.
 
-- [`pg_as_horizons()`](pg_as_horizons.md) : Convert a simulation to
-  horizon data
-- [`plot(`*`<pg_sim>`*`)`](plot.pg_sim.md) : Plot simulated depth
-  profiles
-- [`pg_stock()`](pg_stock.md) : Carbon stock of simulated profiles
-- [`pg_mineral_mass()`](pg_mineral_mass.md) : Mineral mass of simulated
-  profiles
-- [`pg_textural_ratio()`](pg_textural_ratio.md) : Textural gradient of
-  simulated profiles
+- [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  : Convert a simulation to horizon data
+- [`plot(`*`<pg_sim>`*`)`](https://hugomachadorodrigues.github.io/PedoGen/reference/plot.pg_sim.md)
+  : Plot simulated depth profiles
+- [`pg_stock()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md)
+  : Carbon stock of simulated profiles
+- [`pg_mineral_mass()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_mineral_mass.md)
+  : Mineral mass of simulated profiles
+- [`pg_textural_ratio()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_textural_ratio.md)
+  : Textural gradient of simulated profiles
 
 ## Carbon and bioturbation
 
-- [`pg_carbon_input_profile()`](pg_carbon_input_profile.md) : Vertical
-  distribution of carbon input
-- [`pg_carbon_step()`](pg_carbon_step.md) : One time step of the
-  two-pool carbon model
-- [`pg_diffusion_operator()`](pg_diffusion_operator.md) : Implicit
-  operator for vertical diffusion (bioturbation)
-- [`pg_apply_transport()`](pg_apply_transport.md) : Apply a transport
-  operator to a batched state
+- [`pg_carbon_input_profile()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)
+  : Vertical distribution of carbon input
+- [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
+  : One time step of the two-pool carbon model
+- [`pg_aggregate_release()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_aggregate_release.md)
+  : Release of aggregate-occluded carbon by the plough
+- [`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)
+  : Implicit operator for vertical diffusion (bioturbation)
+- [`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)
+  : Apply a transport operator to a batched state
 
 ## Weathering and clay
 
-- [`pg_weathering_rate()`](pg_weathering_rate.md) : Weathering rate of
-  primary minerals in each layer
-- [`pg_weathering_step()`](pg_weathering_step.md) : One time step of
-  weathering
-- [`pg_illuviation_operator()`](pg_illuviation_operator.md) : Clay
-  illuviation operators
-- [`pg_illuviation_step()`](pg_illuviation_step.md) : One time step of
-  clay illuviation
+- [`pg_weathering_rate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_weathering_rate.md)
+  : Weathering rate of primary minerals in each layer
+- [`pg_weathering_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_weathering_step.md)
+  : One time step of weathering
+- [`pg_illuviation_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_illuviation_operator.md)
+  : Clay illuviation operators
+- [`pg_illuviation_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_illuviation_step.md)
+  : One time step of clay illuviation
 
 ## Exchange complex and soil reaction
 
-- [`pg_cec()`](pg_cec.md) : Cation exchange capacity of simulated layers
-- [`pg_base_saturation()`](pg_base_saturation.md) : Base saturation of
-  simulated layers
-- [`pg_ph()`](pg_ph.md) : pH of simulated layers
-- [`pg_exchangeable_al()`](pg_exchangeable_al.md) : Exchangeable
-  aluminium of simulated layers
+- [`pg_cec()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_cec.md)
+  : Cation exchange capacity of simulated layers
+- [`pg_base_saturation()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_base_saturation.md)
+  : Base saturation of simulated layers
+- [`pg_ph()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_ph.md)
+  : pH of simulated layers
+- [`pg_exchangeable_al()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_exchangeable_al.md)
+  : Exchangeable aluminium of simulated layers
+- [`pg_deposition()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_deposition.md)
+  : Atmospheric deposition from the rainfall and the distance to the
+  coast
+
+## Carbonates and decalcification
+
+Calcite solubility from soil CO2 and temperature, and the depth of the
+front.
+
+- [`pg_soil_co2()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_soil_co2.md)
+  : CO2 of the soil air
+- [`pg_calcite_solubility()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_solubility.md)
+  : Solubility of calcite in the soil water
+- [`pg_calcite_front()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_front.md)
+  : Depth of the decalcification front
+
+## Iron, colour and redox
+
+Munsell value and chroma, the water table and the redox operator.
+
+- [`pg_munsell()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_munsell.md)
+  : Munsell value and chroma of simulated layers
+- [`pg_saturation()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_saturation.md)
+  : Share of the year each layer is saturated
+- [`pg_redox_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_redox_operator.md)
+  : Redox operators: reduction and redistribution of iron oxides
+
+## Hillslopes
+
+Profiles chained down a hillslope, with lateral water, bases and soil
+creep.
+
+- [`pg_catena()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_catena.md)
+  : A hillslope of chained profiles (catena)
+- [`pg_catena_water()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_catena_water.md)
+  : Water routed down a catena
 
 ## Parameters and identifiability
 
-- [`pg_unconstrain()`](pg_unconstrain.md)
-  [`pg_constrain()`](pg_unconstrain.md) : Move parameters between the
-  physical and the unconstrained scale
-- [`pg_sensitivity()`](pg_sensitivity.md) : Local identifiability of
-  parameters
-- [`pg_time_symmetry()`](pg_time_symmetry.md) : Time-scale symmetry
-  direction
+- [`pg_unconstrain()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_unconstrain.md)
+  [`pg_constrain()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_unconstrain.md)
+  : Move parameters between the physical and the unconstrained scale
+- [`pg_sensitivity()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_sensitivity.md)
+  : Local identifiability of parameters
+- [`pg_time_symmetry()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_time_symmetry.md)
+  : Time-scale symmetry direction
 
 ## Observations and inversion
 
 Compare simulations with measured horizons and fit rates.
 
-- [`pg_harmonize()`](pg_harmonize.md) : Harmonise horizon data to model
-  units
-- [`pg_horizon_weights()`](pg_horizon_weights.md) : Weights that average
-  grid layers over observed horizons
-- [`pg_obs_design()`](pg_obs_design.md) : Observation design for horizon
-  data
-- [`pg_observe()`](pg_observe.md) : Simulated values at observed
-  horizons
-- [`pg_fit()`](pg_fit.md) : Fit model parameters to observed profiles
-- [`pg_predict_fit()`](pg_predict_fit.md) : Simulate observed horizons
-  with fitted parameters
-- [`pg_cv_chronosequence()`](pg_cv_chronosequence.md) :
-  Leave-one-profile-out validation on a chronosequence
+- [`pg_harmonize()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_harmonize.md)
+  : Harmonise horizon data to model units
+- [`pg_horizon_weights()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizon_weights.md)
+  : Weights that average grid layers over observed horizons
+- [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md)
+  : Observation design for horizon data
+- [`pg_observe()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md)
+  : Simulated values at observed horizons
+- [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md)
+  : Fit model parameters to observed profiles
+- [`pg_predict_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_fit.md)
+  : Simulate observed horizons with fitted parameters
+- [`pg_cv_chronosequence()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_cv_chronosequence.md)
+  : Leave-one-profile-out validation on a chronosequence
 
 ## Learning rates from soil-forming factors
 
-- [`pg_fit_dpl()`](pg_fit_dpl.md) : Learn rates from soil-forming
-  factors across sites (dPL)
-- [`pg_predict_dpl()`](pg_predict_dpl.md) : Predict profiles at new
-  sites with a fitted dPL model
+- [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  : Learn rates from soil-forming factors across sites (dPL)
+- [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)
+  : Predict profiles at new sites with a fitted dPL model
 
 ## Classification and taxonomic trajectories
 
-- [`pg_horizonate()`](pg_horizonate.md) : Describe simulated profiles as
-  genetic horizons
-- [`pg_as_pedons()`](pg_as_pedons.md) : Simulated profiles as soilKey
-  pedons
-- [`pg_classify()`](pg_classify.md) : Classify simulated profiles
-- [`pg_trajectory()`](pg_trajectory.md) : Taxonomic trajectory of a
-  profile
-- [`pg_onset()`](pg_onset.md) : Age range of each class along a
-  trajectory
+- [`pg_horizonate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizonate.md)
+  : Describe simulated profiles as genetic horizons
+- [`pg_as_pedons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_pedons.md)
+  : Simulated profiles as soilKey pedons
+- [`pg_classify()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_classify.md)
+  : Classify simulated profiles
+- [`pg_trajectory()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_trajectory.md)
+  : Taxonomic trajectory of a profile
+- [`pg_onset()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_onset.md)
+  : Age range of each class along a trajectory
 
 ## Land use
 
-- [`pg_land_use()`](pg_land_use.md) : Land use of a counterfactual
-- [`pg_counterfactual()`](pg_counterfactual.md) : Land-use
-  counterfactuals
-- [`summary(`*`<pg_counterfactual>`*`)`](summary.pg_counterfactual.md) :
-  Summarise land-use counterfactuals
-- [`pg_tillage_operator()`](pg_tillage_operator.md) : Operator for
-  tillage (mixing of the ploughed layer)
+- [`pg_land_use()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_land_use.md)
+  : Land use of a counterfactual
+- [`pg_land_use_ranges()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_land_use_ranges.md)
+  : Published ranges of the land-use settings
+- [`pg_land_use_draws()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_land_use_draws.md)
+  : Land uses drawn within the published ranges
+- [`pg_counterfactual()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_counterfactual.md)
+  : Land-use counterfactuals
+- [`summary(`*`<pg_counterfactual>`*`)`](https://hugomachadorodrigues.github.io/PedoGen/reference/summary.pg_counterfactual.md)
+  : Summarise land-use counterfactuals
+- [`pg_tillage_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_tillage_operator.md)
+  : Operator for tillage (mixing of the ploughed layer)
+- [`pg_erosion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_erosion_operator.md)
+  [`pg_erosion_apply()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_erosion_operator.md)
+  : Surface erosion operator
 
 ## Data
 
-- [`usgs1590_profiles`](usgs1590_profiles.md)
-  [`usgs1590_horizons`](usgs1590_profiles.md)
-  [`usgs1590_clay_minerals`](usgs1590_profiles.md) : Soil
-  chronosequences of the western United States (USGS Bulletin 1590)
+- [`usgs1590_profiles`](https://hugomachadorodrigues.github.io/PedoGen/reference/usgs1590_profiles.md)
+  [`usgs1590_horizons`](https://hugomachadorodrigues.github.io/PedoGen/reference/usgs1590_profiles.md)
+  [`usgs1590_clay_minerals`](https://hugomachadorodrigues.github.io/PedoGen/reference/usgs1590_profiles.md)
+  : Soil chronosequences of the western United States (USGS Bulletin
+  1590)
 
 # Articles
 
 ### Getting started
 
-- [Getting started with PedoGen](PedoGen.md):
+- [Getting started with
+  PedoGen](https://hugomachadorodrigues.github.io/PedoGen/articles/PedoGen.md):
 
 ### Processes
 
-- [Organic carbon and bioturbation](carbon-bioturbation.md):
-- [Weathering, clay formation and illuviation](weathering-clay.md):
+- [Organic carbon and
+  bioturbation](https://hugomachadorodrigues.github.io/PedoGen/articles/carbon-bioturbation.md):
+- [Weathering, clay formation and
+  illuviation](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.md):
 - [Exchange complex, leaching, biocycling and soil
-  reaction](bases-ph.md):
-- [Iron oxides and soil colour](iron-colour.md):
+  reaction](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.md):
+- [Iron oxides and soil
+  colour](https://hugomachadorodrigues.github.io/PedoGen/articles/iron-colour.md):
+- [Soils on a hillslope: the
+  catena](https://hugomachadorodrigues.github.io/PedoGen/articles/hillslope.md):
 
 ### Parameters and inversion
 
 - [Parameters, gradients and
-  identifiability](parameters-identifiability.md):
-- [Fitting rates to measured profiles](inversion.md):
-- [Learning rates from soil-forming factors](dpl.md):
+  identifiability](https://hugomachadorodrigues.github.io/PedoGen/articles/parameters-identifiability.md):
+- [Fitting rates to measured
+  profiles](https://hugomachadorodrigues.github.io/PedoGen/articles/inversion.md):
+- [Learning rates from soil-forming
+  factors](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.md):
 
 ### Applications
 
 - [Horizons, classification and taxonomic
-  trajectories](classification.md):
-- [Land-use counterfactuals](land-use.md):
+  trajectories](https://hugomachadorodrigues.github.io/PedoGen/articles/classification.md):
+- [Land-use
+  counterfactuals](https://hugomachadorodrigues.github.io/PedoGen/articles/land-use.md):

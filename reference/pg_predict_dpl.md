@@ -21,16 +21,20 @@ pg_predict_dpl(
 
 - model:
 
-  A [`pg_fit_dpl()`](pg_fit_dpl.md) result.
+  A
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  result.
 
 - obs:
 
-  Horizons to predict, see [`pg_obs_design()`](pg_obs_design.md);
+  Horizons to predict, see
+  [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md);
   `profile` indexes `age`.
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 - age:
 
@@ -48,7 +52,9 @@ pg_predict_dpl(
 
 - forcing:
 
-  A [`pg_forcing()`](pg_forcing.md) list for the profiles.
+  A
+  [`pg_forcing()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)
+  list for the profiles.
 
 - vars:
 

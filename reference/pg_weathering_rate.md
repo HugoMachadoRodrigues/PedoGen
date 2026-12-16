@@ -17,11 +17,14 @@ pg_weathering_rate(p, forcing, grid)
 
 - forcing:
 
-  A [`pg_forcing()`](pg_forcing.md) list.
+  A
+  [`pg_forcing()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)
+  list.
 
 - grid:
 
-  A [`pg_grid()`](pg_grid.md).
+  A
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
 ## Value
 

@@ -17,7 +17,8 @@ pg_weathering_step(P, Cl, rate, p, dt)
 
 - rate:
 
-  `[B, N]` rates from [`pg_weathering_rate()`](pg_weathering_rate.md).
+  `[B, N]` rates from
+  [`pg_weathering_rate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_weathering_rate.md).
 
 - p:
 

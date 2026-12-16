@@ -76,9 +76,12 @@ pg_land_use(
 
 - nitrate:
 
-  Nitrate leached (molc m-2 yr-1): mobile anions that leave with the
-  percolating water and carry bases out (`adep`, section 4.5 of
-  `design/design.md`); needs `"leaching"`.
+  Nitrate leached where the drainage allows it (molc m-2 yr-1): mobile
+  anions that leave with the percolating water and carry bases out
+  (`adep`, section 4.5 of `design/design.md`). The flux is at most the
+  percolation times the nitrate concentration of the drainage of
+  fertilised maize (15.2 mg N L-1, 1.09 molc m-3; Tan et al. 2002), so
+  it falls where little water drains; needs `"leaching"`.
 
 - erosion:
 

@@ -8,7 +8,7 @@ relation, `pH = ph50 + ph_slope * log10(BS / (1 - BS))`, with BS up to
 exchangeable sodium (process `"sodium"`) it then tends to `ph_na`, with
 weight `ESP^8 / (ESP^8 + e_na^8)` (ESP, the sodium share of the CEC).
 Needs exchangeable bases (`"leaching"` or `"biocycling"` in
-[`pg_simulate()`](pg_simulate.md)).
+[`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)).
 
 ## Usage
 
@@ -25,8 +25,9 @@ pg_ph(state, params = NULL)
 
 - params:
 
-  A [`pg_params()`](pg_param_table.md) list; taken from the simulation
-  when `state` is a `pg_sim`.
+  A
+  [`pg_params()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)
+  list; taken from the simulation when `state` is a `pg_sim`.
 
 ## Value
 
