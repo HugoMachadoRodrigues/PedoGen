@@ -79,7 +79,9 @@
 <span>  <span class="va">covariates</span>,</span>
 <span>  <span class="va">initial_clay</span>,</span>
 <span>  forcing <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"soc"</span>, <span class="st">"clay"</span><span class="op">)</span></span>
+<span>  vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"soc"</span>, <span class="st">"clay"</span><span class="op">)</span>,</span>
+<span>  fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  initial_iron <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -120,6 +122,16 @@ the fitted factor.</p></dd>
 
 <dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
 <dd><p>Variables to predict.</p></dd>
+
+
+<dt id="arg-fixed">fixed<a class="anchor" aria-label="anchor" href="#arg-fixed"></a></dt>
+<dd><p>Parameters known for each profile, as in <code><a href="pg_fit_dpl.html">pg_fit_dpl()</a></code>.</p></dd>
+
+
+<dt id="arg-initial-iron">initial_iron<a class="anchor" aria-label="anchor" href="#arg-initial-iron"></a></dt>
+<dd><p>Iron oxides inherited from the parent material of each
+profile (as Fe, kg m-3), as <code>initial$iron</code> in <code><a href="pg_fit_dpl.html">pg_fit_dpl()</a></code>; <code>NULL</code>
+for none.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -2,6 +2,24 @@
 
 ## PedoGen (development version)
 
+- [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  and
+  [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)
+  take parameters known for each profile (`fixed`, e.g. the deposition
+  of bases from
+  [`pg_deposition()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_deposition.md))
+  and iron oxides inherited from the parent material (`initial$iron`,
+  `initial_iron`).
+
+- [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md)
+  and
+  [`pg_observe()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md)
+  take the dithionite iron (`iron`, kg m-3) as an observation, with the
+  iron oxides simulated.
+
+- Vignettes detect the torch backend by its files and a test tensor, so
+  that they build on r-universe.
+
 - [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md),
   [`pg_observe()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md),
   [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md)

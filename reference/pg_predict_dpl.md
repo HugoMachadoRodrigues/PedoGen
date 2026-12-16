@@ -13,7 +13,9 @@ pg_predict_dpl(
   covariates,
   initial_clay,
   forcing = NULL,
-  vars = c("soc", "clay")
+  vars = c("soc", "clay"),
+  fixed = NULL,
+  initial_iron = NULL
 )
 ```
 
@@ -59,6 +61,18 @@ pg_predict_dpl(
 - vars:
 
   Variables to predict.
+
+- fixed:
+
+  Parameters known for each profile, as in
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md).
+
+- initial_iron:
+
+  Iron oxides inherited from the parent material of each profile (as Fe,
+  kg m-3), as `initial$iron` in
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md);
+  `NULL` for none.
 
 ## Value
 

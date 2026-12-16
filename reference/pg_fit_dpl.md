@@ -39,6 +39,7 @@ pg_fit_dpl(
   fit_age = FALSE,
   age_sd = 1,
   seed = 1L,
+  fixed = NULL,
   verbose = FALSE
 )
 ```
@@ -88,7 +89,8 @@ pg_fit_dpl(
 - initial:
 
   Parent material: `clay` (length 1 or B) and `primary` (length 1), kg
-  m-3.
+  m-3, and optionally `iron` (length 1 or B), the iron oxides inherited
+  from it (as Fe, kg m-3; not fitted).
 
 - fit_initial:
 
@@ -151,6 +153,14 @@ pg_fit_dpl(
 - seed:
 
   Seed for the initial weights of a hidden layer.
+
+- fixed:
+
+  Parameters known for each profile, neither learned nor shared: a named
+  list of values on the physical scale, one value or one per profile
+  (e.g. the atmospheric deposition `bdep` from the rainfall and the
+  distance to the coast,
+  [`pg_deposition()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_deposition.md)).
 
 - verbose:
 

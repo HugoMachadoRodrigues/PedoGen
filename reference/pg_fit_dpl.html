@@ -123,6 +123,7 @@ acts only through <code>forcing</code>.</p>
 <span>  fit_age <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  age_sd <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -171,7 +172,8 @@ row per site (S rows). Columns are standardised internally.</p></dd>
 
 <dt id="arg-initial">initial<a class="anchor" aria-label="anchor" href="#arg-initial"></a></dt>
 <dd><p>Parent material: <code>clay</code> (length 1 or B) and <code>primary</code>
-(length 1), kg m-3.</p></dd>
+(length 1), kg m-3, and optionally <code>iron</code> (length 1 or B), the iron
+oxides inherited from it (as Fe, kg m-3; not fitted).</p></dd>
 
 
 <dt id="arg-fit-initial">fit_initial<a class="anchor" aria-label="anchor" href="#arg-fit-initial"></a></dt>
@@ -231,6 +233,13 @@ per profile (with <code>fit_age</code>).</p></dd>
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Seed for the initial weights of a hidden layer.</p></dd>
+
+
+<dt id="arg-fixed">fixed<a class="anchor" aria-label="anchor" href="#arg-fixed"></a></dt>
+<dd><p>Parameters known for each profile, neither learned nor
+shared: a named list of values on the physical scale, one value or one
+per profile (e.g. the atmospheric deposition <code>bdep</code> from the rainfall
+and the distance to the coast, <code><a href="pg_deposition.html">pg_deposition()</a></code>).</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
