@@ -19,12 +19,24 @@
 #            saturation of the horizons are fitted too, with the leaching
 #            concentration cb learned from the factors (2026-12-16,
 #            dev/m5r_chem_prepare.R)
+#            or _chemdep: _chem with the atmospheric deposition of bases
+#            bdep of each pedon from its precipitation and distance to the
+#            sea (pg_deposition(), as in M6; 2026-12-16)
+#            or _chemfe: _chemdep with the iron oxides simulated and the
+#            dithionite iron of the horizons fitted too, the iron yield yfe
+#            learned from the factors and the inherited iron of each pedon
+#            from its deepest horizon (2026-12-16)
+#            or _chemph: _chemdep with the relation of pH to base saturation
+#            (ph50, ph_slope) fitted on the region, one value for all
+#            pedons (2026-12-16)
 # Writes dev/output/m5r_<fold>_<model>.rds.
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|lam)$", "", model)
-chem <- grepl("_chem$", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|lam)$", "", model)
+chem <- grepl("_chem(dep|fe|ph)?$", model)
+dep <- grepl("_chem(dep|fe|ph)$", model)
+fe <- grepl("_chemfe$", model)
 stopifnot(base_model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
 out_path <- file.path("dev/output", sprintf("m5r_%s_%s.rds", fold, model))
 # several runners can share one job list: skip a run done or under way
@@ -49,8 +61,26 @@ if (chem) {
   # log scale: pH varies little in log units
   SIGMA <- list(soc = SETTINGS$sigma, clay = SETTINGS$sigma, bs = 0.3, ph = 0.03)
 }
+if (grepl("_chemph$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
+if (fe) {
+  SETTINGS$learn <- c(SETTINGS$learn, "yfe")
+  VARS <- c(VARS, "iron")
+  PROCESSES <- c("carbon", "weathering", "iron_oxides", "illuviation", "leaching", "bioturbation")
+  SIGMA$iron <- SETTINGS$sigma
+}
+
+# deposition of bases per pedon (molc m-2 yr-1), or none
+fixed_of <- function(p) if (dep) list(bdep = pg_deposition(p$map, p$coast_km)$bdep) else NULL
 
 d <- readRDS("dev/output/m5r_data.rds")
+# inherited iron of each pedon: the dithionite iron of its deepest horizon
+# with a value, else the median of these
+iron0_all <- vapply(seq_len(nrow(d$pedons)), function(j) {
+  x <- d$obs[d$obs$profile == j & !is.na(d$obs$iron), ]
+  if (nrow(x)) x$iron[which.max(x$top)] else NA_real_
+}, numeric(1))
+iron0_all[is.na(iron0_all)] <- stats::median(iron0_all, na.rm = TRUE)
+d$pedons$iron0 <- iron0_all
 pd <- d$pedons
 train_i <- if (fold == "all") seq_len(nrow(pd)) else which(pd$fold != as.integer(fold))
 set.seed(if (fold == "all") 99 else as.integer(fold))
@@ -66,10 +96,11 @@ fit <- pg_fit_dpl(
   age = age_prior, site = seq_len(nrow(tr$pedons)), covariates = factors(tr$pedons),
   learn = SETTINGS$learn, shared = SETTINGS$shared,
   hidden = if (grepl("network", model)) SETTINGS$hidden else 0L, climate = !grepl("physics", model),
-  initial = list(clay = tr$pedons$clay0, primary = 300), fit_initial = c("clay", "primary"),
+  initial = c(list(clay = tr$pedons$clay0, primary = 300), if (fe) list(iron = tr$pedons$iron0)),
+  fit_initial = c("clay", "primary"),
   forcing = forcing_of(tr$pedons), steps = SETTINGS$steps, sigma = SIGMA, processes = PROCESSES,
   weight_sd = SETTINGS$weight_sd, iter = SETTINGS$iter, lr = SETTINGS$lr,
-  fit_age = !grepl("known", model), age_sd = age_sd, verbose = TRUE
+  fit_age = !grepl("known", model), age_sd = age_sd, fixed = fixed_of(tr$pedons), verbose = TRUE
 )
 message(fold, " / ", model, ": fit ", format(Sys.time() - t0))
 out <- list(fold = fold, model = model, settings = SETTINGS, fit = fit,
@@ -80,7 +111,9 @@ if (length(test_i)) {
   # prior (the landform or parent-material group)
   te_age <- if (base_model == "flat") rep(FLAT_AGE, nrow(te$pedons)) else te$pedons$age_prior
   out$pred <- pg_predict_dpl(fit, te$obs, GRID, age = te_age, covariates = factors(te$pedons),
-                             initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons), vars = VARS)
+                             initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons), vars = VARS,
+                             fixed = fixed_of(te$pedons),
+                             initial_iron = if (fe) te$pedons$iron0)
   out$test <- te$pedons$pedon_key
 }
 saveRDS(out, out_path)

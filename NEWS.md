@@ -1,5 +1,13 @@
 # PedoGen (development version)
 
+* `pg_fit_dpl()` and `pg_predict_dpl()` take parameters known for each
+  profile (`fixed`, e.g. the deposition of bases from `pg_deposition()`)
+  and iron oxides inherited from the parent material (`initial$iron`,
+  `initial_iron`).
+* `pg_obs_design()` and `pg_observe()` take the dithionite iron (`iron`,
+  kg m-3) as an observation, with the iron oxides simulated.
+* Vignettes detect the torch backend by its files and a test tensor, so
+  that they build on r-universe.
 * `pg_obs_design()`, `pg_observe()`, `pg_fit()` and `pg_fit_dpl()` take
   base saturation (`bs`, %) and pH (`ph`) as observations, with the leaching
   of bases simulated. Values at or below 0 are treated as missing, with a

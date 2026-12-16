@@ -517,7 +517,22 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   too alkaline (+0.41 at 0-30 cm) while the Bt stays too acid (-0.19 at
   30-100 cm), the contrast the measurements show (6.2-6.9 over 4.9-5.4) is
   not reproduced, and the correlation with the measured pH falls (0.67 to
-  0.42).
+  0.42). The topsoil excess is cultivation, not the uptake
+  (`dev/sci_honcut_ap.R`, `dev/output/sci_honcut_ap.rds`): 13 of the 19
+  Honcut profiles, all those of 10 to 250 kyr, have a ploughed horizon
+  (Ap), and the simulation is of the native soil. Their measured 0-30 cm
+  pH is 6.13 on average, the native simulation 6.70 (+0.57); the cropland
+  forks of the land-use run drawn within the published ranges
+  (`dev/m6_land_use.R`, 100 years after conversion, median 6.05-6.13 by
+  age) give -0.03. The six unploughed profiles (0.6 and 1.6 Myr) have no
+  mean bias (+0.003). The ploughed topsoils scatter more than the draws
+  (5.50-7.13 against 5.8-6.7; 4 of 13 within their 10th-90th percentile):
+  the 40 kyr ones are neutral (6.8-7.1), those of 130 kyr acid (5.6-5.7),
+  as differences of crop, fertiliser and irrigation would make; their
+  history is not recorded. The pH of saturated subsoils (6.8-7.3 measured,
+  6.7 simulated) is the ceiling of the pH relation, which is the median of
+  the saturated non-calcareous horizons of the four chronosequences (6.74,
+  interquartile 6.4-7.2).
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -1495,6 +1510,41 @@ What it shows:
    - The process model keeps its advantage in time for clay only; for
      carbon and for the chemistry the regressions trained on the region
      stay better.
+7. **Deposition, the pH relation of the region and iron oxides**
+   (2026-12-16; suffixes `_chemdep`, `_chemph` and `_chemfe`; section 10
+   of `design/m5-regional-results.md`). `pg_fit_dpl()` and
+   `pg_predict_dpl()` take known parameters per profile (`fixed`) and
+   inherited iron oxides (`initial$iron`, `initial_iron`); `pg_observe()`
+   takes the dithionite iron (`iron`).
+
+   | Model, ages fixed | Space: BS | Space: pH | Space: iron | Time: BS | Time: pH | pH bias in time | Time: iron |
+   |---|---|---|---|---|---|---|---|
+   | pH and BS (item 6) | 25.1 | 0.80 | | 17.5 | 0.98 | -0.56 | |
+   | + deposition of bases | 25.3 | 0.81 | | 17.3 | 0.83 | -0.18 | |
+   | + pH relation fitted | 24.1 | 0.75 | | 18.9 | 0.79 | -0.04 | |
+   | + iron oxides (with deposition) | 25.5 | 0.81 | 0.58 | 17.5 | 0.83 | -0.19 | 0.31 |
+   | random forest | 18.6 | 0.68 | 0.77 (0.58 with the inherited iron) | 13.9 | 0.70 | | 0.78 (0.45) |
+   | regression (lm) | 20.4 | 0.70 | 0.81 | 14.5 | 0.80 | | 0.98 |
+
+   - The deposition from precipitation and distance to the sea halves the
+     acid bias in time and brings Cowlitz River close (pH RMSE 0.90 to
+     0.46); in space, far from the sea for most pedons, it changes
+     nothing. Sea salt only feeds the sodium pool, which the regional
+     model does not simulate.
+   - The larger error was the pH relation. On the measured base
+     saturation of the KSSL horizons, the relation calibrated on the
+     chronosequences has RMSE 0.80 and bias -0.47 (horizons at 90-99 %
+     have pH 7.5, not 6.2). Fitted on the region, `ph50` is 5.8-5.9 and
+     `ph_slope` 0.43-0.68: no bias, pH as good as the regression in time
+     and better than the forest at Cowlitz River (0.34 against 0.36). The
+     package default stays the chronosequence calibration; the regional
+     values are for KSSL-like soils.
+   - Most of the iron comes with the parent material: in space a forest
+     given the same inherited iron predicts it as well (0.58). In time
+     the process model is better (0.31 against 0.45), above all at the
+     old sites where iron accumulates over 10^5 yr.
+   - Colour is not fitted: its hue is categorical and derived in the
+     model from the iron oxides and the carbon, both now observed.
 
 **Limits.**
 - 600 of the 1230-1470 training pedons per fit.
@@ -1502,14 +1552,13 @@ What it shows:
 - 40 steps.
 - Ages from expert landform priors, never measured.
 - SOC and clay are observed; pH and base saturation in the `_chem`
-  variants (item 6). Carbon nears equilibrium within a few centuries
+  variants (item 6), the dithionite iron in `_chemfe` (item 7). Carbon nears equilibrium within a few centuries
   (1 / `ks`, about 230 yr), so only clay and the chemistry carry the age.
 
 **Next.**
-- Iron oxides and colour as observations (section 4.10); base saturation
-  and pH were added (item 6).
-- Deposition and sea salt in the regional model, which the chemistry of
-  the coastal sites needs (item 6).
+- Sodium and the sea salt that feeds it, for the coastal and sodic
+  soils left out so far; deposition, the pH relation and iron oxides
+  were added (item 7).
 - Integrating the prediction over the age prior instead of using its
   median.
 
@@ -2164,3 +2213,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   the draws range up to the median of tilled fields.
 - 2026-12-16 — `pg_param_sources()`: the source of every default
   (section 5).
+- 2026-12-16 — Regional dPL with deposition, the pH relation of the region
+  and iron oxides (section 6.3 item 7): no pH bias left in time, and iron
+  predicted in time better than by a forest. The Honcut topsoil pH is
+  explained by cultivation (`dev/sci_honcut_ap.R`).

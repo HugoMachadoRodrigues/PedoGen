@@ -36,3 +36,23 @@ test_that("observations at or below zero are treated as missing", {
   expect_true(is.nan(as.numeric(torch::as_array(d$values$clay))[1]) ||
                 is.na(as.numeric(torch::as_array(d$values$clay))[1]))
 })
+
+test_that("iron oxides are observed at horizons, with gradients", {
+  g <- pg_grid(1, 0.1)
+  obs <- data.frame(profile = 1, top = c(0, 30), bottom = c(30, 60), iron = c(5, 8))
+  d <- pg_obs_design(obs, g)
+  expect_equal(d$vars, "iron")
+  p <- pg_params(yfe = 0.05)
+  p$yfe$requires_grad_(TRUE)
+  sim <- pg_simulate(p, g, years = 2e4, steps = 20,
+                     processes = c("carbon", "weathering", "iron_oxides", "illuviation", "bioturbation"))
+  fe <- pg_observe(sim, d)$iron
+  w <- as.matrix(torch::as_array(d$W))
+  expect_equal(as.numeric(torch::as_array(fe$detach())),
+               as.numeric(w %*% as.numeric(torch::as_array(sim$state$Fo$detach()[1, ]))), tolerance = 1e-10)
+  expect_true(all(as.numeric(torch::as_array(fe$detach())) > 0))
+  fe$sum()$backward()
+  expect_gt(p$yfe$grad$item(), 0)
+  sim0 <- pg_simulate(pg_params(), g, years = 2e4, steps = 20)
+  expect_error(pg_observe(sim0, d), "iron_oxides")
+})

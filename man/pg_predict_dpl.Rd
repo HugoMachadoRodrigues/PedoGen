@@ -12,7 +12,9 @@ pg_predict_dpl(
   covariates,
   initial_clay,
   forcing = NULL,
-  vars = c("soc", "clay")
+  vars = c("soc", "clay"),
+  fixed = NULL,
+  initial_iron = NULL
 )
 }
 \arguments{
@@ -34,6 +36,12 @@ the fitted factor.}
 \item{forcing}{A \code{\link[=pg_forcing]{pg_forcing()}} list for the profiles.}
 
 \item{vars}{Variables to predict.}
+
+\item{fixed}{Parameters known for each profile, as in \code{\link[=pg_fit_dpl]{pg_fit_dpl()}}.}
+
+\item{initial_iron}{Iron oxides inherited from the parent material of each
+profile (as Fe, kg m-3), as \code{initial$iron} in \code{\link[=pg_fit_dpl]{pg_fit_dpl()}}; \code{NULL}
+for none.}
 }
 \value{
 \code{obs} with columns \verb{pred_<var>} added.

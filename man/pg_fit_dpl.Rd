@@ -29,6 +29,7 @@ pg_fit_dpl(
   fit_age = FALSE,
   age_sd = 1,
   seed = 1L,
+  fixed = NULL,
   verbose = FALSE
 )
 }
@@ -54,7 +55,8 @@ row per site (S rows). Columns are standardised internally.}
 \item{climate}{Use covariates? \code{FALSE} gives the global-physics baseline.}
 
 \item{initial}{Parent material: \code{clay} (length 1 or B) and \code{primary}
-(length 1), kg m-3.}
+(length 1), kg m-3, and optionally \code{iron} (length 1 or B), the iron
+oxides inherited from it (as Fe, kg m-3; not fitted).}
 
 \item{fit_initial}{Parent-material quantities to estimate (\code{"clay"},
 \code{"primary"}), shared by all profiles (one parent material per fit), with
@@ -88,6 +90,11 @@ unconstrained scale), one value or one per \code{learn} parameter. \code{NULL}
 per profile (with \code{fit_age}).}
 
 \item{seed}{Seed for the initial weights of a hidden layer.}
+
+\item{fixed}{Parameters known for each profile, neither learned nor
+shared: a named list of values on the physical scale, one value or one
+per profile (e.g. the atmospheric deposition \code{bdep} from the rainfall
+and the distance to the coast, \code{\link[=pg_deposition]{pg_deposition()}}).}
 
 \item{verbose}{Print progress.}
 }
