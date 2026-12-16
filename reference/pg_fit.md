@@ -134,15 +134,15 @@ standard deviation `prior_sd` (2 is weak: a factor of `exp(2)` ~ 7).
 # synthetic observations from known parameters, then recover kf and ks
 g <- pg_grid(1, 0.05)
 truth <- pg_params(kf = 0.3, ks = 0.003, B = 2)
-sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 40)
+sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 20)
 h <- pg_as_horizons(sim, spc = FALSE)
 obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
                   soc = h$soc)
-fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 40, iter = 30,
+fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 20, iter = 15,
               lr = 0.1, verbose = FALSE)
 fit
-#> <pg_fit> 2 parameter(s), final loss 3.071
+#> <pg_fit> 2 parameter(s), final loss 3.024
 #>          kf          ks  age
-#> 1 0.3537125 0.002861987  500
-#> 2 0.3537125 0.002861987 5000
+#> 1 0.3983879 0.003164125  500
+#> 2 0.3983879 0.003164125 5000
 ```

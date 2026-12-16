@@ -97,6 +97,7 @@ every vignette and help page:
 | Vignette | Topic |
 |----|----|
 | [Getting started](https://hugomachadorodrigues.github.io/PedoGen/articles/PedoGen.html) | The column, parameters, climate, outputs, gradients |
+| [Your own profiles](https://hugomachadorodrigues.github.io/PedoGen/articles/own-profiles.html) | From CSV files to a fitted model, an age, the future and a land-use change |
 | [Carbon and bioturbation](https://hugomachadorodrigues.github.io/PedoGen/articles/carbon-bioturbation.html) | Carbon input and decay; occluded carbon; mixing |
 | [Weathering and clay](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.html) | Weathering, illuviation, kaolinite and gibbsite |
 | [Bases and pH](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.html) | Exchange complex, leaching, biocycling, pH, calcite, sodium |

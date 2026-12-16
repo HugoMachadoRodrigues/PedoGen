@@ -202,17 +202,17 @@ geoscientific modeling. Nature Communications 12, 5988.
 g <- pg_grid(1, 0.1)
 ages <- c(2000, 2000)
 truth <- pg_params(ks = c(0.004, 0.001), B = 2)
-sim <- pg_simulate(truth, g, years = ages, steps = 30,
+sim <- pg_simulate(truth, g, years = ages, steps = 20,
                    forcing = pg_forcing(temp = c(20, 5), B = 2))
 h <- pg_as_horizons(sim, spc = FALSE)
 obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
                   soc = h$soc)
 m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = data.frame(temp = c(20, 5)),
-                learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 30,
-                iter = 20, verbose = FALSE)
+                learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 20,
+                iter = 10, verbose = FALSE)
 m
-#> <pg_dpl> linear; learned: ks; shared: lambda, zb, phi; final loss 36.26
+#> <pg_dpl> linear; learned: ks; shared: lambda, zb, phi; final loss 223.2
 #>   site temp          ks    lambda        zb phi
-#> 1    1   20 0.004426340 0.1455777 0.2021113   3
-#> 2    2    5 0.001309228 0.1455777 0.2021113   3
+#> 1    1   20 0.003939590 0.1739883 0.1998752   3
+#> 2    2    5 0.001982629 0.1739883 0.1998752   3
 ```

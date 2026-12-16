@@ -28,7 +28,8 @@ the profile each horizon belongs to."><meta property="og:image" content="https:/
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/PedoGen.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/own-profiles.html">Your own profiles: from a table to a fitted model</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Processes</h6></li>
     <li><a class="dropdown-item" href="../articles/carbon-bioturbation.html">Organic carbon and bioturbation</a></li>
     <li><a class="dropdown-item" href="../articles/weathering-clay.html">Weathering, clay formation and illuviation</a></li>
@@ -86,7 +87,10 @@ the profile each horizon belongs to.</p>
 <dl><dt id="arg-obs">obs<a class="anchor" aria-label="anchor" href="#arg-obs"></a></dt>
 <dd><p>Data frame with columns <code>profile</code> (integer, 1 to B), <code>top</code> and
 <code>bottom</code> (cm, as in <code>aqp</code>) and one column per observed variable
-(<code>soc</code>, <code>clay</code> or <code>primary</code>, kg m-3; <code>NA</code> allowed).</p></dd>
+(<code>soc</code>, <code>clay</code> or <code>primary</code>, kg m-3; <code>bs</code>, base saturation, %; <code>ph</code>,
+pH in water; <code>NA</code> allowed; values at or below 0 are treated as missing,
+since errors are on the log scale). <code>bs</code> and <code>ph</code> need the exchangeable bases
+of the simulation (processes <code>"leaching"</code> or <code>"biocycling"</code>).</p></dd>
 
 
 <dt id="arg-grid">grid<a class="anchor" aria-label="anchor" href="#arg-grid"></a></dt>

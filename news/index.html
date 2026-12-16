@@ -24,7 +24,8 @@
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/PedoGen.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/own-profiles.html">Your own profiles: from a table to a fitted model</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Processes</h6></li>
     <li><a class="dropdown-item" href="../articles/carbon-bioturbation.html">Organic carbon and bioturbation</a></li>
     <li><a class="dropdown-item" href="../articles/weathering-clay.html">Weathering, clay formation and illuviation</a></li>
@@ -65,14 +66,19 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pedogen-development-version">PedoGen (development version)<a class="anchor" aria-label="anchor" href="#pedogen-development-version"></a></h2>
-<ul><li>The nitrate of <code><a href="../reference/pg_land_use.html">pg_land_use()</a></code> leaves only as far as water drains: at most the percolation times 15.2 mg N L-1, the nitrate of the drainage of fertilised maize (Tan et al. 2002). At the dry chronosequences cropland no longer loses the full 0.41 molc m-2 a year.</li>
-<li>
-<code><a href="../reference/pg_param_sources.html">pg_param_sources()</a></code>: the 42 defaults that were orders of magnitude checked against the literature. 10 now have published values, 9 more lie within a published range (given in <code>source</code>), <code>ks</code> and <code>yb</code> lie outside it, and 16 have no published equivalent.</li>
-<li>The process model against the statistical baselines in time: trained on the KSSL pedons, the random forest predicts the clay of the dated chronosequences with an error of 1.14 and the regression 1.37, against 0.64-0.69 for the process models with latent ages (<code>dev/m5r_chrono_baselines.R</code>). The baselines stay better in space.</li>
-<li>Chronosequence scenarios: bases taken up to 1 m at Honcut, under an oak savanna (Honcut pH bias -0.44 to -0.11, orders unchanged).</li>
-<li>Test coverage 94.6 % (<code>dev/coverage.R</code>, badge in the README).</li>
-<li>Installation from r-universe, with binaries and soilKey.</li>
-<li>Open limits tested and documented (<code>design/design.md</code>): Merced’s sodium (within the uncertainty of the rain), clay mineralogy (no inherited kaolinite), the depth of Ventura’s calcite (set by the variability of the rain).</li>
+<ul><li><p><code><a href="../reference/pg_obs_design.html">pg_obs_design()</a></code>, <code><a href="../reference/pg_observe.html">pg_observe()</a></code>, <code><a href="../reference/pg_fit.html">pg_fit()</a></code> and <code><a href="../reference/pg_fit_dpl.html">pg_fit_dpl()</a></code> take base saturation (<code>bs</code>, %) and pH (<code>ph</code>) as observations, with the leaching of bases simulated. Values at or below 0 are treated as missing, with a warning (errors are on the log scale).</p></li>
+<li><p>New vignette <em>Your own profiles: from a table to a fitted model</em>: from CSV files to a fit with pH and base saturation, the age of an undated profile, the future and a change of land use.</p></li>
+<li><p><code>dev/README.md</code>: how to reproduce every result, with the data to download.</p></li>
+<li><p>Ready for CRAN: examples and tests run where the torch backend is not installed, faster examples, <code>Additional_repositories</code> instead of <code>Remotes</code>, a <code>CITATION</code> that reads without the package installed.</p></li>
+<li><p>Open limits tested (<code>design/design.md</code>): the depth of the uptake of bases at Honcut fitted on its pH (1 m keeps the orders); <code>yb</code> from the total chemistry of the parent material fits worse than the default; smectite and vermiculite follow the parent material, not age.</p></li>
+<li><p>Regional fits (<code>design/design.md</code>, section 6.3): the carbon input and its depth learned from the factors change nothing; pH and base saturation constrain the latent age (clay error 0.69 against 0.83 in space) but are predicted worse than by the regressions.</p></li>
+<li><p>The nitrate of <code><a href="../reference/pg_land_use.html">pg_land_use()</a></code> leaves only as far as water drains: at most the percolation times 15.2 mg N L-1, the nitrate of the drainage of fertilised maize (Tan et al. 2002). At the dry chronosequences cropland no longer loses the full 0.41 molc m-2 a year.</p></li>
+<li><p><code><a href="../reference/pg_param_sources.html">pg_param_sources()</a></code>: the 42 defaults that were orders of magnitude checked against the literature. 10 now have published values, 9 more lie within a published range (given in <code>source</code>), <code>ks</code> and <code>yb</code> lie outside it, and 16 have no published equivalent.</p></li>
+<li><p>The process model against the statistical baselines in time: trained on the KSSL pedons, the random forest predicts the clay of the dated chronosequences with an error of 1.14 and the regression 1.37, against 0.64-0.69 for the process models with latent ages (<code>dev/m5r_chrono_baselines.R</code>). The baselines stay better in space.</p></li>
+<li><p>Chronosequence scenarios: bases taken up to 1 m at Honcut, under an oak savanna (Honcut pH bias -0.44 to -0.11, orders unchanged).</p></li>
+<li><p>Test coverage 94.6 % (<code>dev/coverage.R</code>, badge in the README).</p></li>
+<li><p>Installation from r-universe, with binaries and soilKey.</p></li>
+<li><p>Open limits tested and documented (<code>design/design.md</code>): Merced’s sodium (within the uncertainty of the rain), clay mineralogy (no inherited kaolinite), the depth of Ventura’s calcite (set by the variability of the rain).</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="pedogen-010">PedoGen 0.1.0<a class="anchor" aria-label="anchor" href="#pedogen-010"></a></h2>

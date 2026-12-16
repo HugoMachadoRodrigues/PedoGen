@@ -2,26 +2,62 @@
 
 ## PedoGen (development version)
 
+- [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md),
+  [`pg_observe()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md),
+  [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md)
+  and
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  take base saturation (`bs`, %) and pH (`ph`) as observations, with the
+  leaching of bases simulated. Values at or below 0 are treated as
+  missing, with a warning (errors are on the log scale).
+
+- New vignette *Your own profiles: from a table to a fitted model*: from
+  CSV files to a fit with pH and base saturation, the age of an undated
+  profile, the future and a change of land use.
+
+- `dev/README.md`: how to reproduce every result, with the data to
+  download.
+
+- Ready for CRAN: examples and tests run where the torch backend is not
+  installed, faster examples, `Additional_repositories` instead of
+  `Remotes`, a `CITATION` that reads without the package installed.
+
+- Open limits tested (`design/design.md`): the depth of the uptake of
+  bases at Honcut fitted on its pH (1 m keeps the orders); `yb` from the
+  total chemistry of the parent material fits worse than the default;
+  smectite and vermiculite follow the parent material, not age.
+
+- Regional fits (`design/design.md`, section 6.3): the carbon input and
+  its depth learned from the factors change nothing; pH and base
+  saturation constrain the latent age (clay error 0.69 against 0.83 in
+  space) but are predicted worse than by the regressions.
+
 - The nitrate of
   [`pg_land_use()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_land_use.md)
   leaves only as far as water drains: at most the percolation times 15.2
   mg N L-1, the nitrate of the drainage of fertilised maize (Tan et
   al. 2002). At the dry chronosequences cropland no longer loses the
   full 0.41 molc m-2 a year.
+
 - [`pg_param_sources()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_sources.md):
   the 42 defaults that were orders of magnitude checked against the
   literature. 10 now have published values, 9 more lie within a
   published range (given in `source`), `ks` and `yb` lie outside it, and
   16 have no published equivalent.
+
 - The process model against the statistical baselines in time: trained
   on the KSSL pedons, the random forest predicts the clay of the dated
   chronosequences with an error of 1.14 and the regression 1.37, against
   0.64-0.69 for the process models with latent ages
   (`dev/m5r_chrono_baselines.R`). The baselines stay better in space.
+
 - Chronosequence scenarios: bases taken up to 1 m at Honcut, under an
   oak savanna (Honcut pH bias -0.44 to -0.11, orders unchanged).
+
 - Test coverage 94.6 % (`dev/coverage.R`, badge in the README).
+
 - Installation from r-universe, with binaries and soilKey.
+
 - Open limits tested and documented (`design/design.md`): Merced’s
   sodium (within the uncertainty of the rain), clay mineralogy (no
   inherited kaolinite), the depth of Ventura’s calcite (set by the

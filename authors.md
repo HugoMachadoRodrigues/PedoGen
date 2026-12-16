@@ -3,7 +3,8 @@
 ## Authors
 
 - **[Hugo Rodrigues](https://orcid.org/0000-0002-8070-8126)**. Author,
-  maintainer.
+  maintainer. [](https://orcid.org/0000-0002-8070-8126)\
+  University of Florida, Range Cattle Research and Education Center
 
 ## Citation
 

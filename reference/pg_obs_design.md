@@ -17,7 +17,11 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
 
   Data frame with columns `profile` (integer, 1 to B), `top` and
   `bottom` (cm, as in `aqp`) and one column per observed variable
-  (`soc`, `clay` or `primary`, kg m-3; `NA` allowed).
+  (`soc`, `clay` or `primary`, kg m-3; `bs`, base saturation, %; `ph`,
+  pH in water; `NA` allowed; values at or below 0 are treated as
+  missing, since errors are on the log scale). `bs` and `ph` need the
+  exchangeable bases of the simulation (processes `"leaching"` or
+  `"biocycling"`).
 
 - grid:
 

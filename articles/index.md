@@ -4,6 +4,8 @@
 
 - [Getting started with
   PedoGen](https://hugomachadorodrigues.github.io/PedoGen/articles/PedoGen.md):
+- [Your own profiles: from a table to a fitted
+  model](https://hugomachadorodrigues.github.io/PedoGen/articles/own-profiles.md):
 
 ### Processes
 

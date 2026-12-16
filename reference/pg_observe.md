@@ -5,7 +5,7 @@ Simulated values at observed horizons
 ## Usage
 
 ``` r
-pg_observe(x, design, vars = design$vars)
+pg_observe(x, design, vars = design$vars, params = NULL)
 ```
 
 ## Arguments
@@ -22,6 +22,13 @@ pg_observe(x, design, vars = design$vars)
 - vars:
 
   Variables to return.
+
+- params:
+
+  Parameters
+  ([`pg_params()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)),
+  needed for `bs` and `ph` when `x` is a state list (a `pg_sim` carries
+  its own).
 
 ## Value
 

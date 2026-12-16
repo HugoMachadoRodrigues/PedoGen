@@ -24,7 +24,8 @@
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/PedoGen.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/own-profiles.html">Your own profiles: from a table to a fitted model</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Processes</h6></li>
     <li><a class="dropdown-item" href="../articles/carbon-bioturbation.html">Organic carbon and bioturbation</a></li>
     <li><a class="dropdown-item" href="../articles/weathering-clay.html">Weathering, clay formation and illuviation</a></li>
@@ -70,7 +71,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pg_observe</span><span class="op">(</span><span class="va">x</span>, <span class="va">design</span>, vars <span class="op">=</span> <span class="va">design</span><span class="op">$</span><span class="va">vars</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pg_observe</span><span class="op">(</span><span class="va">x</span>, <span class="va">design</span>, vars <span class="op">=</span> <span class="va">design</span><span class="op">$</span><span class="va">vars</span>, params <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -87,6 +88,11 @@
 
 <dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
 <dd><p>Variables to return.</p></dd>
+
+
+<dt id="arg-params">params<a class="anchor" aria-label="anchor" href="#arg-params"></a></dt>
+<dd><p>Parameters (<code><a href="pg_param_table.html">pg_params()</a></code>), needed for <code>bs</code> and <code>ph</code> when <code>x</code>
+is a state list (a <code>pg_sim</code> carries its own).</p></dd>
 
 </dl></div>
     <div class="section level2">
