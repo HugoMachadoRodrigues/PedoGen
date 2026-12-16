@@ -29,7 +29,9 @@ years, by Gauss-Hermite quadrature: wet years percolate far more than the
 mean year where precipitation barely exceeds evapotranspiration.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_percolation(map = c(300, 800, 1500), mat = c(15, 15, 22))
+\dontshow{\}) # examplesIf}
 }
 \references{
 Turc, L. (1954). Le bilan d'eau des sols: relations entre

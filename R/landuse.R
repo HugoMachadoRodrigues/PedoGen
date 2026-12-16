@@ -73,7 +73,7 @@
 #' @return A data frame: `use`, `setting`, `central`, `low`, `high`, `unit`
 #'   and `source`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' pg_land_use_ranges("cropland")[, 1:6]
 pg_land_use_ranges <- function(use = c("cropland", "pasture")) {
   use <- match.arg(use, several.ok = TRUE)
@@ -96,7 +96,7 @@ pg_land_use_ranges <- function(use = c("cropland", "pasture")) {
 #' @param ... Settings to fix (passed to [pg_land_use()]), e.g. `lime`.
 #' @return A named list of `n` [pg_land_use()] objects (`<use>_1`, ...).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' d <- pg_land_use_draws("cropland", 5, seed = 1)
 #' vapply(d, `[[`, numeric(1), "decay")
 pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NULL, ...) {
@@ -165,7 +165,7 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
 #' @param name Label of the land use; defaults to `use`.
 #' @return A list of class `pg_land_use`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' pg_land_use("cropland")
 #' pg_land_use("cropland", lime = 0.5, name = "limed cropland")
 pg_land_use <- function(use = c("native", "cropland", "pasture"), input = NULL, input_depth = NULL,
@@ -230,7 +230,7 @@ print.pg_land_use <- function(x, ...) {
 #'   use by land use); `design`, a data frame giving the `profile` and `use`
 #'   of each; `age` and `horizon`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002)
 #' cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
@@ -360,7 +360,7 @@ print.pg_counterfactual <- function(x, ...) {
 #'   (differences from conversion) and, with a reference, `soc_top_vs_ref` (%) and
 #'   `bs_top_vs_ref`, `ph_top_vs_ref` (differences).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002)
 #' cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,

@@ -15,7 +15,7 @@
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor of shares between 0 and 1.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' f <- pg_forcing(wt = 0.8, wt_amp = 0.4)
 #' round(as.numeric(pg_saturation(f, pg_grid(2, 0.2))), 2)
 pg_saturation <- function(forcing, grid) {
@@ -62,7 +62,7 @@ pg_saturation <- function(forcing, grid) {
 #' @return A list with `E` (`[B, N, N]`, the oxides after a step per unit of
 #'   oxides at its start), `keep` (`[B, N]`, `exp(-r dt)`, the share of the
 #'   matrix oxides left unreduced), `rate` (`r`, yr-1) and `saturation`.
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' op <- pg_redox_operator(pg_params(), pg_forcing(wt = 0.5, wt_amp = 0.3), g, dt = 50)
 #' round(as.numeric(op$keep[1, ]), 3) # matrix oxides left unreduced after 50 yr

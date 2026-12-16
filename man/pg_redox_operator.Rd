@@ -43,7 +43,9 @@ alone (\verb{exp(-r dt)}); what is redeposited goes to the redox
 concentrations (\code{Fm}).
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 op <- pg_redox_operator(pg_params(), pg_forcing(wt = 0.5, wt_amp = 0.3), g, dt = 50)
 round(as.numeric(op$keep[1, ]), 3) # matrix oxides left unreduced after 50 yr
+\dontshow{\}) # examplesIf}
 }

@@ -112,7 +112,9 @@ of any function of the output with respect to the parameters are available
 with \verb{$backward()}.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 sim <- pg_simulate(pg_params(), g, years = 500, record_every = 100)
 sim
+\dontshow{\}) # examplesIf}
 }

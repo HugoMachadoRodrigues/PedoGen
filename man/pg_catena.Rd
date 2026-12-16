@@ -28,5 +28,7 @@ water, solutes and soil leave (to a stream). Several hillslopes can share
 a batch, and several profiles may drain to one.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
+\dontshow{\}) # examplesIf}
 }

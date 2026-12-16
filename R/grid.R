@@ -8,7 +8,7 @@
 #' @return A list of class `pg_grid` with `dz`, `n`, `depth` and numeric
 #'   vectors `top`, `bottom`, `mid` (m).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(depth = 1, dz = 0.05)
 #' g$n
 pg_grid <- function(depth = 2, dz = 0.02) {
@@ -42,7 +42,7 @@ print.pg_grid <- function(x, ...) {
 #' @return A `length(top)` x `grid$n` matrix whose rows sum to one (for
 #'   horizons inside the column).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' pg_horizon_weights(g, top = c(0, 0.15), bottom = c(0.15, 0.6))
 pg_horizon_weights <- function(grid, top, bottom) {

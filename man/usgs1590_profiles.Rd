@@ -82,7 +82,9 @@ rows were averaged, horizons with \code{bottom <= top} and horizons overlapping
 the previous one were dropped, and profiles without an age were removed.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 table(usgs1590_profiles$chronosequence)
 head(usgs1590_horizons)
+\dontshow{\}) # examplesIf}
 }
 \keyword{datasets}

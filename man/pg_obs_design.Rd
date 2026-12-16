@@ -9,7 +9,10 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
 \arguments{
 \item{obs}{Data frame with columns \code{profile} (integer, 1 to B), \code{top} and
 \code{bottom} (cm, as in \code{aqp}) and one column per observed variable
-(\code{soc}, \code{clay} or \code{primary}, kg m-3; \code{NA} allowed).}
+(\code{soc}, \code{clay} or \code{primary}, kg m-3; \code{bs}, base saturation, \%; \code{ph},
+pH in water; \code{NA} allowed; values at or below 0 are treated as missing,
+since errors are on the log scale). \code{bs} and \code{ph} need the exchangeable bases
+of the simulation (processes \code{"leaching"} or \code{"biocycling"}).}
 
 \item{grid}{A \code{\link[=pg_grid]{pg_grid()}}.}
 
@@ -24,9 +27,11 @@ the simulated layers over each horizon (see \code{\link[=pg_horizon_weights]{pg_
 the profile each horizon belongs to.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
                   soc = c(20, 5, 15), clay = c(80, 120, 90))
 d <- pg_obs_design(obs, g)
 d$vars
+\dontshow{\}) # examplesIf}
 }

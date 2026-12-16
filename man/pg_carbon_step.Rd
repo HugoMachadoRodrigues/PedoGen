@@ -38,10 +38,12 @@ pool as a whole is unchanged. See \code{\link[=pg_aggregate_release]{pg_aggregat
 plough does to it.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 p <- pg_params()
 input <- p$I_tot$unsqueeze(2) * pg_carbon_input_profile(p$lambda, g)
 s <- pg_initial_state(g)
 step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 step$Cf[1, 1:3]
+\dontshow{\}) # examplesIf}
 }

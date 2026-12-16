@@ -24,6 +24,8 @@ operator sum to one, so mass is conserved, and it is piecewise linear in
 section 6.5.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(0.5, 0.05)
 op <- pg_tillage_operator(torch::torch_tensor(0.2, dtype = torch::torch_float64()), g)
+\dontshow{\}) # examplesIf}
 }

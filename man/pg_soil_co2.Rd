@@ -31,8 +31,10 @@ distributed like it. Exact for production constant within each layer.
 See \code{design/design.md}, section 4.10.3.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 # respiration decreasing with depth (kg C m-3 yr-1)
 respired <- torch::torch_tensor(matrix(0.2 * exp(-g$mid / 0.2), 1), dtype = torch::torch_float64())
 round(as.numeric(pg_soil_co2(respired, pg_params(), pg_forcing(), g)), 4)
+\dontshow{\}) # examplesIf}
 }

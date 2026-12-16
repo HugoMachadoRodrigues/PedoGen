@@ -51,7 +51,7 @@ horizons (\code{\link[=pg_horizonate]{pg_horizonate()}}) with the attributes the
 simulate taken from \code{static} (see \code{\link[=pg_as_pedons]{pg_as_pedons()}}).
 }
 \examples{
-\dontshow{if (requireNamespace("soilKey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1.5, 0.05)
 sim <- pg_simulate(pg_params(B = 2), g, years = c(500, 5e4), steps = 100,
                    forcing = pg_forcing(perc = 0.5))

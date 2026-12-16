@@ -36,7 +36,7 @@
 #'   `chroma_moist` ([pg_munsell()]) and, in Munsell notation,
 #'   `munsell_value_moist` and `munsell_chroma_moist`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50)
 #' head(pg_as_horizons(sim, spc = FALSE))
@@ -116,7 +116,7 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
 #' @param surface Thickness of the surface layer (m).
 #' @return Tensor of length `B`, differentiable.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1.5, 0.05)
 #' sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e5), steps = 100,
 #'                    forcing = pg_forcing(perc = 0.5))

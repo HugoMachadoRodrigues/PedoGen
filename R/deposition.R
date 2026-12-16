@@ -44,7 +44,7 @@
 #' @return A data frame with `bdep` and `ndep` (molc m-2 yr-1), one row per
 #'   value of `prec` and `coast_km` (recycled).
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' # 1375 mm of rain 100 km from the coast (Cowlitz River)
 #' pg_deposition(1375, 100)
 #' # semi-arid and inland

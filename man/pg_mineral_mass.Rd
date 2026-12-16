@@ -18,8 +18,10 @@ Tensor of length \code{B}: primary minerals plus clay (kg m-2).
 Mineral mass of simulated profiles
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 sim <- pg_simulate(pg_params(), g, years = 1e4, dt = 100)
 # mineral mass lost by weathering (kg m-2)
 pg_mineral_mass(pg_initial_state(g), g) - pg_mineral_mass(sim)
+\dontshow{\}) # examplesIf}
 }

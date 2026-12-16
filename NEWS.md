@@ -1,5 +1,26 @@
 # PedoGen (development version)
 
+* `pg_obs_design()`, `pg_observe()`, `pg_fit()` and `pg_fit_dpl()` take
+  base saturation (`bs`, %) and pH (`ph`) as observations, with the leaching
+  of bases simulated. Values at or below 0 are treated as missing, with a
+  warning (errors are on the log scale).
+* New vignette *Your own profiles: from a table to a fitted model*: from CSV
+  files to a fit with pH and base saturation, the age of an undated
+  profile, the future and a change of land use.
+* `dev/README.md`: how to reproduce every result, with the data to
+  download.
+* Ready for CRAN: examples and tests run where the torch backend is not
+  installed, faster examples, `Additional_repositories` instead of
+  `Remotes`, a `CITATION` that reads without the package installed.
+* Open limits tested (`design/design.md`): the depth of the uptake of bases
+  at Honcut fitted on its pH (1 m keeps the orders); `yb` from the total
+  chemistry of the parent material fits worse than the default; smectite
+  and vermiculite follow the parent material, not age.
+* Regional fits (`design/design.md`, section 6.3): the carbon input and
+  its depth learned from the factors change nothing; pH and base
+  saturation constrain the latent age (clay error 0.69 against 0.83 in
+  space) but are predicted worse than by the regressions.
+
 * The nitrate of `pg_land_use()` leaves only as far as water drains: at
   most the percolation times 15.2 mg N L-1, the nitrate of the drainage of
   fertilised maize (Tan et al. 2002). At the dry chronosequences cropland

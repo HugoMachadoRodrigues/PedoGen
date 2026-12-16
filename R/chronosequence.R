@@ -13,14 +13,14 @@
 #' @param vars Variables to predict.
 #' @return `obs` with columns `pred_<var>` added.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' truth <- pg_params(kf = 0.3, ks = 0.003, B = 2)
-#' sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 40)
+#' sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 20)
 #' h <- pg_as_horizons(sim, spc = FALSE)
 #' obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
 #'                   soc = h$soc)
-#' fit <- pg_fit(obs, g, fit = "ks", age = c(500, 5000), steps = 40, iter = 20, verbose = FALSE)
+#' fit <- pg_fit(obs, g, fit = "ks", age = c(500, 5000), steps = 20, iter = 10, verbose = FALSE)
 #' new <- data.frame(profile = 1, top = c(0, 20), bottom = c(20, 50), soc = NA)
 #' pg_predict_fit(fit, new, g, age = 2000, vars = "soc")
 pg_predict_fit <- function(fit, obs, grid, age, temp = 15, perc = 0.3,
@@ -73,7 +73,7 @@ chronofunction_predict <- function(train, ages_train, test, age_test, var) {
 #' @return A data frame with one row per held-out profile and variable:
 #'   root mean squared log error of the model and of the chronofunction.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' \donttest{
 #' g <- pg_grid(1, 0.1)
 #' ages <- c(500, 2000, 8000)

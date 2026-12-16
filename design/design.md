@@ -203,6 +203,14 @@ average, RMSE 10.8; 9.3 below with the faster rate). The age trend inside
 each chronosequence carries the correlation, and a uniform inherited share
 flattens it. Defaults kept; the smectite and vermiculite (rank correlation
 with the simulated 2:1 share 0.21) are not separated by the model.
+Whether they could be (2026-12-16): in the USGS classes they follow the
+parent material more than age. Ventura's smectite is 3 at 0.7, 2, 40 and
+80 kyr (marine sandstone); Merced's vermiculite (from biotite) is 2 at 3
+kyr and 0.7-1.5 after, its smectite 1-1.7 in the first 10 kyr, none from
+40 to 330 kyr and 2 at 3 Myr; Cowlitz River's smectite falls from 3 to
+below 0.5 by 24 kyr. One process of 2:1 transformation would have to start
+from the minerals of each parent material, which are not measured, and
+would be fitted on 93 semi-quantitative horizons; it is not added.
 
 ### 4.4.4 Gibbsite (M6)
 
@@ -497,9 +505,19 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   pH from 0.67 to 0.40 (the topsoil gains bases at every age, while the
   measured contrast between topsoil and Bt grows with age), and the
   published orders are unchanged (14 of 19 at Honcut, the two Ultisols
-  kept). The depth of 1 m is a choice, not a measurement: no rooting
-  depth was measured on these terraces, and dust (Busacca et al. 1989
-  cannot exclude it) would also raise the topsoil pH.
+  kept). No rooting depth was measured on these terraces, and dust
+  (Busacca et al. 1989 cannot exclude it) would also raise the topsoil pH.
+  The depth was then scanned on the Honcut pH (2026-12-16,
+  `dev/sci_zb_honcut.R`, `dev/output/sci_zb_honcut.rds`): 0.3, 0.5, 0.75,
+  1, 1.5 and 2 m give a pH RMSE of 0.68, 0.68, 0.62, 0.62, 0.66 and 0.68,
+  bias -0.44 to -0.05, and keep the 10 published Alfisols and Ultisols up
+  to 1 m; at 1.5 and 2 m the two oldest profiles become Alfisols. 1 m is
+  the deepest uptake that keeps the orders and has the lowest error. It
+  moves the bias from the whole profile to its parts: the topsoil becomes
+  too alkaline (+0.41 at 0-30 cm) while the Bt stays too acid (-0.19 at
+  30-100 cm), the contrast the measurements show (6.2-6.9 over 4.9-5.4) is
+  not reproduced, and the correlation with the measured pH falls (0.67 to
+  0.42).
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -884,7 +902,12 @@ water stops: at Merced 3 instead of 6 simulated (10 measured), at Ventura
 both. The sodium of Merced's rain is uncertain by a factor of about 1.4
 (section 4.5): at 0.7 times it, `s_na` = 100 gives 4.9 % (RMSE 3.5) and
 keeps 5 sodic horizons. The overestimate is within the uncertainty of the
-rain; `s_na` stays 100.
+rain; `s_na` stays 100. A sodium deposition for Merced alone (0.7 times the
+regression on the distance to the coast) would fit, but nothing measured
+at Merced supports it over the regression; the same holds for a damping
+of the rain variability for Ventura alone (section 4.8). Settings per
+site are kept for what is measured per site (the sea salt of Ventura, the
+calcite of its sandstone, the vegetation of Honcut).
 
 ### 4.10 v2 processes
 
@@ -1117,7 +1140,18 @@ The 42 orders of magnitude were checked against the literature
   conditions; the M4 fits (0.0028-0.0061) bracket it. `yb` (2 molc kg-1)
   is below the bases of an average granite (3.1) and of basalt (7-11): it
   holds where part of them stays in slowly weathering K-feldspar and mica.
-  Both are fitted for a site; the defaults stay.
+  Both are fitted for a site; the defaults stay. `yb` was also
+  estimated from the parent material (2026-12-16, `dev/sci_yb.R`,
+  `dev/output/sci_yb.rds`): the total Ca, Mg, Na and K of the youngest
+  profile of each chronosequence, per kg of primary minerals and clay,
+  give 4.7 (Cowlitz River), 5.6 (Merced) and 4.0 (Ventura) molc kg-1.
+  With them the scenarios fit worse at every `cb` (1 to 3 times the
+  chosen one): base saturation RMSE at best 13.7 against 12.8, published
+  orders 23 of 25 against 24, and the sodium of Merced's non-sodic
+  horizons doubles (ESP RMSE 10 to 15 against 5). The totals count the
+  bases held in K-feldspar and micas, which barely weather in these
+  times, and in the primary minerals that the fit leaves unweathered; the
+  bases released per kg weathered are fewer. The default stays.
 - 5 have published values of a related but different quantity (`phi`,
   `k_ox`, `d_co2`, `z_lat`, `rfe`).
 - 16 have no published equivalent (the rates per unit of soil volume of
@@ -1424,20 +1458,58 @@ What it shows:
      trained on; the process model wins in time, the use it is made for:
      the soil at an age, past or future, that the training soils do not
      cover.
+6. **Carbon input, its depth, pH and base saturation from the factors**
+   (2026-12-16; `dev/m5r_run.R` with the suffixes `_itot`, `_lam` and
+   `_chem`, `dev/m5r_chem_prepare.R`, `dev/m5r_compare.R`; outputs
+   `dev/output/m5r_compare.rds` and the two of item 5). Mean of the five
+   folds; RMSLE for SOC and clay, RMSE for base saturation (%) and pH:
+
+   | Model | Space: SOC | Space: clay | Space: BS | Space: pH | Time: clay | Time: SOC | Time: BS | Time: pH |
+   |---|---|---|---|---|---|---|---|---|
+   | linear, ages fixed | 0.86 | 0.61 | | | 1.01 | 0.75 | | |
+   | + `I_tot` learned | 0.86 | 0.61 | | | 1.01 | 0.78 | | |
+   | + `lambda` learned | 0.86 | 0.61 | | | 1.01 | 0.73 | | |
+   | + pH and BS, `cb` learned | 0.87 | 0.64 | 25.1 | 0.80 | 0.79 | 0.77 | 17.5 | 0.98 |
+   | linear, latent ages | 0.88 | 0.83 | | | 0.67 | 0.76 | | |
+   | + `I_tot` learned | 0.92 | 0.81 | | | 0.69 | 0.84 | | |
+   | + pH and BS, `cb` learned | 0.88 | 0.69 | 28.9 | 0.84 | 0.67 | 0.76 | 17.3 | 1.07 |
+   | random forest | 0.75 | 0.56 | 18.6 | 0.68 | 1.14 | 0.71 | 13.9 | 0.70 |
+   | regression (lm) | 0.77 | 0.57 | 20.4 | 0.70 | 1.37 | 0.84 | 14.5 | 0.80 |
+
+   - The carbon input from the factors changes nothing (0.861 against
+     0.862), nor its depth (0.858). The stock is set by input over decay,
+     and the decay `ks` was already learned from the factors; the gap to
+     the forest (item 4) is not in the carbon input.
+   - pH and base saturation help the latent age in space: clay 0.69
+     against 0.83, the age now constrained by observations that keep
+     changing for 10^5 yr. With ages fixed they cost a little on clay
+     (0.64 against 0.61). In time they change little (0.67 and 0.79
+     against 0.67 and 1.01).
+   - pH and base saturation themselves are predicted worse than by the
+     regressions, in space (pH 0.80 against 0.68) and in time (0.98
+     against 0.70). The process model is too acid everywhere (bias -0.6
+     in time) and loses at Cowlitz River (BS 25-30 against 17), where the
+     site fits of M6 need the deposition and sea salt that the regional
+     model does not have. The site-calibrated scenarios of M6 reach pH
+     RMSE 0.75 and BS 12.8 on the same horizons.
+   - The process model keeps its advantage in time for clay only; for
+     carbon and for the chemistry the regressions trained on the region
+     stay better.
 
 **Limits.**
 - 600 of the 1230-1470 training pedons per fit.
 - 300 iterations: the loss still falls by 0.1-1.9 % over the last 50.
 - 40 steps.
 - Ages from expert landform priors, never measured.
-- Only SOC and clay are observed. Carbon nears equilibrium within a few
-  centuries (1 / `ks`, about 230 yr), so only clay carries the age, and
-  weakly.
+- SOC and clay are observed; pH and base saturation in the `_chem`
+  variants (item 6). Carbon nears equilibrium within a few centuries
+  (1 / `ks`, about 230 yr), so only clay and the chemistry carry the age.
 
 **Next.**
-- Observations that keep changing with age: iron oxides, base saturation
-  and colour (section 4.10).
-- Litter input from the factors.
+- Iron oxides and colour as observations (section 4.10); base saturation
+  and pH were added (item 6).
+- Deposition and sea salt in the regional model, which the chemistry of
+  the coastal sites needs (item 6).
 - Integrating the prediction over the age prior instead of using its
   median.
 

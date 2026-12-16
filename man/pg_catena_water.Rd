@@ -31,8 +31,10 @@ Profiles at the foot of the slope then get more water than the rain
 gives them.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 ct <- pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
 w <- pg_catena_water(ct, pg_params(B = 5), pg_forcing(perc = 0.25, B = 5))
 round(as.numeric(w$perc), 3)    # vertical percolation, m yr-1
 round(as.numeric(w$lateral), 3) # lateral flow leaving each profile
+\dontshow{\}) # examplesIf}
 }

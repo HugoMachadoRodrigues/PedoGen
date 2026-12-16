@@ -38,7 +38,9 @@ standardised log clay and log organic carbon contents, then averages
 each horizon.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50)
 pg_horizonate(sim, k = 4)
+\dontshow{\}) # examplesIf}
 }

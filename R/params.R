@@ -166,7 +166,7 @@
 #' @inheritParams pg_param_table
 #' @return A named list of tensors of class `pg_forcing`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
 #' pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
 pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NULL,
@@ -217,7 +217,7 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NUL
 #' @return A named list of `[B, N]` tensors: `Cf`, `Cs` (no carbon), `P`,
 #'   `Cl`, and `Cc` when `calcite` is positive.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' s <- pg_initial_state(pg_grid(1, 0.1), clay = 80, primary = 400)
 #' s <- pg_initial_state(pg_grid(1, 0.1), calcite = 2800) # 10 % CaCO3
 pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L, calcite = 0,
@@ -244,7 +244,7 @@ pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L, calcite = 
 #' @return `pg_param_table()`: a data frame. `pg_params()`: a named list of
 #'   tensors of class `pg_params`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' pg_param_table()
 #' p <- pg_params(kf = c(0.4, 0.6), B = 2)
 pg_param_table <- function() .pg_param_spec
@@ -278,7 +278,7 @@ pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu
 #' @param raw A named list of tensors on the unconstrained scale.
 #' @return A named list of tensors.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' p <- pg_params(kf = 0.4)
 #' raw <- pg_unconstrain(p)
 #' raw$kf                      # log(0.4)

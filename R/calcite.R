@@ -24,7 +24,7 @@
 #'   air).
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor: pCO2 at the middle of each layer (atm).
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' # respiration decreasing with depth (kg C m-3 yr-1)
 #' respired <- torch::torch_tensor(matrix(0.2 * exp(-g$mid / 0.2), 1), dtype = torch::torch_float64())
@@ -56,7 +56,7 @@ pg_soil_co2 <- function(respired, p, forcing, grid) {
 #' @param p A `pg_params` list.
 #' @param forcing A [pg_forcing()] list.
 #' @return A `[B, N]` tensor (molc m-3).
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' # atmospheric, reference and high soil CO2 (atm), at 10 degC
 #' pco2 <- torch::torch_tensor(matrix(c(0.0004, 0.01, 0.05), 1), dtype = torch::torch_float64())
 #' round(as.numeric(pg_calcite_solubility(pco2, pg_params(), pg_forcing(temp = 10))), 2)
@@ -77,7 +77,7 @@ pg_calcite_solubility <- function(pco2, p, forcing) {
 #' @param time Recorded time (row of `sim$times`).
 #' @param rho Fine-earth density (kg m-3).
 #' @return A numeric vector, one depth per profile (cm).
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(2, 0.1)
 #' sim <- pg_simulate(pg_params(), g, years = 2000, steps = 20,
 #'                    forcing = pg_forcing(temp = 10, perc = 0.3, prec = 0.8),

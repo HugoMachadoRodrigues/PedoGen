@@ -24,7 +24,7 @@
 #'   masses and the columns of [pg_as_horizons()] derived from them), and
 #'   `age`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50)
 #' pg_horizonate(sim, k = 4)
@@ -174,7 +174,7 @@ segment_profile <- function(X, k, n_min) {
 #' @return A list of `soilKey::PedonRecord`, one per profile, named by
 #'   profile id. The site of each records its `age` (yr).
 #' @export
-#' @examplesIf requireNamespace("soilKey", quietly = TRUE)
+#' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
 #' sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.5))
 #' peds <- pg_as_pedons(sim, static = list(silt_pct = 30), k = 4)
@@ -261,7 +261,7 @@ pg_as_pedons <- function(x, static = list(), site = list(), k = 5L, min_thicknes
 #'   `usda_order`) and the evidence grade, and one logical column per
 #'   diagnostic.
 #' @export
-#' @examplesIf requireNamespace("soilKey", quietly = TRUE)
+#' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
 #' sim <- pg_simulate(pg_params(B = 2), g, years = c(500, 5e4), steps = 100,
 #'                    forcing = pg_forcing(perc = 0.5))
@@ -315,7 +315,7 @@ pg_classify <- function(x, systems = c("wrb2022", "sibcs", "usda"),
 #' @return The [pg_classify()] data frame, one row per age, of class
 #'   `pg_trajectory`.
 #' @export
-#' @examplesIf requireNamespace("soilKey", quietly = TRUE)
+#' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
 #' tr <- pg_trajectory(pg_params(), g, ages = c(500, 5e3, 5e4), forcing = pg_forcing(perc = 0.5),
 #'                     steps = 60, systems = "wrb2022", static = list(silt_pct = 30))
@@ -353,7 +353,7 @@ pg_trajectory <- function(params, grid, ages, forcing = NULL, state = NULL, step
 #'   appearance: the youngest (`first_age`) and oldest (`last_age`) age with
 #'   that value.
 #' @export
-#' @examplesIf requireNamespace("soilKey", quietly = TRUE)
+#' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
 #' tr <- pg_trajectory(pg_params(), g, ages = c(500, 5e3, 5e4), forcing = pg_forcing(perc = 0.5),
 #'                     steps = 60, systems = "wrb2022", static = list(silt_pct = 30))

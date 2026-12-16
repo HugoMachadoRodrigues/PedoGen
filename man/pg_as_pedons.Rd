@@ -56,7 +56,7 @@ function in \code{static} can tie such an attribute to the simulation, e.g.
 \code{clay_films_amount = function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)}; it is still an assumption and is recorded as one.
 }
 \examples{
-\dontshow{if (requireNamespace("soilKey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1.5, 0.05)
 sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.5))
 peds <- pg_as_pedons(sim, static = list(silt_pct = 30), k = 4)

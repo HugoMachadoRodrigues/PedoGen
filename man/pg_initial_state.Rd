@@ -38,6 +38,8 @@ A named list of \verb{[B, N]} tensors: \code{Cf}, \code{Cs} (no carbon), \code{P
 Initial state of a soil column (fresh parent material)
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 s <- pg_initial_state(pg_grid(1, 0.1), clay = 80, primary = 400)
 s <- pg_initial_state(pg_grid(1, 0.1), calcite = 2800) # 10 \% CaCO3
+\dontshow{\}) # examplesIf}
 }

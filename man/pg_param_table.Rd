@@ -27,6 +27,8 @@ tensors of class \code{pg_params}.
 element is a tensor of length \code{B}, one value per simulated profile.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_param_table()
 p <- pg_params(kf = c(0.4, 0.6), B = 2)
+\dontshow{\}) # examplesIf}
 }

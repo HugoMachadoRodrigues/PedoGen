@@ -25,6 +25,7 @@ exactly and is stable for any \code{dt}. The inverse is formed once per
 simulation because \code{D} does not change in time.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 op <- pg_diffusion_operator(torch::torch_tensor(1e-3, dtype = torch::torch_float64()),
                             torch::torch_tensor(0.3, dtype = torch::torch_float64()), g, dt = 100)
@@ -33,4 +34,5 @@ x[1, 1] <- 1
 y <- pg_apply_transport(op, x)
 # mass is conserved
 c(before = as.numeric(x$sum()), after = as.numeric(y$sum()))
+\dontshow{\}) # examplesIf}
 }

@@ -18,5 +18,7 @@ not change: all time-dimensional rates up by \code{log(c)}, age down by
 \code{log(c)} (see \code{design/design.md}, section 6.1).
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))
+\dontshow{\}) # examplesIf}
 }

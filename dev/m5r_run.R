@@ -11,11 +11,21 @@
 #            (all four with latent ages)
 #            known    linear, ages fixed at the prior median (no latent age)
 #            physics_known, network_known  the same for physics and network
+#            any of these with the suffix _itot: the carbon input I_tot is
+#            learned from the factors too (2026-12-16; global otherwise)
+#            or _lam: the root e-folding depth lambda (the depth profile of
+#            the carbon input) learned from the factors instead of shared
+#            or _chem: base-cation leaching is simulated and the pH and base
+#            saturation of the horizons are fitted too, with the leaching
+#            concentration cb learned from the factors (2026-12-16,
+#            dev/m5r_chem_prepare.R)
 # Writes dev/output/m5r_<fold>_<model>.rds.
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-stopifnot(model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
+base_model <- sub("_(itot|chem|lam)$", "", model)
+chem <- grepl("_chem$", model)
+stopifnot(base_model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
 out_path <- file.path("dev/output", sprintf("m5r_%s_%s.rds", fold, model))
 # several runners can share one job list: skip a run done or under way
 lock <- paste0(out_path, ".lock")
@@ -24,6 +34,21 @@ file.create(lock)
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(as.integer(Sys.getenv("PG_THREADS", "2")))
 source("dev/m5r_common.R")
+if (grepl("_itot$", model)) SETTINGS$learn <- c(SETTINGS$learn, "I_tot")
+if (grepl("_lam$", model)) {
+  SETTINGS$learn <- c(SETTINGS$learn, "lambda")
+  SETTINGS$shared <- setdiff(SETTINGS$shared, "lambda")
+}
+VARS <- c("soc", "clay")
+PROCESSES <- c("carbon", "weathering", "illuviation", "bioturbation")
+SIGMA <- SETTINGS$sigma
+if (chem) {
+  SETTINGS$learn <- c(SETTINGS$learn, "cb")
+  VARS <- c(VARS, "bs", "ph")
+  PROCESSES <- c("carbon", "weathering", "illuviation", "leaching", "bioturbation")
+  # log scale: pH varies little in log units
+  SIGMA <- list(soc = SETTINGS$sigma, clay = SETTINGS$sigma, bs = 0.3, ph = 0.03)
+}
 
 d <- readRDS("dev/output/m5r_data.rds")
 pd <- d$pedons
@@ -32,17 +57,17 @@ set.seed(if (fold == "all") 99 else as.integer(fold))
 train_i <- sort(if (length(train_i) > N_TRAIN) sample(train_i, N_TRAIN) else train_i)
 test_i <- if (fold == "all") integer(0) else which(pd$fold == as.integer(fold))
 tr <- subset_pedons(d, train_i)
-age_prior <- if (model == "flat") rep(FLAT_AGE, nrow(tr$pedons)) else tr$pedons$age_prior
-age_sd <- if (model == "flat") rep(FLAT_SD, nrow(tr$pedons)) else tr$pedons$age_sd_log
+age_prior <- if (base_model == "flat") rep(FLAT_AGE, nrow(tr$pedons)) else tr$pedons$age_prior
+age_sd <- if (base_model == "flat") rep(FLAT_SD, nrow(tr$pedons)) else tr$pedons$age_sd_log
 
 t0 <- Sys.time()
 fit <- pg_fit_dpl(
-  obs = tr$obs[, c("profile", "top", "bottom", "soc", "clay")], grid = GRID,
+  obs = tr$obs[, c("profile", "top", "bottom", VARS)], grid = GRID,
   age = age_prior, site = seq_len(nrow(tr$pedons)), covariates = factors(tr$pedons),
   learn = SETTINGS$learn, shared = SETTINGS$shared,
   hidden = if (grepl("network", model)) SETTINGS$hidden else 0L, climate = !grepl("physics", model),
   initial = list(clay = tr$pedons$clay0, primary = 300), fit_initial = c("clay", "primary"),
-  forcing = forcing_of(tr$pedons), steps = SETTINGS$steps, sigma = SETTINGS$sigma,
+  forcing = forcing_of(tr$pedons), steps = SETTINGS$steps, sigma = SIGMA, processes = PROCESSES,
   weight_sd = SETTINGS$weight_sd, iter = SETTINGS$iter, lr = SETTINGS$lr,
   fit_age = !grepl("known", model), age_sd = age_sd, verbose = TRUE
 )
@@ -53,9 +78,9 @@ if (length(test_i)) {
   te <- subset_pedons(d, test_i)
   # a new pedon has no observed age: it is predicted at the median of its
   # prior (the landform or parent-material group)
-  te_age <- if (model == "flat") rep(FLAT_AGE, nrow(te$pedons)) else te$pedons$age_prior
+  te_age <- if (base_model == "flat") rep(FLAT_AGE, nrow(te$pedons)) else te$pedons$age_prior
   out$pred <- pg_predict_dpl(fit, te$obs, GRID, age = te_age, covariates = factors(te$pedons),
-                             initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons))
+                             initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons), vars = VARS)
   out$test <- te$pedons$pedon_key
 }
 saveRDS(out, out_path)

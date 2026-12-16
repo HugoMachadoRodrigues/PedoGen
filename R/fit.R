@@ -1,4 +1,4 @@
-.pg_vars <- c("soc", "clay", "primary")
+.pg_vars <- c("soc", "clay", "primary", "bs", "ph")
 
 state_var <- function(state, var) {
   switch(var,
@@ -17,12 +17,15 @@ state_var <- function(state, var) {
 #'
 #' @param obs Data frame with columns `profile` (integer, 1 to B), `top` and
 #'   `bottom` (cm, as in `aqp`) and one column per observed variable
-#'   (`soc`, `clay` or `primary`, kg m-3; `NA` allowed).
+#'   (`soc`, `clay` or `primary`, kg m-3; `bs`, base saturation, %; `ph`,
+#'   pH in water; `NA` allowed; values at or below 0 are treated as missing,
+#'   since errors are on the log scale). `bs` and `ph` need the exchangeable bases
+#'   of the simulation (processes `"leaching"` or `"biocycling"`).
 #' @param grid A [pg_grid()].
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
 #'                   soc = c(20, 5, 15), clay = c(80, 120, 90))
@@ -33,7 +36,14 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
   W <- pg_horizon_weights(grid, obs$top / 100, obs$bottom / 100)
   vars <- intersect(.pg_vars, names(obs))
   values <- lapply(vars, function(v) {
-    new_tensor(obs[[v]], dtype = dtype, device = device)
+    x <- obs[[v]]
+    # errors are on the log scale: a value of 0 or less cannot be compared
+    bad <- !is.na(x) & x <= 0
+    if (any(bad)) {
+      warning(sum(bad), " value(s) of `", v, "` at or below 0 treated as missing.", call. = FALSE)
+      x[bad] <- NA
+    }
+    new_tensor(x, dtype = dtype, device = device)
   })
   structure(
     list(
@@ -52,20 +62,33 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
 #' @param x A `pg_sim` object or a state list.
 #' @param design A [pg_obs_design()].
 #' @param vars Variables to return.
+#' @param params Parameters ([pg_params()]), needed for `bs` and `ph` when `x`
+#'   is a state list (a `pg_sim` carries its own).
 #' @return A named list of tensors, one value per observed horizon.
 #'   Differentiable.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
 #' sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
 #' obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
 #'                   soc = NA, clay = NA)
 #' pg_observe(sim, pg_obs_design(obs, g))
-pg_observe <- function(x, design, vars = design$vars) {
+pg_observe <- function(x, design, vars = design$vars, params = NULL) {
   s <- if (inherits(x, "pg_sim")) x$state else x
+  if (is.null(params) && inherits(x, "pg_sim")) params <- x$params
+  avg <- function(layers) (layers[design$profile, ] * design$W)$sum(dim = 2)
   out <- lapply(vars, function(v) {
-    layers <- state_var(s, v)[design$profile, ]
-    (layers * design$W)$sum(dim = 2)
+    if (v %in% c("bs", "ph")) {
+      if (is.null(params)) stop("`params` is required for `", v, "`.", call. = FALSE)
+      if (is.null(s$Bx)) stop("`", v, "` needs the exchangeable bases (`Bx`): simulate with ",
+                              "\"leaching\" or \"biocycling\".", call. = FALSE)
+    }
+    switch(v,
+      # base saturation of the horizon: its bases over its CEC (%)
+      bs = avg(s$Bx) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
+      ph = avg(pg_ph(s, params)),
+      avg(state_var(s, v))
+    )
   })
   stats::setNames(out, vars)
 }
@@ -133,15 +156,15 @@ assemble_raw <- function(fixed, free, B) {
 #'   the `loss` trace, the final unconstrained `raw` tensors, and `params`
 #'   and `initial`, the fitted model inputs ready for [pg_simulate()].
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' # synthetic observations from known parameters, then recover kf and ks
 #' g <- pg_grid(1, 0.05)
 #' truth <- pg_params(kf = 0.3, ks = 0.003, B = 2)
-#' sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 40)
+#' sim <- pg_simulate(truth, g, years = c(500, 5000), steps = 20)
 #' h <- pg_as_horizons(sim, spc = FALSE)
 #' obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
 #'                   soc = h$soc)
-#' fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 40, iter = 30,
+#' fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 20, iter = 15,
 #'               lr = 0.1, verbose = FALSE)
 #' fit
 pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, age_sd = 1,
@@ -270,7 +293,7 @@ print.pg_fit <- function(x, ...) {
 #'   identifiability analysis of large environmental simulation models.
 #'   Water Resources Research 37, 1015-1030.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' obs <- data.frame(profile = rep(1:2, each = 3), top = rep(c(0, 20, 50), 2),
 #'                   bottom = rep(c(20, 50, 100), 2), soc = 1, clay = 1)
@@ -356,7 +379,7 @@ print.pg_sensitivity <- function(x, ...) {
 #' @param names Unknowns, as in the columns of `pg_sensitivity()$jacobian`.
 #' @return A unit vector named by `names`.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))
 pg_time_symmetry <- function(names) {
   rate <- c("I_tot", "kf", "ks", "D0", "kw", "kd")

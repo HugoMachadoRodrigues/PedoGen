@@ -24,10 +24,12 @@ salts) reaches \code{threshold} \% CaCO3 of the fine earth, the content at
 which a soil effervesces; \code{NA} where no layer does.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(2, 0.1)
 sim <- pg_simulate(pg_params(), g, years = 2000, steps = 20,
                    forcing = pg_forcing(temp = 10, perc = 0.3, prec = 0.8),
                    state = pg_initial_state(g, calcite = 1400),
                    processes = c("carbon", "leaching", "carbonates", "decalcification"))
 pg_calcite_front(sim) # cm
+\dontshow{\}) # examplesIf}
 }

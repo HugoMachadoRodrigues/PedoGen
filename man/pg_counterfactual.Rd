@@ -67,6 +67,7 @@ state, in one batch: what the soil would be after \code{horizon} years of each
 use. See \code{design/design.md}, section 6.5.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002)
 cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
@@ -76,4 +77,5 @@ cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
                                       "leaching", "bioturbation", "tillage"),
                         steps = 50, dt = 5)
 summary(cf)
+\dontshow{\}) # examplesIf}
 }

@@ -37,7 +37,7 @@
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.6),
 #'                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
@@ -78,7 +78,7 @@ pg_organic_share <- function(state, params) {
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor, molc m-3.
 #' @export
-#' @examples
+#' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' sim <- pg_simulate(pg_params(), g, years = 1e5, steps = 100, forcing = pg_forcing(perc = 0.8),
 #'                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))

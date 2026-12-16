@@ -26,6 +26,8 @@ random), to carry the uncertainty of the settings through
 \code{\link[=pg_counterfactual]{pg_counterfactual()}}.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 d <- pg_land_use_draws("cropland", 5, seed = 1)
 vapply(d, `[[`, numeric(1), "decay")
+\dontshow{\}) # examplesIf}
 }

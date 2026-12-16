@@ -4,7 +4,7 @@
 \alias{pg_observe}
 \title{Simulated values at observed horizons}
 \usage{
-pg_observe(x, design, vars = design$vars)
+pg_observe(x, design, vars = design$vars, params = NULL)
 }
 \arguments{
 \item{x}{A \code{pg_sim} object or a state list.}
@@ -12,6 +12,9 @@ pg_observe(x, design, vars = design$vars)
 \item{design}{A \code{\link[=pg_obs_design]{pg_obs_design()}}.}
 
 \item{vars}{Variables to return.}
+
+\item{params}{Parameters (\code{\link[=pg_params]{pg_params()}}), needed for \code{bs} and \code{ph} when \code{x}
+is a state list (a \code{pg_sim} carries its own).}
 }
 \value{
 A named list of tensors, one value per observed horizon.
@@ -21,9 +24,11 @@ Differentiable.
 Simulated values at observed horizons
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.05)
 sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
 obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
                   soc = NA, clay = NA)
 pg_observe(sim, pg_obs_design(obs, g))
+\dontshow{\}) # examplesIf}
 }

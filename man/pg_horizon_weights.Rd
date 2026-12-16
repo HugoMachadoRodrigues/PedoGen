@@ -23,6 +23,8 @@ variable. Because the operator is linear it is differentiable and respects
 the measurement support of each horizon.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 pg_horizon_weights(g, top = c(0, 0.15), bottom = c(0.15, 0.6))
+\dontshow{\}) # examplesIf}
 }

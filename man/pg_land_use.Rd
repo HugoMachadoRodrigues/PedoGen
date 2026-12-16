@@ -73,6 +73,8 @@ values, listed with their ranges and sources by \code{\link[=pg_land_use_ranges]
 (\code{design/design.md}, section 6.5); any of them can be overridden.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_land_use("cropland")
 pg_land_use("cropland", lime = 0.5, name = "limed cropland")
+\dontshow{\}) # examplesIf}
 }

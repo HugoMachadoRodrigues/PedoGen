@@ -21,8 +21,10 @@ Exchangeable base cations (\code{Bx}, simulated with the \code{"leaching"}
 process) over the cation exchange capacity (\code{\link[=pg_cec]{pg_cec()}}).
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.6),
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 round(as.numeric(pg_base_saturation(sim)), 2)
+\dontshow{\}) # examplesIf}
 }

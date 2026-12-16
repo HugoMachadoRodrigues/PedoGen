@@ -20,6 +20,8 @@ Divides the column into \code{N} layers of constant thickness. Layer \code{i} sp
 \verb{[(i - 1) * dz, i * dz]} metres below the surface.
 }
 \examples{
+\dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(depth = 1, dz = 0.05)
 g$n
+\dontshow{\}) # examplesIf}
 }
