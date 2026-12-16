@@ -7,8 +7,9 @@
 # the log age as a predictor of the regressions: a test in time, not space.
 # Usage (from the package root, after dev/m5r_chrono.R):
 #   Rscript dev/m5r_chrono_baselines.R
-# pH and base saturation (absolute errors) are compared with the _chem
-# process models in the same way.
+# pH and base saturation (absolute errors) and the dithionite iron (RMSLE,
+# in the rmse column) are compared with the _chem process models in the
+# same way.
 # Writes dev/output/m5r_chrono_baselines.rds and prints the comparison.
 devtools::load_all(quiet = TRUE)
 source("dev/m5r_common.R")
@@ -43,6 +44,7 @@ for (s in sites) {
                                 paste(usgs1590_horizons$profile_id, usgs1590_horizons$top)), ]
   chrono[[s]]$ch$obs$ph <- hz$ph_h2o
   chrono[[s]]$ch$obs$bs <- pmin(hz$bs_sum_pct, 100)
+  chrono[[s]]$ch$obs$iron <- hz$fe_dith * ch$obs$clay / (10 * hz$clay_pct)
 }
 rows <- list()
 chem_rows <- list()
@@ -69,17 +71,19 @@ for (k in 1:5) {
       }
     }
   }
-  for (v in c("bs", "ph")) {
-    ok <- !is.na(tr$obs[[v]])
+  for (v in c("bs", "ph", "iron")) {
+    lg <- v == "iron" # iron on the log scale (RMSLE in the rmse column)
+    y <- if (lg) log(tr$obs[[v]]) else tr$obs[[v]]
+    ok <- !is.na(y)
     f <- stats::as.formula(paste("y ~ splines::ns(mid, 4) * (", paste(c(FACTORS, "log_clay0", "log_age"), collapse = " + "), ")"))
-    lmf <- stats::lm(f, data = cbind(y = tr$obs[[v]], xtr)[ok, ])
-    rf <- ranger::ranger(y ~ ., data = cbind(y = tr$obs[[v]], xtr)[ok, ], num.trees = 500, seed = 1)
+    lmf <- stats::lm(f, data = cbind(y = y, xtr)[ok, ])
+    rf <- ranger::ranger(y ~ ., data = cbind(y = y, xtr)[ok, ], num.trees = 500, seed = 1)
     for (s in sites) {
       ch <- chrono[[s]]$ch
       xte <- horizon_table(ch$obs, chrono[[s]]$p, ch$ages)
       for (m in c("lm", "forest")) {
         pred <- if (m == "lm") stats::predict(lmf, xte) else stats::predict(rf, xte)$predictions
-        e <- pred - ch$obs[[v]]
+        e <- if (lg) pred - log(ch$obs[[v]]) else pred - ch$obs[[v]]
         e <- e[is.finite(e)]
         chem_rows[[length(chem_rows) + 1]] <- data.frame(site = s, model = m, fold = k, var = v,
                                                          rmse = sqrt(mean(e^2)), abs_bias = mean(e))
@@ -87,6 +91,33 @@ for (k in 1:5) {
     }
   }
   message("fold ", k, " done")
+}
+# The iron of the process models starts from the inherited iron of each
+# profile (its deepest horizon with a value, dev/m5r_run.R and
+# dev/m5r_chrono.R): a forest with it too (forest_iron0)
+deepest_iron <- function(o, n) {
+  x <- vapply(seq_len(n), function(j) {
+    y <- o[o$profile == j & !is.na(o$iron), ]
+    if (nrow(y)) y$iron[which.max(y$top)] else NA_real_
+  }, numeric(1))
+  ifelse(is.na(x), stats::median(x, na.rm = TRUE), x)
+}
+d$pedons$iron0 <- deepest_iron(d$obs, nrow(d$pedons))
+for (s in sites) chrono[[s]]$iron0 <- deepest_iron(chrono[[s]]$ch$obs, length(chrono[[s]]$ch$ages))
+for (k in 1:5) {
+  tr <- subset_pedons(d, which(d$pedons$fold != k))
+  xtr <- cbind(horizon_table(tr$obs, tr$pedons, tr$pedons$age_prior), log_iron0 = log(tr$pedons$iron0[tr$obs$profile]))
+  y <- log(tr$obs$iron)
+  ok <- !is.na(y)
+  rf <- ranger::ranger(y ~ ., data = cbind(y = y, xtr)[ok, ], num.trees = 500, seed = 1)
+  for (s in sites) {
+    ch <- chrono[[s]]$ch
+    xte <- cbind(horizon_table(ch$obs, chrono[[s]]$p, ch$ages), log_iron0 = log(chrono[[s]]$iron0[ch$obs$profile]))
+    e <- stats::predict(rf, xte)$predictions - log(ch$obs$iron)
+    e <- e[is.finite(e)]
+    chem_rows[[length(chem_rows) + 1]] <- data.frame(site = s, model = "forest_iron0", fold = k, var = "iron",
+                                                     rmse = sqrt(mean(e^2)), abs_bias = mean(e))
+  }
 }
 base <- do.call(rbind, rows)
 proc <- readRDS("dev/output/m5r_chrono.rds")
@@ -97,8 +128,12 @@ names(tab)[4] <- mcol
 wide <- stats::reshape(tab, idvar = c("model", "var"), timevar = "site", direction = "wide")
 wide$mean <- rowMeans(wide[, grep(paste0("^", mcol), names(wide))])
 print(wide[order(wide$var, wide$mean), ], digits = 3, row.names = FALSE)
+fe_rows <- proc[proc$var == "iron", ]
+fe_rows$rmse <- fe_rows$rmsle
+fe_rows$abs_bias <- fe_rows$bias
 chem <- rbind(do.call(rbind, chem_rows),
-              proc[proc$var %in% c("bs", "ph"), c("site", "model", "fold", "var", "rmse", "abs_bias")])
+              proc[proc$var %in% c("bs", "ph"), c("site", "model", "fold", "var", "rmse", "abs_bias")],
+              fe_rows[, c("site", "model", "fold", "var", "rmse", "abs_bias")])
 chem_tab <- stats::aggregate(cbind(rmse, abs_bias) ~ model + var + site, chem, mean)
 chem_wide <- stats::reshape(chem_tab[, c("model", "var", "site", "rmse")], idvar = c("model", "var"),
                             timevar = "site", direction = "wide")

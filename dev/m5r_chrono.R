@@ -3,9 +3,13 @@
 # M5 chronosequence dPL left out one chronosequence at a time.
 # Usage (from the package root, after dev/m5r_run.R for the five folds):
 #   Rscript dev/m5r_chrono.R
-# The variants of 2026-12-16 (_itot, _lam, _chem) are scored too; the _chem
-# models also on the measured pH and base saturation of the chronosequences
-# (absolute errors, columns rmse and bias).
+# The variants of 2026-12-16 (_itot, _lam, _chem, _chemdep, _chemfe,
+# _chemph) are scored too; the _chem models also on the measured pH and base saturation
+# of the chronosequences (absolute errors, columns rmse and abs_bias), the
+# _chemfe ones on the dithionite iron (RMSLE). _chemdep, _chemfe and _chemph take the
+# deposition of bases from the precipitation and the distance to the sea of
+# each chronosequence (on the WorldClim grid, as for the KSSL pedons),
+# _chemfe the inherited iron of each profile from its deepest horizon.
 # Writes dev/output/m5r_chrono.rds.
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(as.integer(Sys.getenv("PG_THREADS", "2")))
@@ -14,7 +18,11 @@ source("dev/m4_prepare.R")
 d <- readRDS("dev/output/m5r_data.rds")
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
-            "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem")
+            "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph")
+elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
+                    terra::ext(-128, -112, 31, 50))
+sea_km <- terra::distance(terra::ifel(is.na(elev), 1, NA)) / 1000
 
 # Soil-forming factors of a chronosequence, as for the KSSL pedons: climate
 # from the USGS profiles (MAT, MAP), precipitation seasonality from WorldClim
@@ -44,11 +52,25 @@ for (s in sites) {
                                 paste(usgs1590_horizons$profile_id, usgs1590_horizons$top)), ]
   obs$ph <- hz$ph_h2o
   obs$bs <- pmin(hz$bs_sum_pct, 100)
+  # dithionite iron (mg g-1) to kg m-3 with the density and coarse
+  # fragments of the clay conversion
+  obs$iron <- hz$fe_dith * ch$obs$clay / (10 * hz$clay_pct)
+  iron0 <- vapply(seq_along(ch$ages), function(j) {
+    x <- obs[obs$profile == j & !is.na(obs$iron), ]
+    if (nrow(x)) x$iron[which.max(x$top)] else NA_real_
+  }, numeric(1))
+  iron0[is.na(iron0)] <- stats::median(iron0, na.rm = TRUE)
+  xy <- cbind(stats::median(ch$profiles$lon, na.rm = TRUE), stats::median(ch$profiles$lat, na.rm = TRUE))
+  bdep <- pg_deposition(ch$map, terra::extract(sea_km, xy)[, 1])$bdep
   add <- function(model, fold, pred) {
     rows[[length(rows) + 1]] <<- data.frame(site = s, model = model, fold = fold,
                                             var = c("soc", "clay"),
                                             rbind(log_metrics(pred$soc, pred$pred_soc),
                                                   log_metrics(pred$clay, pred$pred_clay)))
+    if (!is.null(pred$pred_iron)) {
+      rows[[length(rows) + 1]] <<- data.frame(site = s, model = model, fold = fold, var = "iron",
+                                              as.list(log_metrics(pred$iron, pred$pred_iron)))
+    }
     if (!is.null(pred$pred_bs)) for (v in c("bs", "ph")) {
       e <- pred[[paste0("pred_", v)]] - pred[[v]]
       e <- e[is.finite(e)]
@@ -61,9 +83,11 @@ for (s in sites) {
     f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
     if (!file.exists(f)) next
     fit <- readRDS(f)$fit
-    vars <- if (grepl("_chem$", m)) c("soc", "clay", "bs", "ph") else c("soc", "clay")
+    vars <- c("soc", "clay", if (grepl("_chem", m)) c("bs", "ph"), if (grepl("_chemfe$", m)) "iron")
     add(m, k, pg_predict_dpl(fit, obs, GRID, age = ch$ages, covariates = factors(p),
-                             initial_clay = p$clay0, forcing = forcing_of(p), vars = vars))
+                             initial_clay = p$clay0, forcing = forcing_of(p), vars = vars,
+                             fixed = if (grepl("_chem(dep|fe|ph)$", m)) list(bdep = bdep),
+                             initial_iron = if (grepl("_chemfe$", m)) iron0))
   }
   # M5: the chronosequence dPL (weight prior sd 0.25) with this site left out
   m5 <- readRDS(file.path("dev/output", sprintf("m5_%s_w0.25.rds", gsub("[^A-Za-z]", "_", s))))

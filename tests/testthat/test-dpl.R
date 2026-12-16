@@ -120,3 +120,46 @@ test_that("a dPL with latent ages moves the ages within their prior", {
   expect_error(do.call(pg_fit_dpl, c(args, list(age = prior, fit_age = TRUE, age_sd = c(1, 2)))), "age_sd")
 })
 
+
+test_that("parameters fixed per profile reach the simulation", {
+  g <- pg_grid(1, 0.1)
+  obs <- data.frame(profile = rep(1:2, each = 2), top = c(0, 20, 0, 20), bottom = c(20, 50, 20, 50),
+                    soc = 10, clay = 100, bs = 50)
+  args <- list(obs = obs, grid = g, age = c(5000, 5000), site = 1:2,
+               covariates = data.frame(temp = c(10, 15)), learn = "ks", steps = 10, iter = 2,
+               processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"),
+               forcing = pg_forcing(temp = c(10, 15), perc = 0.5, B = 2))
+  m0 <- do.call(pg_fit_dpl, args)
+  m1 <- do.call(pg_fit_dpl, c(args, list(fixed = list(bdep = c(0, 0.05)))))
+  p0 <- pg_predict_dpl(m0, obs, g, age = c(5000, 5000), covariates = data.frame(temp = c(10, 15)),
+                       initial_clay = 100, forcing = args$forcing, vars = "bs")
+  p1 <- pg_predict_dpl(m0, obs, g, age = c(5000, 5000), covariates = data.frame(temp = c(10, 15)),
+                       initial_clay = 100, forcing = args$forcing, vars = "bs",
+                       fixed = list(bdep = c(0, 0.05)))
+  expect_equal(p1$pred_bs[1:2], p0$pred_bs[1:2])
+  expect_true(all(p1$pred_bs[3:4] > p0$pred_bs[3:4]))
+  expect_false(isTRUE(all.equal(m0$loss, m1$loss)))
+  expect_error(do.call(pg_fit_dpl, c(args, list(fixed = list(ks = 0.01)))), "both fixed")
+  expect_error(do.call(pg_fit_dpl, c(args, list(fixed = list(nope = 1)))), "Unknown")
+  expect_error(do.call(pg_fit_dpl, c(args, list(fixed = list(bdep = c(1, 2, 3))))), "one per profile")
+})
+
+test_that("inherited iron oxides start the profiles and iron is fitted", {
+  g <- pg_grid(1, 0.1)
+  obs <- data.frame(profile = rep(1:2, each = 2), top = c(0, 20, 0, 20), bottom = c(20, 50, 20, 50),
+                    soc = 10, clay = 100, iron = c(6, 8, 12, 15))
+  procs <- c("carbon", "weathering", "iron_oxides", "illuviation", "bioturbation")
+  m <- pg_fit_dpl(obs, g, age = c(5000, 5000), site = 1:2, covariates = data.frame(temp = c(10, 15)),
+                  learn = c("ks", "yfe"), steps = 10, iter = 3, processes = procs,
+                  initial = list(clay = 100, primary = 300, iron = c(5, 10)),
+                  forcing = pg_forcing(temp = c(10, 15), B = 2))
+  expect_true(all(is.finite(m$loss)))
+  p0 <- pg_predict_dpl(m, obs, g, age = c(5000, 5000), covariates = data.frame(temp = c(10, 15)),
+                       initial_clay = 100, forcing = pg_forcing(temp = c(10, 15), B = 2), vars = "iron")
+  p1 <- pg_predict_dpl(m, obs, g, age = c(5000, 5000), covariates = data.frame(temp = c(10, 15)),
+                       initial_clay = 100, forcing = pg_forcing(temp = c(10, 15), B = 2), vars = "iron",
+                       initial_iron = c(5, 10))
+  expect_true(all(p1$pred_iron > p0$pred_iron + 4))
+  expect_error(pg_predict_dpl(m, obs, g, age = c(5000, 5000), covariates = data.frame(temp = c(10, 15)),
+                              initial_clay = 100, vars = "iron", initial_iron = c(-1, 2)), "non-negative")
+})

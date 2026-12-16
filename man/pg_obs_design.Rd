@@ -10,9 +10,11 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
 \item{obs}{Data frame with columns \code{profile} (integer, 1 to B), \code{top} and
 \code{bottom} (cm, as in \code{aqp}) and one column per observed variable
 (\code{soc}, \code{clay} or \code{primary}, kg m-3; \code{bs}, base saturation, \%; \code{ph},
-pH in water; \code{NA} allowed; values at or below 0 are treated as missing,
+pH in water; \code{iron}, iron of the oxides as Fe, the dithionite-extractable
+iron, kg m-3; \code{NA} allowed; values at or below 0 are treated as missing,
 since errors are on the log scale). \code{bs} and \code{ph} need the exchangeable bases
-of the simulation (processes \code{"leaching"} or \code{"biocycling"}).}
+of the simulation (processes \code{"leaching"} or \code{"biocycling"}), \code{iron} its
+iron oxides (process \code{"iron_oxides"}).}
 
 \item{grid}{A \code{\link[=pg_grid]{pg_grid()}}.}
 

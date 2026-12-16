@@ -12,7 +12,8 @@ devtools::load_all(quiet = TRUE)
 source("dev/m5r_common.R")
 set.seed(1)
 d <- readRDS("dev/output/m5r_data.rds")
-models <- c("known", "linear", "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem")
+models <- c("known", "linear", "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph")
 metric <- function(o, p, log_scale = TRUE) {
   ok <- !is.na(o) & !is.na(p) & o > 0 & p > 0
   r <- if (log_scale) log(p[ok]) - log(o[ok]) else p[ok] - o[ok]
@@ -31,6 +32,7 @@ for (m in models) for (k in 1:5) {
   te <- subset_pedons(d, which(d$pedons$fold == k))
   ob <- te$obs[match(key, paste(te$obs$profile, te$obs$top)), ]
   for (v in c("soc", "clay")) add(m, k, v, metric(ob[[v]], pr[[paste0("pred_", v)]]))
+  if (!is.null(pr$pred_iron)) add(m, k, "iron", metric(ob$iron, pr$pred_iron))
   if (!is.null(pr$pred_bs)) {
     add(m, k, "bs", metric(ob$bs, pr$pred_bs, FALSE))
     add(m, k, "ph", metric(ob$ph, pr$pred_ph, FALSE))
@@ -53,20 +55,41 @@ for (k in 1:5) {
   te <- subset_pedons(d, which(d$pedons$fold == k))
   xtr <- horizon_table(tr)
   xte <- horizon_table(te)
-  for (v in c("bs", "ph")) {
-    ok <- !is.na(tr$obs[[v]])
+  for (v in c("bs", "ph", "iron")) {
+    # iron on the log scale, as the process models are scored
+    lg <- v == "iron"
+    y <- if (lg) log(tr$obs[[v]]) else tr$obs[[v]]
+    back <- if (lg) exp else identity
+    ok <- !is.na(y)
     f <- stats::as.formula(paste("y ~ splines::ns(mid, 4) * (", paste(c(FACTORS, "log_clay0", "log_age"), collapse = " + "), ")"))
-    lmf <- stats::lm(f, data = cbind(y = tr$obs[[v]], xtr)[ok, ])
-    rf <- ranger::ranger(y ~ ., data = cbind(y = tr$obs[[v]], xtr)[ok, ], num.trees = 500, seed = 1)
-    add("lm", k, v, metric(te$obs[[v]], stats::predict(lmf, xte), FALSE))
-    add("forest", k, v, metric(te$obs[[v]], stats::predict(rf, xte)$predictions, FALSE))
+    lmf <- stats::lm(f, data = cbind(y = y, xtr)[ok, ])
+    rf <- ranger::ranger(y ~ ., data = cbind(y = y, xtr)[ok, ], num.trees = 500, seed = 1)
+    add("lm", k, v, metric(te$obs[[v]], back(stats::predict(lmf, xte)), lg))
+    add("forest", k, v, metric(te$obs[[v]], back(stats::predict(rf, xte)$predictions), lg))
   }
+}
+# the iron of the process models starts from the inherited iron of each
+# pedon (its deepest horizon, dev/m5r_run.R): the forest gets it too
+iron0 <- vapply(seq_len(nrow(d$pedons)), function(j) {
+  x <- d$obs[d$obs$profile == j & !is.na(d$obs$iron), ]
+  if (nrow(x)) x$iron[which.max(x$top)] else NA_real_
+}, numeric(1))
+d$pedons$iron0 <- ifelse(is.na(iron0), stats::median(iron0, na.rm = TRUE), iron0)
+for (k in 1:5) {
+  tr <- subset_pedons(d, which(d$pedons$fold != k))
+  te <- subset_pedons(d, which(d$pedons$fold == k))
+  xtr <- cbind(horizon_table(tr), log_iron0 = log(tr$pedons$iron0[tr$obs$profile]))
+  xte <- cbind(horizon_table(te), log_iron0 = log(te$pedons$iron0[te$obs$profile]))
+  y <- log(tr$obs$iron)
+  ok <- !is.na(y)
+  rf <- ranger::ranger(y ~ ., data = cbind(y = y, xtr)[ok, ], num.trees = 500, seed = 1)
+  add("forest_iron0", k, "iron", metric(te$obs$iron, exp(stats::predict(rf, xte)$predictions)))
 }
 all <- do.call(rbind, rows)
 tab <- stats::aggregate(cbind(rmse, bias) ~ model + var, all, mean)
 tab$folds <- stats::aggregate(rmse ~ model + var, all, length)$rmse
 wide <- stats::reshape(tab[, c("model", "var", "rmse")], idvar = "model", timevar = "var", direction = "wide")
 names(wide) <- sub("rmse.", "", names(wide))
-cat("Mean over folds: RMSLE for soc and clay, RMSE for bs (%) and ph\n")
+cat("Mean over folds: RMSLE for soc, clay and iron, RMSE for bs (%) and ph\n")
 print(wide[order(wide$soc), ], digits = 3, row.names = FALSE)
 saveRDS(list(metrics = all, table = tab), "dev/output/m5r_compare.rds")

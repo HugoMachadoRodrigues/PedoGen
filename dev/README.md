@@ -48,14 +48,17 @@ independent and can go in parallel.
    for each site left out, as its header lists; `m5_summarise.R`.
 3. **M5 regional, KSSL pedons:**
    - `m5r_prepare.R` (needs labtaxa and WorldClim), then
-     `m5r_chem_prepare.R` (pH and base saturation);
+     `m5r_chem_prepare.R` (pH, base saturation, dithionite iron and the
+     distance to the sea);
    - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
-     header (about 10 min per fit; 30 min with `_chem`);
+     header (about 10 min per fit; 15-30 min with `_chem`, `_chemdep`,
+     `_chemph` and `_chemfe`);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
-   - `m5r_compare.R`: the variants `_itot`, `_lam` and `_chem` against
-     the regressions, for SOC, clay, pH and base saturation.
+   - `m5r_compare.R`: the variants `_itot`, `_lam`, `_chem`, `_chemdep`,
+     `_chemph` and `_chemfe` against the regressions, for SOC, clay, pH,
+     base saturation and iron.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);

@@ -42,7 +42,8 @@
 #' @param hidden Hidden units of `g`; 0 for a linear function.
 #' @param climate Use covariates? `FALSE` gives the global-physics baseline.
 #' @param initial Parent material: `clay` (length 1 or B) and `primary`
-#'   (length 1), kg m-3.
+#'   (length 1), kg m-3, and optionally `iron` (length 1 or B), the iron
+#'   oxides inherited from it (as Fe, kg m-3; not fitted).
 #' @param weight_sd Prior standard deviation of the weights of `g` (on the
 #'   unconstrained parameter scale per standardised covariate unit).
 #' @param site_sd Prior standard deviation of the site deviations (on the
@@ -52,6 +53,10 @@
 #' @param age_sd Prior standard deviation of the log age, one value or one
 #'   per profile (with `fit_age`).
 #' @param seed Seed for the initial weights of a hidden layer.
+#' @param fixed Parameters known for each profile, neither learned nor
+#'   shared: a named list of values on the physical scale, one value or one
+#'   per profile (e.g. the atmospheric deposition `bdep` from the rainfall
+#'   and the distance to the coast, [pg_deposition()]).
 #' @inheritParams pg_fit
 #' @return A list of class `pg_dpl` with the fitted function (`intercept`,
 #'   `weights`, covariate `centre` and `scale`), `shared` values,
@@ -85,9 +90,10 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
                        forcing = NULL, start = NULL, steps = 50, sigma = 0.1,
                        prior_sd = 2, weight_sd = 1, site_sd = NULL, iter = 300, lr = 0.05,
                        processes = c("carbon", "weathering", "illuviation", "bioturbation"),
-                       fit_age = FALSE, age_sd = 1, seed = 1L, verbose = FALSE) {
+                       fit_age = FALSE, age_sd = 1, seed = 1L, fixed = NULL, verbose = FALSE) {
   design <- pg_obs_design(obs, grid)
   B <- design$n_profiles
+  dpl_check_fixed(fixed, learn, shared, B)
   if (length(age) != B || length(site) != B) {
     stop("`age` and `site` must have one value per profile.", call. = FALSE)
   }
@@ -126,6 +132,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   age_sd_t <- dpl_tensor(rep_len(age_sd, B))
   log_age <- log_age0$clone()
   clay_obs <- dpl_tensor(rep_len(initial$clay, B))
+  iron0 <- dpl_iron(initial$iron, B)
   free <- c(
     net[c("intercept", "shared")],
     if (climate) net[intersect(c("W", "W1", "b1", "W2"), names(net))],
@@ -141,8 +148,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   for (i in seq_len(iter)) {
     opt$zero_grad()
     U <- dpl_centre(net$U)
-    params <- dpl_params(net, start, learn, shared, Xt, site_idx, climate, U)
-    state <- dpl_state(net, clay_obs, grid, B)
+    params <- dpl_fix(dpl_params(net, start, learn, shared, Xt, site_idx, climate, U), fixed, B)
+    state <- dpl_state(net, clay_obs, grid, B, iron0)
     sim <- pg_simulate(params, grid, years = torch::torch_exp(log_age), steps = steps, forcing = forcing,
                        state = state, processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
@@ -207,6 +214,10 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #'   the fitted factor.
 #' @param forcing A [pg_forcing()] list for the profiles.
 #' @param vars Variables to predict.
+#' @param fixed Parameters known for each profile, as in [pg_fit_dpl()].
+#' @param initial_iron Iron oxides inherited from the parent material of each
+#'   profile (as Fe, kg m-3), as `initial$iron` in [pg_fit_dpl()]; `NULL`
+#'   for none.
 #' @return `obs` with columns `pred_<var>` added.
 #' @export
 #' @examplesIf torch::torch_is_installed()
@@ -225,15 +236,17 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #' pg_predict_dpl(m, new, g, age = 2000, covariates = data.frame(temp = 12),
 #'                initial_clay = 100, forcing = pg_forcing(temp = 12), vars = "soc")
 pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forcing = NULL,
-                           vars = c("soc", "clay")) {
+                           vars = c("soc", "clay"), fixed = NULL, initial_iron = NULL) {
   B <- length(age)
+  dpl_check_fixed(fixed, model$learn, model$shared, B)
   X <- as.matrix(covariates)
   if (nrow(X) == 1L && B > 1L) X <- X[rep(1L, B), , drop = FALSE]
   Xt <- dpl_tensor(sweep(sweep(X, 2, model$centre), 2, model$scale, "/"))
   net <- lapply(model$net[setdiff(names(model$net), "U")], dpl_tensor)
   start <- do.call(pg_params, c(model$start, list(B = 1L)))
-  params <- dpl_params(net, start, model$learn, model$shared, Xt, seq_len(B), model$climate)
-  state <- dpl_state(net, dpl_tensor(rep_len(initial_clay, B)), grid, B)
+  params <- dpl_fix(dpl_params(net, start, model$learn, model$shared, Xt, seq_len(B), model$climate),
+                    fixed, B)
+  state <- dpl_state(net, dpl_tensor(rep_len(initial_clay, B)), grid, B, dpl_iron(initial_iron, B))
   sim <- pg_simulate(params, grid, years = dpl_tensor(age), steps = model$steps,
                      forcing = forcing, state = state, processes = model$processes)
   probe <- obs[, c("profile", "top", "bottom")]
@@ -308,20 +321,58 @@ dpl_params <- function(net, start, learn, shared, Xt, site, climate, U = NULL) {
   pg_constrain(raw)
 }
 
+# Parameters known per profile replace the start values.
+dpl_fix <- function(params, fixed, B) {
+  for (nm in names(fixed)) params[[nm]] <- dpl_tensor(rep_len(as.numeric(fixed[[nm]]), B))
+  params
+}
+
+dpl_check_fixed <- function(fixed, learn, shared, B) {
+  if (is.null(fixed)) return(invisible())
+  nm <- names(fixed)
+  if (!is.list(fixed) || is.null(nm) || any(!nzchar(nm))) {
+    stop("`fixed` must be a named list.", call. = FALSE)
+  }
+  bad <- setdiff(nm, names(pg_params(B = 1L)))
+  if (length(bad)) stop("Unknown parameter(s) in `fixed`: ", paste(bad, collapse = ", "), call. = FALSE)
+  both <- intersect(nm, c(learn, shared))
+  if (length(both)) {
+    stop("Parameter(s) both fixed and learned or shared: ", paste(both, collapse = ", "), call. = FALSE)
+  }
+  for (k in nm) {
+    v <- fixed[[k]]
+    if (!is.numeric(v) || !length(v) %in% c(1L, B) || any(!is.finite(v))) {
+      stop("`fixed$", k, "` must be finite, one value or one per profile.", call. = FALSE)
+    }
+  }
+  invisible()
+}
+
 # Site deviations constrained to sum to zero over sites (rows).
 dpl_centre <- function(U) {
   if (is.null(U)) return(NULL)
   U - U$mean(dim = 1L, keepdim = TRUE)
 }
 
-dpl_state <- function(net, clay_obs, grid, B) {
+dpl_state <- function(net, clay_obs, grid, B, iron = NULL) {
   col <- function(x) x$unsqueeze(2)$expand(c(B, grid$n))
   zero <- torch::torch_zeros(B, grid$n, dtype = torch::torch_float64())
-  list(
+  out <- list(
     Cf = zero, Cs = zero,
     P = col(torch::torch_exp(net$log_primary)$expand(B)),
     Cl = col(clay_obs * torch::torch_exp(net$log_clay))
   )
+  if (!is.null(iron)) out$Fo <- col(iron)$clone()
+  out
+}
+
+# Inherited iron oxides per profile, or NULL.
+dpl_iron <- function(iron, B) {
+  if (is.null(iron)) return(NULL)
+  if (!is.numeric(iron) || !length(iron) %in% c(1L, B) || any(!is.finite(iron) | iron < 0)) {
+    stop("The inherited iron must be finite and non-negative, one value or one per profile.", call. = FALSE)
+  }
+  dpl_tensor(rep_len(iron, B))
 }
 
 # Pooled chronofunction across sites: for each held-out horizon, regress the

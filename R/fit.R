@@ -1,10 +1,11 @@
-.pg_vars <- c("soc", "clay", "primary", "bs", "ph")
+.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron")
 
 state_var <- function(state, var) {
   switch(var,
     soc = state$Cf + state$Cs,
     clay = state$Cl,
     primary = state$P,
+    iron = state$Fo,
     stop("Unknown variable: ", var, call. = FALSE)
   )
 }
@@ -18,9 +19,11 @@ state_var <- function(state, var) {
 #' @param obs Data frame with columns `profile` (integer, 1 to B), `top` and
 #'   `bottom` (cm, as in `aqp`) and one column per observed variable
 #'   (`soc`, `clay` or `primary`, kg m-3; `bs`, base saturation, %; `ph`,
-#'   pH in water; `NA` allowed; values at or below 0 are treated as missing,
+#'   pH in water; `iron`, iron of the oxides as Fe, the dithionite-extractable
+#'   iron, kg m-3; `NA` allowed; values at or below 0 are treated as missing,
 #'   since errors are on the log scale). `bs` and `ph` need the exchangeable bases
-#'   of the simulation (processes `"leaching"` or `"biocycling"`).
+#'   of the simulation (processes `"leaching"` or `"biocycling"`), `iron` its
+#'   iron oxides (process `"iron_oxides"`).
 #' @param grid A [pg_grid()].
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
@@ -82,6 +85,9 @@ pg_observe <- function(x, design, vars = design$vars, params = NULL) {
       if (is.null(params)) stop("`params` is required for `", v, "`.", call. = FALSE)
       if (is.null(s$Bx)) stop("`", v, "` needs the exchangeable bases (`Bx`): simulate with ",
                               "\"leaching\" or \"biocycling\".", call. = FALSE)
+    }
+    if (v == "iron" && is.null(s$Fo)) {
+      stop("`iron` needs the iron oxides (`Fo`): simulate with \"iron_oxides\".", call. = FALSE)
     }
     switch(v,
       # base saturation of the horizon: its bases over its CEC (%)
