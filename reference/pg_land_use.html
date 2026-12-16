@@ -19,7 +19,7 @@ values, listed with their ranges and sources by pg_land_use_ranges()
 
     <a class="navbar-brand me-2" href="../index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -145,9 +145,12 @@ m-2 yr-1, <code>h_exp</code>), taken from the root zone; needs <code>"leaching"<
 
 
 <dt id="arg-nitrate">nitrate<a class="anchor" aria-label="anchor" href="#arg-nitrate"></a></dt>
-<dd><p>Nitrate leached (molc m-2 yr-1): mobile anions that leave
-with the percolating water and carry bases out (<code>adep</code>, section 4.5 of
-<code>design/design.md</code>); needs <code>"leaching"</code>.</p></dd>
+<dd><p>Nitrate leached where the drainage allows it (molc m-2
+yr-1): mobile anions that leave with the percolating water and carry
+bases out (<code>adep</code>, section 4.5 of <code>design/design.md</code>). The flux is at
+most the percolation times the nitrate concentration of the drainage
+of fertilised maize (15.2 mg N L-1, 1.09 molc m-3; Tan et al. 2002), so it falls where
+little water drains; needs <code>"leaching"</code>.</p></dd>
 
 
 <dt id="arg-erosion">erosion<a class="anchor" aria-label="anchor" href="#arg-erosion"></a></dt>

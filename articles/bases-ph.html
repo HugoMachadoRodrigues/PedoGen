@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -280,8 +280,13 @@ from depth; simulated, 4.7 at the surface, and right in the Bt. Taking
 bases up to 1 m deep (<code>zb_zr</code> = 3.3, <code>kb</code> = 1e-4)
 brings the Honcut pH bias from -0.44 to -0.12, but it saturates the
 topsoil of the 3 Myr Merced terrace, where hardly any water percolates
-(base saturation RMSE 12.0 to 21.5 %). With no record of the vegetation
-of each profile, the default stays (<code>dev/sci_roots.R</code>,
+(base saturation RMSE 12.0 to 21.5 %). One depth for every site does not
+fit; the vegetation differs. The oldest Honcut profiles are under an oak
+savanna with blue oak, whose roots reach many metres; Merced’s sites
+were chosen in grassland (USGS Bulletins 1590-G and 1590-A). The package
+default stays at 1, and the chronosequence scenarios take bases up to 1
+m at Honcut only: the pH bias there falls from -0.44 to -0.11 and the
+published orders are unchanged (<code>dev/sci_roots.R</code>,
 <code>design/design.md</code>, section 4.5).</p>
 <div class="section level3">
 <h3 id="one-coupled-step">One coupled step<a class="anchor" aria-label="anchor" href="#one-coupled-step"></a>

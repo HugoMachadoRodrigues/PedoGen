@@ -31,13 +31,22 @@ carbon, clay, base saturation and pH.
 
 ## Installation
 
+Binary packages for Windows, macOS and Linux, with soilKey, from
+[r-universe](https://hugomachadorodrigues.r-universe.dev):
+
 \
-`# install.packages("remotes")`\
-`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"HugoMachadoRodrigues/PedoGen"``, build_vignettes ``=`` ``TRUE``)`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"PedoGen"``, repos ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"https://hugomachadorodrigues.r-universe.dev"``,`\
+`                                      ``"https://cloud.r-project.org"``)``)`\
 `torch``::`[`install_torch`](https://torch.mlverse.org/docs/reference/install_torch.html)`(``)`` ``# once, downloads the torch libraries`
 
-Classification needs soilKey
-(`remotes::install_github("HugoMachadoRodrigues/soilKey")`); horizon
+Or from GitHub, built from the source:
+
+\
+`# install.packages("remotes")`\
+`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"HugoMachadoRodrigues/PedoGen"``, build_vignettes ``=`` ``TRUE``)`
+
+Classification needs soilKey (installed with PedoGen from r-universe, or
+`remotes::install_github("HugoMachadoRodrigues/soilKey")`); horizon
 tables become `SoilProfileCollection`s when
 [aqp](https://ncss-tech.github.io/aqp/) is installed.
 
@@ -115,7 +124,10 @@ carbon, bulk density, exchangeable cations, pH, iron and colour.
 ## Citation
 
 `citation("PedoGen")` gives the reference to cite. Each release is
-archived on Zenodo with a DOI.
+archived on Zenodo:
+[10.5281/zenodo.25297646](https://doi.org/10.5281/zenodo.25297646) cites
+all versions, and each version has its own DOI (0.1.0:
+[10.5281/zenodo.25297647](https://doi.org/10.5281/zenodo.25297647)).
 
 ## Status
 

@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -295,12 +295,12 @@ molc m⁻² yr⁻¹.</p>
 <span>             row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
-<col width="4%">
 <col width="3%">
 <col width="2%">
-<col width="2%">
-<col width="5%">
-<col width="81%">
+<col width="1%">
+<col width="1%">
+<col width="4%">
+<col width="85%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">setting</th>
@@ -406,7 +406,7 @@ fertiliser (wheat Ca + Mg)</td>
 <td align="left">Nitrate leached from fertilised fields: maize 57.4 kg N
 ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12
 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or
-acidity</td>
+acidity, at most the drainage times 15.2 mg N L-1 (Tan et al. 2002)</td>
 </tr>
 <tr class="odd">
 <td align="left">erosion</td>
@@ -548,9 +548,15 @@ and 29.0 under wheat, means of 20 and 12 field studies (Zhou and
 Butterbach-Bahl 2014). Nitrate is a mobile anion: it leaves with
 cations, bases where the soil is saturated, acidity where it is not. It
 adds to the mobile anions of the leaching water (<span class="math inline">\(a_\mathrm{dep}\)</span>, vignette <em>Exchange
-complex, leaching, biocycling and soil reaction</em>):</p>
-<p><span class="math display">\[F_i = \mathrm{BS}_i\,(q\,c_b +
-a_\mathrm{dep} + n_\mathrm{NO_3}) .\]</span></p>
+complex, leaching, biocycling and soil reaction</em>), but only as far
+as water drains: at most the percolation <span class="math inline">\(q\)</span> times the nitrate concentration of the
+drainage of fertilised maize, 15.2 mg N L⁻¹ (<span class="math inline">\(c_{\mathrm{NO_3}}\)</span> = 1.09 molc m⁻³; Tan et
+al. 2002),</p>
+<p><span class="math display">\[F_i = \mathrm{BS}_i\,\big(q\,c_b +
+a_\mathrm{dep} + \min(n_\mathrm{NO_3},\; q\,c_{\mathrm{NO_3}})\big)
+.\]</span></p>
+<p>Where little water drains, little nitrate leaves: at 5 mm a year
+0.005 molc m⁻² instead of 0.41.</p>
 </div>
 <div class="section level3">
 <h3 id="erosion">Erosion<a class="anchor" aria-label="anchor" href="#erosion"></a>

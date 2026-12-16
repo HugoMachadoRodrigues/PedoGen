@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,16 +98,21 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<p>Binary packages for Windows, macOS and Linux, with soilKey, from <a href="https://hugomachadorodrigues.r-universe.dev" class="external-link">r-universe</a>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"HugoMachadoRodrigues/PedoGen"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"PedoGen"</span>, repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://hugomachadorodrigues.r-universe.dev"</span>,</span>
+<span>                                      <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/install_torch.html" class="external-link">install_torch</a></span><span class="op">(</span><span class="op">)</span> <span class="co"># once, downloads the torch libraries</span></span></code></pre></div>
-<p>Classification needs soilKey (<code>remotes::install_github("HugoMachadoRodrigues/soilKey")</code>); horizon tables become <code>SoilProfileCollection</code>s when <a href="https://ncss-tech.github.io/aqp/" class="external-link">aqp</a> is installed.</p>
+<p>Or from GitHub, built from the source:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"HugoMachadoRodrigues/PedoGen"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>Classification needs soilKey (installed with PedoGen from r-universe, or <code>remotes::install_github("HugoMachadoRodrigues/soilKey")</code>); horizon tables become <code>SoilProfileCollection</code>s when <a href="https://ncss-tech.github.io/aqp/" class="external-link">aqp</a> is installed.</p>
 </div>
 <div class="section level2">
 <h2 id="a-first-simulation">A first simulation<a class="anchor" aria-label="anchor" href="#a-first-simulation"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/HugoMachadoRodrigues/PedoGen" class="external-link">PedoGen</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pg_grid.html">pg_grid</a></span><span class="op">(</span>depth <span class="op">=</span> <span class="fl">2</span>, dz <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span>            <span class="co"># 40 layers of 5 cm</span></span>
@@ -120,7 +125,7 @@
 <span><span class="fu"><a href="reference/pg_as_horizons.html">pg_as_horizons</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span>                            <span class="co"># horizon table or SoilProfileCollection</span></span>
 <span><span class="fu"><a href="reference/pg_textural_ratio.html">pg_textural_ratio</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span>                         <span class="co"># one value per profile</span></span></code></pre></div>
 <p>Gradients flow through the whole simulation:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pg_unconstrain.html">pg_unconstrain</a></span><span class="op">(</span><span class="fu"><a href="reference/pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">raw</span><span class="op">$</span><span class="va">kd</span><span class="op">$</span><span class="fu">requires_grad_</span><span class="op">(</span><span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pg_textural_ratio.html">pg_textural_ratio</a></span><span class="op">(</span><span class="fu"><a href="reference/pg_simulate.html">pg_simulate</a></span><span class="op">(</span><span class="fu"><a href="reference/pg_unconstrain.html">pg_constrain</a></span><span class="op">(</span><span class="va">raw</span><span class="op">)</span>, <span class="va">g</span>, years <span class="op">=</span> <span class="fl">1e5</span>, steps <span class="op">=</span> <span class="fl">100</span><span class="op">)</span><span class="op">)</span></span>
@@ -321,6 +326,8 @@
 <ul class="list-unstyled">
 <li><a href="https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://doi.org/10.5281/zenodo.25297646" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25297646.svg" alt="DOI"></a></li>
+<li><a href="https://hugomachadorodrigues.r-universe.dev/PedoGen" class="external-link"><img src="https://hugomachadorodrigues.r-universe.dev/badges/PedoGen" alt="r-universe"></a></li>
+<li><a href="https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R" class="external-link"><img src="https://img.shields.io/badge/coverage-94.6%25-brightgreen" alt="coverage"></a></li>
 </ul>
 </div>
 

@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -845,7 +845,7 @@ set.</li>
 </tr>
 <tr class="odd">
 <td align="left">literature</td>
-<td align="right">3</td>
+<td align="right">13</td>
 </tr>
 <tr class="even">
 <td align="left">measured</td>
@@ -857,7 +857,7 @@ set.</li>
 </tr>
 <tr class="even">
 <td align="left">order of magnitude</td>
-<td align="right">42</td>
+<td align="right">32</td>
 </tr>
 </tbody>
 </table>
@@ -867,19 +867,25 @@ rates to measured profiles</em> and <em>Learning rates from soil-forming
 factors</em>). Several defaults differ from the values the
 chronosequence scenarios use, such as the uptake of bases
 <code>kb</code> and the leaching concentration <code>cb</code>; the
-<code>source</code> column says so.</p>
+<code>source</code> column says so. The orders of magnitude were checked
+against the literature: most lie within a published range, which
+<code>source</code> gives; <code>ks</code> and <code>yb</code> lie
+outside (the turnover of stable carbon is a factor 1.5 slower than in
+ICBM and Century, and the bases of the parent material lower than in an
+average granite); the rates per unit of soil volume (weathering,
+illuviation, biocycling) have no published equivalent.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">src</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"process"</span>, <span class="st">"default"</span>, <span class="st">"basis"</span>, <span class="st">"source"</span>, <span class="st">"valid_for"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>             row.names <span class="op">=</span> <span class="cn">FALSE</span>, col.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Parameter"</span>, <span class="st">"Process"</span>, <span class="st">"Default"</span>, <span class="st">"Basis"</span>,</span>
 <span>                                              <span class="st">"Source"</span>, <span class="st">"Appropriate for"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
-<col width="3%">
-<col width="5%">
+<col width="1%">
 <col width="2%">
-<col width="6%">
-<col width="55%">
-<col width="27%">
+<col width="1%">
+<col width="2%">
+<col width="79%">
+<col width="12%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Parameter</th>
@@ -895,8 +901,12 @@ chronosequence scenarios use, such as the uptake of bases
 <td align="left">carbon</td>
 <td align="right">3.00e-01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Not fitted in
-M4.</td>
+<td align="left">Published: 0.06-0.30 arable inputs, Ultuna; 0.16-0.17
+Rothamsted arable; the default is within it. Andren and Katterer 1997
+ICBM, Ecol. Appl. 7:1226-1236, parameters as in SoilR ICBMModel <a href="https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html" class="external-link uri">https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html</a>;
+Coleman et al. 2024 RothC description, Rothamsted URL. ICBM inputs 0.057
+to 0.19+0.095 kg C m-2 yr-1; RothC 1.6-1.7 t C ha-1 yr-1. Default at the
+top of arable values; forest inputs not checked</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -904,8 +914,11 @@ M4.</td>
 <td align="left">carbon</td>
 <td align="right">1.50e-01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. M4 fits give
-0.35-1.03 m per chronosequence (m4-results.md).</td>
+<td align="left">Published: 0.11-0.41 m e-folding depth of roots by
+biome; global 0.29 m; the default is within it. Jackson et al. 1996
+Oecologia 108:389-411, doi 10.1007/BF00333714. e-folding depth = -1/ln
+beta cm: tundra 0.913 gives 11 cm, temperate coniferous 0.976 gives 41
+cm. Roots only; litter input is shallower</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -913,7 +926,13 @@ M4.</td>
 <td align="left">carbon</td>
 <td align="right">5.00e-01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation.</td>
+<td align="left">Published: 0.8 young pool ICBM; 0.3 RPM and 10 DPM
+RothC; 4.9-7.3 Century litter and active; the default is within it.
+Andren and Katterer 1997 ICBM, Ecol. Appl. 7:1226-1236, parameters as in
+SoilR ICBMModel <a href="https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html" class="external-link uri">https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html</a>;
+RothC: Coleman et al. 2024 Rothamsted URL. Same two-pool structure as
+ICBM, whose k1 is 0.8 yr-1 times r 1-1.32. RothC rates are maximal,
+before modifiers</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -921,26 +940,40 @@ M4.</td>
 <td align="left">carbon</td>
 <td align="right">4.00e-03</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. M4 fits give
-0.0028-0.0061 yr-1 on four USGS chronosequences (m4-results.md).</td>
+<td align="left">Published: 0.006 ICBM old pool; 0.0068 Century passive;
+0.02 RothC HUM; the default is outside it. Andren and Katterer 1997
+ICBM, Ecol. Appl. 7:1226-1236, parameters as in SoilR ICBMModel <a href="https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html" class="external-link uri">https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html</a>;
+Parton et al. 1987 SSSAJ 51:1173, doi 10.2136/sssaj1987.0361. Default
+below the published old-pool rates by a factor 1.5; those are
+reference-condition rates, PedoGen folds climate in. M4 fits
+0.0028-0.0061</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
 <td align="left">h</td>
 <td align="left">carbon</td>
 <td align="right">1.50e-01</td>
-<td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation.</td>
+<td align="left">literature</td>
+<td align="left">Published: 0.125 straw to 0.25-0.34 manure ICBM;
+0.15-0.24 to BIO+HUM in RothC; the default is within it. Andren and
+Katterer 1997 ICBM, Ecol. Appl. 7:1226-1236, parameters as in SoilR
+ICBMModel <a href="https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html" class="external-link uri">https://search.r-project.org/CRAN/refmans/SoilR/html/ICBMModel.html</a>;
+RothC Coleman et al. 2024. RothC share to BIO+HUM is 1/1+x, x = 1.67
+1.85+1.60 exp -0.0786 clay: 0.15 at 0 % clay, 0.24 at 50 %. ICBM h is
+the same quantity</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
 <td align="left">D0</td>
 <td align="left">bioturbation</td>
 <td align="right">1.00e-04</td>
-<td align="left">order of magnitude</td>
+<td align="left">literature</td>
 <td align="left">Chosen so a 10 kyr profile forms a textural B
 (design.md decision log 2026-12-11). M4 fits give 2e-6 to 1.5e-5 m2 yr-1
-(m4-results.md).</td>
+(m4-results.md). Published: 0.39-2.12 cm2 yr-1 = 0.4e-4 to 2.1e-4 m2
+yr-1; the default is within it. Astete et al. 2015 Soil Science 180:2-9,
+doi 10.1097/SS.0000000000000109. Mean biodiffusion coefficients for
+earthworms, ants and termites; 1 cm2 yr-1 = 1e-4 m2 yr-1</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -951,7 +984,10 @@ percolation (textural B test profile)</td>
 <td align="left">order of magnitude</td>
 <td align="left">Chosen with D0 so a 10 kyr profile forms a textural B
 (design.md decision log 2026-12-11). M4 fits give 0.02-2.5 m, weakly
-constrained.</td>
+constrained. No published value of the same quantity found in the
+literature review of 2026-12-16. None found. Same exponential form used
+by VSOIL after Jagercikova et al. 2014; their fitted depths were not
+accessible</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -962,7 +998,11 @@ percolation (textural B test profile)</td>
 <td align="left">order of magnitude</td>
 <td align="left">M2 default chosen to form a textural B in 10 kyr
 (design.md decision log 2026-12-11). M4 fits give 5e-6 to 3e-5 yr-1
-(m4-results.md).</td>
+(m4-results.md). No published value of the same quantity found in the
+literature review of 2026-12-16. Palandri and Kharaka 2004 USGS OFR
+2004-1068, <a href="https://pubs.usgs.gov/of/2004/1068/" class="external-link uri">https://pubs.usgs.gov/of/2004/1068/</a>. Published rates are
+per unit mineral surface area; conversion needs specific surface area,
+so not done</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -970,9 +1010,14 @@ percolation (textural B test profile)</td>
 <td align="left">Ea</td>
 <td align="left">weathering</td>
 <td align="right">6.00e+01</td>
-<td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. design.md 4.3
-states the default only.</td>
+<td align="left">literature</td>
+<td align="left">Published: 51-62.5 kJ mol-1 for watershed weathering;
+38-80 for single silicates; the default is within it. White and Blum
+1995 GCA, doi <a href="https://doi.org/10.1016/0016-7037%2895%2900078-E" class="external-link uri">https://doi.org/10.1016/0016-7037%2895%2900078-E</a>; White
+et al. 1999 GCA, doi <a href="https://doi.org/10.1016/S0016-7037%2899%2900250-1" class="external-link uri">https://doi.org/10.1016/S0016-7037%2899%2900250-1</a>;
+Palandri and Kharaka 2004 USGS OFR 2004-. Si and Na fluxes 59.4 and
+62.5; columns 56 and 61, watersheds Si 51. Neutral Ea albite 69.8,
+K-feldspar 38, forsterite 79. Kaolinisation shares Ea: no source</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -981,7 +1026,10 @@ states the default only.</td>
 <td align="right">1.00e+00</td>
 <td align="left">order of magnitude</td>
 <td align="left">M2 default chosen to form a textural B in 10 kyr
-(design.md decision log 2026-12-11); no source for the value.</td>
+(design.md decision log 2026-12-11); no source for the value. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. No published e-folding depth of bulk weathering
+intensity found</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -991,7 +1039,10 @@ percolation (textural B test profile)</td>
 <td align="right">5.00e-01</td>
 <td align="left">order of magnitude</td>
 <td align="left">M2 default chosen to form a textural B in 10 kyr
-(design.md decision log 2026-12-11); no source for the value.</td>
+(design.md decision log 2026-12-11); no source for the value. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. No published clay yield of weathered primary
+minerals found</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -1002,7 +1053,9 @@ percolation (textural B test profile)</td>
 <td align="left">order of magnitude</td>
 <td align="left">M2 default chosen to form a textural B in 10 kyr
 (design.md decision log 2026-12-11). M4 fits give 7e-5 to 4e-4 yr-1
-(m4-results.md).</td>
+(m4-results.md). No published value of the same quantity found in the
+literature review of 2026-12-16. None found. SoilGen uses event-based
+splash detachment, not an annual first-order rate</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -1012,7 +1065,9 @@ percolation (textural B test profile)</td>
 <td align="right">2.50e-01</td>
 <td align="left">order of magnitude</td>
 <td align="left">M2 default chosen to form a textural B in 10 kyr
-(design.md decision log 2026-12-11); no source for the value.</td>
+(design.md decision log 2026-12-11); no source for the value. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. No comparable depth found</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -1023,7 +1078,12 @@ percolation (textural B test profile)</td>
 <td align="left">order of magnitude</td>
 <td align="left">Filter coefficient as in SoilGen (design.md 4.4); value
 chosen for the M2 test profile. M4 fits give 3.2-19.5 m-1
-(m4-results.md).</td>
+(m4-results.md). Published: 2 m-1 reference filter coefficient at 0.1 m
+h-1 pore water velocity; not the same quantity, so not comparable.
+Opolot, Yu and Finke 2015 Quat. Int., doi 10.1016/j.quaint.2014.02.017,
+citing Foth and Ellis 1996 and Jarvis et al. 1999. SoilGen value from
+Jarvis et al. 1999; it varies with velocity, so it is not directly the
+annual PedoGen value. M4 fits 3.2-19.5</td>
 <td align="left">Holocene loamy soil at 15 degC and 0.3 m yr-1
 percolation (textural B test profile)</td>
 </tr>
@@ -1033,7 +1093,13 @@ percolation (textural B test profile)</td>
 <td align="right">2.00e+00</td>
 <td align="left">order of magnitude</td>
 <td align="left">design.md 4.5 gives 2 molc kg-1 for feldspar-rich rock;
-no reference cited. Kept fixed in the M6 scenarios.</td>
+no reference cited. Kept fixed in the M6 scenarios. Published: 3.1 molc
+kg-1 average granite; about 7-11 basalt; the default is outside it.
+Blatt and Tracy 1996 average granite, 2485 analyses, as in <a href="https://en.wikipedia.org/wiki/Granite" class="external-link uri">https://en.wikipedia.org/wiki/Granite</a>; basalt Philpotts
+and Ague 2009 via <a href="https://en.wikipedia.org/wiki/Basalt" class="external-link uri">https://en.wikipedia.org/wiki/Basalt</a>. Ca, Mg, Na, K
+oxides of whole rock converted to molc kg-1. Default is below granite;
+holds only if part of the bases stays in unweathered K-feldspar or
+mica</td>
 <td align="left">feldspar-rich parent rock</td>
 </tr>
 <tr class="even">
@@ -1052,17 +1118,27 @@ scenarios use 0.0562)</td>
 <td align="left">leaching</td>
 <td align="right">4.00e+01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Kept fixed in the
-M6 scenarios (m6-bases-results.md).</td>
+<td align="left">Published: 19.6 per kg clay by regression; 24-40
+semiactive and 40-60 active clay; 1-15 kaolinite, 80-150 smectite; the
+default is within it. Opolot, Yu and Finke 2015 Quat. Int., doi
+10.1016/j.quaint.2014.02.017, citing F; Soil Survey Staff 2014 Keys to
+Soil Taxonomy 12th ed., <a href="https://www.css.cornell.edu/courses/260/2014_Keys_to_Soil_Taxonomy.pdf" class="external-link uri">https://www.css.cornell.edu/courses/260/2014_Keys_to_Soil_Taxonomy.pdf</a>.
+Foth and Ellis: CEC mmolc kg-1 = 32 + 36.7 OC % + 1.96 clay %. Taxonomy
+ratios CEC7 per % clay x 100. Default is the semiactive to active
+boundary</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
 <td align="left">a_om</td>
 <td align="left">leaching</td>
 <td align="right">3.00e+02</td>
-<td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Kept fixed in the
-M6 scenarios (m6-bases-results.md).</td>
+<td align="left">literature</td>
+<td align="left">Published: 367 per kg OC by regression; 172-860 per kg
+OC from 100-500 per kg humus; the default is within it. Opolot, Yu and
+Finke 2015 Quat. Int., doi 10.1016/j.quaint.2014.02.017, citing F; Brady
+and Weil 2002 Table 8.1 as given by CTAHR Maui Soil, <a href="https://www3.ctahr.hawaii.edu/MauiSoil/a_factor_mineralogy.aspx" class="external-link uri">https://www3.ctahr.hawaii.edu/MauiSoil/a_factor_mineralogy.aspx</a>.
+Foth and Ellis 36.7 mmolc kg-1 per % OC = 367 cmolc per kg C. Humus
+100-500 per kg OM times 1.72 OM per OC</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -1072,7 +1148,10 @@ M6 scenarios (m6-bases-results.md).</td>
 <td align="left">order of magnitude</td>
 <td align="left">Order of base uptake by forests (design.md 4.6). The M6
 scenarios use 1e-4, chosen with cb on the chronosequences
-(m6-kb-results.md).</td>
+(m6-kb-results.md). No published value of the same quantity found in the
+literature review of 2026-12-16. None read. Forest uptake fluxes are in
+kg ha-1 yr-1; converting needs the exchangeable stock. A primary uptake
+table could not be accessed</td>
 <td align="left">Forest-like uptake; 1e-4 for the USGS Bulletin 1590
 chronosequences</td>
 </tr>
@@ -1080,9 +1159,12 @@ chronosequences</td>
 <td align="left">zr</td>
 <td align="left">biocycling</td>
 <td align="right">3.00e-01</td>
-<td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Used unchanged in
-the M6 scenarios (m6-bases-results.md).</td>
+<td align="left">literature</td>
+<td align="left">Published: 0.29 m global mean root e-folding depth;
+0.11-0.41 m by biome; the default is within it. Jackson et al. 1996
+Oecologia 108:389-411, doi 10.1007/BF00333714. Global beta 0.966 gives
+-1/ln 0.966 = 29 cm. Root biomass profile used as proxy for water uptake
+depth</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -1112,7 +1194,12 @@ chronosequences</td>
 <td align="right">5.00e+00</td>
 <td align="left">order of magnitude</td>
 <td align="left">design.md 4.7: Al3+ hydrolyses and leaves the exchange
-complex above about pH 5.5; no reference or fit given.</td>
+complex above about pH 5.5; no reference or fit given. Published:
+exchangeable and soluble Al small above pH 5.2-5.5 water; the default is
+within it. HU Berlin tropical soils pages citing Brady and Weil 2002 and
+Marschner 1995, <a href="https://www.bodenkunde-projekte.hu-berlin.de/tropics/pcboku10.agrar.hu-berlin.de/cocoon/tropen/al_tox.html" class="external-link uri">https://www.bodenkunde-projekte.hu-berlin.de/tropics/pcboku10.agrar.hu-berlin.de/cocoon/tropen/al_tox.html</a>.
+Threshold where Al becomes negligible, not the 50 % point; with the 0.25
+width the default gives 12 % Al at pH 5.5</td>
 <td align="left">any soil</td>
 </tr>
 <tr class="even">
@@ -1120,17 +1207,20 @@ complex above about pH 5.5; no reference or fit given.</td>
 <td align="left">kaolinisation</td>
 <td align="right">1.00e-06</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. design.md 4.4.3
-states the default only (half of the 2:1 clay kaolinised in about 0.7
-Myr).</td>
+<td align="left">No published value of the same quantity found in the
+literature review of 2026-12-16. None found. Literature gives smectite
+or feldspar to kaolinite reaction rates per mineral surface area, not a
+first-order rate of soil 2:1 clay</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
 <td align="left">a_kaol</td>
 <td align="left">kaolinisation</td>
 <td align="right">8.00e+00</td>
-<td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation.</td>
+<td align="left">literature</td>
+<td align="left">Published: 1-15; the default is within it. Brady and
+Weil 2002 Table 8.1 as given by CTAHR Maui Soil, <a href="https://www3.ctahr.hawaii.edu/MauiSoil/a_factor_mineralogy.aspx" class="external-link uri">https://www3.ctahr.hawaii.edu/MauiSoil/a_factor_mineralogy.aspx</a>.
+Kaolinite CEC range in cmolc kg-1, Brady and Weil 2002</td>
 <td align="left">kaolinitic clay</td>
 </tr>
 <tr class="even">
@@ -1139,15 +1229,21 @@ Myr).</td>
 <td align="right">2.00e-07</td>
 <td align="left">order of magnitude</td>
 <td align="left">Set five times slower than kaolinisation (design.md
-4.4.4); no reference cited.</td>
+4.4.4); no reference cited. No published value of the same quantity
+found in the literature review of 2026-12-16. None found. No first-order
+rate of kaolinite to gibbsite in soils found</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
 <td align="left">a_gib</td>
 <td align="left">gibbsite</td>
 <td align="right">1.00e+00</td>
-<td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation.</td>
+<td align="left">literature</td>
+<td align="left">Published: 0-5 net negative charge, or anion exchange
+up to 10; the default is within it. Brady and Weil 2002 Table 8.1 as
+given by CTAHR Maui Soil, <a href="https://www3.ctahr.hawaii.edu/MauiSoil/a_factor_mineralogy.aspx" class="external-link uri">https://www3.ctahr.hawaii.edu/MauiSoil/a_factor_mineralogy.aspx</a>.
+Gibbsite listed as +10 to -5 cmolc kg-1, positive values meaning anion
+exchange. pH dependent</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1157,7 +1253,12 @@ Myr).</td>
 <td align="left">order of magnitude</td>
 <td align="left">Iron of a granite, up to about 0.08 for a basalt
 (design.md 4.4.5); no reference cited. M6 scripts derive it from
-measured total Fe.</td>
+measured total Fe. Published: 0.022 average granite; 0.04-0.11 basalt;
+the default is within it. Blatt and Tracy 1996 average granite, 2485
+analyses, as in <a href="https://en.wikipedia.org/wiki/Granite" class="external-link uri">https://en.wikipedia.org/wiki/Granite</a>; basalt Philpotts
+and Ague 2009 via <a href="https://en.wikipedia.org/wiki/Basalt" class="external-link uri">https://en.wikipedia.org/wiki/Basalt</a>. Fe from Fe2O3 1.22
+% and FeO 1.68 % of granite; basalt FeO 5-14 %. Total rock Fe as an
+upper bound of the labile iron</td>
 <td align="left">granitic parent material</td>
 </tr>
 <tr class="odd">
@@ -1165,9 +1266,11 @@ measured total Fe.</td>
 <td align="left">iron_oxides</td>
 <td align="right">1.00e+00</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Fitted settings
-differ: 0.05 granitic and sedimentary, 0.07 mafic (design.md 4.4.5;
-m6-calibration-results.md).</td>
+<td align="left">Published: Neutral log k mol m-2 s-1 for silicates
+only; no magnetite or ilmenite rate read; not the same quantity, so not
+comparable. Palandri and Kharaka 2004 USGS OFR 2004-1068, <a href="https://pubs.usgs.gov/of/2004/1068/" class="external-link uri">https://pubs.usgs.gov/of/2004/1068/</a>. Magnetite and
+ilmenite are commonly called resistant; their rates were not in the
+version read. Fitted settings 0.05-0.07 suggest the default is high</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1175,8 +1278,11 @@ m6-calibration-results.md).</td>
 <td align="left">iron_oxides</td>
 <td align="right">1.00e+01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. The mafic setting
-fitted on Cowlitz River and Honcut uses 3 (design.md 4.4.5).</td>
+<td align="left">Published: 0.7-83 times albite: forsterite 83, diopside
+28, augite 3.9, enstatite 0.7; the default is within it. Palandri and
+Kharaka 2004 USGS OFR 2004-1068, <a href="https://pubs.usgs.gov/of/2004/1068/" class="external-link uri">https://pubs.usgs.gov/of/2004/1068/</a>. Ratio of neutral
+rate constants per unit area at 25 degC to albite log k -12.56;
+K-feldspar -12.41. Ignores surface area and glass</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -1245,8 +1351,11 @@ m6-calibration-results.md).</td>
 <td align="left">carbonates</td>
 <td align="right">3.00e+00</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. design.md 4.8
-describes it as Ca at soil CO2.</td>
+<td align="left">Published: about 1.5-6.7 molc m-3 for 0.1-10 % CO2 at
+25 degC; 3.1 at 1 %; the default is within it. aqion calcite dissolution
+example, <a href="https://www.aqion.de/sd/166" class="external-link uri">https://www.aqion.de/sd/166</a>. 0.53 mM Ca at atmospheric
+CO2, 25 degC, open system, scaled by the cube root of pCO2 as in design
+4.10.3, times 2 for molc. Scaling is mine</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1264,7 +1373,12 @@ describes it as Ca at soil CO2.</td>
 <td align="right">2.00e-01</td>
 <td align="left">order of magnitude</td>
 <td align="left">No source for 0.2; measured total analyses give Merced
-0.35, Ventura 0.29, Cowlitz River 0.23 (design.md 4.9).</td>
+0.35, Ventura 0.29, Cowlitz River 0.23 (design.md 4.9). Published: 0.39
+average granite; about 0.06-0.21 basalt; the default is within it. Blatt
+and Tracy 1996 average granite, 2485 analyses, as in <a href="https://en.wikipedia.org/wiki/Granite" class="external-link uri">https://en.wikipedia.org/wiki/Granite</a>; basalt Philpotts
+and Ague 2009 via <a href="https://en.wikipedia.org/wiki/Basalt" class="external-link uri">https://en.wikipedia.org/wiki/Basalt</a>. Na2O over the molc
+of Ca, Mg, Na, K oxides; basalt from CaO 10 %, MgO 5-12 %, alkalis 2-5 %
+taken as Na2O</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1418,9 +1532,13 @@ chronosequences</td>
 <td align="left">c_grey</td>
 <td align="left">colour</td>
 <td align="right">1.00e+00</td>
-<td align="left">order of magnitude</td>
+<td align="left">literature</td>
 <td align="left">Fixed at 1, the chroma of a gleyed matrix, in the
-colour fit (design.md 4.10.1); no reference cited.</td>
+colour fit (design.md 4.10.1); no reference cited. Published: chroma 1
+or less with value 4 or more, or 2 or less with redox concentrations;
+the default is within it. Soil Survey Staff 2014 Keys to Soil Taxonomy
+12th ed., <a href="https://www.css.cornell.edu/courses/260/2014_Keys_to_Soil_Taxonomy.pdf" class="external-link uri">https://www.css.cornell.edu/courses/260/2014_Keys_to_Soil_Taxonomy.pdf</a>.
+Colour criteria of aquic conditions and reduced matrices</td>
 <td align="left">any soil</td>
 </tr>
 <tr class="even">
@@ -1479,8 +1597,10 @@ chronosequences</td>
 <td align="right">1.00e-03</td>
 <td align="left">order of magnitude</td>
 <td align="left">Chosen, not fitted: no chronosequence of the data is
-gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence
-only.</td>
+gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence only. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. No published first-order reduction rate of soil
+iron oxides in comparable form found</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1489,8 +1609,10 @@ only.</td>
 <td align="right">1.00e-02</td>
 <td align="left">order of magnitude</td>
 <td align="left">Chosen, not fitted: no chronosequence of the data is
-gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence
-only.</td>
+gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence only. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. No comparable half-saturation constant
+found</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -1499,8 +1621,12 @@ only.</td>
 <td align="right">1.00e+01</td>
 <td align="left">order of magnitude</td>
 <td align="left">Chosen, not fitted: no chronosequence of the data is
-gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence
-only.</td>
+gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence only.
+Published: about 1e5 yr-1 at pH 8; falls 100-fold per pH unit, so about
+10 near pH 6; not the same quantity, so not comparable. Pham and Waite
+2008 GCA 72:3616, doi 10.1016/j.gca.2008.05.032. Fe2+ half-life of about
+3 min at pH 8, rate in OH- squared. Default matches acid soils only;
+extrapolation by pH is mine</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1509,8 +1635,10 @@ only.</td>
 <td align="right">1.00e-02</td>
 <td align="left">order of magnitude</td>
 <td align="left">Chosen, not fitted: no chronosequence of the data is
-gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence
-only.</td>
+gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence only. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. Fe2+ diffusion coefficient in water not verified
+in a source read</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -1519,8 +1647,10 @@ only.</td>
 <td align="right">3.00e+01</td>
 <td align="left">order of magnitude</td>
 <td align="left">Chosen, not fitted: no chronosequence of the data is
-gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence
-only.</td>
+gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence only. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. No published Fe2+ retardation factor for soils
+found</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1529,8 +1659,9 @@ only.</td>
 <td align="right">1.00e-02</td>
 <td align="left">order of magnitude</td>
 <td align="left">Chosen, not fitted: no chronosequence of the data is
-gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence
-only.</td>
+gleyed (design.md 4.10.2). Checked on a synthetic hydrosequence only. No
+published value of the same quantity found in the literature review of
+2026-12-16. None found. No comparable groundwater export rate found</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -1539,25 +1670,38 @@ only.</td>
 <td align="right">3.00e+01</td>
 <td align="left">order of magnitude</td>
 <td align="left">Effective CO2 diffusivity of a moist loam (design.md
-4.10.3); no reference cited.</td>
+4.10.3); no reference cited. Published: 505 m2 yr-1 in free air at 25
+degC; soil value is a fraction of it; not the same quantity, so not
+comparable. Incropera, Fundamentals of Heat and Mass Transfer 6th ed.,
+as in <a href="https://en.wikipedia.org/wiki/Mass_diffusivity" class="external-link uri">https://en.wikipedia.org/wiki/Mass_diffusivity</a>. CO2 in
+air 0.160 cm2 s-1. Default is 6 % of it, plausible for a moist loam, but
+no soil Ds/D0 range was verified</td>
 <td align="left">moist loam</td>
 </tr>
 <tr class="even">
 <td align="left">f_root</td>
 <td align="left">decalcification</td>
 <td align="right">1.00e+00</td>
-<td align="left">order of magnitude</td>
+<td align="left">literature</td>
 <td align="left">Root respiration taken equal to the carbon input
-(design.md 4.10.3); no reference cited.</td>
+(design.md 4.10.3); no reference cited. Published: 0.85 forest and 1.5
+non-forest; 0.1-9 over all studies; the default is within it. Hanson et
+al. 2000 Biogeochemistry 48:115-146, doi 10.1023/A:1006244819642. Root
+share of soil respiration 45.8 % forest, 60.4 % non-forest, 10-90 %
+range; ratio root over heterotrophic, the latter equal to input at
+steady state</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
 <td align="left">k_creep</td>
 <td align="left">catena</td>
 <td align="right">3.00e-03</td>
-<td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Checked on a
-synthetic five-profile hillslope only (design.md 4.10.4).</td>
+<td align="left">literature</td>
+<td align="left">Published: 0.001-0.01 from scarps; about 0.005 Oregon
+and N California; 0.017 frost summits; the default is within it. Whipple
+2004 MIT OCW 12.163 notes VIII, <a href="https://ocw.mit.edu/courses/12-163-surface-processes-and-landscape-evolution-fall-2004/" class="external-link uri">https://ocw.mit.edu/courses/12-163-surface-processes-and-landscape-evolution-fall-2004/</a>.
+Linear hillslope diffusivity, flux per unit gradient; Heimsath et
+al. used 50 cm2 yr-1. Roering et al. 1999 used 0.003 in simulations</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1565,8 +1709,10 @@ synthetic five-profile hillslope only (design.md 4.10.4).</td>
 <td align="left">catena</td>
 <td align="right">2.00e-01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Checked on a
-synthetic five-profile hillslope only (design.md 4.10.4).</td>
+<td align="left">No published value of the same quantity found in the
+literature review of 2026-12-16. None found. Exponential velocity
+profiles are used in models but their scaling depth is poorly
+constrained by data</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">
@@ -1574,8 +1720,10 @@ synthetic five-profile hillslope only (design.md 4.10.4).</td>
 <td align="left">catena</td>
 <td align="right">3.00e-01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Checked on a
-synthetic five-profile hillslope only (design.md 4.10.4).</td>
+<td align="left">No published value of the same quantity found in the
+literature review of 2026-12-16. None found. Share of percolation
+leaving as interflow, scaled by slope in PedoGen; no comparable
+published share found</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="even">
@@ -1583,8 +1731,11 @@ synthetic five-profile hillslope only (design.md 4.10.4).</td>
 <td align="left">catena</td>
 <td align="right">5.00e-01</td>
 <td align="left">order of magnitude</td>
-<td align="left">No source given in the documentation. Checked on a
-synthetic five-profile hillslope only (design.md 4.10.4).</td>
+<td align="left">Published: 0.31 m e-folding depth of Ksat, Sleepers
+River; not the same quantity, so not comparable. Ducharne et al. 2000
+JGR catchment land surface model Part 2, <a href="https://ntrs.nasa.gov/api/citations/20000034092/downloads/20000034092.pdf" class="external-link uri">https://ntrs.nasa.gov/api/citations/20000034092/downloads/20000034092.pdf</a>.
+TOPMODEL decay factor 3.26 m-1 from Stieglitz et al. 1997; 1/f = 0.31 m.
+Analogue only: PedoGen weights the lateral export of bases</td>
 <td align="left">Not assessed</td>
 </tr>
 <tr class="odd">

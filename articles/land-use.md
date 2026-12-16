@@ -89,7 +89,7 @@ fertiliser and nitrate are in molc m⁻² yr⁻¹.
 | export | 0.19 | 0.07 | 0.26 | molc m-2 yr-1 | Ca + Mg + K in harvested grain (Feedipedia): maize 10 t ha-1 0.19 (0.15-0.26), wheat 6 t ha-1 0.13; 0.07 with the K returned as fertiliser (wheat Ca + Mg) |
 | lime | 0.00 | 0.00 | 0.00 | molc m-2 yr-1 | No lime (pg_land_use(lime = ) adds it) |
 | fertiliser | 0.12 | 0.00 | 0.19 | molc m-2 yr-1 | Potassium fertiliser replacing the K of the grain: 0.12 (maize 10 t ha-1: 0.19 of Ca + Mg + K less 0.07 of Ca + Mg; Feedipedia); 0 without it, 0.19 replacing all the bases exported |
-| nitrate | 0.41 | 0.21 | 0.41 | molc m-2 yr-1 | Nitrate leached from fertilised fields: maize 57.4 kg N ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or acidity |
+| nitrate | 0.41 | 0.21 | 0.41 | molc m-2 yr-1 | Nitrate leached from fertilised fields: maize 57.4 kg N ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or acidity, at most the drainage times 15.2 mg N L-1 (Tan et al. 2002) |
 | erosion | 0.00 | 0.00 | 1.54 | mm yr-1 | Level fields 0; conventionally tilled fields erode at a median 1.54 mm yr-1 (448 measurements), conservation agriculture 0.082, native vegetation 0.013 (Montgomery 2007) |
 
 Under pasture the carbon input is 0.8 (0.6-1.0; grazing lowers total
@@ -224,10 +224,16 @@ and 29.0 under wheat, means of 20 and 12 field studies (Zhou and
 Butterbach-Bahl 2014). Nitrate is a mobile anion: it leaves with
 cations, bases where the soil is saturated, acidity where it is not. It
 adds to the mobile anions of the leaching water (\\(a\_\mathrm{dep}\\),
-vignette *Exchange complex, leaching, biocycling and soil reaction*):
+vignette *Exchange complex, leaching, biocycling and soil reaction*),
+but only as far as water drains: at most the percolation \\(q\\) times
+the nitrate concentration of the drainage of fertilised maize, 15.2 mg N
+L⁻¹ (\\(c\_{\mathrm{NO_3}}\\) = 1.09 molc m⁻³; Tan et al. 2002),
 
-\\\[F_i = \mathrm{BS}\_i\\,(q\\,c_b + a\_\mathrm{dep} +
-n\_\mathrm{NO_3}) .\\\]
+\\\[F_i = \mathrm{BS}\_i\\,\big(q\\,c_b + a\_\mathrm{dep} +
+\min(n\_\mathrm{NO_3},\\; q\\,c\_{\mathrm{NO_3}})\big) .\\\]
+
+Where little water drains, little nitrate leaves: at 5 mm a year 0.005
+molc m⁻² instead of 0.41.
 
 ### Erosion
 
