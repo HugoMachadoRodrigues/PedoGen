@@ -50,9 +50,12 @@ m-2 yr-1, \code{h_exp}), taken from the root zone; needs \code{"leaching"}.}
 (molc m-2 yr-1), added to the base deposition (\code{bdep}); needs
 \code{"leaching"}.}
 
-\item{nitrate}{Nitrate leached (molc m-2 yr-1): mobile anions that leave
-with the percolating water and carry bases out (\code{adep}, section 4.5 of
-\code{design/design.md}); needs \code{"leaching"}.}
+\item{nitrate}{Nitrate leached where the drainage allows it (molc m-2
+yr-1): mobile anions that leave with the percolating water and carry
+bases out (\code{adep}, section 4.5 of \code{design/design.md}). The flux is at
+most the percolation times the nitrate concentration of the drainage
+of fertilised maize (15.2 mg N L-1, 1.09 molc m-3; Tan et al. 2002), so it falls where
+little water drains; needs \code{"leaching"}.}
 
 \item{erosion}{Erosion rate (mm yr-1): the surface is lowered, the
 column moves up and parent material enters at its base (\code{e_rate},

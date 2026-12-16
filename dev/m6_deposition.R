@@ -66,6 +66,18 @@ sodium_deposition <- function(name, cb = NULL) {
   if (name == "Ventura") return(SODIUM_DEP_VENTURA)
   env_num("PG_NDEP", RAIN_DEP[name, "ndep"])
 }
+# Depth of the uptake of bases by roots, relative to zr (zb_zr, section 4.6
+# of design.md). Honcut: the oldest profiles are under a "mixed
+# oak-grassland" never cultivated, and the soils formed under a grass-oak
+# savanna (Busacca, Singer and Verosub 1989, USGS Bulletin 1590-G, p. G42,
+# G44); blue oak roots reach 24 m or more through fractured rock (Lewis and
+# Burgy 1964, in Fryer 2007, FEIS). Merced: sites chosen in "relatively flat,
+# grass-covered areas" (Harden 1987, Bulletin 1590-A, p. A1, A9). Bases are
+# taken up to 1 m at Honcut (zb_zr = 1 / 0.3), at the depth of the water
+# uptake elsewhere (dev/sci_roots.R). PG_ZB_HONCUT overrides (1: off).
+ZB_ZR_HONCUT <- env_num("PG_ZB_HONCUT", 1 / 0.3)
+root_uptake <- function(name) if (name == "Honcut") ZB_ZR_HONCUT else 1
+
 # kept for the scripts that report it: the deposition no longer follows cb
 BDEP_CB_REF <- 0.1
 SODIUM_MOBILITY <- env_num("PG_SNA", NA) # NA: the package default
@@ -164,6 +176,7 @@ simulate_bases <- function(name, bdeps, cb = 0.1, kb = BIO_KB, kk = 1e-6, grid =
   vals$kk <- kk
   vals$f_na <- sodium_share(hz_obs)
   vals$ndep <- sodium_deposition(name, cb)
+  vals$zb_zr <- root_uptake(name)
   if (!is.na(SODIUM_MOBILITY)) vals$s_na <- SODIUM_MOBILITY
   if (!is.na(SODIUM_WATER)) vals$c_na <- SODIUM_WATER
   ages <- sort(unique(pr$age))

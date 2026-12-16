@@ -189,6 +189,21 @@ turns into kaolinite (desilication):
 Simplifications: no inheritance of kaolinite from the parent material
 unless `Kc` is given.
 
+Tested on the X-ray classes (0-3, semi-quantitative, in the silt+clay) of
+the USGS profiles (2026-12-16, `dev/sci_clay.R`, `dev/output/sci_clay.rds`;
+93 horizons with minerals). The classes of kaolinite are high already in
+the youngest profiles (Cowlitz River 2 at 250 yr, Merced 2.5 at 3 kyr,
+Ventura 1 at every age), as if inherited. A share of inherited kaolinite
+does not help: the rank correlation of the simulated kaolinite fraction
+with the classes is 0.46 without (within the chronosequences 0.45), -0.02
+and -0.15 with 20 and 40 % of the clay inherited at the default `kk`, at
+most 0.38 with `kk` a hundred times faster, which in turn lowers the CEC
+(the simulated CEC is 6.6 cmol kg-1 below the measured sum of cations on
+average, RMSE 10.8; 9.3 below with the faster rate). The age trend inside
+each chronosequence carries the correlation, and a uniform inherited share
+flattens it. Defaults kept; the smectite and vermiculite (rank correlation
+with the simulated 2:1 share 0.21) are not separated by the model.
+
 ### 4.4.4 Gibbsite (M6)
 
 Opt-in process (`processes = "gibbsite"`): kaolinite loses its silica and
@@ -461,11 +476,30 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   -0.5 to -1.0; at the same `cb` Cowlitz River lost 3 to 7 Ultisols), and
   an uptake limited by the demand of the vegetation, `U / (1 + U / ub)`,
   which limits Honcut as much as Merced (Honcut bias -0.33 to -0.52,
-  Merced RMSE 15-20). The vegetation (oak woodland or annual grassland,
-  rooting depth) is not recorded for the profiles, and one uptake depth
-  for all four is not supported: the default stays (`zb_zr` = 1), the
-  bias stays open, now located, and `zb_zr` is the setting for a site
+  Merced RMSE 15-20). One uptake depth for all four is not supported:
+  the default stays (`zb_zr` = 1), and `zb_zr` is the setting for a site
   whose roots are known to reach deep.
+- Vegetation of the sites (2026-12-16). The bulletins describe it: the
+  oldest Honcut profiles (1.6 Myr, lower Laguna Formation) are under "a
+  mixed oak-grassland", only grazed, and the high terraces carry blue oak
+  (*Quercus douglasii*), interior live oak and grey pine, the soils having
+  "probably formed under a grass-oak savanna" (Busacca, Singer and Verosub
+  1989, USGS Bulletin 1590-G, p. G42, G44). Merced's sites were chosen in
+  grassland, with scattered valley oaks (Harden 1987, Bulletin 1590-A, p.
+  A1, A9, A10). Blue oak roots reach 24 m or more through fractured rock
+  (Lewis and Burgy 1964, in the USDA Fire Effects Information System);
+  temperate grassland roots reach 2.4 m at most on average, 83 % of them in
+  the top 30 cm (Canadell et al. 1996; Jackson et al. 1996). The M6
+  scenarios now take up bases to 1 m at Honcut (`zb_zr` = 1 / 0.3,
+  `root_uptake()` in `dev/m6_deposition.R`; `PG_ZB_HONCUT` = 1 restores
+  the former): the pH bias at Honcut falls from -0.44 to -0.11 (RMSE 0.68
+  to 0.62; all sites -0.18 to -0.05), the correlation with the measured
+  pH from 0.67 to 0.40 (the topsoil gains bases at every age, while the
+  measured contrast between topsoil and Bt grows with age), and the
+  published orders are unchanged (14 of 19 at Honcut, the two Ultisols
+  kept). The depth of 1 m is a choice, not a measurement: no rooting
+  depth was measured on these terraces, and dust (Busacca et al. 1989
+  cannot exclude it) would also raise the topsoil pH.
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -746,6 +780,23 @@ than modelled. Fitted on the pH alone, leaving one age out
 0.2-0.25 even with the inherited calcite: the pH asks for more calcite,
 the total calcium for less, and the bound of the measured dust is kept.
 
+Why the calcite sits too high (2026-12-16, `dev/sci_ventura_depth.R`,
+`dev/output/sci_ventura_depth.rds`): weighted by the calcite, the
+simulated calcite of the profiles older than 2 kyr is 53 cm above the
+calcite estimated from Ca/Zr. Deeper water uptake by roots (`zr` 0.5-1.2 m,
+the uptake of bases kept at 0.3 m with `zb_zr`) does not deepen it: the
+roots dry the soil deeper and less calcite forms (3 to 0 of the 12 "ca"
+horizons at 0.8-1.2 m). The year-to-year variability of the rain does:
+wet years carry the water deeper. With the variability damped by 0.75
+instead of 0.5 (section 4.5; coefficient 0.34 instead of 0.23 at
+Ventura), the calcite is 20 cm too high instead of 53, 11 of 12 "ca"
+horizons are calcareous and 8 others instead of 14, and the CaCO3 RMSE
+halves (5.2 to 2.4 %), but the pH RMSE rises (0.71 to 0.76) and so does
+the sodium RMSE (6.3 to 7.9). The damping was chosen on the published
+orders (24 of 25 at 0.5; at 1 the 3 Myr Merced terrace becomes an Ultisol,
+20 of 25); a damping per site is not supported by data on the rain of
+each site, and it is kept at 0.5.
+
 ### 4.9 Exchangeable sodium (M6)
 
 State `Na` (molc m-3, part of `Bx`), process `"sodium"` (needs
@@ -822,6 +873,18 @@ salt moved the calcite above the sodic zone (pH of the "ca" horizons 6.85
 against 8.05); with a limit of their own (`c_na` = 1 molc m-3; above 3
 the water takes all the sodium out) the calcite stays in the calcic
 horizons.
+
+Merced's non-sodic horizons, refitted (2026-12-16, `dev/sci_sodium.R`,
+`dev/output/sci_sodium.rds`): with the current routing `s_na` = 150 fits
+their mean (4.4 % against 4.5 measured, RMSE 3.3), 100 leaves them at 6.5
+% (RMSE 4.3). But a higher `s_na` empties the sodic horizons where the
+water stops: at Merced 3 instead of 6 simulated (10 measured), at Ventura
+1 instead of 19 (19 measured), and the sodium RMSE over all horizons rises
+(Merced 18.9 to 19.6, Ventura 6.3 to 7.1). The same `s_na` cannot hold
+both. The sodium of Merced's rain is uncertain by a factor of about 1.4
+(section 4.5): at 0.7 times it, `s_na` = 100 gives 4.9 % (RMSE 3.5) and
+keeps 5 sodic horizons. The overestimate is within the uncertainty of the
+rain; `s_na` stays 100.
 
 ### 4.10 v2 processes
 
@@ -1035,12 +1098,31 @@ output layer trivial. Each process documents its parameters, units, prior
 range and literature source in its roxygen block.
 
 `pg_param_sources()` (since 2026-12-16) says for every parameter what kind
-of source its default has: a published value (3), a relation fitted on
+of source its default has: a published value (13), a relation fitted on
 measured horizons (17), a setting chosen by simulating the chronosequences
-(2) or fitted at one of them (2), a generic order of magnitude (42), or an
+(2) or fitted at one of them (2), a generic order of magnitude (32), or an
 option off by default (11); with the source and the soils it suits. Most
 defaults are orders of magnitude: rates are meant to be fitted for a site
 (sections 6.2, 6.3).
+
+The 42 orders of magnitude were checked against the literature
+(2026-12-16; the values and sources are in `source`):
+
+- 19 lie within a published range of the same quantity; 10 of them now
+  count as published values (`h`, `Ea`, `a_om`, `zr`, `a_kaol`, `a_gib`,
+  `k_creep`, `D0`, `c_grey`, `f_root`), the others keep their basis with
+  the range added.
+- 2 lie outside. `ks` (0.004 yr-1) is a factor 1.5 below the old pools of
+  ICBM (0.006) and Century (0.0068), which are rates at reference
+  conditions; the M4 fits (0.0028-0.0061) bracket it. `yb` (2 molc kg-1)
+  is below the bases of an average granite (3.1) and of basalt (7-11): it
+  holds where part of them stays in slowly weathering K-feldspar and mica.
+  Both are fitted for a site; the defaults stay.
+- 5 have published values of a related but different quantity (`phi`,
+  `k_ox`, `d_co2`, `z_lat`, `rfe`).
+- 16 have no published equivalent (the rates per unit of soil volume of
+  weathering, illuviation, kaolinisation, biocycling and others; published
+  weathering rates are per unit of mineral surface).
 
 ## 6. Comparing simulations with observations
 
@@ -1318,6 +1400,30 @@ What it shows:
      factor drives them.
    - For clay the gap is mostly in the topsoil: 0.66 against 0.59 at
      0-30 cm, 0.51 against 0.49 below 1 m.
+5. **In time, the regressions lose clay** (2026-12-16,
+   `dev/m5r_chrono_baselines.R`, `dev/output/m5r_chrono_baselines.rds`).
+   Trained on the KSSL pedons of each fold, with the log age as a
+   predictor, and asked for the four chronosequences at their dated ages
+   (200 yr to 3 Myr; mean RMSLE of the five fold fits):
+
+   | Model | Clay | SOC |
+   |---|---|---|
+   | process model, global rates, latent ages | 0.64 | 0.74 |
+   | dPL linear or network, latent ages | 0.67-0.69 | 0.75-0.76 |
+   | random forest | 1.14 | 0.71 |
+   | regression (lm) | 1.37 | 0.84 |
+
+   - Clay: the random forest is 76 % worse than the process model, worst
+     at Cowlitz River (1.96 against 0.98) and Merced (1.20 against 0.70).
+     The training pedons have ages from landform priors (2-200 kyr); the
+     textural B grows with age beyond them, and a forest cannot
+     extrapolate; the regression extrapolates its spline, wrongly.
+   - SOC: the forest stays best, slightly (0.71 against 0.74). Carbon nears
+     equilibrium within centuries, so age matters little to it.
+   - Statistical models win in space, among soils like those they were
+     trained on; the process model wins in time, the use it is made for:
+     the soil at an age, past or future, that the training soils do not
+     cover.
 
 **Limits.**
 - 600 of the 1230-1470 training pedons per fit.
@@ -1463,7 +1569,16 @@ Two processes were added for this:
   what it moves"`.
 - **Nitrate and fertiliser** (no new process): the `nitrate` setting adds
   to `adep`, the mobile anions of section 4.5, and `fertiliser` to the
-  base deposition `bdep`, like lime.
+  base deposition `bdep`, like lime. Since 2026-12-16 the nitrate leached
+  is at most the percolation of the fork times the nitrate concentration
+  of the drainage of fertilised maize, 15.2 mg N L-1 (1.09 molc m-3; the
+  3-year flow-weighted mean in the tile drainage of fertilised continuous
+  maize, Tan et al. 2002): `adep += min(nitrate, 1.09 q)`. Leaching
+  follows the drainage; the 57.4 kg N ha-1 yr-1 of Zhou and Butterbach-Bahl
+  (2014) needs 380 mm of it. Before, the full flux left at any
+  percolation, 0.41 molc m-2 yr-1 at Merced and Honcut where 5 mm a year
+  drain under cropland. Test `"the nitrate leached is limited by the
+  drainage"`.
 
 `pg_simulate(start = )` adds the age at the start of a run to the recorded
 times, so the forks report soil ages (the ripening of the iron oxides
@@ -1505,15 +1620,15 @@ chosen on the time to the new equilibrium, the particulate share `f_ag`
 comes from fractionation: the size of the loss is a test, its pace is
 not. The draws do not vary `f_ag` and `k_ag` (model parameters, not
 land-use settings). With the harvest, the potassium fertiliser and the nitrate
-(since 2026-12-16), the topsoil base saturation is lower than native
-after 100 years by 10 points at Cowlitz River, 46-84 at the three dry
-sites, the pH by 0.2 and 0.7-1.4: the potassium returned outweighs the
-nitrate where the soil was acid already, the nitrate takes the bases
-where it was saturated (before, without fertiliser and nitrate, 18-51
-points where there was no calcite, Ventura unchanged). The nitrate comes
-from fertilised fields that drain and is leached at any percolation, an
-upper bound at the dry sites. 4 WRB groups and 3 USDA orders of 29
-profiles change under cropland.
+(since 2026-12-16, the nitrate limited by the drainage), the topsoil base
+saturation is lower than native after 100 years by 10 points at Cowlitz
+River (pH -0.19), and by less than 1 point at the three dry sites (pH 0 to
+-0.14), where little water drains and takes little nitrate; over the draws
+within the published ranges, up to 19 points at Honcut and 31 at Merced
+(10th percentile), where the harvest outweighs the fertiliser. Before the
+limit the nitrate left at any percolation and the dry sites lost 46-84
+points, an upper bound. 4 WRB groups and 3 USDA orders of 29 profiles
+change under cropland.
 
 Simplifications: one change at one time (no rotation, fallow or
 abandonment sequence, which would need several forks in a row); erosion

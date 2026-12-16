@@ -172,3 +172,19 @@ test_that("nitrate leaching acidifies, fertiliser and erosion act on the forks",
   soc <- stats::setNames(s$soc_top_vs_ref, s$use)
   expect_lt(soc[["eroded"]], 0)
 })
+
+test_that("the nitrate leached is limited by the drainage", {
+  g <- pg_grid(1, 0.1)
+  p <- pg_params(kb = 1e-4)
+  procs <- c("carbon", "weathering", "leaching")
+  lu <- list(native = pg_land_use("native"), nitrate = pg_land_use("native", nitrate = 0.4))
+  run <- function(perc) {
+    cf <- pg_counterfactual(p, g, age = 1e3, land_use = lu, horizon = 10, steps = 10, dt = 1,
+                            processes = procs, spinup = 0, forcing = pg_forcing(perc = perc))
+    num(cf$sim$params$adep)
+  }
+  # wet: the published flux; dry (4 mm a year): the drainage times 15.2 mg N L-1
+  expect_equal(run(0.5)[2], 0.4, tolerance = 1e-9)
+  expect_equal(run(0.004)[2], 0.004 * 15.2 / 14.007, tolerance = 1e-9)
+  expect_equal(run(0.004)[1], 0)
+})

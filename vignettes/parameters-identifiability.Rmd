@@ -62,6 +62,12 @@ rates that matter for a site are fitted (vignettes *Fitting rates to
 measured profiles* and *Learning rates from soil-forming factors*). Several defaults differ
 from the values the chronosequence scenarios use, such as the uptake of
 bases `kb` and the leaching concentration `cb`; the `source` column says so.
+The orders of magnitude were checked against the literature: most lie
+within a published range, which `source` gives; `ks` and `yb` lie outside
+(the turnover of stable carbon is a factor 1.5 slower than in ICBM and
+Century, and the bases of the parent material lower than in an average
+granite); the rates per unit of soil volume (weathering, illuviation,
+biocycling) have no published equivalent.
 
 ```{r sources-table}
 knitr::kable(src[, c("name", "process", "default", "basis", "source", "valid_for")],

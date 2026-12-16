@@ -37,6 +37,7 @@ simulate_sets <- function(name, sets) {
   vals$bdep <- base_deposition(name, CB)
   vals$f_na <- sodium_share(hz_obs)
   vals$ndep <- sodium_deposition(name, CB)
+  vals$zb_zr <- root_uptake(name)
   ages <- sort(unique(pr$age))
   sets$set <- seq_len(nrow(sets))
   run <- merge(data.frame(age = ages), sets)

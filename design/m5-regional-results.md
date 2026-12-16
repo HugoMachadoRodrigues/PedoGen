@@ -373,3 +373,33 @@ Loss at the first and last iteration; `change_last_50_pct`: decrease over the la
     dPL, network, ages fixed    5 870432  68207               1.57
 ```
 
+
+## 8. Statistical baselines at known ages
+
+Added 2026-12-16 by `dev/m5r_chrono_baselines.R` (`dev/output/m5r_chrono_baselines.rds`). The regression and the random forest of section 3, trained on the KSSL pedons of each fold with the log age as a predictor, predict the four USGS chronosequences at their dated ages, like the process models of section 6 (mean RMSLE of the five fold fits).
+
+```
+         model  var Cowlitz River Honcut Merced Ventura  mean
+       physics clay         0.981  0.457  0.700   0.437 0.644
+        linear clay         1.038  0.468  0.724   0.459 0.672
+       network clay         1.124  0.468  0.721   0.442 0.689
+          flat clay         1.036  0.484  0.757   0.493 0.693
+ network_known clay         1.577  0.620  1.037   0.664 0.975
+ m5_chrono_dpl clay         2.400  0.478  0.747   0.342 0.991
+         known clay         1.655  0.625  1.082   0.675 1.009
+        forest clay         1.955  0.595  1.195   0.797 1.135
+ physics_known clay         2.011  0.641  1.301   0.699 1.163
+            lm clay         2.612  0.618  1.579   0.687 1.374
+        forest  soc         0.760  0.571  0.697   0.822 0.713
+       physics  soc         0.776  0.720  0.938   0.530 0.741
+ network_known  soc         0.663  0.825  0.839   0.645 0.743
+         known  soc         0.661  0.800  0.834   0.694 0.747
+       network  soc         0.582  0.788  0.879   0.761 0.752
+          flat  soc         0.603  0.845  0.859   0.715 0.756
+        linear  soc         0.611  0.848  0.869   0.707 0.759
+ physics_known  soc         0.868  0.709  0.884   0.576 0.759
+ m5_chrono_dpl  soc         0.842  0.651  0.902   0.745 0.785
+            lm  soc         1.086  0.724  0.901   0.663 0.844
+```
+
+In space (section 3) the regressions predict better; in time, at ages outside the landform priors of the training pedons, the process models with latent ages predict clay far better (0.64-0.69 against 1.14 and 1.37). For SOC, which nears equilibrium within centuries, the random forest remains slightly better (0.71 against 0.74).

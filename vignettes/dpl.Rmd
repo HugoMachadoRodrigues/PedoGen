@@ -228,10 +228,16 @@ need the labtaxa and WorldClim data):
   order reverses: the latent-age fits predict clay with an error of
   0.64-0.69, the fixed-age fits 0.98-1.16. Spatial prediction without ages
   and prediction at known ages each want their own fit.
-- A random forest on the same factors remains better. Carbon input is
-  global in the model, and only SOC and clay are observed; observations
-  that keep changing with age (iron oxides, base saturation, colour) are
-  the next step.
+- In space, a random forest on the same factors remains better. Carbon
+  input is global in the model, and only SOC and clay are observed.
+- In time, the order reverses. Trained on the same pedons with the log
+  age as a predictor, the random forest predicts the clay of the four
+  chronosequences at their dated ages (200 yr to 3 Myr) with an error of
+  1.14 and the regression 1.37, against 0.64-0.69 for the process models
+  with latent ages; for carbon, near equilibrium within centuries, the
+  forest stays slightly ahead (0.71 against 0.74). A statistical model
+  predicts soils like those it was trained on; the process model predicts
+  the soil at an age none of them has (`dev/m5r_chrono_baselines.R`).
 
 # References
 
