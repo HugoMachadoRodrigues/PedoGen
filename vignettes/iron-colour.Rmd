@@ -12,9 +12,16 @@ vignette: >
 ```{r setup, include = FALSE}
 # On r-universe (MY_UNIVERSE is set) the torch package comes without its
 # backend: install it, so that the vignettes are built with their results.
+# The backend is looked for by its files, and torch is tested by making a
+# tensor: torch_is_installed() can fail there instead of returning FALSE.
+backend_files <- function() {
+  requireNamespace("torch", quietly = TRUE) &&
+    length(list.files(file.path(torch::torch_install_path(), "lib"), pattern = "lantern")) > 0
+}
 if (nzchar(Sys.getenv("MY_UNIVERSE")) && requireNamespace("torch", quietly = TRUE) &&
-    !torch::torch_is_installed()) try(torch::install_torch(), silent = TRUE)
-has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+    !backend_files()) try(torch::install_torch(), silent = TRUE)
+has_torch <- backend_files() &&
+  isTRUE(tryCatch({torch::torch_tensor(1); TRUE}, error = function(e) FALSE))
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
 has_aqp <- requireNamespace("aqp", quietly = TRUE)
