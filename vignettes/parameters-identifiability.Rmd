@@ -10,7 +10,13 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
+# On r-universe (MY_UNIVERSE is set) the torch package comes without its
+# backend: install it, so that the vignettes are built with their results.
+if (nzchar(Sys.getenv("MY_UNIVERSE")) && requireNamespace("torch", quietly = TRUE) &&
+    !torch::torch_is_installed()) try(torch::install_torch(), silent = TRUE)
 has_torch <- requireNamespace("torch", quietly = TRUE) && torch::torch_is_installed()
+# an inline value, or a note where torch is not available
+iv <- function(x) if (has_torch) x else "(not computed)"
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
                       fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
                       out.width = "100%", fig.align = "center")
