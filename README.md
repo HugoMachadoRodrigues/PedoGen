@@ -1,4 +1,4 @@
-# PedoGen
+# PedoGen <img src="man/figures/logo.png" alt="PedoGen logo" align="right" height="139"/>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml)
