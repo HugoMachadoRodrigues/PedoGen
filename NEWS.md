@@ -1,5 +1,30 @@
 # PedoGen 0.0.0.9000
 
+* Land use: fertiliser, nitrate and erosion. `pg_land_use()` gains
+  `fertiliser` (bases added, potassium mostly; cropland 0.12 molc m-2
+  yr-1), `nitrate` (nitrate leached, a mobile anion that takes bases out;
+  cropland 0.41, maize, Zhou and Butterbach-Bahl 2014) and `erosion` (mm
+  yr-1; presets 0, a level field; ranges up to the median of tilled
+  fields, 1.54, Montgomery 2007). Erosion is a new process (`"erosion"`,
+  parameter `e_rate`, `pg_erosion_operator()`): the surface is lowered,
+  the column moves up and parent material enters at its base, with the
+  budgets `soil_eroded` and `carbon_eroded`.
+* `pg_param_sources()`: for every parameter, the kind of source of its
+  default (literature, measured, calibrated, fitted at one site, order of
+  magnitude, off), the source and the soils it suits.
+* Ventura's calcite (`design/design.md`, section 4.8): calcite inherited
+  from the marine sandstone (0.85 % CaCO3, from total Ca against Zr in the
+  youngest profile) and calcium dust at the upper bound of the dust traps
+  (0.063 molc m-2 yr-1) instead of a dust fitted at 2.4 times it. All 12
+  calcic horizons are calcareous (before 11), and the 40-80 kyr Bt
+  horizons no longer hold 10-26 % CaCO3, which their total calcium does
+  not allow; the pH RMSE at Ventura rises from 0.60 to 0.71.
+* `zb_zr` (default 1): roots can take up bases deeper than water. The
+  Honcut pH bias is located in the topsoil of the 1.6 Myr profiles, where
+  roots bring bases up from depth; deeper uptake fixes it but saturates
+  the 3 Myr Merced topsoil, so the default stays (`dev/sci_roots.R`,
+  `design/design.md`, section 4.5).
+
 * Aggregate-occluded carbon (`design/design.md`, section 4.1): a part `Cp`
   of the slow pool, followed in the state, which the plough releases to
   the fast pool (`pg_aggregate_release()`, parameters `f_ag` = 0.35 and

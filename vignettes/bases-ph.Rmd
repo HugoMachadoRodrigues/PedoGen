@@ -156,8 +156,9 @@ $F_i = \mathrm{BS}_i\,(q\,c_b + a_\mathrm{dep})$, which lowers the floor to
 $b_\mathrm{dep} / (q\,c_b + a_\mathrm{dep})$. Tested on the USGS
 chronosequences with the rain values it strips the bases that weathering
 supplies at Merced and loses published orders (base saturation RMSE 12.8 %
-to 17.6 % at best, orders 24 to 22 of 25), so it stays 0: the pH of the
-oldest Honcut profiles (simulated 4.8, measured 5.8) remains too low.
+to 17.6 % at best, orders 24 to 22 of 25), so it stays 0. The pH of the
+oldest Honcut profiles (simulated 4.8, measured 5.8) remains too low; the
+section on biocycling below shows where.
 
 By default every layer is leached by the percolation $q$ below the root
 zone. The opt-in `fw` lets a share of the water that roots take up flush
@@ -178,6 +179,19 @@ $$
 
 with $w_1 = 1/\Delta z$ and $w_i = 0$ below: biocycling pumps bases upward.
 Uptake is proportional to $B_x$, so a depleted subsoil feeds little.
+
+The depth of the uptake of bases is $z_r$ times `zb_zr` (default 1): $z_r$
+also sets where the roots take up water (section on calcite), and roots
+can take up bases deeper. On the USGS chronosequences this is where the
+pH of the oldest Honcut profiles goes wrong: measured, it is 6.2-6.9 in
+the top 60 cm, 4.9-5.4 in the Bt and higher below, the pattern of roots
+that bring bases up from depth; simulated, 4.7 at the surface, and right
+in the Bt. Taking bases up to 1 m deep (`zb_zr` = 3.3, `kb` = 1e-4)
+brings the Honcut pH bias from -0.44 to -0.12, but it saturates the
+topsoil of the 3 Myr Merced terrace, where hardly any water percolates
+(base saturation RMSE 12.0 to 21.5 %). With no record of the vegetation
+of each profile, the default stays (`dev/sci_roots.R`,
+`design/design.md`, section 4.5).
 
 ## One coupled step
 
@@ -349,9 +363,10 @@ with calcium dust and sea salt:
 g3 <- pg_grid(3, 0.1)
 cv <- 0.225
 ages <- c(1e4, 4e4, 8e4)
-dep <- pg_deposition(360, 8, dust = 0.15)
+dep <- pg_deposition(360, 8, dust = 0.063)
+st_c <- pg_initial_state(g3, B = 3, calcite = 237)
 sim_c <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, bdep = dep$bdep, ndep = 0.035, f_na = 0.29, B = 3),
-                     g3, years = ages, steps = 150,
+                     g3, years = ages, steps = 150, state = st_c,
                      forcing = pg_forcing(temp = 15, perc = pg_percolation(360, 15, cv = cv),
                                           prec = 0.36, prec_cv = cv, B = 3),
                      processes = c(proc, "carbonates", "sodium"))
@@ -360,14 +375,18 @@ plot(sim_c, vars = c("caco3_pct", "esp_pct", "ph_h2o"))
 
 The climate, deposition and sodium settings are those chosen for the
 Ventura chronosequence (marine sandstone on the California coast): the base
-cations of the rain (0.0035 molc m⁻² yr⁻¹) and 0.15 of calcium dust,
-0.035 molc m⁻² yr⁻¹ of sea-salt sodium (8 kg Na ha⁻¹ yr⁻¹; 0.012 from the
-rain, the rest dry deposition of sea spray) and a sodium share of 0.29 of
-the bases released by weathering. The dust is fitted on the calcic
-horizons and is 2.4 times the upper bound of the dust traps of southern
-California (0.063): at that bound 9 of the 12 calcic horizons form instead
-of 11. The other rates are the generic defaults, so the
-profile is an illustration, not a fit to Ventura.
+cations of the rain (0.0035 molc m⁻² yr⁻¹) and 0.063 of calcium dust, the
+upper bound of the dust traps of southern California, 0.035 molc m⁻² yr⁻¹
+of sea-salt sodium (8 kg Na ha⁻¹ yr⁻¹; 0.012 from the rain, the rest dry
+deposition of sea spray) and a sodium share of 0.29 of the bases released
+by weathering. The marine sandstone brings calcite of its own: the
+youngest Ventura profile holds 0.85 % CaCO₃ more than its zirconium
+allows for silicate calcium (237 molc m⁻³, `calcite` of
+`pg_initial_state()`). With both, the 12 calcic horizons of the
+chronosequence are calcareous. A dust fitted without the inherited
+calcite, 0.15, 2.4 times the bound, made 11, and put up to 26 % CaCO₃ in
+Bt horizons whose total calcium allows 3 %. The other rates are the
+generic defaults, so the profile is an illustration, not a fit to Ventura.
 
 # Decalcification and soil CO2
 

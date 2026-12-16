@@ -94,7 +94,8 @@ a catena \code{bases_lateral} (bases leaving the foot of the hillslope with
 the lateral flow, molc m-2) and, for the mineral mass (primary minerals
 and clay, kg m-2), \code{soil_produced} (from the parent material at the
 base), \code{soil_buried} (below the column) and \code{soil_exported} (from the
-foot of the hillslope). \code{params}, \code{forcing} and \code{processes} keep the
+foot of the hillslope); with erosion \code{soil_eroded} (mineral mass, kg
+m-2) and \code{carbon_eroded} (kg C m-2) removed from the surface. \code{params}, \code{forcing} and \code{processes} keep the
 parameters, forcing (with a catena, its routed percolation) and
 processes.
 }

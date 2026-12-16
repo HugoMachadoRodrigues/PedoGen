@@ -22,7 +22,7 @@ num <- function(x) as.numeric(torch::as_array(x$detach()))
 pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#8C510A", "grey30")
 ```
 
-Functions covered: `pg_params()`, `pg_param_table()`, `pg_unconstrain()`,
+Functions covered: `pg_params()`, `pg_param_table()`, `pg_param_sources()`, `pg_unconstrain()`,
 `pg_constrain()`, `pg_sensitivity()`, `pg_time_symmetry()`.
 
 # All parameters
@@ -33,6 +33,40 @@ used to fit it, its default and unit.
 ```{r table}
 tab <- pg_param_table()
 knitr::kable(tab, row.names = FALSE)
+```
+
+# Where the defaults come from
+
+A default is only as good as its source. `pg_param_sources()` says, for
+every parameter, what kind of source its default has, where it comes from
+and for which soils it is appropriate:
+
+- **literature**: a published value;
+- **measured**: a relation fitted on measured horizons, not on simulations
+  (the pH relation, the colour and hue rules);
+- **calibrated**: chosen by simulating the USGS chronosequences and
+  comparing with their horizons and published orders;
+- **fitted at one site**: a setting fitted on one chronosequence, to be
+  checked before it is used elsewhere;
+- **order of magnitude**: a generic physical value with no specific
+  source, to be fitted or set for a site;
+- **off**: 0 or neutral, the option is off unless set.
+
+```{r sources}
+src <- pg_param_sources()
+knitr::kable(as.data.frame(table(Basis = src$basis)), col.names = c("Basis", "Parameters"))
+```
+
+Most defaults are orders of magnitude: they make a plausible soil, and the
+rates that matter for a site are fitted (vignettes *Fitting rates to
+measured profiles* and *Learning rates from soil-forming factors*). Several defaults differ
+from the values the chronosequence scenarios use, such as the uptake of
+bases `kb` and the leaching concentration `cb`; the `source` column says so.
+
+```{r sources-table}
+knitr::kable(src[, c("name", "process", "default", "basis", "source", "valid_for")],
+             row.names = FALSE, col.names = c("Parameter", "Process", "Default", "Basis",
+                                              "Source", "Appropriate for"))
 ```
 
 # Two scales

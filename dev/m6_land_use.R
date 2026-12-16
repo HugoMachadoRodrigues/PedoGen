@@ -60,7 +60,7 @@ run_site <- function(name) {
   vals[c("yfe", "rfe", "rfg", "fmo")] <- fe_parent[c("yfe", "rfe", "rfg", "fmo")]
   state <- iron_state(state, fe_parent)
   pA <- do.call(pg_params, c(vals, list(B = A)))
-  state <- with_sodium(state, pA, sodium_initial(pr, hz_obs))
+  state <- with_sodium(state, pA, sodium_initial(pr, hz_obs), parent_calcite(name))
   procs <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite", "illuviation",
              "biocycling", CHEM, "bioturbation")
   forcing <- pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000,

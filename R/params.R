@@ -132,6 +132,8 @@
   list("z_lat", "catena", "log", 0.5, "m", "e-folding depth of the lateral flow"),
   list("f_ag", "carbon", "logit", 0.35, "-", "Share of the slow carbon occluded in aggregates (particulate carbon; a part of the slow pool, exposed by the plough)"),
   list("k_ag", "tillage", "log", 0.12, "yr-1", "Release rate of the aggregate-occluded carbon of the ploughed layer to the fast pool"),
+  list("zb_zr", "biocycling", "log", 1, "-", "e-folding depth of the uptake of bases by roots relative to zr, the depth of the water uptake"),
+  list("e_rate", "erosion", "identity", 0, "m yr-1", "Erosion rate: lowering of the soil surface, the column moving up and parent material entering at the base"),
   list("adep", "leaching", "identity", 0, "molc m-2 yr-1", "Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],

@@ -3,18 +3,23 @@
 # Presets: changes relative to the native vegetation, from published values
 # (pg_land_use_ranges() gives each with its range and source). Carbon input
 # and decay, soil fauna and percolation are multipliers; tillage depth (m),
-# harvest export (Ca, Mg and K removed, molc m-2 yr-1) and liming (molc m-2
-# yr-1, added to the base deposition) are values.
+# harvest export (Ca, Mg and K removed, molc m-2 yr-1), liming and fertiliser
+# bases (molc m-2 yr-1, added to the base deposition), nitrate leached
+# (molc m-2 yr-1, mobile anions that carry bases out) and erosion (mm yr-1)
+# are values.
+.pg_land_use_settings <- c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime",
+                           "fertiliser", "nitrate", "erosion")
 .pg_land_use_table <- data.frame(
-  use = c(rep("cropland", 8), rep("pasture", 8)),
-  setting = rep(c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime"), 2),
-  central = c(0.8, 1, 1.21, 0.4, 1.3, 0.25, 0.19, 0,
-              0.8, 1, 1, 1, 1.3, 0, 0, 0),
-  low = c(0.6, 1, 1, 0.34, 1, 0.2, 0.07, 0,
-          0.6, 1, 1, 1, 1, 0, 0, 0),
-  high = c(1, 1, 1.29, 0.85, 2, 0.3, 0.26, 0,
-           1, 1, 1, 1, 2, 0, 0, 0),
-  unit = rep(c("x", "x", "x", "x", "x", "m", "molc m-2 yr-1", "molc m-2 yr-1"), 2),
+  use = c(rep("cropland", 11), rep("pasture", 11)),
+  setting = rep(.pg_land_use_settings, 2),
+  central = c(0.8, 1, 1.21, 0.4, 1.3, 0.25, 0.19, 0, 0.12, 0.41, 0,
+              0.8, 1, 1, 1, 1.3, 0, 0, 0, 0, 0, 0),
+  low = c(0.6, 1, 1, 0.34, 1, 0.2, 0.07, 0, 0, 0.21, 0,
+          0.6, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0),
+  high = c(1, 1, 1.29, 0.85, 2, 0.3, 0.26, 0, 0.19, 0.41, 1.54,
+           1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0.082),
+  unit = rep(c("x", "x", "x", "x", "x", "m", "molc m-2 yr-1", "molc m-2 yr-1", "molc m-2 yr-1",
+               "molc m-2 yr-1", "mm yr-1"), 2),
   source = c(
     "Soil carbon input of arable land equal to grassland (Jacobs et al. 2020) to 0.6 with the grain removed (harvest index 0.4-0.5, roots 20 % of NPP of annual crops; Bolinder et al. 2007)",
     "No published multiplier; the plough mixes the input (till)",
@@ -24,6 +29,9 @@
     "Mouldboard ploughing 20-30 cm (extension guidance; dominant class of the DESIRE field survey)",
     "Ca + Mg + K in harvested grain (Feedipedia): maize 10 t ha-1 0.19 (0.15-0.26), wheat 6 t ha-1 0.13; 0.07 with the K returned as fertiliser (wheat Ca + Mg)",
     "No lime (pg_land_use(lime = ) adds it)",
+    "Potassium fertiliser replacing the K of the grain: 0.12 (maize 10 t ha-1: 0.19 of Ca + Mg + K less 0.07 of Ca + Mg; Feedipedia); 0 without it, 0.19 replacing all the bases exported",
+    "Nitrate leached from fertilised fields: maize 57.4 kg N ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or acidity",
+    "Level fields 0; conventionally tilled fields erode at a median 1.54 mm yr-1 (448 measurements), conservation agriculture 0.082, native vegetation 0.013 (Montgomery 2007)",
     "Grazing lowers total plant biomass by 21 % (aboveground 39 %, belowground 15 %; Cao et al. 2023)",
     "No published multiplier",
     "No tillage",
@@ -31,13 +39,16 @@
     "As cropland",
     "No tillage",
     "Grazing animals return most of the bases they eat in their excreta; not quantified",
-    "No lime"
+    "No lime",
+    "No fertiliser",
+    "Not fertilised with nitrogen",
+    "Level fields 0; perennial cover erodes like conservation agriculture, median 0.082 mm yr-1 (Montgomery 2007)"
   ),
   stringsAsFactors = FALSE
 )
 .pg_land_use_presets <- c(
   list(native = list(input = 1, input_depth = 1, decay = 1, fauna = 1, perc = 1,
-                     till = 0, export = 0, lime = 0)),
+                     till = 0, export = 0, lime = 0, fertiliser = 0, nitrate = 0, erosion = 0)),
   lapply(split(.pg_land_use_table, .pg_land_use_table$use), function(d) {
     as.list(stats::setNames(d$central, d$setting))
   })
@@ -132,6 +143,15 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
 #'   m-2 yr-1, `h_exp`), taken from the root zone; needs `"leaching"`.
 #' @param lime Liming (molc m-2 yr-1), added to the base deposition
 #'   (`bdep`); needs `"leaching"`.
+#' @param fertiliser Base cations added with fertiliser, potassium mostly
+#'   (molc m-2 yr-1), added to the base deposition (`bdep`); needs
+#'   `"leaching"`.
+#' @param nitrate Nitrate leached (molc m-2 yr-1): mobile anions that leave
+#'   with the percolating water and carry bases out (`adep`, section 4.5 of
+#'   `design/design.md`); needs `"leaching"`.
+#' @param erosion Erosion rate (mm yr-1): the surface is lowered, the
+#'   column moves up and parent material enters at its base (`e_rate`,
+#'   process `"erosion"`).
 #' @param name Label of the land use; defaults to `use`.
 #' @return A list of class `pg_land_use`.
 #' @export
@@ -140,11 +160,12 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
 #' pg_land_use("cropland", lime = 0.5, name = "limed cropland")
 pg_land_use <- function(use = c("native", "cropland", "pasture"), input = NULL, input_depth = NULL,
                         decay = NULL, fauna = NULL, perc = NULL, till = NULL, export = NULL,
-                        lime = NULL, name = use) {
+                        lime = NULL, fertiliser = NULL, nitrate = NULL, erosion = NULL, name = use) {
   use <- match.arg(use)
   out <- .pg_land_use_presets[[use]]
   given <- list(input = input, input_depth = input_depth, decay = decay, fauna = fauna,
-                perc = perc, till = till, export = export, lime = lime)
+                perc = perc, till = till, export = export, lime = lime, fertiliser = fertiliser,
+                nitrate = nitrate, erosion = erosion)
   given <- given[!vapply(given, is.null, logical(1))]
   out[names(given)] <- given
   ok <- vapply(out, function(v) is.numeric(v) && length(v) == 1L && is.finite(v) && v >= 0,
@@ -160,7 +181,9 @@ print.pg_land_use <- function(x, ...) {
     "  carbon input x%g (depth x%g), decay x%g, fauna x%g, percolation x%g\n",
     x$input, x$input_depth, x$decay, x$fauna, x$perc
   ))
-  cat(sprintf("  tillage %g m, harvest export %g and lime %g molc m-2 yr-1\n", x$till, x$export, x$lime))
+  cat(sprintf("  tillage %g m, erosion %g mm yr-1\n", x$till, x$erosion))
+  cat(sprintf("  harvest export %g, lime %g, fertiliser %g and nitrate leached %g molc m-2 yr-1\n",
+              x$export, x$lime, x$fertiliser, x$nitrate))
   invisible(x)
 }
 
@@ -238,8 +261,10 @@ pg_counterfactual <- function(params, grid, age, land_use = list(
   if (any(setting("export") > 0) && !"leaching" %in% processes) {
     warning("Harvest export needs the `leaching` process; it has no effect.", call. = FALSE)
   }
-  if (any(setting("lime") > 0) && !"leaching" %in% processes) {
-    warning("Liming needs the `leaching` process; it has no effect.", call. = FALSE)
+  for (what in c("lime", "fertiliser", "nitrate")) {
+    if (any(setting(what) > 0) && !"leaching" %in% processes) {
+      warning(sprintf("`%s` needs the `leaching` process; it has no effect.", what), call. = FALSE)
+    }
   }
 
   # the last `spinup` years before conversion run with the step of the forks:
@@ -267,13 +292,16 @@ pg_counterfactual <- function(params, grid, age, land_use = list(
   p2$D0 <- p2$D0 * per_use("fauna")
   p2$z_till <- per_use("till")
   p2$h_exp <- per_use("export")
-  p2$bdep <- p2$bdep + per_use("lime")
+  p2$bdep <- p2$bdep + per_use("lime") + per_use("fertiliser")
+  p2$adep <- p2$adep + per_use("nitrate")
+  p2$e_rate <- per_use("erosion") * 0.001 # mm to m
   f2 <- structure(lapply(forcing, rep_b), class = class(forcing))
   f2$perc <- f2$perc * per_use("perc")
   if (!is.null(f2$prec)) f2$prec <- torch::torch_maximum(f2$prec, f2$perc)
   s2 <- lapply(native$state, function(x) x$`repeat`(c(L, 1L)))
   proc2 <- processes
   if (any(setting("till") > 0)) proc2 <- union(proc2, "tillage")
+  if (any(setting("erosion") > 0)) proc2 <- union(proc2, "erosion")
 
   sim <- pg_simulate(p2, grid, years = horizon, dt = dt, forcing = f2, state = s2,
                      processes = proc2, record_every = record_every, start = rep(age, L))

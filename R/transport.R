@@ -76,3 +76,51 @@ pg_tillage_operator <- function(z_till, grid) {
   S <- s$sum(dim = 2, keepdim = TRUE)$clamp(min = 1e-12)
   torch::torch_diag_embed(1 - s) + s$unsqueeze(3) * (s / S)$unsqueeze(2)
 }
+
+#' Surface erosion operator
+#'
+#' Erosion lowers the soil surface at `e_rate` (m yr-1): on the fixed grid,
+#' measured from the surface, the column moves up by `e_rate dt` in a step,
+#' the top of the surface layer leaves and parent material enters at the
+#' base. Each layer takes the share `f = e_rate dt / dz` of the layer below
+#' (upwind, conservative): `x_i' = (1 - f) x_i + f x_{i+1}`, with the parent
+#' material below the last layer; sub-steps keep `f` at most 1/2. See
+#' `design/design.md`, section 6.5.
+#'
+#' @param e_rate Tensor of length `B`: erosion rate (m yr-1).
+#' @param grid A [pg_grid()].
+#' @param dt Step (yr), a number or a `[B, 1]` tensor.
+#' @return A list for [pg_erosion_apply()].
+#' @export
+#' @examples
+#' g <- pg_grid(1, 0.05)
+#' e <- torch::torch_tensor(1e-3, dtype = torch::torch_float64())
+#' op <- pg_erosion_operator(e, g, dt = 10)
+#' x <- torch::torch_tensor(matrix(seq(20, 1), 1), dtype = torch::torch_float64())
+#' pg_erosion_apply(op, x, parent = torch::torch_zeros(1, dtype = torch::torch_float64()))$x
+pg_erosion_operator <- function(e_rate, grid, dt) {
+  f <- e_rate$unsqueeze(2) * dt / grid$dz # [B, 1] (or [B, 1] from a [B, 1] dt)
+  f_max <- as.numeric(torch::as_array(f$max()$detach()$cpu()))
+  n_sub <- max(1L, as.integer(ceiling(f_max / 0.5)))
+  list(f = f / n_sub, n_sub = n_sub, dz = grid$dz)
+}
+
+#' Applies a surface erosion operator
+#'
+#' @param op A [pg_erosion_operator()].
+#' @param x `[B, N]` tensor of a state variable (per m3).
+#' @param parent Tensor of length `B`: its value in the parent material.
+#' @return A list: the new `x` and `eroded`, the amount that left the
+#'   surface (per m2).
+#' @export
+#' @rdname pg_erosion_operator
+pg_erosion_apply <- function(op, x, parent) {
+  n <- x$size(2)
+  eroded <- torch::torch_zeros_like(x[, 1])
+  for (k in seq_len(op$n_sub)) {
+    eroded <- eroded + (x[, 1:1, drop = FALSE] * op$f)$squeeze(2) * op$dz
+    below <- torch::torch_cat(list(x[, 2:n, drop = FALSE], parent$unsqueeze(2)), dim = 2)
+    x <- x + (below - x) * op$f
+  }
+  list(x = x, eroded = eroded)
+}

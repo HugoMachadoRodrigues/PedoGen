@@ -20,14 +20,18 @@
 # L-1); fitted on its base saturation and the orders it was 0.015 at cb = 0.1,
 # 0.0084 at the chosen cb = 0.0562 (6.1 ueq L-1), 30 % more than the rain
 # alone brings (the dry deposition is not in the NADP data).
-# Ventura: the rain (0.0035) and calcium dust onto the coastal terraces, the
-# source of its calcic horizons (12 horizons designated "ca", pH 7.5-8.6, at
-# 60-311 cm in the 2 and 80 kyr profiles). The dust stays fitted on the
-# calcite: 0.15 makes 11 of the 12 "ca" horizons calcareous; the dust traps
-# of southern California give 0.004-0.06 molc m-2 yr-1 of calcium (4-30 g
-# m-2 yr-1 of silt and clay with 5-20 % carbonate; Reheis and Kihl 1995):
-# the fitted dust is 2.4 times their upper bound (with 0.063, 9 of the 12;
-# design/m6-science-fixes-results.md).
+# Ventura: the rain (0.0035), calcium dust onto the coastal terraces, and
+# calcite inherited from the marine sandstone (parent_calcite()), the
+# sources of its calcic horizons (12 horizons designated "ca", pH 7.5-8.6,
+# at 60-311 cm in the 2 and 80 kyr profiles). Since 2026-12-16 the dust is
+# the upper bound of the dust traps of southern California, 0.063 molc m-2
+# yr-1 of calcium (4-30 g m-2 yr-1 of silt and clay with 5-20 % carbonate;
+# Reheis and Kihl 1995), with the inherited calcite: 12 of the 12 "ca"
+# horizons calcareous. Before, the dust was fitted at 0.15 without inherited
+# calcite (11 of 12), which put 10-26 % CaCO3 in the 40-80 kyr Bt horizons
+# whose total Ca (1.1-1.5 %) allows at most 3 % (dev/sci_ventura.R,
+# design/design.md, section 4.8). PG_DUST_VENTURA=0.15 PG_CC0_VENTURA=0
+# reproduces the M6 reports written before.
 # Honcut and Merced: no base cations. The rain brings 0.0020 (Honcut, 570
 # mm) and 0.0012 (Merced, 300 mm), but with the little water that percolates
 # there (3.8 mm at Merced) the floor bdep / (perc cb) holds the base
@@ -52,7 +56,7 @@ RAIN_DEP <- local({
   rownames(d) <- names(COAST_KM)
   d
 })
-DUST_VENTURA <- env_num("PG_DUST_VENTURA", 0.15)
+DUST_VENTURA <- env_num("PG_DUST_VENTURA", 0.063)
 BASE_DEP <- c("Cowlitz River" = env_num("PG_BDEP_COWLITZ", RAIN_DEP["Cowlitz River", "bdep"]),
               Ventura = RAIN_DEP["Ventura", "bdep"] + DUST_VENTURA)
 if (nzchar(Sys.getenv("PG_BDEP_LIT"))) BASE_DEP[c("Honcut", "Merced")] <- RAIN_DEP[c("Honcut", "Merced"), "bdep"]
@@ -109,10 +113,30 @@ sodium_initial <- function(pr, hz_obs) {
   e <- e[!is.na(e) & e < 15]
   if (length(e)) mean(e) / 100 else 0
 }
-with_sodium <- function(state, params, esp0) {
+with_sodium <- function(state, params, esp0, cc0 = 0) {
   state$Bx <- pg_cec(state, params)
   state$Na <- state$Bx * esp0
+  if (cc0 > 0) state$Cc <- torch::torch_zeros_like(state$Bx) + cc0
   state
+}
+# Calcite inherited from the parent material (molc m-3, the same in every
+# layer). Ventura's marine sandstone: its youngest profile (700 yr) holds
+# more calcium for its zirconium than the leached horizons (pH < 7.3) of the
+# profiles up to 40 kyr, Ca/Zr 69 (median): the excess, depth-weighted, is
+# 0.85 % CaCO3, 237 molc m-3 at 1400 kg m-3; in the 2 kyr profile the Ca lost
+# from the upper 120 cm is found in the C1ca horizon below. No calcite in the
+# other parent materials (their youngest profiles have pH 5.5-7.0).
+parent_calcite <- function(name, hz_obs = NULL, pr = NULL) {
+  if (name != "Ventura") return(0)
+  x <- env_num("PG_CC0_VENTURA", NA)
+  if (!is.na(x)) return(x)
+  h <- merge(usgs1590_horizons, usgs1590_profiles[, c("profile_id", "chronosequence", "age")])
+  v <- h[h$chronosequence == "Ventura" & !is.na(h$ca_total) & !is.na(h$zr_pct), ]
+  v$ca_zr <- v$ca_total / v$zr_pct
+  sil <- stats::median(v$ca_zr[v$ph_h2o < 7.3 & v$age <= 40000])
+  y <- v[v$age == min(v$age), ]
+  caco3 <- (y$ca_total - y$zr_pct * sil) * 100.09 / 40.08 # %
+  280 * sum(caco3 * (y$bottom - y$top)) / sum(y$bottom - y$top)
 }
 # the chemistry of the exchange complex run with leaching: calcite and sodium
 CHEM <- c("leaching", "carbonates", "sodium")

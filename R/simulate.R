@@ -74,7 +74,8 @@
 #'   the lateral flow, molc m-2) and, for the mineral mass (primary minerals
 #'   and clay, kg m-2), `soil_produced` (from the parent material at the
 #'   base), `soil_buried` (below the column) and `soil_exported` (from the
-#'   foot of the hillslope). `params`, `forcing` and `processes` keep the
+#'   foot of the hillslope); with erosion `soil_eroded` (mineral mass, kg
+#'   m-2) and `carbon_eroded` (kg C m-2) removed from the surface. `params`, `forcing` and `processes` keep the
 #'   parameters, forcing (with a catena, its routed percolation) and
 #'   processes.
 #' @export
@@ -87,7 +88,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
                         record_every = NULL, start = 0, catena = NULL) {
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
                      "illuviation", "biocycling", "leaching", "carbonates", "sodium",
-                     "bioturbation", "tillage", "colour", "redox", "decalcification", "catena")
+                     "bioturbation", "tillage", "erosion", "colour", "redox", "decalcification", "catena")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -174,11 +175,12 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
   if (run[["tillage"]]) till <- pg_tillage_operator(params$z_till, grid)
   if (run[["redox"]]) redox <- pg_redox_operator(params, forcing, grid, dt_step)
-  if (run[["catena"]]) {
-    creep <- pg_creep_operator(params, catena, grid, dt_step)
+  if (run[["catena"]] || run[["erosion"]]) {
     # parent material: the base of the initial column
     parent <- lapply(state, function(x) x[, grid$n])
   }
+  if (run[["catena"]]) creep <- pg_creep_operator(params, catena, grid, dt_step)
+  if (run[["erosion"]]) erosion <- pg_erosion_operator(params$e_rate, grid, dt_step)
   # what the water can carry out of each layer as calcite (molc m-3 per step)
   if (run[["carbonates"]]) {
     w_flux <- pg_water_flux(params, forcing, grid)
@@ -214,6 +216,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     budget$soil_produced <- zero_b
     budget$soil_buried <- zero_b
     budget$soil_exported <- zero_b
+  }
+  if (run[["erosion"]]) {
+    budget$soil_eroded <- zero_b
+    budget$carbon_eroded <- zero_b
   }
   respired_rate <- torch::torch_zeros_like(state$Cl)
 
@@ -375,6 +381,15 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
           budget$soil_buried <- budget$soil_buried + out$buried
           budget$soil_exported <- budget$soil_exported + out$exported
         }
+      }
+    }
+    if (run[["erosion"]]) {
+      # the surface is lowered: the column moves up, parent material enters
+      for (v in names(state)) {
+        out <- pg_erosion_apply(erosion, state[[v]], parent[[v]])
+        state[[v]] <- out$x
+        if (v %in% c("P", "Cl")) budget$soil_eroded <- budget$soil_eroded + out$eroded
+        if (v %in% c("Cf", "Cs")) budget$carbon_eroded <- budget$carbon_eroded + out$eroded
       }
     }
     if (i %% every == 0L || i == n_steps) {

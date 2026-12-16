@@ -121,6 +121,13 @@ pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
   res
 }
 
+# e-folding depth of the uptake of bases by roots ([B, 1], m): zr, the depth
+# of the water uptake, times zb_zr (default 1).
+base_uptake_depth <- function(p) {
+  zb <- p$zr$unsqueeze(2)
+  if (is.null(p$zb_zr)) zb else zb * p$zb_zr$unsqueeze(2)
+}
+
 # Leaching with biocycling (design.md, sections 4.5 and 4.6). The roots and
 # the water act on the bases other than sodium together, in one
 # backward-Euler step with saturation inside it (saturated_solve()): a
@@ -210,7 +217,7 @@ pg_biocycling_step <- function(Bx, p, w, grid, dt) {
 # (pg_leaching_step(bio = ), design.md, section 4.6).
 biocycling_operator <- function(p, w, grid, dt) {
   z <- grid_tensor(grid$mid, p$kb)
-  k <- p$kb$unsqueeze(2) * torch::torch_exp(-z / p$zr$unsqueeze(2)) # [B, N] yr-1
+  k <- p$kb$unsqueeze(2) * torch::torch_exp(-z / base_uptake_depth(p)) # [B, N] yr-1
   kdt <- k * dt
   # the harvest takes a share f_exp of the uptake; the litter returns the rest
   back <- if (is.null(p$f_exp)) kdt else kdt * (1 - p$f_exp)$unsqueeze(2)
@@ -414,7 +421,7 @@ pg_settle_excess <- function(x, cec, Cc = NULL, Na = NULL, Ns = NULL, cap = NULL
 pg_harvest_demand <- function(p, grid, dt) {
   if (is.null(p$h_exp) || as.numeric(p$h_exp$max()$item()) <= 0) return(NULL)
   z <- grid_tensor(grid$mid, p$zr)
-  r <- torch::torch_exp(-z / p$zr$unsqueeze(2))
+  r <- torch::torch_exp(-z / base_uptake_depth(p))
   r <- r / r$sum(dim = 2, keepdim = TRUE) # share of each layer
   p$h_exp$unsqueeze(2) * r * dt / grid$dz
 }

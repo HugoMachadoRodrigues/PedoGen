@@ -44,7 +44,7 @@ simulate_sets <- function(name, sets) {
   for (v in setdiff(names(sets), "set")) vals[[v]] <- run[[v]]
   pB <- do.call(pg_params, c(vals, list(B = B)))
   state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1], B = B)
-  state <- with_sodium(state, pB, sodium_initial(pr, hz_obs))
+  state <- with_sodium(state, pB, sodium_initial(pr, hz_obs), parent_calcite(name))
   sim <- pg_simulate(pB, grid, years = run$age, steps = 200,
                      forcing = pg_forcing(temp = cs$mat, perc = perc, prec = cs$map / 1000,
                                           prec_cv = prec_variability(name), B = B),

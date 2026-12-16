@@ -88,11 +88,11 @@ test_that("counterfactuals are differentiable and warn about missing processes",
   raw <- pg_unconstrain(pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002))
   raw$I_tot$requires_grad_(TRUE)
   cf <- pg_counterfactual(pg_constrain(raw), g, age = 1000, horizon = 20, steps = 20, dt = 5,
-                          land_use = pg_land_use("cropland", export = 0))
+                          land_use = pg_land_use("cropland", export = 0, fertiliser = 0, nitrate = 0))
   pg_stock(cf$sim)$sum()$backward()
   expect_gt(num(raw$I_tot$grad), 0)
   expect_warning(pg_counterfactual(pg_params(), g, age = 500, horizon = 10, steps = 10, dt = 5,
-                                   land_use = pg_land_use("cropland")),
+                                   land_use = pg_land_use("cropland", fertiliser = 0, nitrate = 0)),
                  "leaching")
 })
 
@@ -136,4 +136,39 @@ test_that("land-use ranges hold the presets and draws stay within them", {
   expect_equal(unname(sort(floor((dec - 1) / 0.29 * 10))), 0:9)
   expect_true(all(vapply(d, `[[`, numeric(1), "lime") == 0.5))
   expect_identical(d, pg_land_use_draws("cropland", 10, seed = 3, lime = 0.5))
+})
+
+test_that("erosion lowers the surface, conserving what it moves", {
+  g <- pg_grid(1, 0.05)
+  e <- torch::torch_tensor(c(0, 1e-3, 0.02), dtype = torch::torch_float64())
+  op <- pg_erosion_operator(e, g, dt = 10)
+  expect_equal(op$n_sub, 8L) # 0.02 m yr-1 over 10 yr is 4 layers
+  x <- torch::torch_tensor(matrix(rep(seq(20, 1), 3), 3, byrow = TRUE), dtype = torch::torch_float64())
+  parent <- torch::torch_tensor(c(0, 0, 0), dtype = torch::torch_float64())
+  o <- pg_erosion_apply(op, x, parent)
+  expect_equal(num(o$x[1, ]), seq(20, 1)) # no erosion, no change
+  # a decreasing profile moves up: every layer takes some of the one below
+  expect_true(all(num(o$x[2, ]) < seq(20, 1)))
+  # what left the surface plus what remains is what was there (parent 0)
+  expect_equal(num((x$sum(dim = 2) - o$x$sum(dim = 2)) * 0.05 - o$eroded), c(0, 0, 0), tolerance = 1e-12)
+})
+
+test_that("nitrate leaching acidifies, fertiliser and erosion act on the forks", {
+  g <- pg_grid(1, 0.05)
+  p <- pg_params(I_tot = 0.4, kf = 0.3, ks = 0.002, kb = 1e-4)
+  procs <- c("carbon", "weathering", "biocycling", "leaching", "bioturbation")
+  lu <- list(native = pg_land_use("native"),
+             nitrate = pg_land_use("native", nitrate = 0.4, name = "nitrate"),
+             fertilised = pg_land_use("native", nitrate = 0.4, fertiliser = 0.2, name = "fertilised"),
+             eroded = pg_land_use("native", erosion = 1.5, name = "eroded"))
+  cf <- pg_counterfactual(p, g, age = 2e4, land_use = lu, horizon = 100, steps = 50, dt = 5,
+                          processes = procs, spinup = 0)
+  s <- summary(cf)
+  bs <- stats::setNames(s$bs_top, s$use)
+  expect_lt(bs[["nitrate"]], bs[["native"]])
+  expect_gt(bs[["fertilised"]], bs[["nitrate"]])
+  expect_gt(num(cf$sim$soil_eroded)[4], 0)
+  expect_equal(num(cf$sim$soil_eroded)[1:3], c(0, 0, 0))
+  soc <- stats::setNames(s$soc_top_vs_ref, s$use)
+  expect_lt(soc[["eroded"]], 0)
 })

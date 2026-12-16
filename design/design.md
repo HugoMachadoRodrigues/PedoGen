@@ -423,6 +423,49 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   RMSE 1.16 to 0.89 over 98 horizons with clay activity), which would
   lower the pH of the kaolinitic old Honcut profiles further, against
   their bias: the Honcut pH bias stays open.
+- Where the misfit is, and deeper roots (2026-12-16, `dev/sci_roots.R`,
+  `dev/output/sci_roots.rds`). The weathering of the primary minerals is
+  not slower at depth in the data: the loss of Ca + Mg + Na + K against
+  Zr (tau) at Cowlitz River is the same at 0-30 cm and below 150 cm
+  (-0.57 and -0.58 at 150 kyr, -0.76 and -0.90 at 500 kyr), while the
+  simulated weathering fades with depth (`zw`; -0.77 and -0.22 at 150
+  kyr), so a weathering supply at depth does not explain the measured
+  rise of the base saturation there. The Honcut pH bias is in the
+  topsoil: in the two 1.6 Myr profiles the measured pH is 6.2-6.9 at
+  0-60 cm, 4.9-5.4 in the Bt (90-200 cm) and 5.5-6.1 below, the simulated
+  4.7 at the surface and 4.8-5.1 in the Bt, which fits. Surface rich, Bt
+  poor, deep layers rich is what roots do when they take up bases at
+  depth and return them with the litter; Cowlitz River shows the same
+  pattern (A horizons 30-40 % at 300-500 kyr, simulated 16-17 %). With
+  `zr` = 0.3 m the roots hardly reach below 1 m. Roots that take up bases
+  deeper than water (`zb_zr`, section 4.6), scored on the four
+  chronosequences:
+
+  | Base uptake | BS RMSE | Cowlitz River | Merced | pH bias | pH bias Honcut | Orders |
+  |---|---|---|---|---|---|---|
+  | reference (`zr` = 0.3 m, `kb` = 1e-4) | 12.8 | 16.4 | 12.0 | -0.18 | -0.44 | 24/25 |
+  | 0.6 m, `kb` = 3e-4 | 17.1 | 15.1 | 21.1 | -0.01 | -0.11 | 24/25 |
+  | 1.0 m, `kb` = 1e-4 | 17.4 | 15.4 | 21.5 | -0.01 | -0.12 | 24/25 |
+  | 2.0 m, `kb` = 1e-4 | 17.3 | 14.9 | 21.6 | 0.03 | -0.05 | 22/25 |
+  | 1.0 m, `kb` = 1e-4, at Honcut only | 12.8 | 16.4 | 12.0 | -0.06 | -0.12 | 24/25 |
+
+  Deeper base uptake fixes the Honcut pH and the overall pH bias and
+  improves Cowlitz River a little, but it saturates the topsoil of the 3
+  Myr Merced terrace (measured 64 % at the surface, 50 % in the Bt;
+  simulated 95-100 %), where 3.8 mm a year percolates and nothing removes
+  the bases the roots bring up. Water and bases taken up at the same
+  greater depth (`zr` = 1 m) also moves the calcite of Ventura (0 of 12
+  "ca" horizons calcareous). Two variants tried with a prototype and not
+  kept: a bicarbonate share of the leaching anions falling tenfold per pH
+  unit (with `cb` raised to keep Cowlitz River, the Honcut bias grew to
+  -0.5 to -1.0; at the same `cb` Cowlitz River lost 3 to 7 Ultisols), and
+  an uptake limited by the demand of the vegetation, `U / (1 + U / ub)`,
+  which limits Honcut as much as Merced (Honcut bias -0.33 to -0.52,
+  Merced RMSE 15-20). The vegetation (oak woodland or annual grassland,
+  rooting depth) is not recorded for the profiles, and one uptake depth
+  for all four is not supported: the default stays (`zb_zr` = 1), the
+  bias stays open, now located, and `zb_zr` is the setting for a site
+  whose roots are known to reach deep.
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -510,6 +553,12 @@ at the surface:
   0.4 points at every age of the four chronosequences (whole profile;
   Cowlitz River 1.2 Myr 27.9, 27.6, 27.5 %, Honcut 1.6 Myr 46.6, 46.5,
   46.5 %), and a synthetic profile matches a run of 51 200 steps.
+
+- Uptake depth (since 2026-12-16): the e-folding depth of the uptake of
+  bases is `zr zb_zr` (default `zb_zr` = 1), so that roots can take up
+  bases deeper than they take up water (`zr` also sets the water flux of
+  section 4.8). Tested on the chronosequences in section 4.5 and not used
+  in the M6 scenarios.
 
 Simplifications: no standing biomass pool (uptake returns in the same
 step); one uptake rate for all cations; no cation selectivity.
@@ -653,8 +702,8 @@ southern California collect 4-30 g m-2 yr-1 of silt and clay (Reheis and
 Kihl 1995), with 5-20 % carbonate 0.004-0.063 molc m-2 yr-1 of calcium:
 the fitted dust is 2.4 times their upper bound, and at that bound 9 of the
 12 "ca" horizons are calcareous against 11 (2026-12-15,
-`design/m6-science-fixes-results.md`). The dust stays fitted, a setting
-the literature does not support at its value. With the mean year alone
+`design/m6-science-fixes-results.md`). The dust was fitted, a setting
+the literature does not support at its value, until 2026-12-16 (below). With the mean year alone
 (`bdep` = 0.1) the calcite stopped at about 2 m and 5 of the 12 "ca" horizons
 were calcareous (their pH 7.53 against 8.05, RMSE 0.87); wet years carry
 it deeper, to 217-266 cm at 80 kyr, and 8 of the 12 are calcareous (pH
@@ -663,6 +712,39 @@ at least 7.8, 18 have calcite; of the 8 others with calcite, five are the
 Bt of V4 (40 kyr, pH 6.3-7.2), whose twin V5 at the same age is
 calcareous below 1 m. A setting fitted on one chronosequence; leaving
 one age out, the pH error is unchanged (`design/m6-holdout-results.md`).
+
+Since 2026-12-16 (`dev/sci_ventura.R`, `dev/output/sci_ventura.rds`):
+part of Ventura's calcite is inherited. Its youngest profile (700 yr)
+holds more calcium for its zirconium than the leached horizons (pH < 7.3)
+of the profiles up to 40 kyr (Ca/Zr 69): 0.85 % CaCO3, depth-weighted,
+237 molc m-3 (`parent_calcite()` in `dev/m6_deposition.R`); its C
+horizons have pH 7.8 and more exchangeable Ca than CEC (calcite dissolved
+by the extraction), and in the 2 kyr profile the calcium lost from the
+upper 120 cm is found in the C1ca horizon below. With the inherited
+calcite in every layer at the start and the dust at the upper bound of
+the dust traps (0.063), 12 of the 12 "ca" horizons are calcareous. The
+calcite simulated before was also too much: the fitted dust (0.15) put
+10-26 % CaCO3 in the 40-80 kyr Bt horizons, whose total Ca (1.1-1.5 %)
+allows at most about 3 %:
+
+| Inherited calcite | Dust | "ca" calcareous | Other calcareous | pH bias | pH RMSE | CaCO3 RMSE (%) | Above total Ca |
+|---|---|---|---|---|---|---|---|
+| 0 | 0.063 | 9/12 | 8 | -0.27 | 0.78 | 4.1 | 6/23 |
+| 0 | 0.15 (before) | 11/12 | 19 | 0.00 | 0.60 | 8.3 | 6/23 |
+| 237 | 0 | 3/12 | 2 | -0.63 | 0.91 | 2.1 | 0/23 |
+| 237 | 0.02 | 3/12 | 2 | -0.60 | 0.88 | 2.1 | 0/23 |
+| 237 | 0.063 (now) | 12/12 | 14 | -0.16 | 0.71 | 5.2 | 7/23 |
+
+(CaCO3 measured: the excess of Ca/Zr over 69; "above total Ca": horizons
+where the simulated calcite exceeds all the measured calcium.) The dust
+is now within the literature, and the calcite less overestimated; the pH
+RMSE at Ventura rises from 0.60 to 0.71, and the calcite still sits in the
+Bt where the measured horizons have little of it, deeper in the C. The
+water of section 4.8 stops too high, or the dust carbonate dissolves less
+than modelled. Fitted on the pH alone, leaving one age out
+(`dev/m6_holdout.R`, `design/m6-holdout-results.md`), the dust would be
+0.2-0.25 even with the inherited calcite: the pH asks for more calcite,
+the total calcium for less, and the bound of the measured dust is kept.
 
 ### 4.9 Exchangeable sodium (M6)
 
@@ -951,6 +1033,14 @@ positive rates via `exp()` (log-parameters), fractions via `sigmoid()`.
 This keeps gradient descent free of constraints and makes the dPL network's
 output layer trivial. Each process documents its parameters, units, prior
 range and literature source in its roxygen block.
+
+`pg_param_sources()` (since 2026-12-16) says for every parameter what kind
+of source its default has: a published value (3), a relation fitted on
+measured horizons (17), a setting chosen by simulating the chronosequences
+(2) or fitted at one of them (2), a generic order of magnitude (42), or an
+option off by default (11); with the source and the soils it suits. Most
+defaults are orders of magnitude: rates are meant to be fitted for a site
+(sections 6.2, 6.3).
 
 ## 6. Comparing simulations with observations
 
@@ -1301,6 +1391,9 @@ vegetation:
 | `till` | ploughed depth `z_till` (m) | 0 | 0.25 (0.2-0.3) | 0 |
 | `export` | harvest removal `h_exp` (molc m-2 yr-1) | 0 | 0.19 (0.07-0.26) | 0 |
 | `lime` | added to `bdep` (molc m-2 yr-1) | 0 | 0 | 0 |
+| `fertiliser` | added to `bdep` (molc m-2 yr-1) | 0 | 0.12 (0-0.19) | 0 |
+| `nitrate` | added to `adep` (molc m-2 yr-1) | 0 | 0.41 (0.21-0.41) | 0 |
+| `erosion` | surface lowering `e_rate` (mm yr-1) | 0 | 0 (0-1.54) | 0 (0-0.082) |
 
 Since 2026-12-15 the presets take published central values, and
 `pg_land_use_ranges()` gives each with its range and source (before, they
@@ -1321,7 +1414,19 @@ Ca + Mg + K of harvested grain (Feedipedia compositions): maize at 10 t
 ha-1 0.19 (0.15-0.26) molc m-2 yr-1, wheat at 6 t ha-1 0.13, 0.07 with the
 potassium returned as fertiliser. Pasture: grazing lowers total plant
 biomass by 21 % (Cao et al. 2023); the animals return most of the bases
-they eat. Settings without a published multiplier (`input_depth`, pasture
+they eat. Since 2026-12-16, fertiliser, nitrate and erosion: the potassium
+fertiliser that replaces the K of the grain, 0.12 molc m-2 yr-1 (the 0.19
+of maize less its 0.07 of Ca + Mg); the nitrate leached from fertilised
+fields, 57.4 kg N ha-1 yr-1 under maize (0.41 molc m-2 yr-1) and 29.0
+under wheat (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl
+2014), which leaves with the percolating water as a mobile anion and
+takes bases or acidity with it (`adep`, section 4.5); erosion, a median
+1.54 mm yr-1 on conventionally tilled fields (448 measurements), 0.082
+under conservation agriculture and perennial cover, 0.013 under native
+vegetation (Montgomery 2007). The erosion of a field depends on its
+slope, which the land use does not set: the presets take 0, the level
+fields of the chronosequence terraces, and the draws range up to the
+median of tilled fields (pasture: of perennial cover). Settings without a published multiplier (`input_depth`, pasture
 fauna and decay) keep the native value. `pg_land_use_draws()` draws `n`
 land uses within the ranges (Latin hypercube) to carry the uncertainty
 through `pg_counterfactual()`.
@@ -1344,6 +1449,21 @@ Two processes were added for this:
   calibration (`kb` = 1e-4, a hundredth of a forest's) half of it removed
   0.1-0.3 molc m-2 a century, against about 0.19 a year in maize grain.
   `f_exp` remains for biocycling.
+
+- **Erosion** (`processes = "erosion"`, parameter `e_rate`, m yr-1,
+  default 0; since 2026-12-16): the surface is lowered by `e_rate dt` in
+  a step. On the fixed grid, measured from the surface, the column moves
+  up: each layer takes the share `f = e_rate dt / dz` of the layer below,
+  `x_i' = (1 - f) x_i + f x_{i+1}` (upwind, conservative), the parent
+  material (the base of the column at the start of the run) entering
+  below the last layer and the share `f` of the surface layer leaving
+  (budgets `soil_eroded`, kg m-2 of weatherable minerals and clay, and `carbon_eroded`, kg C
+  m-2); sub-steps keep `f` at most 1/2. Every state variable moves.
+  Applied after tillage. Test `"erosion lowers the surface, conserving
+  what it moves"`.
+- **Nitrate and fertiliser** (no new process): the `nitrate` setting adds
+  to `adep`, the mobile anions of section 4.5, and `fertiliser` to the
+  base deposition `bdep`, like lime.
 
 `pg_simulate(start = )` adds the age at the start of a run to the recorded
 times, so the forks report soil ages (the ripening of the iron oxides
@@ -1373,7 +1493,7 @@ forest (Wei et al. 2014), new equilibria at -32 to -36 % after 17-23 years
 `dev/m6_land_use.R`, `design/m6-land-use-results.md`. With the published
 central values and the occluded carbon released by the plough (section
 4.1, since 2026-12-16) cropland removes 17-18 % of the topsoil carbon in
-10 years, 25-26 % in 20 and 34-38 % in 100 (30-42 %, 10th-90th percentiles of 20 draws
+10 years, 25-26 % in 20 and 34-38 % in 100 (33-46 %, 10th-90th percentiles of 20 draws
 within the ranges of the land-use settings): the size and pace of the Poeplau
 equilibria, within the Beillouin interval for forest and above it for
 grassland, below Wei et al. Half of the 100-year loss comes in 10-20
@@ -1384,16 +1504,23 @@ is unchanged (-6 to -10 % in 100 years). The release rate `k_ag` was
 chosen on the time to the new equilibrium, the particulate share `f_ag`
 comes from fractionation: the size of the loss is a test, its pace is
 not. The draws do not vary `f_ag` and `k_ag` (model parameters, not
-land-use settings). The harvest removal lowers the topsoil base
-saturation by 18-51 points and the pH by 0.5-1.0 in 100 years where
-there is no calcite (no fertiliser); the same classes change under
-cropland as without the occluded carbon (4 WRB groups and 3 USDA orders
-of 29 profiles).
+land-use settings). With the harvest, the potassium fertiliser and the nitrate
+(since 2026-12-16), the topsoil base saturation is lower than native
+after 100 years by 10 points at Cowlitz River, 46-84 at the three dry
+sites, the pH by 0.2 and 0.7-1.4: the potassium returned outweighs the
+nitrate where the soil was acid already, the nitrate takes the bases
+where it was saturated (before, without fertiliser and nitrate, 18-51
+points where there was no calcite, Ventura unchanged). The nitrate comes
+from fertilised fields that drain and is leached at any percolation, an
+upper bound at the dry sites. 4 WRB groups and 3 USDA orders of 29
+profiles change under cropland.
 
 Simplifications: one change at one time (no rotation, fallow or
-abandonment sequence, which would need several forks in a row); no
-erosion, which on cropland removes the topsoil; no fertiliser (nitrogen
-acidifies, potassium and phosphorus add bases); the percolation of the
+abandonment sequence, which would need several forks in a row); erosion
+by surface lowering only (no deposition of the eroded soil downslope,
+which `"catena"` does for creep, and no selective removal of the fine
+fraction); fertiliser as bases and nitrate only (no phosphorus, no
+ammonium nitrified in the soil); the percolation of the
 fork also drives illuviation and weathering; colour reads the current
 percolation when `hm_perc` is not 0.
 
@@ -1829,3 +1956,24 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   section 4.5): tested on the four chronosequences, rejected (base
   saturation RMSE 12.8 to 17.6-27.0 %, orders 24 to 20-24); default 0.
   The Honcut pH bias (-0.45) stays open.
+
+- 2026-12-16 — Base saturation with depth and the Honcut pH, located and
+  not fixed (section 4.5, `dev/sci_roots.R`): the weathering of the
+  primary minerals is not slower at depth in the data (tau of the bases
+  against Zr), and the Honcut bias is in the topsoil of the 1.6 Myr
+  profiles, the pattern of roots that bring bases up. Deeper base uptake
+  (`zb_zr`, new, default 1) fixes Honcut but saturates the 3 Myr Merced
+  topsoil; a pH-dependent bicarbonate leaching and a demand-limited
+  uptake, tried with prototypes, did not separate the two. Defaults kept.
+- 2026-12-16 — Ventura's calcite (section 4.8, `dev/sci_ventura.R`):
+  calcite inherited from the parent (0.85 % CaCO3 from Ca/Zr, 237 molc
+  m-3) and the dust at the dust-trap bound (0.063) replace the dust fitted
+  at 0.15, which put more calcite in the Bt horizons than their total
+  calcium allows. 12 of 12 calcic horizons; pH RMSE at Ventura 0.60 to
+  0.71. The sodium of Ventura is unchanged in pattern (RMSE 6.6 to 6.3).
+- 2026-12-16 — Land use: fertiliser and nitrate (to `bdep` and `adep`)
+  and erosion (new process, `e_rate`) with published values (section 6.5).
+  Erosion presets 0 (level fields; the slope is not a land-use setting),
+  the draws range up to the median of tilled fields.
+- 2026-12-16 — `pg_param_sources()`: the source of every default
+  (section 5).

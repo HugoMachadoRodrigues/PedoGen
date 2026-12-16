@@ -14,6 +14,9 @@ pg_land_use(
   till = NULL,
   export = NULL,
   lime = NULL,
+  fertiliser = NULL,
+  nitrate = NULL,
+  erosion = NULL,
   name = use
 )
 }
@@ -42,6 +45,18 @@ m-2 yr-1, \code{h_exp}), taken from the root zone; needs \code{"leaching"}.}
 
 \item{lime}{Liming (molc m-2 yr-1), added to the base deposition
 (\code{bdep}); needs \code{"leaching"}.}
+
+\item{fertiliser}{Base cations added with fertiliser, potassium mostly
+(molc m-2 yr-1), added to the base deposition (\code{bdep}); needs
+\code{"leaching"}.}
+
+\item{nitrate}{Nitrate leached (molc m-2 yr-1): mobile anions that leave
+with the percolating water and carry bases out (\code{adep}, section 4.5 of
+\code{design/design.md}); needs \code{"leaching"}.}
+
+\item{erosion}{Erosion rate (mm yr-1): the surface is lowered, the
+column moves up and parent material enters at its base (\code{e_rate},
+process \code{"erosion"}).}
 
 \item{name}{Label of the land use; defaults to \code{use}.}
 }
