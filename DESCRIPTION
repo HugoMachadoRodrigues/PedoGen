@@ -1,6 +1,6 @@
 Package: PedoGen
 Title: Differentiable Soil Formation Models
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: 
     person("Hugo", "Rodrigues", , "rodrigues.machado.hugo@gmail.com", role = c("aut", "cre"))
 Description: Process-based models of soil profile formation (pedogenesis)
@@ -26,7 +26,8 @@ Config/testthat/edition: 3
 Imports: 
     graphics,
     torch
-URL: https://github.com/HugoMachadoRodrigues/PedoGen
+URL: https://github.com/HugoMachadoRodrigues/PedoGen,
+    https://hugomachadorodrigues.github.io/PedoGen/
 BugReports: https://github.com/HugoMachadoRodrigues/PedoGen/issues
 Depends: 
     R (>= 3.5)

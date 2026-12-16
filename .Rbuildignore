@@ -9,3 +9,6 @@
 ^pkgdown$
 ^vignettes/articles$
 ^\.claude$
+^CITATION\.cff$
+^\.zenodo\.json$
+^release$

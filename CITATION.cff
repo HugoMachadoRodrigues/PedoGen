@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use PedoGen, please cite it as below."
+type: software
+title: "PedoGen: Differentiable Soil Formation Models"
+version: 0.1.0
+date-released: 2026-12-16
+license: MIT
+authors:
+  - family-names: Rodrigues
+    given-names: Hugo
+repository-code: "https://github.com/HugoMachadoRodrigues/PedoGen"
+url: "https://hugomachadorodrigues.github.io/PedoGen/"
+abstract: >-
+  Process-based models of soil profile formation (pedogenesis) written in
+  torch, so that every simulation is differentiable. Process rates can be
+  estimated from observed soil profiles by gradient descent and predicted
+  from soil-forming factors by neural networks (differentiable parameter
+  learning).
+keywords:
+  - pedogenesis
+  - soil formation
+  - differentiable modelling
+  - torch
+  - R
+  - chronosequence
+  - soil classification
