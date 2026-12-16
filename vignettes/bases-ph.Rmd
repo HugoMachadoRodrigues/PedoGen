@@ -24,7 +24,7 @@ pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 ```
 
 Functions covered: `pg_cec()`, `pg_base_saturation()`, `pg_ph()`,
-`pg_exchangeable_al()`, `pg_soil_co2()`, `pg_calcite_solubility()`,
+`pg_exchangeable_al()`, `pg_deposition()`, `pg_soil_co2()`, `pg_calcite_solubility()`,
 `pg_calcite_front()`, and the opt-in processes `"leaching"`,
 `"biocycling"`, `"carbonates"`, `"decalcification"` and `"sodium"`.
 
@@ -117,10 +117,45 @@ legend("topright", paste("bdep =", bdep, "molc/m2/yr"), col = pal[1:3], lwd = 2,
 par(op)
 ```
 
-At Cowlitz River (Washington, 1375 mm of rain 150 km from the Pacific),
-deposition of 0.015 molc m⁻² yr⁻¹ at $c_b$ = 0.1 (11 µeq L⁻¹ of base cations
-in the rain) keeps the old surfaces at the measured 30-40 % base
-saturation; without it they fell to 3 %.
+The deposition comes from the climate and the distance to the coast.
+`pg_deposition()` multiplies the annual precipitation by the concentration
+of the rain; the sea salts (Na, Mg) fall with the distance $d$ to the open
+coast, and Ca and K are a regional background:
+
+$$
+c(d) = c_\mathrm{inland} + c_\mathrm{coast}\,e^{-d/L}, \qquad
+c_\mathrm{Na} = 1.74 + 36.7\,e^{-d/71}, \quad c_\mathrm{Mg} = 0.63 + 7.6\,e^{-d/71},
+\quad c_\mathrm{Ca} = 1.81, \quad c_\mathrm{K} = 0.51 \quad [\mathrm{\mu eq\,L^{-1}}],
+$$
+
+fitted on the volume-weighted means of 17 NADP/NTN stations of Oregon,
+Washington and California, 36 to 520 km from the Pacific; leaving one
+station out, the sodium is predicted within a factor 1.55. `bdep` is
+Ca + Mg + K and `ndep` the sodium (molc m⁻² yr⁻¹); `dust` and `dry` add
+the dry deposition that the rain gauges miss. For the four USGS
+chronosequences:
+
+```{r deposition}
+sites <- data.frame(site = c("Cowlitz River", "Honcut", "Merced", "Ventura"),
+                    prec_mm = c(1375, 570, 300, 360), coast_km = c(104, 190, 136, 8))
+cbind(sites, signif(pg_deposition(sites$prec_mm, sites$coast_km), 2))
+```
+
+At Cowlitz River (1375 mm of rain 104 km from the Pacific) the base
+cations of the rain, 0.0065 molc m⁻² yr⁻¹, hold the base saturation of the
+old surfaces; fitted on that base saturation, the deposition was 0.0084, 30 %
+more than the rain brings (the rain gauges miss the dry deposition), for a
+base saturation RMSE of 15.0 % against 16.4 % with the rain. At the dry sites (Honcut, Merced: 3.8 mm a year
+percolates at Merced) the same floor saturates the old profiles, because
+the leaching water carries at most $c_b$ whatever the evapotranspiration
+concentrates; the M6 scenarios give them the sodium of their rain only.
+
+By default every layer is leached by the percolation $q$ below the root
+zone. The opt-in `fw` lets a share of the water that roots take up flush
+the layers above them first, $q_i = q + f_w\,(w(z_i) - q)$ with $w(z)$ the
+water flux of the section on calcite below. Tested on the USGS
+chronosequences, it strips the topsoil instead of the clay-rich Bt, where
+the measured base saturation is lowest; `fw` stays 0.
 
 # Biocycling
 
@@ -165,10 +200,10 @@ s_b <- pg_simulate(pg_params(kb = kb, cb = 0.0562, B = 3), g, years = 1e5, steps
 plot(s_b, vars = c("bs_pct", "ph_h2o"), labels = paste("kb =", format(kb), "1/yr"))
 ```
 
-On the USGS chronosequences `kb` is chosen with `cb` and the Cowlitz River
-deposition: every `kb` from 3e-5 to 1e-2 keeps 24 of 25 published soil
-orders, and base saturation at the measured horizons is best at 1e-4 (RMSE
-13.8 %). The default stays at 1e-2, the physical order of base uptake by
+On the USGS chronosequences `kb` is chosen with `cb`: every `kb` from 3e-5
+to 1e-3 keeps 24 of 25 published soil orders, and base saturation at the
+measured horizons is best at 1e-4 (RMSE 13.9 %; 17.4 at 1e-3). The default
+stays at 1e-2, the physical order of base uptake by
 forests; in the model the bases return within the step and only to the
 surface, so a forest-like uptake saturates the root zone more than the
 measured profiles show.
@@ -176,8 +211,8 @@ measured profiles show.
 | Setting | Value | Chosen on |
 |---|---|---|
 | `kb` | 1e-4 yr⁻¹ | published orders, then base saturation |
-| `cb` | 0.0562 molc m⁻³ | published orders (24/25; 22/25 leaving one site out) |
-| `bdep`, Cowlitz River | 0.015 molc m⁻² yr⁻¹ at `cb` = 0.1, scaled with `cb` | jointly with `kb` and `cb` |
+| `cb` | 0.0562 molc m⁻³ | published orders (24/25; 21/25 leaving one site out) |
+| `bdep`, Cowlitz River | 0.0065 molc m⁻² yr⁻¹ | its rain (`pg_deposition()`), not fitted |
 
 # Soil reaction and exchangeable aluminium
 
@@ -187,12 +222,19 @@ from the exchange complex, so they are differentiable in the parameters.
 exchanger,
 
 $$
-\mathrm{pH} = \mathrm{pH}_{50} + s\,\log_{10}\frac{\mathrm{BS}}{1 - \mathrm{BS}},
+\mathrm{pH} = \mathrm{pH}_{50} + \mathrm{pH}_\mathrm{om}\,f_\mathrm{om} + s\,\log_{10}\frac{\mathrm{BS}}{1 - \mathrm{BS}},
 \qquad \mathrm{BS} \le 99.5\,\%, \quad 3.5 \le \mathrm{pH} \le 7.5,
 $$
 
 with $\mathrm{pH}_{50}$ = 5.55 and $s$ = 0.50 calibrated on 198
-non-calcareous horizons of four USGS chronosequences. Calcite pulls the pH
+non-calcareous horizons of four USGS chronosequences. $f_\mathrm{om}$ is
+the organic share of the CEC, $a_\mathrm{om}(C_f + C_s)/\mathrm{CEC}$: if
+the weak acid groups of organic matter held their protons more firmly than
+the clay, an organic horizon would be more acid at the same base
+saturation, $\mathrm{pH}_\mathrm{om} < 0$. Fitted on the same horizons the
+term has the other sign, +0.4 (RMSE 0.693 against 0.702), and it predicts
+worse when one chronosequence is left out, so `ph_om` stays 0 and the
+relation is the one of the clay. Calcite pulls the pH
 toward `ph_cal` = 8.05, with weight $1 - e^{-C_c/28}$ (28 molc m⁻³ is
 0.1 % CaCO₃); exchangeable sodium pulls it toward `ph_na` = 10, with
 weight $\mathrm{ESP}^8/(\mathrm{ESP}^8 + e_\mathrm{na}^8)$, halfway at
@@ -258,16 +300,48 @@ $$
 
 The surface is washed of calcite, which accumulates where the water stops:
 a calcic horizon. Sodium, released by weathering (`f_na` of the bases) or
-deposited as sea salt (`ndep`), is carried by the water at `s_na` = 100
-times the concentration of the other bases; plants take up Ca, Mg and K
-but not sodium. A coastal, semi-arid profile (360 mm of rain, 15 °C), with
-calcium dust and sea salt:
+deposited with the rain and sea spray (`ndep`), is held `s_na` = 100 times
+more weakly than Ca and Mg; plants take up Ca, Mg and K but not sodium.
+The excess $c_i$ flows through a layer during the step as through a
+stirred tank, and leaves with sodium in the share
+$y = s\,\mathrm{ESP}/(1 + (s - 1)\,\mathrm{ESP})$ of its cations. With $N_i$
+the sodium of the layer (exchangeable and in salts), $m_{i-1}$ the sodium
+arriving from above, $s' = s/(1 + (s - 1)\,\mathrm{ESP}_0)$ at the start of
+the step and $k_i = c_i\,s'/\mathrm{CEC}_i$, the sodium leaving the layer is
+the exact solution over the step,
+
+$$
+\frac{dN_i}{dt} = m_{i-1} - \frac{c_i\,s'}{\mathrm{CEC}_i}\,N_i
+\quad\Rightarrow\quad
+m_i = \left(1 - \frac{1 - e^{-k_i}}{k_i}\right) m_{i-1} + \left(1 - e^{-k_i}\right) N_i ,
+$$
+
+at most $c_\mathrm{na}$ (1 molc m⁻³) times the water flux: sodium salts
+are soluble and do not take the room of calcite. Its steady state,
+$\mathrm{ESP}/(1 - \mathrm{ESP}) = y/(s\,(1 - y))$, does not depend on the
+length of the step. Water loaded with salts holds sodium back: with Gapon
+exchange the selectivity for Ca and Mg against sodium falls as the square
+root of the concentration. `s_na` holds for water at the leaching
+concentration $c_b$, which carries $C_\mathrm{ref} = w\,c_b\,\Delta t/\Delta z$
+in the step; water that also carries the excess is more concentrated, and
+
+$$
+s = \max\!\left(1,\ s_\mathrm{na}\left(\frac{C_\mathrm{ref}}{C_\mathrm{ref} + c_i}\right)^{g_\mathrm{na}}\right),
+\qquad g_\mathrm{na} = 0.5 .
+$$
+
+On the Merced chronosequence (granitic alluvium, 300 mm of rain) these
+keep 6.8 % exchangeable sodium in the non-sodic horizons, against 4.6 %
+measured (0.8 % when a long step's excess emptied every layer it passed).
+A coastal, semi-arid profile (360 mm of rain, 15 °C, 8 km from the sea),
+with calcium dust and sea salt:
 
 ```{r calcite, fig.cap = "Figure 5. Calcite, exchangeable sodium and pH of a semi-arid coastal profile at three ages. Calcite accumulates where the water stops; sodium below it; the pH follows both."}
 g3 <- pg_grid(3, 0.1)
 cv <- 0.225
 ages <- c(1e4, 4e4, 8e4)
-sim_c <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, bdep = 0.15, ndep = 0.035, f_na = 0.29, B = 3),
+dep <- pg_deposition(360, 8, dust = 0.15)
+sim_c <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, bdep = dep$bdep, ndep = 0.035, f_na = 0.29, B = 3),
                      g3, years = ages, steps = 150,
                      forcing = pg_forcing(temp = 15, perc = pg_percolation(360, 15, cv = cv),
                                           prec = 0.36, prec_cv = cv, B = 3),
@@ -276,10 +350,14 @@ plot(sim_c, vars = c("caco3_pct", "esp_pct", "ph_h2o"))
 ```
 
 The climate, deposition and sodium settings are those chosen for the
-Ventura chronosequence (marine sandstone on the California coast): calcium
-dust and sea spray of 0.15 molc m⁻² yr⁻¹, 0.035 molc m⁻² yr⁻¹ of sea-salt
-sodium (8 kg Na ha⁻¹ yr⁻¹) and a sodium share of 0.29 of the bases
-released by weathering. The other rates are the generic defaults, so the
+Ventura chronosequence (marine sandstone on the California coast): the base
+cations of the rain (0.0035 molc m⁻² yr⁻¹) and 0.15 of calcium dust,
+0.035 molc m⁻² yr⁻¹ of sea-salt sodium (8 kg Na ha⁻¹ yr⁻¹; 0.012 from the
+rain, the rest dry deposition of sea spray) and a sodium share of 0.29 of
+the bases released by weathering. The dust is fitted on the calcic
+horizons and is 2.4 times the upper bound of the dust traps of southern
+California (0.063): at that bound 9 of the 12 calcic horizons form instead
+of 11. The other rates are the generic defaults, so the
 profile is an illustration, not a fit to Ventura.
 
 # Decalcification and soil CO2

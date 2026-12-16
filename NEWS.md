@@ -30,6 +30,11 @@
   `fw` (water taken up by roots also leaches the root zone) and `ph_om`
   (organic share of the CEC shifts the pH); both were rejected on the
   USGS chronosequences.
+* `vignette("bases-ph")` and `vignette("land-use")` follow these changes:
+  the deposition from the rain (`pg_deposition()`), the organic term of
+  the pH relation and why it stays 0, the stirred-tank routing of sodium
+  with Gapon dilution, the published land-use presets with their ranges,
+  draws within the ranges and the absolute harvest export.
 * Milestone M5 regional (`design/design.md`, section 6.3;
   `design/m5-regional-results.md`; scripts `dev/m5r_*.R`): process rates
   learned from climate, relief and parent material on 1678 KSSL pedons of

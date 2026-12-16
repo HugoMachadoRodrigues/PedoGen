@@ -23,10 +23,10 @@
 # Ventura: the rain (0.0035) and calcium dust onto the coastal terraces, the
 # source of its calcic horizons (12 horizons designated "ca", pH 7.5-8.6, at
 # 60-311 cm in the 2 and 80 kyr profiles). The dust stays fitted on the
-# calcite: 0.15 makes 8 of the 12 "ca" horizons calcareous; the dust traps
+# calcite: 0.15 makes 11 of the 12 "ca" horizons calcareous; the dust traps
 # of southern California give 0.004-0.06 molc m-2 yr-1 of calcium (4-30 g
 # m-2 yr-1 of silt and clay with 5-20 % carbonate; Reheis and Kihl 1995):
-# the fitted dust is 2.4 times their upper bound (with 0.063, 6 of the 12;
+# the fitted dust is 2.4 times their upper bound (with 0.063, 9 of the 12;
 # design/m6-science-fixes-results.md).
 # Honcut and Merced: no base cations. The rain brings 0.0020 (Honcut, 570
 # mm) and 0.0012 (Merced, 300 mm), but with the little water that percolates

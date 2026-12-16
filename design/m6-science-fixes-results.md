@@ -86,9 +86,9 @@ Three changes, each tested alone (experiments above):
 
 the exact solution over the step (an affine-min scan, still differentiable, with the cap `c_na` of the water). Its through-flow steady state, `ESP / (1 - ESP) = y / (s (1 - y))` with `y` the sodium share of the water, does not depend on the step (test `"the excess keeps sodium in proportion, whatever the step"`); 200 and 800 steps give 5.22 and 5.09 % at depth in the 250 kyr Merced profile.
 
-**(b) Salt-laden water carries sodium less (Gapon).** With Gapon exchange, `ESR = K_G SAR`, `K_G` about 0.0147 (L/mmol)^1/2 (US Salinity Laboratory), the sodium share of the water falls as the square root of its concentration: the selectivity against the bulk bases is `1 / (2 K_G C^1/2)`, about 140 at `cb` = 0.056, the order of `s_na` = 100. The water that carries the excess is loaded with salts, so
+**(b) Salt-laden water carries sodium less (Gapon).** With Gapon exchange, `ESR = K_G SAR`, `K_G` about 0.0147 (L/mmol)^1/2 (US Salinity Laboratory), the sodium share of the water falls as the square root of its concentration: the selectivity against the bulk bases is `1 / (2 K_G C^1/2)`, about 140 at `cb` = 0.056, the order of `s_na` = 100. `s_na` holds for water at the leaching concentration `cb`, which carries `C_ref = w cb dt / dz` per step (molc m-3, `w` the water leaving the layer); the water that also carries the excess `c` is at `cb (C_ref + c) / C_ref`, so
 
-    s = max(1, s_na (C_ref / (C_ref + c))^g_na),   C_ref = cb CEC,   g_na = 0.5
+    s = max(1, s_na (C_ref / (C_ref + c))^g_na),   C_ref = w cb dt / dz,   g_na = 0.5
 
 (`g_na`, new, default 0.5: Gapon; 0 restores a constant `s_na`).
 

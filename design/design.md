@@ -647,12 +647,16 @@ carries the excess is loaded with salts, and with Gapon exchange
 (`ESR = K_G SAR`, `K_G` about 0.0147 (L/mmol)^1/2) the selectivity for the
 bulk bases against sodium is `1 / (2 K_G C^1/2)`, about 140 at `cb` =
 0.056, the order of `s_na`, and falls as the square root of the
-concentration (valence dilution). So
+concentration (valence dilution). `s_na` holds for water at the leaching
+concentration `cb`, which carries `C_ref = w cb dt / dz` (molc m-3 per
+step, `w` the water leaving the layer); carrying the excess `c` on top of
+it, the water is at `cb (C_ref + c) / C_ref`, so
 
-    s = max(1, s_na (C_ref / (C_ref + c))^g_na),   C_ref = cb CEC
+    s = max(1, s_na (C_ref / (C_ref + c))^g_na),   C_ref = w cb dt / dz
 
 with `g_na` = 0.5 (Gapon; 0 keeps `s_na` at any concentration). Sodium
-salts are soluble: they move apart from the calcite limit, with `c_na` (1 molc m-3) their own. The
+salts are soluble: they move apart from the calcite limit, with `c_na`
+(1 molc m-3) their own. The
 sodium that stays takes the exchange sites first, the rest is sodium salt
 (`Ns`, part of `Cc`); the other bases fill the rest of the CEC and settle
 with the calcite limit. Plants take up Ca, Mg and K, not sodium, and the litter bases
