@@ -38,7 +38,8 @@ exactly \code{steps} steps of length \code{years / steps} (time rescaling, see
 of percolation for every profile.}
 
 \item{state}{Optional initial state, a list of \verb{[B, N]} tensors (\code{Cf},
-\code{Cs}, \code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
+\code{Cs}, \code{Cp} for the aggregate-occluded part of \code{Cs} (default \verb{f_ag Cs}),
+\code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
 kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the
 iron of resistant primary minerals such as magnetite and \code{Fg} for the iron
 of fast-weathering ones such as volcanic glass, \code{Cc} for calcite (with

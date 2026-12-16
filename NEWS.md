@@ -1,5 +1,17 @@
 # PedoGen 0.0.0.9000
 
+* Aggregate-occluded carbon (`design/design.md`, section 4.1): a part `Cp`
+  of the slow pool, followed in the state, which the plough releases to
+  the fast pool (`pg_aggregate_release()`, parameters `f_ag` = 0.35 and
+  `k_ag` = 0.12 yr-1). Nothing changes without tillage. Under cropland the
+  topsoil now loses 17-18 % of its carbon in 10 years and 34-38 % in 100
+  on the USGS chronosequences (before 2-5 and 11-19 %), the size and pace
+  of the paired-site meta-analyses.
+* Mobile anions of the rain (`adep`, default 0): the leaching water also
+  carries, as counter-ions, the anions deposited with the rain. Tested as
+  a fix of the Honcut pH bias and rejected (`design/design.md`, section
+  4.5); kept as an option.
+
 * M6 science fixes (`design/m6-science-fixes-results.md`): exchangeable
   sodium at Merced 0.8 -> 6.8 % (4.6 % measured); the deposition of every
   chronosequence and the iron of the mafic parent materials no longer

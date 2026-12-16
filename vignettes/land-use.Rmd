@@ -108,6 +108,55 @@ legend("bottomright", c("before", "after one pass"), col = c("grey50", pal[2]), 
 par(op)
 ```
 
+## Carbon exposed by the plough
+
+Part of the slow carbon is particulate organic matter occluded in
+aggregates. The model follows it as a part $C_p$ of the slow pool: it
+receives the share $f_\mathrm{ag}$ of the carbon humified from the fast
+pool and decays at $k_s$ like the rest, so under native vegetation nothing
+changes and $C_p = f_\mathrm{ag}\,C_s$. Ploughing breaks the aggregates of
+the ploughed layer, and the carbon they held decays like fresh residues: in
+the share $s_i$ of a layer above $z_\mathrm{till}$ it moves to the fast pool
+at the rate $k_\mathrm{ag}$,
+
+$$
+\frac{dC_{p,i}}{dt} = f_\mathrm{ag}\,S_i - k_s C_{p,i} - k_\mathrm{ag}\,s_i\,C_{p,i},
+\qquad
+\frac{dC_{f,i}}{dt} = I_i - k_f C_{f,i} + k_\mathrm{ag}\,s_i\,C_{p,i},
+$$
+
+with $S_i = h\,k_f C_{f,i}$ the transfer to the slow pool, integrated
+exactly over the step (`pg_aggregate_release()`). $f_\mathrm{ag} = 0.35$ is
+the particulate share of the carbon of forest and grassland topsoils
+measured by physical fractionation (about 40 % under grassland, more under
+ectomycorrhizal forests; Cotrufo et al. 2019). $k_\mathrm{ag} = 0.12$
+yr⁻¹ empties nine tenths of it in 20 years, the time paired sites take to
+reach their new equilibrium after conversion to cropland (17-23 years;
+Poeplau et al. 2011).
+
+```{r occluded, fig.height = 3.4, fig.cap = "Figure 2. Topsoil carbon (0-30 cm) of one soil after conversion to cropland, with and without the release of the occluded carbon by the plough."}
+gg <- pg_grid(1, 0.05)
+pr <- c("carbon", "bioturbation")
+nat <- pg_simulate(pg_params(), gg, years = 5000, steps = 50, processes = pr)
+crop_p <- function(f) pg_params(z_till = 0.25, I_tot = 0.3 * 0.8, kf = 0.5 * 1.21,
+                                 ks = 0.004 * 1.21, D0 = 1e-4 * 0.4, f_ag = f)
+top30 <- function(sim) sapply(sim$history, function(st) sum(num(st$Cf + st$Cs)[1:6]) * 0.05)
+c0 <- sum(num(nat$state$Cf + nat$state$Cs)[1:6]) * 0.05
+with_ag <- pg_simulate(crop_p(0.35), gg, years = 100, dt = 1, state = nat$state,
+                       processes = c(pr, "tillage"), record_every = 1)
+no_ag <- pg_simulate(crop_p(1e-6), gg, years = 100, dt = 1,
+                     state = nat$state[c("Cf", "Cs", "P", "Cl")],
+                     processes = c(pr, "tillage"), record_every = 1)
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+plot(1:100, 100 * (top30(with_ag) / c0 - 1), type = "l", lwd = 2, col = pal[2], ylim = c(-40, 0),
+     xlab = "Years after conversion", ylab = "Carbon, 0-30 cm (% change)")
+lines(1:100, 100 * (top30(no_ag) / c0 - 1), lwd = 2, col = "grey50", lty = 2)
+abline(h = c(-32, -36), col = "grey60", lty = 3)
+legend("bottomleft", c("with occluded carbon", "input and decay only", "paired-site equilibrium"),
+       col = c(pal[2], "grey50", "grey60"), lty = c(1, 2, 3), lwd = c(2, 2, 1), bty = "n", cex = 0.85)
+par(op)
+```
+
 ## Harvest export
 
 The harvest removes $h_\mathrm{exp}$ molc m⁻² yr⁻¹ of Ca, Mg and K from the
@@ -144,7 +193,7 @@ cf <- pg_counterfactual(p, g, age = 2e4, land_use = uses, horizon = 100, process
 cf
 ```
 
-```{r trajectories, fig.height = 3.8, fig.cap = "Figure 2. Carbon stock and base saturation of the top 30 cm in the century after conversion."}
+```{r trajectories, fig.height = 3.8, fig.cap = "Figure 3. Carbon stock and base saturation of the top 30 cm in the century after conversion."}
 times <- cf$sim$times[, 1]
 s <- lapply(seq_along(times), function(k) summary(cf, time = k))
 soc <- sapply(s, `[[`, "soc_top")
@@ -171,7 +220,7 @@ knitr::kable(sm[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref", "bs_to
                            "BS 0-30 cm (%)", "vs native", "pH", "vs native"))
 ```
 
-```{r profiles, fig.cap = "Figure 3. Profiles of each fork after 100 years."}
+```{r profiles, fig.cap = "Figure 4. Profiles of each fork after 100 years."}
 plot(cf$sim, vars = c("soc_pct", "bs_pct", "ph_h2o"), labels = names(uses), col = pal[1:4],
      lty = lt, ylim = c(100, 0))
 ```
@@ -183,8 +232,9 @@ pas <- sm[sm$use == "pasture", ]
 ```
 
 Against the native fork, cropland has `r round(-crop$soc_top_vs_ref)` % less
-carbon in the top 30 cm after a century: 0.8 times the input and 1.21
-times the decay (limed cropland, dashed, has the same carbon); pasture has
+carbon in the top 30 cm after a century: 0.8 times the input, 1.21
+times the decay and the occluded carbon of the plough layer exposed
+(limed cropland, dashed, has the same carbon); pasture, not ploughed, has
 `r round(-pas$soc_top_vs_ref)` % less. Ploughing spreads what is left evenly
 over the plough layer. The harvest takes 0.19 molc m⁻² of bases a year
 from the root zone, and the base saturation of the topsoil under cropland
@@ -201,7 +251,7 @@ the plough layer falls by `r round(-limed$ph_top_vs_ref, 2)` instead of
 evenly), so that the uncertainty of the settings is carried through
 `pg_counterfactual()` like any other land use:
 
-```{r draws, fig.height = 3.6, fig.cap = "Figure 4. Topsoil carbon under cropland against the native fork: the preset (central values) and ten land uses drawn within the published ranges."}
+```{r draws, fig.height = 3.6, fig.cap = "Figure 5. Topsoil carbon under cropland against the native fork: the preset (central values) and ten land uses drawn within the published ranges."}
 draws <- c(list(native = pg_land_use("native")), pg_land_use_draws("cropland", 10, seed = 1))
 cf_d <- pg_counterfactual(p, g, age = 2e4, land_use = draws, horizon = 100, processes = proc,
                           forcing = pg_forcing(perc = 0.4), steps = 100, dt = 1, spinup = 200,
@@ -223,18 +273,19 @@ par(op)
 
 # Limitations
 
-Meta-analyses of paired sites report larger and faster losses of topsoil
-carbon after conversion to cropland: -25 % (95 % CI -34 to -16) from
-forest and -16 to -19 % from grassland (Beillouin et al. 2023), -35 %
-within 10 years and -45 to -53 % later from forest (Wei et al. 2014), new
-equilibria at -32 to -36 % after 17-23 years (Poeplau et al. 2011). With
-the published settings the four USGS chronosequences lose 11-19 % in 100
-years and 2-5 % in 10 (`design/m6-land-use-results.md`). The multipliers
-act on the carbon pools fitted on the chronosequences, whose slow pool
-turns over in centuries, while much of the carbon that cultivated soils
-lose first is protected in aggregates that the plough breaks, or is
-eroded; neither is in the model, so its carbon response to cultivation is
-too small and too slow. No fertiliser is modelled: returning the potassium
-lowers the export to the low end of its range. Results should be read as
-the direction of the changes and a lower bound on the carbon loss, with
-the settings varied over their published ranges.
+Meta-analyses of paired sites report the loss of topsoil carbon after
+conversion to cropland: -25 % (95 % CI -34 to -16) from forest and -16 to
+-19 % from grassland (Beillouin et al. 2023), -35 % within 10 years and
+-45 to -53 % later from forest (Wei et al. 2014), new equilibria at -32 to
+-36 % after 17-23 years (Poeplau et al. 2011). On the four USGS
+chronosequences the published settings with the occluded carbon remove
+17-18 % in 10 years, 25-26 % in 20 and 34-38 % in 100
+(`design/m6-land-use-results.md`): the size and pace of the Poeplau
+equilibria and within the Beillouin interval, below the losses of Wei et
+al. Without the occluded carbon the loss was 2-5 % in 10 years and 11-19 %
+in 100. The release rate was chosen on the time to the new equilibrium,
+so the pace is not an independent test; the size, set by the particulate
+share measured by fractionation, is. Erosion is not modelled. No
+fertiliser is modelled: returning the potassium lowers the export to the
+low end of its range. Results should be read as the direction and size of
+the changes, with the settings varied over their published ranges.

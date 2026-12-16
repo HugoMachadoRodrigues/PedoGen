@@ -4,7 +4,7 @@
 \alias{pg_carbon_step}
 \title{One time step of the two-pool carbon model}
 \usage{
-pg_carbon_step(Cf, Cs, p, input, dt)
+pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL)
 }
 \arguments{
 \item{Cf, Cs}{States, \verb{[B, N]} (kg C m-3).}
@@ -14,10 +14,13 @@ pg_carbon_step(Cf, Cs, p, input, dt)
 \item{input}{\verb{[B, N]} input profile from \code{\link[=pg_carbon_input_profile]{pg_carbon_input_profile()}}.}
 
 \item{dt}{Time step (yr).}
+
+\item{Cp}{Optional state: aggregate-occluded carbon, a part of \code{Cs},
+\verb{[B, N]} (kg C m-3).}
 }
 \value{
-A list with the new \code{Cf}, \code{Cs} and \code{respired}, the carbon lost as
-CO2 during the step, \verb{[B, N]} (kg C m-3).
+A list with the new \code{Cf}, \code{Cs} (and \code{Cp} when given) and
+\code{respired}, the carbon lost as CO2 during the step, \verb{[B, N]} (kg C m-3).
 }
 \description{
 Integrates, layer by layer,
@@ -26,6 +29,13 @@ Integrates, layer by layer,
 mean transfer rate from the fast pool during the step. The scheme is stable
 for any \code{dt}, conserves mass by construction, and has the exact steady
 state (\code{Cf = I / kf}, \verb{Cs = h I / ks}).
+}
+\details{
+With \code{Cp}, the part of the slow pool occluded in aggregates is followed
+too: it receives the share \code{f_ag} of the transfer and decays at \code{ks}
+like the rest of the slow pool (\verb{dCp/dt = f_ag S - ks Cp}), so the slow
+pool as a whole is unchanged. See \code{\link[=pg_aggregate_release]{pg_aggregate_release()}} for what the
+plough does to it.
 }
 \examples{
 g <- pg_grid(1, 0.1)

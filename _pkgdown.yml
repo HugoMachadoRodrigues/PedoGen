@@ -59,6 +59,7 @@ reference:
   contents:
   - pg_carbon_input_profile
   - pg_carbon_step
+  - pg_aggregate_release
   - pg_diffusion_operator
   - pg_apply_transport
 - title: Weathering and clay

@@ -129,7 +129,10 @@
   list("k_creep", "catena", "log", 0.003, "m2 yr-1", "Soil creep coefficient: soil flux per unit gradient"),
   list("z_creep", "catena", "log", 0.2, "m", "e-folding depth of the creep velocity"),
   list("f_lat", "catena", "logit", 0.3, "-", "Share of the water entering a profile that flows laterally to the one below"),
-  list("z_lat", "catena", "log", 0.5, "m", "e-folding depth of the lateral flow")
+  list("z_lat", "catena", "log", 0.5, "m", "e-folding depth of the lateral flow"),
+  list("f_ag", "carbon", "logit", 0.35, "-", "Share of the slow carbon occluded in aggregates (particulate carbon; a part of the slow pool, exposed by the plough)"),
+  list("k_ag", "tillage", "log", 0.12, "yr-1", "Release rate of the aggregate-occluded carbon of the ploughed layer to the fast pool"),
+  list("adep", "leaching", "identity", 0, "molc m-2 yr-1", "Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)

@@ -72,6 +72,24 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   `h` is the humification fraction; `(1 - h) kf Cf` is respired.
 - Environmental modifiers (temperature, moisture) multiply `kf`, `ks`; in v0
   they are constant per profile and folded into the rates.
+- Aggregate-occluded carbon `Cp` [kg C m^-3] (since 2026-12-16): a part
+  of the slow pool, the particulate carbon occluded in aggregates. It
+  receives the share `f_ag` of the humified transfer and decays at `ks`
+  like the rest of `Cs`, `dCp/dt = f_ag S - ks Cp`, so without tillage the
+  pools and every result are unchanged (`Cp = f_ag Cs` once `Cs` has
+  formed; a state without `Cp` starts there). Ploughing breaks the
+  aggregates of the ploughed layer: in the share `s_i` of a layer above
+  `z_till`, `Cp` moves to the fast pool at `k_ag`, exactly over the step
+  (`pg_aggregate_release()`, after the carbon step, only with
+  `"tillage"`). `f_ag` = 0.35: the particulate share of the carbon of
+  forest and grassland topsoils by physical fractionation (about 40 %
+  under grassland, more under ectomycorrhizal forests; Cotrufo et al.
+  2019, Nature Geoscience 12: 989-994; forest and grassland soils hold
+  40-60 % more free particulate carbon than croplands, Willard et al.
+  2024). `k_ag` = 0.12 yr-1 empties nine tenths of it in 20 years, the
+  time to the new equilibrium of paired sites converted to cropland
+  (17-23 years; Poeplau et al. 2011): chosen on that pace, so the pace is
+  not an independent test, the size is (section 6.5).
 
 ### 4.2 Bioturbation (v0)
 
@@ -377,6 +395,34 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   and 0.40 to -0.17 at Merced); a pH-dependent charge of clay, which the
   data do not support (near-neutral horizons hold a median acidity of 0 %
   of the CEC at Merced and 3.2 % at Ventura).
+- Mobile anions of the rain (tested 2026-12-16, rejected; `adep`, default
+  0, molc m-2 yr-1). The water carries `cb` at full saturation, and the
+  chloride, sulphate and nitrate deposited with the rain leave with it
+  as counter-ions of the bases, whatever the evapotranspiration
+  concentrates: `F_i = BS_i (q cb + adep)`, so the deposition floor
+  becomes `bdep / (q cb + adep)`, at most 1 (test `"mobile anions of the
+  rain lower the deposition floor"`). With the rain values (`adep` = the
+  rain bases, `pg_deposition()`) the floors would be Cowlitz River 0.13,
+  Honcut 0.35 (its 1.6 Myr pH, 5.8, at the Ultisol limit), Merced 0.85
+  (measured 0.62 at 3 Myr). Simulated (`dev/sci_anions.R`, the
+  scenarios of `dev/m6_fixes.R`, `dev/output/sci_anions.rds`):
+
+  | Scenario | BS RMSE | Merced | Cowlitz River | pH bias | Honcut | Orders |
+  |---|---|---|---|---|---|---|
+  | reference | 12.8 | 12.0 | 16.4 | -0.16 | -0.45 | 24/25 |
+  | rain bases at Honcut and Merced | 18.3 | 22.6 | 16.4 | 0.01 | -0.16 | 22/25 |
+  | anions of the rain bases | 27.0 | 36.5 | 18.0 | -0.43 | -0.75 | 20/25 |
+  | anions, rain bases at Honcut and Merced | 17.6 | 20.6 | 18.0 | -0.12 | -0.33 | 22/25 |
+  | anions of all rain cations, rain bases | 21.2 | 25.4 | 21.3 | -0.42 | -0.68 | 24/25 |
+
+  The anions strip the bases that weathering supplies at Merced (measured
+  94 % at 330-600 kyr) and every variant loses orders or base saturation
+  fit; Ventura's sodium worsens (RMSE 6.6 to 10.9). Not adopted. In the
+  measured horizons the pH at a given base saturation rises with the
+  activity of the clay (CEC per kg clay; leave one chronosequence out,
+  RMSE 1.16 to 0.89 over 98 horizons with clay activity), which would
+  lower the pH of the kaolinitic old Honcut profiles further, against
+  their bias: the Honcut pH bias stays open.
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -1325,18 +1371,24 @@ to -16) from forest and -16 to -19 % from grassland to cropland
 forest (Wei et al. 2014), new equilibria at -32 to -36 % after 17-23 years
 (Poeplau et al. 2011). Results on the four chronosequences:
 `dev/m6_land_use.R`, `design/m6-land-use-results.md`. With the published
-central values cropland removes 11-19 % of the topsoil carbon in 100 years
-(4-24 % over 20 draws within the ranges) and 2-5 % in 10: the grassland
-range is reached only at Merced after a century, Cowlitz River (forest)
-loses 11 % against 25-53 %. The illustrative presets before (input 0.5,
-decay 1.5, no source) gave 25-42 %. The multipliers act on the pools of
-the M4 fits, whose slow pool turns over in centuries, while the losses at
-paired sites are mostly fast (carbon protected in aggregates and exposed
-by the plough, erosion), which the model lacks: the carbon response to
-cultivation is too small and too slow, reported and not tuned (v2: a
-tillage-sensitive protected pool). The harvest removal lowers the topsoil
-base saturation by 18-53 points and the pH by 0.5-1.0 in 100 years where
-there is no calcite (no fertiliser).
+central values and the occluded carbon released by the plough (section
+4.1, since 2026-12-16) cropland removes 17-18 % of the topsoil carbon in
+10 years, 25-26 % in 20 and 34-38 % in 100 (30-42 %, 10th-90th percentiles of 20 draws
+within the ranges of the land-use settings): the size and pace of the Poeplau
+equilibria, within the Beillouin interval for forest and above it for
+grassland, below Wei et al. Half of the 100-year loss comes in 10-20
+years. Without the occluded carbon the same settings removed 2-5 % in 10
+years and 11-19 % in 100, because the multipliers act on the pools of the
+M4 fits, whose slow pool turns over in centuries. Pasture, not ploughed,
+is unchanged (-6 to -10 % in 100 years). The release rate `k_ag` was
+chosen on the time to the new equilibrium, the particulate share `f_ag`
+comes from fractionation: the size of the loss is a test, its pace is
+not. The draws do not vary `f_ag` and `k_ag` (model parameters, not
+land-use settings). The harvest removal lowers the topsoil base
+saturation by 18-51 points and the pH by 0.5-1.0 in 100 years where
+there is no calcite (no fertiliser); the same classes change under
+cropland as without the occluded carbon (4 WRB groups and 3 USDA orders
+of 29 profiles).
 
 Simplifications: one change at one time (no rotation, fallow or
 abandonment sequence, which would need several forks in a row); no
@@ -1764,3 +1816,16 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   - The process models stay behind regressions on the same factors (SOC
     0.86 against 0.74, clay 0.61 against 0.56).
   - Reported as such. No package default changes.
+- 2026-12-16 — Aggregate-occluded carbon (section 4.1): a part `Cp` of
+  the slow pool, released to the fast pool by the plough. Invisible
+  without tillage (the M4, M5 and M6 results are unchanged; test), so the
+  calibrations stand. `f_ag` = 0.35 from fractionation, `k_ag` = 0.12
+  yr-1 from the time to the new equilibrium of paired sites. Cropland
+  now loses 17-18 % of the topsoil carbon in 10 years and 34-38 % in 100
+  (before 2-5 and 11-19 %), against 32-36 % at equilibrium after 17-23
+  years (Poeplau et al. 2011) and -25 % (-34 to -16) from forest
+  (Beillouin et al. 2023).
+- 2026-12-16 — Mobile anions of the rain carrying bases out (`adep`,
+  section 4.5): tested on the four chronosequences, rejected (base
+  saturation RMSE 12.8 to 17.6-27.0 %, orders 24 to 20-24); default 0.
+  The Honcut pH bias (-0.45) stays open.
