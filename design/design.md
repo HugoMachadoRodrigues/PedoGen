@@ -267,28 +267,35 @@ and `Fg`.
   against 14-17 g kg-1 in its upper horizons) and the subsoil had too much.
   Honcut gained most from `fmo` (RMSE 7.2 to 6.0) while it was outside
   every iron fit.
-  Volcanic (Cowlitz River, andesitic drift, the only volcanic
-  chronosequence; 64 horizons): its iron oxides double in the first 25 ka,
-  which no slow release reproduces; `fast` = 0.3, `rfg` = 5 and `rfe` =
-  0.07, RMSE 4.5 g kg-1 (6.9 with the shared setting, 10.9 with the
-  granitic one). This is a calibration on one site, with nothing held out,
-  and `rfg` is weakly constrained (3-10 within 0.13 g kg-1). Its 60 ka
-  profile stays 4 g kg-1 too rich in the upper metre: its dithionite /
-  total Fe ratio is that of the 24 ka profiles, so it has weathered less
-  than its age implies. Two of its
-  horizons are recorded with 0 dithionite Fe, read as missing (decision
-  log, 2026-12-13). Honcut has no bulk total Fe but the total Fe of its
-  silt and clay (< 50 um): the bulk value is estimated as fine Fe x (silt + clay + 0.45 x sand) / 100,
-  0.45 being the median ratio of sand to fine-fraction Fe over 63 Merced
-  horizons. Its 40 ka terrace, sandier and poorer in iron (4.3 against
+  Mafic (Cowlitz River, andesitic drift; Honcut): their iron oxides grow
+  far faster than the granitic setting allows (Cowlitz River doubles them
+  in the first 25 ka; Honcut reaches 42 g kg-1 at 1.6 Ma against 27 with
+  the granitic setting), so part of their iron is in fast-weathering
+  glass, olivine and pyroxene. Each had a setting fitted on it alone
+  (Cowlitz River `fast` = 0.3, `rfg` = 5, `rfe` = 0.07, RMSE 4.5 g kg-1;
+  Honcut 0.1, 5 and 0.2, RMSE 3.8). Tested on each other's site
+  (`dev/m6_iron_loo.R`, 2026-12-15): the Honcut setting predicts Cowlitz
+  River with 5.4 g kg-1 and the Cowlitz River setting predicts Honcut with
+  4.6, against 10.9 and 7.3 for the granitic setting: the fast iron is
+  needed at both, and one setting serves both. Fitted on the two together
+  (mean of their RMSE): `fast` = 0.3, `rfg` = 3, `rfe` = 0.07, RMSE 4.56
+  at Cowlitz River and 4.15 at Honcut. The setting follows a measured
+  driver, the total Fe of the parent material: mafic from 4 % up (felsic
+  rocks such as granite hold about 2-3 % Fe, andesite and basalt 5-9 %),
+  so each age takes it from its own total Fe (Merced 2.0-3.8 % by age,
+  Ventura 1.4-2.9, Cowlitz River 4.5-6.3, Honcut 4.3-6.3). Honcut has no
+  bulk total Fe but the total Fe of its silt and clay (< 50 um): the bulk
+  value is estimated as fine Fe x (silt + clay + 0.45 x sand) / 100, 0.45
+  being the median ratio of sand to fine-fraction Fe over 63 Merced
+  horizons. Its alluvium is recorded as sedimentary, but its silt and clay
+  carry 7.4 % Fe against 4.0-4.4 % at Merced and Ventura (5.5 % at Cowlitz
+  River). Its 40 ka terrace, sandier and poorer in iron (4.3 against
   5.5-6.2 % total Fe), is no longer simulated as rich as its neighbours.
-  Its alluvium is recorded as sedimentary, but its silt and clay carry
-  7-8 % Fe against 4 % at Merced and Ventura, a mafic source; with the
-  granitic setting it gains too little iron by 1.6 Ma (25 against 42
-  g kg-1). Its own setting, keyed to the chronosequence and fitted on its
-  146 horizons: no labile iron, `fast` = 0.1 at `rfg` = 5 and `rfe` = 0.2,
-  RMSE 3.8 g kg-1 (6.0 with one parent material and labile iron, 7.3 with
-  the granitic setting). Like the volcanic one it rests on one site.
+  The Cowlitz River 60 ka profile stays 4 g kg-1 too rich in the upper
+  metre: its dithionite / total Fe ratio is that of the 24 ka profiles, so
+  it has weathered less than its age implies. Two of its horizons are
+  recorded with 0 dithionite Fe, read as missing (decision log,
+  2026-12-13).
 
 Simplifications: no Fe reduction and redistribution under waterlogging; no
 ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
@@ -315,30 +322,61 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   base saturation, `cb` [molc m^-3] at full saturation. What leaves a layer
   enters the one below and is re-adsorbed, so a depletion front moves down
   with time: the mechanism of the Alfisol-to-Ultisol transition.
-- `bdep` [molc m^-2 yr^-1]: atmospheric deposition of bases (dust, sea
-  salt) into the surface layer (default 0). Weathering is the only other
+- `bdep` [molc m^-2 yr^-1]: atmospheric deposition of bases (Ca, Mg, K)
+  into the surface layer (default 0). Weathering is the only other
   source, and it fades as the primary minerals run out; deposition holds
   a floor: where weathering no longer supplies bases, BS tends to
   `bdep / (q cb)`. At Cowlitz River (801 mm percolation, 1375 mm of rain
-  150 km from the Pacific) the simulated base saturation fell to 3 % at
-  500 ka and 0.4 % at 1.2 Ma against 30-40 % and 16 % measured. `bdep` =
-  0.015 (11 ueq L-1 of base cations in the rain) is chosen with `kb` and
-  `cb` on the published orders, ties on the base saturation of its 58
-  horizons (`dev/m6_kb.R`): fitted on the base saturation alone it would
-  be 0.0225 (RMSE 14.2 % against 15.1), which turns the 150 and 225 kyr
-  Ultisols, whose measured base saturation (35.7 and 34.8 %) lies at the
-  Ultisol limit of 35 %, into Alfisols (`dev/m6_deposition.R`,
-  `design/m6-calibration-results.md`). The depth pattern is not reproduced:
-  the measured base saturation is lowest in the clay-rich Bt, the
-  simulated one nearly uniform. Because the floor is `bdep / (q cb)`, the
-  measured base saturation fixes the ratio `bdep / cb`: the deposition is
-  fitted at `cb` = 0.1 and follows `cb` when `cb` is chosen on the
-  published orders (0.056; deposition 0.0056 there). Held fixed, it made
-  the choice of `cb` depend on which sites were left in. Merced is nearly
-  saturated and keeps none; Ventura receives calcium dust (section 4.8).
-  Honcut, with no exchange data, keeps none: a deposition fitted on its
-  pH (0.002 at `cb` = 0.1) lowered its pH error but kept its 1.6 Myr
-  profiles from becoming Ultisols below `cb` = 0.3.
+  104 km from the Pacific) the simulated base saturation fell to 3 % at
+  500 ka and 0.4 % at 1.2 Ma without it, against 30-40 % and 16 %
+  measured.
+  Since 2026-12-15 the deposition comes from the climate and the distance
+  to the coast, `pg_deposition()`: the annual precipitation times the
+  concentration of the rain,
+
+      c(d) = c_inland + c_coast exp(-d / L)        (Na, Mg; sea salt)
+      Na 1.74 + 36.7 exp(-d / 71), Mg 0.63 + 7.6 exp(-d / 71) ueq L-1
+      Ca 1.81, K 0.51 ueq L-1                      (regional medians)
+
+  fitted on the volume-weighted means of 17 NADP/NTN stations of Oregon,
+  Washington and California, 36-520 km from the Pacific (three in a rain
+  shadow or the desert left out; `dev/m6_deposition_fit.R`). Leaving one
+  station out, the sodium is predicted within a factor 1.55 (SD of the log
+  ratio); Cl / Na in the rain is that of sea water. Wet deposition only:
+  `dry` and `dust` add dry deposition, and no station lies within 35 km of
+  the coast, where sea spray rises far more steeply.
+  Cowlitz River: 0.0065 molc m-2 yr-1 (4.7 ueq L-1). Before, the
+  deposition was chosen with `kb` and `cb` on the published orders and its
+  base saturation (0.015 at `cb` = 0.1, following `cb`: 0.0084 at the
+  chosen 0.056), 30 % above the rain, which the dry deposition could
+  explain. With the rain value the base saturation RMSE at Cowlitz River
+  is 16.4 % against 15.0 with the fitted one, and 24 of 25 published
+  orders against 23 (with the sodium of its rain, the fitted value turns
+  one more Ultisol into an Alfisol). The deposition no longer follows `cb`.
+  Honcut and Merced receive the sodium of their rain (section 4.9) but
+  not its base cations, 0.0020 and 0.0012 molc m-2 yr-1: with the little
+  water that percolates there (3.8 mm a year at Merced) the floor
+  `bdep / (q cb)` saturates their old profiles. Merced's 3 Myr terrace
+  becomes saturated (base saturation RMSE 12.0 to 22.6 %) and Honcut's two
+  1.6 Myr Ultisols become Alfisols (22 of 25 orders), while Honcut's pH
+  bias would fall from -0.44 to -0.16 (section 4.7). The model's leaching
+  water carries at most `cb` at full saturation whatever the
+  evapotranspiration; where it concentrates the rain 20-80 times, the soil
+  water should carry more (section 4.10). Ventura receives calcium dust
+  and sea salt (sections 4.8, 4.9).
+- The depth pattern is not reproduced: the measured base saturation rises
+  with depth and is lowest in the clay-rich Bt (within profiles, +0.048 %
+  per cm and -0.48 per % clay at Cowlitz River, +0.026 and -0.31 at
+  Merced), the simulated one nearly uniform at the old ages, where the
+  floor sets every layer below the root zone. Tried on 2026-12-15 and
+  rejected (`dev/m6_fixes.R`): water taken up by the roots also leaching
+  the root zone (`fw`, default 0: leaching flux `q + fw (w(z) - q)`, with
+  `w(z)` the water flux of section 4.8), which strips the topsoil (base
+  saturation RMSE 12.8 to 15.8 % at `fw` = 0.25, 28.6 at 1); stronger
+  biocycling (`kb` = 1e-3, within-profile r 0.44 to 0.27 at Cowlitz River
+  and 0.40 to -0.17 at Merced); a pH-dependent charge of clay, which the
+  data do not support (near-neutral horizons hold a median acidity of 0 %
+  of the CEC at Merced and 3.2 % at Ventura).
 - Integration: backward Euler with the CEC at the start of the step. The
   system is lower bidiagonal (a layer depends only on itself and the layer
   above), solved exactly for the batch with a triangular solve;
@@ -371,13 +409,14 @@ at the surface:
   molc m^-3 of exchangeable bases in the root zone, about 0.1-0.5 molc m^-2
   yr^-1, the order of base uptake by forests); `zr` [m]: e-folding depth of
   uptake (default 0.3). On the four chronosequences `kb` is chosen with
-  `cb` and the Cowlitz River deposition (`dev/m6_kb.R`,
-  `design/m6-kb-results.md`): every `kb` from 3e-5 to 0.01 yr-1 keeps 24
-  of 25 published orders at its best deposition, and the base saturation
-  at the measured horizons (Cowlitz River, Merced, Ventura) is best at
-  `kb` = 1e-4 (RMSE 13.8 %; 15.1 at 3e-5, 15.2 at 3e-4, 31.3 at 0.01,
-  where the roots keep the topsoil saturated). The uptake is then a
-  hundredth of the default: in the model the bases taken up return within
+  `cb` (`dev/m6_kb.R`, `design/m6-kb-results.md`; the deposition comes
+  from the rain since 2026-12-15, before it was chosen with them at
+  Cowlitz River): every `kb` from 3e-5 to 1e-3 yr-1 keeps 24 of 25
+  published orders, and the base saturation at the measured horizons
+  (Cowlitz River, Merced, Ventura) is best at `kb` = 1e-4 (RMSE 13.9 %;
+  14.4 at 3e-5, 15.5 at 3e-4, 17.4 at 1e-3; with the fitted deposition
+  31.3 at 0.01, where the roots keep the topsoil saturated). The uptake
+  is then a hundredth of the default: in the model the bases taken up return within
   the step (no standing biomass) and only to the surface, so a
   forest-like uptake saturates the root zone, which the measured profiles
   do not show. The default stays 0.01, a physical order of magnitude; the
@@ -494,6 +533,27 @@ simulated exchange complex, computed when bases are simulated
   `ph50` 4.1 and `ph_slope` 1.1, while Cowlitz River at the same base
   saturation follows the common one), with 12-20 % exchangeable Na in
   CH2 and CH3, whose salts lower the pH in water.
+- Organic acids (tested 2026-12-15, `dev/m6_fixes.R`, rejected): organic
+  matter carries weak acid groups, so a horizon whose CEC is mostly organic
+  might be more acid at the same base saturation,
+  `pH = ph50 + ph_om f_om + ph_slope log10(BS / (1 - BS))` with `f_om` =
+  `a_om C / (a_clay Cl + a_om C)` (parameter `ph_om`, default 0). Fitted
+  on the 198 calibration horizons (`f_om` from measured carbon and clay)
+  the term has the other sign, `ph_om` = +0.4 (RMSE 0.693 against 0.702):
+  the organic-rich horizons of these chronosequences are less acid at the
+  same base saturation (residual of the relation -0.17 to -0.25 at `f_om`
+  0.2-0.6, +0.19 below 0.05). Leaving one chronosequence out it is worse
+  at Colorado (0.595 against 0.425) and Cowlitz River (0.797 against
+  0.678) and no better elsewhere. `ph_om` stays 0.
+- Honcut (the largest pH bias, -0.44; no exchange data) is too acid at
+  both ends. Its young terraces are saturated and capped at 6.70 while
+  measured at 7.0-7.3; its 1.6 Myr Ultisols are simulated at about 4 %
+  base saturation, pH 4.8 against 5.8 measured (35 %, the Ultisol limit,
+  would give only 5.4). The base cations of its rain (section 4.5) bring
+  the bias to -0.16 but turn the two 1.6 Myr Ultisols into Alfisols and,
+  at Merced, saturate the 3 Myr terrace: not adopted. The relation itself
+  is not the cause (it is calibrated without Honcut, which has no base
+  saturation); the floor of section 4.5 is.
 - Exchangeable acidity (CEC - bases) is Al below `ph_al` (default 5) and H
   above, with a transition 0.25 pH units wide: Al3+ hydrolyses and leaves
   the exchange complex as the pH rises above about 5.5.
@@ -540,17 +600,23 @@ The calcium comes from the atmosphere. Merced (granitic alluvium, 300 mm
 of rain, 1.5 mm percolation) and Ventura (marine sandstone, 360 mm, 14 mm)
 have the same total Ca (about 1.5 %), yet only Ventura has calcic
 horizons: weathering alone leaves none at either. At Ventura, dust and sea
-spray: `bdep` = 0.15 molc m-2 yr-1, scanned on the validation (0.1-0.2),
-with the variable years of the forcing. With the mean year alone (`bdep`
-= 0.1) the calcite stopped at about 2 m and 5 of the 12 "ca" horizons
+spray: `bdep` = the base cations of its rain (0.0035 molc m-2 yr-1,
+`pg_deposition()`) plus 0.15 of calcium dust, scanned on the validation
+(0.1-0.2), with the variable years of the forcing. The dust traps of
+southern California collect 4-30 g m-2 yr-1 of silt and clay (Reheis and
+Kihl 1995), with 5-20 % carbonate 0.004-0.063 molc m-2 yr-1 of calcium:
+the fitted dust is 2.4 times their upper bound, and at that bound 9 of the
+12 "ca" horizons are calcareous against 11 (2026-12-15,
+`design/m6-science-fixes-results.md`). The dust stays fitted, a setting
+the literature does not support at its value. With the mean year alone
+(`bdep` = 0.1) the calcite stopped at about 2 m and 5 of the 12 "ca" horizons
 were calcareous (their pH 7.53 against 8.05, RMSE 0.87); wet years carry
 it deeper, to 217-266 cm at 80 kyr, and 8 of the 12 are calcareous (pH
 7.85, RMSE 0.57 at `cb` = 0.056). Of the 22 horizons designated "ca" or with measured pH
 at least 7.8, 18 have calcite; of the 8 others with calcite, five are the
 Bt of V4 (40 kyr, pH 6.3-7.2), whose twin V5 at the same age is
-calcareous below 1 m. A setting fitted on one chronosequence, like the
-base deposition at Cowlitz River; leaving one age out, the pH error is
-unchanged (`design/m6-holdout-results.md`).
+calcareous below 1 m. A setting fitted on one chronosequence; leaving
+one age out, the pH error is unchanged (`design/m6-holdout-results.md`).
 
 ### 4.9 Exchangeable sodium (M6)
 
@@ -560,41 +626,74 @@ Na / (Na + K + 2 Ca + 2 Mg) in molc of the total analyses of each
 chronosequence (Merced 0.35, Ventura 0.29, Cowlitz River 0.23; default
 0.2). Sodium is held far more weakly than Ca and Mg: the percolating water
 carries it at `s_na` times the concentration of the other bases (two
-pools, each solved implicitly), and of the bases above the CEC it carries
-the share s_na c_i / (total_i + (s_na - 1) Na_i), at most all the sodium
-of the layer and at most `c_na` times the water flux (an affine-min
-recursion, also a log-step scan). Sodium salts are soluble: they move
-apart from the calcite limit, with `c_na` (1 molc m-3) their own. The
+pools, each solved implicitly). The bases above the CEC flow through a
+layer as through a stirred tank over the step: with `m_in` the sodium
+arriving from above, `N` the sodium of the layer (exchangeable and salt),
+`c` the excess carried, `s' = s / (1 + (s - 1) ESP0)` and
+`k = c s' / CEC`,
+
+    dN/dt = m_in - c s' N / CEC
+    m_out = (1 - (1 - e^-k) / k) m_in + (1 - e^-k) N
+
+the exact solution over the step, at most `c_na` times the water flux (an
+affine-min recursion, also a log-step scan). Its through-flow steady state,
+`ESP / (1 - ESP) = y / (s (1 - y))` with `y` the sodium share of the
+water, does not depend on the step. (Until 2026-12-15 the water took the
+share `s c / (total + (s - 1) Na)` of the excess, clamped at 1: wherever a
+long step's excess passed `CEC / s` every sodium ion left, and the old
+Merced profiles were at 0 % from 130 kyr on whatever their supply. Now 200
+and 800 steps give 5.2 and 5.1 % at depth at 250 kyr.) The water that
+carries the excess is loaded with salts, and with Gapon exchange
+(`ESR = K_G SAR`, `K_G` about 0.0147 (L/mmol)^1/2) the selectivity for the
+bulk bases against sodium is `1 / (2 K_G C^1/2)`, about 140 at `cb` =
+0.056, the order of `s_na`, and falls as the square root of the
+concentration (valence dilution). `s_na` holds for water at the leaching
+concentration `cb`, which carries `C_ref = w cb dt / dz` (molc m-3 per
+step, `w` the water leaving the layer); carrying the excess `c` on top of
+it, the water is at `cb (C_ref + c) / C_ref`, so
+
+    s = max(1, s_na (C_ref / (C_ref + c))^g_na),   C_ref = w cb dt / dz
+
+with `g_na` = 0.5 (Gapon; 0 keeps `s_na` at any concentration). Sodium
+salts are soluble: they move apart from the calcite limit, with `c_na`
+(1 molc m-3) their own. The
 sodium that stays takes the exchange sites first, the rest is sodium salt
 (`Ns`, part of `Cc`); the other bases fill the rest of the CEC and settle
 with the calcite limit. Plants take up Ca, Mg and K, not sodium, and the litter bases
 that refill the root zone leave the sodium in place; bases on mobilised
-clay take their sodium with them. `ndep` adds sea-salt sodium to the
-surface layer (default 0).
+clay take their sodium with them. `ndep` adds the sodium of the rain and
+of sea spray to the surface layer (default 0; `pg_deposition()`,
+section 4.5).
 
 The parent material keeps the exchangeable sodium of the youngest
 profiles (Merced 8.5 %, Ventura 5.3 % of the CEC): at Merced the measured
 exchangeable sodium stays at 2-7 % from the youngest to the oldest
-terraces, a stock, not a supply. `s_na` = 100 is scanned on the non-sodic
-horizons of Merced (45-500): with less, the sodium released by weathering
-stays in a profile that 3.8 mm of annual percolation hardly washes
-(3.3 % at 100 against 4.6 %; 300 with the mean year's 1.5 mm). Sodium
-deposition at Merced was rejected: even 0.002 molc m-2 yr-1 piles up where
-the water stops and doubles the error. Ventura, on the coast, is the
-opposite: its calcic horizons are also sodic (15-22 % in V8, 80 kyr), and
+terraces. `s_na` = 100 was scanned on the non-sodic horizons of Merced
+(45-500) with the earlier routing. With that routing and no sodium in the
+rain, the old Merced profiles lost all their sodium (0.8 % simulated on
+the non-sodic horizons against 4.6 %, RMSE 5.6), and a sodium deposition
+piled up where the water stops. With the through-flow routing, Gapon and
+the sodium of its rain (`pg_deposition()`: 7.1 ueq L-1 in 300 mm, 0.0021
+molc m-2 yr-1), Merced's non-sodic horizons are at 6.8 % (RMSE 5.0, r
+0.29); without Gapon 5.3 %, without the rain 1.7 %
+(`design/m6-science-fixes-results.md`). Slightly high now, and sensitive
+to the sodium of the rain (a factor 1.4 for one station's residual about
+the fitted relation). Cowlitz River and Honcut receive the sodium of their
+rain too (0.0141 and 0.0024). Ventura, on the coast, is the opposite of
+Merced: its calcic horizons are also sodic (15-22 % in V8, 80 kyr), and
 without a supply the water and the deposited calcium take its sodium out
-(0 %). Sea salt, `ndep` = 0.035 molc m-2 yr-1 there (8 kg Na ha-1 yr-1)
-at the chosen `cb` = 0.056: 8.6 % against 10.9 % on all horizons (RMSE
-7.5, r 0.70). The response is steep (0.04 gives 8.4 RMSE without bias,
-0.05 adds 6 points) and not proportional to `cb`, so the sea salt is
-refitted at the chosen `cb` rather than scaled with it (0.05 at `cb` =
-0.1, 10.1 %). When the sodium salts
-shared the calcite-limited carrying capacity of the water, the sea salt
-moved the calcite above the sodic zone (pH of the "ca" horizons 6.85
+(0 %). Sea salt, `ndep` = 0.035 molc m-2 yr-1 there (8 kg Na ha-1 yr-1),
+fitted at the chosen `cb` = 0.056, against 0.012 from its rain alone;
+sites within 10 km of the coast receive 0.02-0.22 with the dry deposition
+of sea spray, so the fitted value is within the literature range. Its
+exchangeable sodium RMSE is 6.6 (7.5 before the new routing). The
+response is steep and not proportional to `cb`, so the sea salt is
+refitted at the chosen `cb` rather than scaled with it. When the sodium
+salts shared the calcite-limited carrying capacity of the water, the sea
+salt moved the calcite above the sodic zone (pH of the "ca" horizons 6.85
 against 8.05); with a limit of their own (`c_na` = 1 molc m-3; above 3
 the water takes all the sodium out) the calcite stays in the calcic
-horizons. At Merced the level is right but not the pattern (r 0.0): what
-sets the sodium of a horizon there is not in the model.
+horizons.
 
 ### 4.10 v2 processes
 
@@ -602,8 +701,13 @@ Four opt-in processes, added in v2 (2026-12-15): Munsell value and chroma,
 redox and iron redistribution, decalcification, and lateral transport on a
 hillslope (catena). Without them every earlier result is unchanged.
 Calibration and checks: `dev/v2_run.R`, `design/v2-results.md`. pH
-buffering by organic acids is still a candidate (it changes the pH relation
-of section 4.7).
+buffering by organic acids was tested on the measured horizons and rejected
+(2026-12-15, section 4.7). Still candidates: a leaching concentration that
+follows the concentration of the soil water by evapotranspiration, so that
+dry sites can receive their rain's bases without saturating (section 4.5);
+the minimum of base saturation in the clay-rich Bt (section 4.5); a carbon
+pool that tillage exposes, for the fast losses of cultivated soils
+(section 6.5).
 
 #### 4.10.1 Munsell value and chroma (`"colour"`)
 
@@ -1141,24 +1245,40 @@ the `native` fork; `pg_classify()` on the result classifies every fork.
 A land use (`pg_land_use()`) changes the processes relative to the native
 vegetation:
 
-| Setting | Acts on | native | cropland | pasture |
+| Setting | Acts on | native | cropland (range) | pasture (range) |
 |---|---|---|---|---|
-| `input` | carbon input `I_tot` (x) | 1 | 0.5 | 0.8 |
-| `input_depth` | depth of the input `lambda` (x) | 1 | 1 | 0.7 |
-| `decay` | `kf` and `ks` (x) | 1 | 1.5 | 1 |
-| `fauna` | bioturbation `D0` (x) | 1 | 0.3 | 1 |
-| `perc` | percolation (x) | 1 | 1.3 | 1.1 |
-| `till` | ploughed depth `z_till` (m) | 0 | 0.2 | 0 |
-| `export` | harvest export `f_exp` | 0 | 0.5 | 0.1 |
+| `input` | carbon input `I_tot` (x) | 1 | 0.8 (0.6-1) | 0.8 (0.6-1) |
+| `input_depth` | depth of the input `lambda` (x) | 1 | 1 | 1 |
+| `decay` | `kf` and `ks` (x) | 1 | 1.21 (1-1.29) | 1 |
+| `fauna` | bioturbation `D0` (x) | 1 | 0.4 (0.34-0.85) | 1 |
+| `perc` | percolation (x) | 1 | 1.3 (1-2) | 1.3 (1-2) |
+| `till` | ploughed depth `z_till` (m) | 0 | 0.25 (0.2-0.3) | 0 |
+| `export` | harvest removal `h_exp` (molc m-2 yr-1) | 0 | 0.19 (0.07-0.26) | 0 |
 | `lime` | added to `bdep` (molc m-2 yr-1) | 0 | 0 | 0 |
 
-The presets are illustrative orders of magnitude, not fitted: harvest
-removes half the residues of annual crops; tillage breaks aggregates and
-speeds decay; ploughing and pesticides reduce the fauna; annual crops and
-grasses transpire less than trees; grain takes away about half the bases
-the crop took up, animal products a tenth; grass roots put the carbon
-nearer the surface. Every setting can be overridden, and liming is a
-setting of its own (`lime`).
+Since 2026-12-15 the presets take published central values, and
+`pg_land_use_ranges()` gives each with its range and source (before, they
+were illustrative orders of magnitude: input 0.5, decay 1.5, fauna 0.3,
+till 0.2, export half of the plant uptake). Carbon input: the soil input of
+arable land equals that of grassland in a European comparison (Jacobs et
+al. 2020) and falls to about 0.6 with the grain removed (harvest index
+0.4-0.5, roots about 20 % of the production of annual crops; Bolinder et
+al. 2007). Decay: soil CO2 emission +21 % under tillage, +29 % in sandy
+soils poor in carbon, about 0 in clayey carbon-rich ones (meta-analysis,
+Abdalla et al. 2016). Fauna: earthworm biomass under the plough 0.34 and
+abundance 0.42 of no-till (Briones and Schmidt 2017), arable land 0.85 of
+undisturbed land (Betancur-Corredor et al. 2024). Percolation: drainage
+under crops and grass equals that under grassland for the same plant-
+available water, up to 1.8-2.0 times that under forest (Zhang et al.
+2001; Farley et al. 2005). Tillage: mouldboard ploughing 20-30 cm. Export:
+Ca + Mg + K of harvested grain (Feedipedia compositions): maize at 10 t
+ha-1 0.19 (0.15-0.26) molc m-2 yr-1, wheat at 6 t ha-1 0.13, 0.07 with the
+potassium returned as fertiliser. Pasture: grazing lowers total plant
+biomass by 21 % (Cao et al. 2023); the animals return most of the bases
+they eat. Settings without a published multiplier (`input_depth`, pasture
+fauna and decay) keep the native value. `pg_land_use_draws()` draws `n`
+land uses within the ranges (Latin hypercube) to carry the uncertainty
+through `pg_counterfactual()`.
 
 Two processes were added for this:
 
@@ -1169,11 +1289,15 @@ Two processes were added for this:
   `x_i' = (1 - s_i) x_i + s_i sum_j s_j x_j / sum_j s_j`. The operator's
   columns sum to one (mass is conserved) and it is piecewise linear in
   `z_till`. With yearly steps after conversion, a step is a ploughing.
-- **Harvest export** (parameter `f_exp`, default 0, in biocycling): the
-  litter returns `1 - f_exp` of the bases the plants took up; the rest
-  leaves the column (budget `bases_exported`). The biocycling matrix
-  becomes `I + dt (diag(k) - (1 - f_exp) w (k dz)^T)`, still an
-  M-matrix.
+- **Harvest export** (parameter `h_exp`, molc m-2 yr-1, default 0, with
+  leaching): the harvest removes `h_exp` of Ca, Mg and K a year from the
+  root zone, distributed as the uptake (`exp(-z / zr)`), at most the
+  exchangeable bases other than sodium (budget `bases_exported`). Until
+  2026-12-15 the export was a share `f_exp` of the bases the plants took
+  up (the litter returning `1 - f_exp`); with the uptake of the M6
+  calibration (`kb` = 1e-4, a hundredth of a forest's) half of it removed
+  0.1-0.3 molc m-2 a century, against about 0.19 a year in maize grain.
+  `f_exp` remains for biocycling.
 
 `pg_simulate(start = )` adds the age at the start of a run to the recorded
 times, so the forks report soil ages (the ripening of the iron oxides
@@ -1195,8 +1319,24 @@ Plausibility check, not a fit: meta-analyses of paired sites give losses of
 topsoil carbon of about 40 % from forest to cropland and 60 % from pasture
 to cropland, and little change (from -10 to +10 %) from forest to pasture
 (Guo & Gifford 2002, Global Change Biology 8: 345-360; Don et al. 2011,
-Global Change Biology 17: 1658-1670, for the tropics). Results on the four
-chronosequences: `dev/m6_land_use.R`, `design/m6-land-use-results.md`.
+Global Change Biology 17: 1658-1670, for the tropics); -25 % (95 % CI -34
+to -16) from forest and -16 to -19 % from grassland to cropland
+(Beillouin et al. 2023), -35 % within 10 years and -45 to -53 % later from
+forest (Wei et al. 2014), new equilibria at -32 to -36 % after 17-23 years
+(Poeplau et al. 2011). Results on the four chronosequences:
+`dev/m6_land_use.R`, `design/m6-land-use-results.md`. With the published
+central values cropland removes 11-19 % of the topsoil carbon in 100 years
+(4-24 % over 20 draws within the ranges) and 2-5 % in 10: the grassland
+range is reached only at Merced after a century, Cowlitz River (forest)
+loses 11 % against 25-53 %. The illustrative presets before (input 0.5,
+decay 1.5, no source) gave 25-42 %. The multipliers act on the pools of
+the M4 fits, whose slow pool turns over in centuries, while the losses at
+paired sites are mostly fast (carbon protected in aggregates and exposed
+by the plough, erosion), which the model lacks: the carbon response to
+cultivation is too small and too slow, reported and not tuned (v2: a
+tillage-sensitive protected pool). The harvest removal lowers the topsoil
+base saturation by 18-53 points and the pH by 0.5-1.0 in 100 years where
+there is no calcite (no fertiliser).
 
 Simplifications: one change at one time (no rotation, fallow or
 abandonment sequence, which would need several forks in a row); no
@@ -1508,6 +1648,58 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   and the 150 kyr Cowlitz River profile, at the Ultisol limit, becomes an
   Alfisol under every use. The spin-up before conversion is no longer
   needed for the bases and is kept because it costs little.
+- 2026-12-15 — M6 science fixes (`design/m6-science-fixes-results.md`;
+  `dev/m6_fixes.R`, `dev/m6_iron_loo.R`, `dev/m6_deposition_fit.R`). Five
+  weaknesses of the validation, each with a mechanism, a test and the
+  numbers (before -> after on the full scenario):
+  (1) pH (bias -0.17, Honcut -0.46): an organic-acid term
+  (`ph_om`) was fitted on the measured horizons and has the wrong sign
+  (+0.4; leaving one chronosequence out, Cowlitz River 0.80 against 0.68):
+  rejected, `ph_om` stays 0. Honcut's bias comes from the floor of the
+  base saturation: the base cations of its rain fix it (-0.44 to -0.16)
+  but cost two published orders and saturate Merced's 3 Myr terrace, so
+  they are not given. Not fixed: bias -0.17 -> -0.16, Honcut -0.46 ->
+  -0.44.
+  (2) Merced's exchangeable sodium (0.8 % against 4.6 %): the excess
+  routing cleared every sodium ion wherever a long step's excess passed
+  `CEC / s` (a step error); now an exact stirred-tank solution over the
+  step, with Gapon dilution (`g_na` = 0.5) and the sodium of the rain
+  (`pg_deposition()`). Merced 0.81 -> 6.83 % (RMSE 5.61 -> 5.01, r 0.21
+  -> 0.29); Ventura sodium RMSE 7.53 -> 6.58. Now slightly high.
+  (3) Base saturation with depth (Cowlitz River r 0.48): root-zone
+  leaching (`fw`), stronger and shallower biocycling and a pH-dependent
+  clay charge were tried; none reproduces the minimum in the Bt, all
+  worsen the base saturation. Not fixed (r 0.48 -> 0.49).
+  (4) Single-site settings: the base deposition of Cowlitz River now comes
+  from its rain (`pg_deposition()`, 17 NADP stations, rain and distance to
+  the coast; 0.0065 against 0.0084 fitted at the chosen `cb`, no longer
+  following `cb`): base saturation RMSE there 15.1 -> 16.4, orders 24/25
+  kept; leaving one chronosequence out 23 -> 21 of 25 (without Cowlitz
+  River `cb` drops to 0.032, where its rain's floor turns its 150-300 kyr
+  Ultisols into Alfisols, 2 of 6 against 4 when the deposition followed
+  `cb`). The
+  base saturation alone would choose 0.01 at every age left out. Sodium
+  of the rain at Cowlitz River, Honcut and Merced. Ventura's sea salt
+  (0.035) lies within the near-coast literature range; its dust (0.15)
+  is 2.4 times the dust-trap upper bound and stays fitted (at the bound,
+  9 of 12 calcic horizons against 11). The two iron settings fitted each
+  on one site (Cowlitz River, Honcut) predict each other's site with 5.4
+  and 4.6 g kg-1 against 10.9 and 7.3 for the granitic setting; replaced
+  by one `mafic` setting fitted on both (`fast` 0.3, `rfg` 3, `rfe` 0.07),
+  chosen by the total Fe of the parent material (from 4 %): RMSE 4.50 ->
+  4.56 and 3.81 -> 4.15. This choice was made after seeing the leave-one-
+  site-out numbers.
+  (5) Land use: presets from published values with ranges
+  (`pg_land_use_ranges()`), propagated by Latin hypercube draws
+  (`pg_land_use_draws()`); harvest export becomes an absolute removal
+  (`h_exp`, 0.19 molc m-2 yr-1 for cropland, maize grain), since a share
+  of the M6 uptake removed a hundredth of it. Against paired-site
+  meta-analyses (`design/m6-land-use-results.md`) the published settings
+  remove 11-19 % of the topsoil carbon in 100 years (4-24 % over the
+  draws) against 16-53 % published, and 2-5 % in 10 years against 35 %:
+  too small and too slow (the illustrative presets, 25-42 %, had no
+  source). Not tuned; reported.
+  Published orders 24/25 kept; `kb` = 1e-4 and `cb` = 0.056 unchanged.
 - 2026-12-15 — v2: Munsell value and chroma (section 4.10.1) are
   diagnostic, like the hue, and calibrated on measured horizons only
   (measured carbon, dithionite iron and hue against measured value and

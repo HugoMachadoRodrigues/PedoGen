@@ -82,6 +82,8 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
     h$cec_cmol <- 100 * h$cec / rho
     h$bases_cmol <- 100 * h$bases / rho
     h$bs_pct <- 100 * h$bases / pmax(h$cec, 1e-12)
+    # CEC held by organic matter (molc m-3): the pH relation reads its share
+    h$cec_om <- 0.01 * rep(as.numeric(torch::as_array(sim$params$a_om$detach()$cpu())), each = g$n) * h$soc
     if (!is.null(s$Cc)) {
       h$calcite <- as_vec(s$Cc)
       h$caco3_pct <- 100 * h$calcite * .CACO3_PER_MOLC / rho

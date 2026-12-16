@@ -104,3 +104,20 @@ test_that("exchangeable sodium raises the pH towards ph_na above e_na", {
   expect_true(all(diff(ph) >= 0))
   expect_equal(ph_from_bs(0.99, 5.55, 0.5, esp = 0.35, ph_na = 10, e_na = 0.35), (ph0[4] + 10) / 2, tolerance = 1e-9)
 })
+
+test_that("ph_om shifts the pH of the organic exchange sites (tested, off by default)", {
+  g <- pg_grid(1, 0.1)
+  st <- pg_initial_state(g, clay = 100, primary = 500)
+  st$Cf <- st$Cl * 0 + 20
+  st$Cs <- st$Cl * 0 + 10
+  p0 <- pg_params()
+  st$Bx <- pg_cec(st, p0) * 0.5
+  expect_equal(num(p0$ph_om), 0)
+  f <- num(pg_organic_share(st, p0))
+  expect_true(all(f > 0 & f < 1))
+  expect_equal(f, rep(300 * 30 / (40 * 100 + 300 * 30), g$n), tolerance = 1e-12)
+  p1 <- pg_params(ph_om = 0.4)
+  expect_equal(num(pg_ph(st, p1)) - num(pg_ph(st, p0)), 0.4 * f, tolerance = 1e-10)
+  # horizons: the same shift from the organic share of their CEC
+  expect_equal(ph_from_bs(0.5, 5.55, 0.5, f_om = 0.5, ph_om = 0.4), 5.75, tolerance = 1e-12)
+})

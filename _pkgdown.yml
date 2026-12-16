@@ -73,6 +73,7 @@ reference:
   - pg_base_saturation
   - pg_ph
   - pg_exchangeable_al
+  - pg_deposition
 - title: Carbonates and decalcification
   desc: Calcite solubility from soil CO2 and temperature, and the depth of the front.
   contents:
@@ -119,6 +120,8 @@ reference:
 - title: Land use
   contents:
   - pg_land_use
+  - pg_land_use_ranges
+  - pg_land_use_draws
   - pg_counterfactual
   - summary.pg_counterfactual
   - pg_tillage_operator

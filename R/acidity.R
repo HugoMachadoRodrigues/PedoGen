@@ -48,7 +48,9 @@ pg_ph <- function(state, params = NULL) {
     state <- state$state
   }
   bs <- pg_base_saturation(state, params)$clamp(min = 1e-6, max = .BS_MAX_PH)
-  ph <- params$ph50$unsqueeze(2) + params$ph_slope$unsqueeze(2) * torch::torch_log10(bs / (1 - bs))
+  ph50 <- params$ph50$unsqueeze(2)
+  if (!is.null(params$ph_om)) ph50 <- ph50 + params$ph_om$unsqueeze(2) * pg_organic_share(state, params)
+  ph <- ph50 + params$ph_slope$unsqueeze(2) * torch::torch_log10(bs / (1 - bs))
   ph <- ph$clamp(min = .PH_RANGE[1], max = .PH_RANGE[2])
   if (!is.null(state$Cc) && !is.null(params$ph_cal)) {
     w <- 1 - torch::torch_exp(-state$Cc / .CAL_REF)
@@ -58,6 +60,12 @@ pg_ph <- function(state, params = NULL) {
   esp <- (state$Na / pg_cec(state, params)$clamp(min = 1e-9))$clamp(min = 0)
   r <- (esp / params$e_na$unsqueeze(2))$pow(.NA_EXP)
   ph + r / (1 + r) * (params$ph_na$unsqueeze(2) - ph)
+}
+
+# Share of the CEC held by organic matter (0-1), [B, N].
+pg_organic_share <- function(state, params) {
+  om <- params$a_om$unsqueeze(2) * (state$Cf + state$Cs)
+  om / (clay_cec(state, params) + om)$clamp(min = 1e-12)
 }
 
 #' Exchangeable aluminium of simulated layers
@@ -85,8 +93,10 @@ pg_exchangeable_al <- function(state, params = NULL) {
 }
 
 # The same relations on plain numbers (horizons): bs a fraction.
-ph_from_bs <- function(bs, ph50, slope, cc = 0, ph_cal = NA, esp = 0, ph_na = NA, e_na = NA) {
+ph_from_bs <- function(bs, ph50, slope, cc = 0, ph_cal = NA, esp = 0, ph_na = NA, e_na = NA,
+                       f_om = 0, ph_om = 0) {
   bs <- pmin(pmax(bs, 1e-6), .BS_MAX_PH)
+  ph50 <- ph50 + ph_om * f_om
   ph <- pmin(pmax(ph50 + slope * log10(bs / (1 - bs)), .PH_RANGE[1]), .PH_RANGE[2])
   if (!is.na(ph_cal)) ph <- ph + (1 - exp(-cc / .CAL_REF)) * (ph_cal - ph)
   if (is.na(ph_na)) return(ph)

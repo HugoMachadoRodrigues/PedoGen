@@ -110,6 +110,97 @@ for (v in c("soc_top_vs_ref", "bs_top_vs_ref", "ph_top_vs_ref")) {
 par(op)
 dev.off()
 
+# cropland with its settings drawn within the published ranges
+# (pg_land_use_draws()): spread of the change against the native fork, by
+# chronosequence (mean over its profiles for each draw), and published
+# paired-site changes of topsoil carbon for comparison
+native_veg <- c("Cowlitz River" = "forest", Honcut = "grassland", Merced = "grassland", Ventura = "grassland")
+range_md <- NULL
+lit_md <- NULL
+set_md <- NULL
+if (!is.null(r$spread)) {
+  sp <- r$spread
+  by_draw <- stats::aggregate(cbind(soc_top_vs_ref, bs_top_vs_ref, ph_top_vs_ref) ~ chronosequence + use + years,
+                              sp, mean)
+  q <- function(x, p) stats::quantile(x, p, names = FALSE)
+  cen <- stats::aggregate(cbind(soc_top_vs_ref, bs_top_vs_ref, ph_top_vs_ref) ~ chronosequence + years,
+                          path[path$use == "cropland", ], mean)
+  rows <- do.call(rbind, lapply(split(by_draw, list(by_draw$chronosequence, by_draw$years), drop = TRUE), function(d) {
+    c0 <- cen[cen$chronosequence == d$chronosequence[1] & cen$years == d$years[1], ]
+    data.frame(chronosequence = d$chronosequence[1], years = d$years[1],
+               soc = c0$soc_top_vs_ref, soc_lo = q(d$soc_top_vs_ref, 0.1), soc_hi = q(d$soc_top_vs_ref, 0.9),
+               bs = c0$bs_top_vs_ref, bs_lo = q(d$bs_top_vs_ref, 0.1), bs_hi = q(d$bs_top_vs_ref, 0.9),
+               ph = c0$ph_top_vs_ref, ph_lo = q(d$ph_top_vs_ref, 0.1), ph_hi = q(d$ph_top_vs_ref, 0.9))
+  }))
+  rows <- rows[rows$years %in% c(10, 20, 50, 100) & is.finite(rows$soc), ]
+  rows <- rows[order(rows$chronosequence, rows$years), ]
+  range_md <- data.frame(Chronosequence = rows$chronosequence, `Native vegetation` = native_veg[rows$chronosequence],
+                         Years = rows$years,
+                         `SOC (%)` = paste0(fmt(rows$soc, 0), " (", fmt(rows$soc_lo, 0), " to ", fmt(rows$soc_hi, 0), ")"),
+                         `BS (points)` = paste0(fmt(rows$bs, 1), " (", fmt(rows$bs_lo, 1), " to ", fmt(rows$bs_hi, 1), ")"),
+                         `pH` = paste0(fmt(rows$ph, 2), " (", fmt(rows$ph_lo, 2), " to ", fmt(rows$ph_hi, 2), ")"),
+                         check.names = FALSE)
+  rg <- r$ranges[r$ranges$use == "cropland", ]
+  set_md <- data.frame(Setting = rg$setting, Central = rg$central, Range = paste(rg$low, "-", rg$high),
+                       Unit = rg$unit, Source = rg$source, check.names = FALSE)
+  # published changes of topsoil carbon after conversion to cropland
+  lit <- data.frame(
+    Study = c("Beillouin et al. 2023 (second-order meta-analysis)", "Beillouin et al. 2023",
+              "Beillouin et al. 2023", "Wei et al. 2014 (453 sites)", "Wei et al. 2014", "Wei et al. 2014",
+              "Poeplau et al. 2011 (temperate)", "Poeplau et al. 2011 (temperate)"),
+    Transition = c("forest to cropland", "grassland to cropland", "grassland to annual crops",
+                   "forest to agriculture, <= 10 yr", "forest to agriculture, 11-50 yr",
+                   "forest to agriculture, > 50 yr", "grassland to cropland (new equilibrium after about 17 yr)",
+                   "forest to cropland (new equilibrium after about 23 yr)"),
+    `SOC change (%)` = c("-25 (95 % CI -34 to -16)", "-16 (-30 to +1)", "-19 (-27 to -10)", "-35 (+/- 1.6)",
+                         "-45 (+/- 1.4)", "-53 (+/- 3.4)", "-36 (+/- 5)", "-32 (+/- 20)"),
+    check.names = FALSE)
+  lit_md <- lit
+}
+
+# figure: topsoil carbon under cropland within the published ranges, against
+# the published changes after conversion
+if (!is.null(r$spread)) {
+  png("design/figures/m6_land_use_ranges.png", width = 1800, height = 650, res = 150)
+  op <- par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.5, 1))
+  site_cols <- c("Cowlitz River" = "#1b6ca8", Honcut = "#B5651D", Merced = "#7a4ea3", Ventura = "#2e7d32")
+  all <- stats::aggregate(soc_top_vs_ref ~ chronosequence + use + years, r$spread, mean)
+  lit_pts <- list(forest = data.frame(x0 = c(1, 11, 51), x1 = c(10, 50, 100), y = c(-35, -45, -53)),
+                  grassland = data.frame(x0 = 17, x1 = 100, y = -16, lo = -30, hi = 1))
+  for (veg in c("forest", "grassland")) {
+    ss <- names(native_veg)[native_veg == veg]
+    plot(NA, xlim = c(0, 100), ylim = c(-70, 5), xlab = "Years after conversion to cropland",
+         ylab = "Topsoil carbon vs native (%)", main = paste("Native", veg))
+    abline(h = 0, col = "grey60")
+    for (s in ss) {
+      a <- all[all$chronosequence == s, ]
+      b <- do.call(rbind, lapply(split(a, a$years), function(d)
+        data.frame(years = d$years[1], lo = q(d$soc_top_vs_ref, 0.1), hi = q(d$soc_top_vs_ref, 0.9))))
+      b <- rbind(data.frame(years = 0, lo = 0, hi = 0), b)
+      polygon(c(b$years, rev(b$years)), c(b$lo, rev(b$hi)), col = adjustcolor(site_cols[[s]], 0.25), border = NA)
+      cc <- cen[cen$chronosequence == s, ]
+      lines(c(0, cc$years), c(0, cc$soc_top_vs_ref), col = site_cols[[s]], lwd = 2)
+    }
+    if (veg == "forest") {
+      l <- lit_pts$forest
+      segments(l$x0, l$y, l$x1, l$y, lwd = 3, col = "black")
+      abline(h = -25, lty = 2)
+      legend("bottomleft", c(ss, "Wei et al. 2014 (by time since conversion)", "Beillouin et al. 2023 (-25 %)"),
+             col = c(site_cols[ss], "black", "black"), lwd = c(rep(2, length(ss)), 3, 1), lty = c(rep(1, length(ss)), 1, 2),
+             bty = "n", cex = 0.8)
+    } else {
+      rect(0, -30, 100, 1, col = adjustcolor("grey50", 0.15), border = NA)
+      abline(h = -16, lty = 2)
+      abline(h = -36, lty = 3)
+      legend("bottomleft", c(ss, "Beillouin et al. 2023: -16 % (-30 to +1)", "Poeplau et al. 2011: -36 %"),
+             col = c(site_cols[ss], "black", "black"), lwd = c(rep(2, length(ss)), 1, 1), lty = c(rep(1, length(ss)), 2, 3),
+             bty = "n", cex = 0.8)
+    }
+  }
+  par(op)
+  dev.off()
+}
+
 # the same runs without spin-up (PG_SPINUP=0 Rscript dev/m6_land_use.R), if any
 spin0_text <- character(0)
 if (file.exists("dev/output/m6_land_use_spin0.rds")) {
@@ -137,7 +228,8 @@ lines <- c(
                  "(M4 rates, the set-up of `dev/m6_validate.R`; cb = %g, kb = %g, kk = %g), then for %g years ",
                  "under each land use (`pg_counterfactual()`, yearly steps): `native`, `cropland`, `pasture` ",
                  "and `limed` (cropland with %g molc m-2 yr-1 of lime, about 2.5 t CaCO3 ha-1 every ten ",
-                 "years). Presets of `pg_land_use()`; see `design/design.md`, section 6.5."),
+                 "years). Presets of `pg_land_use()`, the central published values of each setting ",
+                 "(`pg_land_use_ranges()`, table below); see `design/design.md`, section 6.5."),
           r$cb, r$kb, r$kk, r$horizon, r$lime),
   "",
   "Changes are relative to the `native` fork at the same time (topsoil: 0-30 cm).",
@@ -158,6 +250,28 @@ lines <- c(
   "",
   "![Land-use counterfactuals](figures/m6_land_use.png)",
   "",
+  if (!is.null(range_md)) c(
+    "## Published settings and their ranges",
+    "",
+    "The cropland preset takes the central value of each setting; the range is what the sources allow (`pg_land_use_ranges()`). Pasture: carbon input 0.8 (0.6-1.0; grazing lowers total plant biomass by 21 %, Cao et al. 2023), percolation as cropland, no tillage, no harvest export, fauna and decay as native.",
+    "",
+    md_table(set_md),
+    "",
+    sprintf(paste0("## Cropland within the published ranges (%d draws)"), length(unique(r$spread$use))),
+    "",
+    "Change against the native fork at the same time (topsoil: 0-30 cm), mean over the profiles of each chronosequence: the preset (central values) and, in brackets, the 10th to 90th percentile over the draws (`pg_land_use_draws()`, Latin hypercube within the ranges above).",
+    "",
+    md_table(range_md),
+    "",
+    "Published changes of topsoil carbon after conversion to cropland (meta-analyses of paired sites and chronosequences; Beillouin et al. 2023 and Wei et al. 2014 read from the papers, Poeplau et al. 2011 from summaries of its abstract):",
+    "",
+    md_table(lit_md),
+    "",
+    "![Topsoil carbon under cropland within the published ranges](figures/m6_land_use_ranges.png)",
+    "",
+    "Lines: preset (central values), mean over the profiles of each chronosequence; bands: 10th to 90th percentile over the draws.",
+    ""
+  ),
   "## Bases removed over the horizon (molc m-2, mean over profiles)",
   "",
   md_table(bud_md),

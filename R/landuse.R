@@ -1,22 +1,119 @@
 # Land-use counterfactuals (design.md, section 6.5).
 
-# Presets: illustrative changes relative to the native vegetation. Carbon
-# input and decay, soil fauna and percolation are multipliers; tillage depth
-# (m), harvest export (share of the plant uptake of bases) and liming
-# (molc m-2 yr-1, added to the base deposition) are values.
-.pg_land_use_presets <- list(
-  native = list(input = 1, input_depth = 1, decay = 1, fauna = 1, perc = 1,
-                till = 0, export = 0, lime = 0),
-  cropland = list(input = 0.5, input_depth = 1, decay = 1.5, fauna = 0.3, perc = 1.3,
-                  till = 0.2, export = 0.5, lime = 0),
-  pasture = list(input = 0.8, input_depth = 0.7, decay = 1, fauna = 1, perc = 1.1,
-                 till = 0, export = 0.1, lime = 0)
+# Presets: changes relative to the native vegetation, from published values
+# (pg_land_use_ranges() gives each with its range and source). Carbon input
+# and decay, soil fauna and percolation are multipliers; tillage depth (m),
+# harvest export (Ca, Mg and K removed, molc m-2 yr-1) and liming (molc m-2
+# yr-1, added to the base deposition) are values.
+.pg_land_use_table <- data.frame(
+  use = c(rep("cropland", 8), rep("pasture", 8)),
+  setting = rep(c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime"), 2),
+  central = c(0.8, 1, 1.21, 0.4, 1.3, 0.25, 0.19, 0,
+              0.8, 1, 1, 1, 1.3, 0, 0, 0),
+  low = c(0.6, 1, 1, 0.34, 1, 0.2, 0.07, 0,
+          0.6, 1, 1, 1, 1, 0, 0, 0),
+  high = c(1, 1, 1.29, 0.85, 2, 0.3, 0.26, 0,
+           1, 1, 1, 1, 2, 0, 0, 0),
+  unit = rep(c("x", "x", "x", "x", "x", "m", "molc m-2 yr-1", "molc m-2 yr-1"), 2),
+  source = c(
+    "Soil carbon input of arable land equal to grassland (Jacobs et al. 2020) to 0.6 with the grain removed (harvest index 0.4-0.5, roots 20 % of NPP of annual crops; Bolinder et al. 2007)",
+    "No published multiplier; the plough mixes the input (till)",
+    "Soil CO2 emission +21 % under tillage, +29 % in sandy low-carbon soils, about 0 in clayey carbon-rich ones (Abdalla et al. 2016)",
+    "Earthworm biomass under the plough 0.34 and abundance 0.42 of no-till (Briones and Schmidt 2017); arable land 0.85 of undisturbed land (Betancur-Corredor et al. 2024)",
+    "Drainage under crops and grass 1.0 (same plant-available water as grassland) to 1.8-2.0 of forest (Zhang et al. 2001; Farley et al. 2005)",
+    "Mouldboard ploughing 20-30 cm (extension guidance; dominant class of the DESIRE field survey)",
+    "Ca + Mg + K in harvested grain (Feedipedia): maize 10 t ha-1 0.19 (0.15-0.26), wheat 6 t ha-1 0.13; 0.07 with the K returned as fertiliser (wheat Ca + Mg)",
+    "No lime (pg_land_use(lime = ) adds it)",
+    "Grazing lowers total plant biomass by 21 % (aboveground 39 %, belowground 15 %; Cao et al. 2023)",
+    "No published multiplier",
+    "No tillage",
+    "Earthworms at least as abundant as on undisturbed land (Betancur-Corredor et al. 2024; sign only)",
+    "As cropland",
+    "No tillage",
+    "Grazing animals return most of the bases they eat in their excreta; not quantified",
+    "No lime"
+  ),
+  stringsAsFactors = FALSE
 )
+.pg_land_use_presets <- c(
+  list(native = list(input = 1, input_depth = 1, decay = 1, fauna = 1, perc = 1,
+                     till = 0, export = 0, lime = 0)),
+  lapply(split(.pg_land_use_table, .pg_land_use_table$use), function(d) {
+    as.list(stats::setNames(d$central, d$setting))
+  })
+)
+
+#' Published ranges of the land-use settings
+#'
+#' The central value, range and source of each setting of the `cropland`
+#' and `pasture` presets of [pg_land_use()]: meta-analyses of paired sites
+#' and of tillage experiments, crop composition and yields, catchment water
+#' balances. Settings without a published value keep the native one, with
+#' no range. See `design/design.md`, section 6.5.
+#'
+#' @param use `"cropland"`, `"pasture"` or both.
+#' @return A data frame: `use`, `setting`, `central`, `low`, `high`, `unit`
+#'   and `source`.
+#' @export
+#' @examples
+#' pg_land_use_ranges("cropland")[, 1:6]
+pg_land_use_ranges <- function(use = c("cropland", "pasture")) {
+  use <- match.arg(use, several.ok = TRUE)
+  out <- .pg_land_use_table[.pg_land_use_table$use %in% use, ]
+  rownames(out) <- NULL
+  out
+}
+
+#' Land uses drawn within the published ranges
+#'
+#' `n` land uses whose settings are drawn within the ranges of
+#' [pg_land_use_ranges()], by Latin hypercube sampling (each range cut in `n`
+#' equal parts, one draw in each, the parts of different settings paired at
+#' random), to carry the uncertainty of the settings through
+#' [pg_counterfactual()].
+#'
+#' @param use `"cropland"` or `"pasture"`.
+#' @param n Number of land uses.
+#' @param seed Optional seed (the random state is restored afterwards).
+#' @param ... Settings to fix (passed to [pg_land_use()]), e.g. `lime`.
+#' @return A named list of `n` [pg_land_use()] objects (`<use>_1`, ...).
+#' @export
+#' @examples
+#' d <- pg_land_use_draws("cropland", 5, seed = 1)
+#' vapply(d, `[[`, numeric(1), "decay")
+pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NULL, ...) {
+  use <- match.arg(use)
+  if (!is.numeric(n) || length(n) != 1L || n < 1) stop("`n` must be a positive number.", call. = FALSE)
+  n <- as.integer(n)
+  if (!is.null(seed)) {
+    if (exists(".Random.seed", envir = globalenv())) {
+      old <- get(".Random.seed", envir = globalenv())
+      on.exit(assign(".Random.seed", old, envir = globalenv()), add = TRUE)
+    } else {
+      on.exit(rm(".Random.seed", envir = globalenv()), add = TRUE)
+    }
+    set.seed(seed)
+  }
+  r <- pg_land_use_ranges(use)
+  draws <- lapply(seq_len(nrow(r)), function(j) {
+    u <- (sample.int(n) - stats::runif(n)) / n
+    r$low[j] + u * (r$high[j] - r$low[j])
+  })
+  names(draws) <- r$setting
+  fixed <- list(...)
+  out <- lapply(seq_len(n), function(i) {
+    a <- lapply(draws, `[[`, i)
+    a[names(fixed)] <- fixed
+    do.call(pg_land_use, c(list(use = use, name = paste0(use, "_", i)), a))
+  })
+  stats::setNames(out, paste0(use, "_", seq_len(n)))
+}
 
 #' Land use of a counterfactual
 #'
 #' Describes a land use by how it changes the processes relative to the
-#' native vegetation the soil formed under. Presets give illustrative values
+#' native vegetation the soil formed under. The presets take published
+#' values, listed with their ranges and sources by [pg_land_use_ranges()]
 #' (`design/design.md`, section 6.5); any of them can be overridden.
 #'
 #' @param use Preset: `"native"` (no change), `"cropland"` (annual crops,
@@ -31,8 +128,8 @@
 #'   grasses transpire less than trees.
 #' @param till Depth of the ploughed layer (m), mixed every step (`z_till`;
 #'   0: no tillage).
-#' @param export Share of the bases taken up by plants that leaves with the
-#'   harvest or the animals (`f_exp`); needs `"biocycling"`.
+#' @param export Base cations (Ca, Mg, K) removed with the harvest (molc
+#'   m-2 yr-1, `h_exp`), taken from the root zone; needs `"leaching"`.
 #' @param lime Liming (molc m-2 yr-1), added to the base deposition
 #'   (`bdep`); needs `"leaching"`.
 #' @param name Label of the land use; defaults to `use`.
@@ -53,7 +150,6 @@ pg_land_use <- function(use = c("native", "cropland", "pasture"), input = NULL, 
   ok <- vapply(out, function(v) is.numeric(v) && length(v) == 1L && is.finite(v) && v >= 0,
                logical(1))
   if (!all(ok)) stop("Land-use settings must be single non-negative numbers.", call. = FALSE)
-  if (out$export > 1) stop("`export` must be at most 1.", call. = FALSE)
   structure(c(list(name = as.character(name)), out), class = "pg_land_use")
 }
 
@@ -64,7 +160,7 @@ print.pg_land_use <- function(x, ...) {
     "  carbon input x%g (depth x%g), decay x%g, fauna x%g, percolation x%g\n",
     x$input, x$input_depth, x$decay, x$fauna, x$perc
   ))
-  cat(sprintf("  tillage %g m, harvest export %g, lime %g molc m-2 yr-1\n", x$till, x$export, x$lime))
+  cat(sprintf("  tillage %g m, harvest export %g and lime %g molc m-2 yr-1\n", x$till, x$export, x$lime))
   invisible(x)
 }
 
@@ -139,8 +235,8 @@ pg_counterfactual <- function(params, grid, age, land_use = list(
   age <- rep_len(age, B)
   if (is.null(forcing)) forcing <- pg_forcing(B = B, dtype = ref$dtype, device = ref$device)
   setting <- function(what) vapply(land_use, `[[`, numeric(1), what)
-  if (any(setting("export") > 0) && !"biocycling" %in% processes) {
-    warning("Harvest export needs the `biocycling` process; it has no effect.", call. = FALSE)
+  if (any(setting("export") > 0) && !"leaching" %in% processes) {
+    warning("Harvest export needs the `leaching` process; it has no effect.", call. = FALSE)
   }
   if (any(setting("lime") > 0) && !"leaching" %in% processes) {
     warning("Liming needs the `leaching` process; it has no effect.", call. = FALSE)
@@ -170,7 +266,7 @@ pg_counterfactual <- function(params, grid, age, land_use = list(
   p2$ks <- p2$ks * per_use("decay")
   p2$D0 <- p2$D0 * per_use("fauna")
   p2$z_till <- per_use("till")
-  p2$f_exp <- per_use("export")
+  p2$h_exp <- per_use("export")
   p2$bdep <- p2$bdep + per_use("lime")
   f2 <- structure(lapply(forcing, rep_b), class = class(forcing))
   f2$perc <- f2$perc * per_use("perc")

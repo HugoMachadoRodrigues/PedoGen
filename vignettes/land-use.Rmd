@@ -23,7 +23,8 @@ num <- function(x) as.numeric(torch::as_array(x$detach()))
 pal <- c("#009E73", "#D55E00", "#E69F00", "#0072B2", "#CC79A7", "#56B4E9")
 ```
 
-Functions covered: `pg_land_use()`, `pg_counterfactual()`,
+Functions covered: `pg_land_use()`, `pg_land_use_ranges()`,
+`pg_land_use_draws()`, `pg_counterfactual()`,
 `summary.pg_counterfactual()`, `pg_tillage_operator()`.
 
 A soil that formed under forest over thousands of years is cleared,
@@ -35,8 +36,8 @@ conversion into one future per land use.
 # Describing a land use
 
 `pg_land_use()` describes a land use by how it changes the processes
-relative to the native vegetation. Presets give illustrative values; any
-setting can be overridden.
+relative to the native vegetation. The presets take the central value of
+each setting in the published literature; any setting can be overridden.
 
 ```{r presets}
 uses <- list(native = pg_land_use("native"),
@@ -47,7 +48,8 @@ uses$cropland
 settings <- c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime")
 tab <- t(sapply(uses, function(u) unlist(u[settings])))
 knitr::kable(tab, col.names = c("Carbon input x", "Input depth x", "Decay x", "Fauna x",
-                                "Percolation x", "Tillage (m)", "Harvest export", "Lime (molc/m2/yr)"))
+                                "Percolation x", "Tillage (m)", "Harvest export (molc/m2/yr)",
+                                "Lime (molc/m2/yr)"))
 ```
 
 Each setting acts on a parameter or the forcing of the fork:
@@ -60,8 +62,22 @@ Each setting acts on a parameter or the forcing of the fork:
 | `fauna` | $D_0 \times$ | Bioturbation: ploughing and pesticides reduce the fauna |
 | `perc` | $q \times$ | Percolation: crops and grass transpire less than trees |
 | `till` | $z_\mathrm{till}$ | Depth of the ploughed layer, mixed every step |
-| `export` | $f_\mathrm{exp}$ | Share of the base uptake that leaves with the harvest or the animals |
+| `export` | $h_\mathrm{exp}$ | Ca, Mg and K removed with the harvest (molc m⁻² yr⁻¹) |
 | `lime` | $b_\mathrm{dep} +$ | Liming, added to the base deposition |
+
+`pg_land_use_ranges()` gives each setting with the range the sources allow
+and the source. Settings without a published multiplier (the depth of the
+input; fauna and decay under pasture) keep the native value.
+
+```{r ranges}
+rg <- pg_land_use_ranges()
+knitr::kable(rg[rg$use == "cropland", c("setting", "central", "low", "high", "unit", "source")],
+             row.names = FALSE)
+```
+
+Under pasture the carbon input is 0.8 (0.6-1.0; grazing lowers total plant
+biomass by about a fifth), the percolation that of cropland, and there is
+no tillage and no export: the animals return most of the bases they eat.
 
 ## Tillage
 
@@ -94,13 +110,21 @@ par(op)
 
 ## Harvest export
 
-With biocycling, roots take up bases and the litter returns them to the
-surface. A harvest or grazing animals take a share $f_\mathrm{exp}$ of that
-return away:
+The harvest removes $h_\mathrm{exp}$ molc m⁻² yr⁻¹ of Ca, Mg and K from the
+root zone, shared among the layers as the uptake of the roots and at most
+the exchangeable bases other than sodium of each layer:
 
 $$
-\frac{dB_{x,i}}{dt}\Big|_\mathrm{bio} = -k_i B_{x,i} + (1 - f_\mathrm{exp})\,w_i \sum_j k_j B_{x,j}\,\Delta z .
+\frac{dB_{x,i}}{dt}\Big|_\mathrm{harvest} = -\frac{h_\mathrm{exp}}{\Delta z}\,
+\frac{e^{-z_i/z_r}}{\sum_j e^{-z_j/z_r}} ,
 $$
+
+recorded in the budget `bases_exported`. The cropland value, 0.19, is the
+Ca + Mg + K of 10 t ha⁻¹ of maize grain; wheat at 6 t ha⁻¹ takes 0.13, and
+0.07 remain when the potassium is returned as fertiliser. (The parameter
+`f_exp`, a share of the bases taken up by biocycling, remains: with the
+uptake calibrated on the USGS chronosequences it removes a hundredth of
+what a harvest takes.)
 
 # Running a counterfactual
 
@@ -152,19 +176,65 @@ plot(cf$sim, vars = c("soc_pct", "bs_pct", "ph_h2o"), labels = names(uses), col 
      lty = lt, ylim = c(100, 0))
 ```
 
-Cropland loses about a third of its topsoil carbon in a century: half the
-input and faster decay (limed cropland, dashed, has the same carbon).
-Ploughing spreads what is left evenly over the plough layer. Base
-saturation rises a little under cropland although bases leave with the
-harvest: the CEC falls with the carbon, so the same bases fill a larger
-share of it. Liming adds bases directly and raises the pH of the plough
-layer.
+```{r numbers, include = FALSE}
+crop <- sm[sm$use == "cropland", ]
+limed <- sm[sm$use == "limed", ]
+pas <- sm[sm$use == "pasture", ]
+```
+
+Against the native fork, cropland has `r round(-crop$soc_top_vs_ref)` % less
+carbon in the top 30 cm after a century: 0.8 times the input and 1.21
+times the decay (limed cropland, dashed, has the same carbon); pasture has
+`r round(-pas$soc_top_vs_ref)` % less. Ploughing spreads what is left evenly
+over the plough layer. The harvest takes 0.19 molc m⁻² of bases a year
+from the root zone, and the base saturation of the topsoil under cropland
+differs from the native one by `r round(crop$bs_top_vs_ref, 1)` points and
+its pH by `r round(crop$ph_top_vs_ref, 2)`. Liming adds bases directly: 0.05
+molc m⁻² yr⁻¹ replaces a quarter of what the harvest takes, and the pH of
+the plough layer falls by `r round(-limed$ph_top_vs_ref, 2)` instead of
+`r round(-crop$ph_top_vs_ref, 2)`.
+
+# Within the published ranges
+
+`pg_land_use_draws()` draws land uses within the ranges of
+`pg_land_use_ranges()` (a Latin hypercube: every setting covers its range
+evenly), so that the uncertainty of the settings is carried through
+`pg_counterfactual()` like any other land use:
+
+```{r draws, fig.height = 3.6, fig.cap = "Figure 4. Topsoil carbon under cropland against the native fork: the preset (central values) and ten land uses drawn within the published ranges."}
+draws <- c(list(native = pg_land_use("native")), pg_land_use_draws("cropland", 10, seed = 1))
+cf_d <- pg_counterfactual(p, g, age = 2e4, land_use = draws, horizon = 100, processes = proc,
+                          forcing = pg_forcing(perc = 0.4), steps = 100, dt = 1, spinup = 200,
+                          record_every = 5)
+d_soc <- sapply(seq_along(times), function(k) {
+  x <- summary(cf_d, time = k)
+  x$soc_top_vs_ref[x$use != "native"]
+})
+c_soc <- sapply(s, function(x) x$soc_top_vs_ref[x$use == "cropland"])
+op <- par(mar = c(4, 4.2, 1, 1), las = 1)
+matplot(yrs, t(d_soc), type = "l", lty = 1, col = "grey70",
+        xlab = "Years after conversion", ylab = "Carbon, 0-30 cm, vs native (%)")
+lines(yrs, c_soc, lwd = 2, col = pal[2])
+abline(h = 0, col = "grey50")
+legend("bottomleft", c("central values", "drawn within the ranges"), col = c(pal[2], "grey70"),
+       lwd = c(2, 1), bty = "n")
+par(op)
+```
 
 # Limitations
 
-The presets are illustrative orders of magnitude, not calibrated values: no
-measured land-use comparison in the package data constrains them. In the
-USGS scenarios the harvest export is 0.1-0.3 molc m⁻² per century, small
-against the exchange complex, because the calibrated uptake is low
-(`vignette("bases-ph")`). Results should be read as the direction and rough
-size of the changes, with the settings varied over their plausible range.
+Meta-analyses of paired sites report larger and faster losses of topsoil
+carbon after conversion to cropland: -25 % (95 % CI -34 to -16) from
+forest and -16 to -19 % from grassland (Beillouin et al. 2023), -35 %
+within 10 years and -45 to -53 % later from forest (Wei et al. 2014), new
+equilibria at -32 to -36 % after 17-23 years (Poeplau et al. 2011). With
+the published settings the four USGS chronosequences lose 11-19 % in 100
+years and 2-5 % in 10 (`design/m6-land-use-results.md`). The multipliers
+act on the carbon pools fitted on the chronosequences, whose slow pool
+turns over in centuries, while much of the carbon that cultivated soils
+lose first is protected in aggregates that the plough breaks, or is
+eroded; neither is in the model, so its carbon response to cultivation is
+too small and too slow. No fertiliser is modelled: returning the potassium
+lowers the export to the low end of its range. Results should be read as
+the direction of the changes and a lower bound on the carbon loss, with
+the settings varied over their published ranges.

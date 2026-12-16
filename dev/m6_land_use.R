@@ -7,8 +7,11 @@
 # vegetation to its age, with the set-up of dev/m6_validate.R (M4 rates,
 # Turc percolation, kd rescaled, deposition, sodium, parent iron), then
 # continued under four land uses (pg_counterfactual()): native, cropland,
-# pasture and limed cropland. Reports the change of topsoil carbon, base
-# saturation and pH, and the classes before and after.
+# pasture and limed cropland, with the presets of pg_land_use() (published
+# central values). The cropland is then run again with N_DRAWS settings drawn
+# within their published ranges (pg_land_use_draws(), Latin hypercube), which
+# carries their uncertainty to the change of topsoil carbon, base saturation
+# and pH. Reports these changes and the classes before and after.
 args <- commandArgs(trailingOnly = TRUE)
 arg_num <- function(i, d) if (length(args) >= i && args[i] != "NA") as.numeric(args[i]) else d
 devtools::load_all(quiet = TRUE)
@@ -31,6 +34,8 @@ LIME <- 0.5 # molc m-2 yr-1: about 2.5 t CaCO3 ha-1 every 10 years
 uses <- list(native = pg_land_use("native"), cropland = pg_land_use("cropland"),
              pasture = pg_land_use("pasture"),
              limed = pg_land_use("cropland", lime = LIME, name = "limed"))
+N_DRAWS <- as.integer(if (nzchar(Sys.getenv("PG_DRAWS"))) Sys.getenv("PG_DRAWS") else 20)
+draws <- c(list(native = pg_land_use("native")), pg_land_use_draws("cropland", N_DRAWS, seed = 2026))
 
 run_site <- function(name) {
   fit <- readRDS(file.path("dev/output", paste0("m4_", gsub("[^A-Za-z]", "_", name), ".rds")))$fit
@@ -94,7 +99,18 @@ run_site <- function(name) {
                        bases_exported = as.numeric(torch::as_array(cf$sim$bases_exported)),
                        bases_leached = as.numeric(torch::as_array(cf$sim$bases_leached)),
                        respired = as.numeric(torch::as_array(cf$sim$respired)))
-  list(path = path, classes = classes, budget = budget)
+
+  # cropland settings drawn within their published ranges (no classes)
+  cd <- pg_counterfactual(pA, grid, age = ages, land_use = draws, horizon = horizon,
+                          forcing = forcing, state = state, processes = procs, steps = 200,
+                          dt = 1, spinup = SPIN, record_every = 10)
+  spread <- do.call(rbind, lapply(seq_len(nrow(cd$sim$times)), function(i) {
+    s <- summary(cd, time = i)
+    s$years <- s$age - rep(ages, length(draws))
+    s[s$use != "native", ]
+  }))
+  spread$chronosequence <- name
+  list(path = path, classes = classes, budget = budget, spread = spread)
 }
 
 t0 <- Sys.time()
@@ -104,6 +120,8 @@ res <- lapply(sites, function(s) {
   r
 })
 out <- list(cb = cb, kb = kb, kk = kk, horizon = horizon, lime = LIME, uses = uses, spinup = SPIN,
+            draws = draws, ranges = pg_land_use_ranges(),
+            spread = do.call(rbind, lapply(res, `[[`, "spread")),
             path = do.call(rbind, lapply(res, `[[`, "path")),
             classes = do.call(rbind, lapply(res, `[[`, "classes")),
             budget = do.call(rbind, lapply(res, `[[`, "budget")))

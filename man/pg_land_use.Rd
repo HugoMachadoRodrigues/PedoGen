@@ -37,8 +37,8 @@ grasses transpire less than trees.}
 \item{till}{Depth of the ploughed layer (m), mixed every step (\code{z_till};
 0: no tillage).}
 
-\item{export}{Share of the bases taken up by plants that leaves with the
-harvest or the animals (\code{f_exp}); needs \code{"biocycling"}.}
+\item{export}{Base cations (Ca, Mg, K) removed with the harvest (molc
+m-2 yr-1, \code{h_exp}), taken from the root zone; needs \code{"leaching"}.}
 
 \item{lime}{Liming (molc m-2 yr-1), added to the base deposition
 (\code{bdep}); needs \code{"leaching"}.}
@@ -50,7 +50,8 @@ A list of class \code{pg_land_use}.
 }
 \description{
 Describes a land use by how it changes the processes relative to the
-native vegetation the soil formed under. Presets give illustrative values
+native vegetation the soil formed under. The presets take published
+values, listed with their ranges and sources by \code{\link[=pg_land_use_ranges]{pg_land_use_ranges()}}
 (\code{design/design.md}, section 6.5); any of them can be overridden.
 }
 \examples{

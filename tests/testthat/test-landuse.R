@@ -49,15 +49,15 @@ test_that("`start` shifts the recorded times", {
 test_that("land uses take presets and overrides and reject bad settings", {
   cr <- pg_land_use("cropland")
   expect_s3_class(cr, "pg_land_use")
-  expect_equal(cr$till, 0.2)
+  expect_equal(cr$till, 0.25)
+  expect_equal(cr$export, 0.19)
   expect_equal(pg_land_use("native")[c("input", "till", "export", "lime")],
                list(input = 1, till = 0, export = 0, lime = 0))
   lc <- pg_land_use("cropland", lime = 0.5, name = "limed")
   expect_equal(lc$name, "limed")
   expect_equal(lc$lime, 0.5)
-  expect_error(pg_land_use("cropland", export = 1.5), "at most 1")
   expect_error(pg_land_use("cropland", input = -1), "non-negative")
-  expect_output(print(cr), "tillage 0.2 m")
+  expect_output(print(cr), "tillage 0.25 m")
 })
 
 test_that("counterfactuals fork the native soil into land uses", {
@@ -93,5 +93,47 @@ test_that("counterfactuals are differentiable and warn about missing processes",
   expect_gt(num(raw$I_tot$grad), 0)
   expect_warning(pg_counterfactual(pg_params(), g, age = 500, horizon = 10, steps = 10, dt = 5,
                                    land_use = pg_land_use("cropland")),
-                 "biocycling")
+                 "leaching")
+})
+
+test_that("the harvest takes its bases from the root zone, at most what is there", {
+  g <- pg_grid(1, 0.05)
+  procs <- c("leaching")
+  run <- function(h) {
+    p <- pg_params(h_exp = h, cb = 1e-6, B = length(h))
+    pg_simulate(p, g, years = 50, dt = 1, processes = procs)
+  }
+  s <- run(c(0, 0.2, 1e3))
+  ex <- num(s$bases_exported)
+  expect_equal(ex[1], 0)
+  expect_equal(ex[2], 0.2 * 50, tolerance = 1e-8)
+  # bases are conserved: what the harvest takes leaves the exchange complex
+  start <- num((s$initial$Bx * g$dz)$sum(dim = 2))
+  end <- num((s$state$Bx * g$dz)$sum(dim = 2))
+  expect_equal(end + ex + num(s$bases_leached), start + num(s$bases_deposited), tolerance = 1e-8)
+  # a demand above the stock empties the root zone and no more
+  expect_true(all(num(s$state$Bx[3, ]) >= 0))
+  expect_lt(ex[3], start[3] + 1e-8)
+  # the roots: the surface gives more than the subsoil
+  d <- num(s$initial$Bx[2, ] - s$state$Bx[2, ])
+  expect_gt(d[1], d[g$n])
+})
+
+test_that("land-use ranges hold the presets and draws stay within them", {
+  r <- pg_land_use_ranges()
+  expect_setequal(unique(r$use), c("cropland", "pasture"))
+  expect_true(all(r$low <= r$central & r$central <= r$high))
+  expect_true(all(nzchar(r$source)))
+  cr <- pg_land_use("cropland")
+  rc <- pg_land_use_ranges("cropland")
+  expect_equal(unlist(cr[rc$setting]), stats::setNames(rc$central, rc$setting))
+  d <- pg_land_use_draws("cropland", 10, seed = 3, lime = 0.5)
+  expect_length(d, 10)
+  expect_true(all(vapply(d, inherits, logical(1), "pg_land_use")))
+  dec <- vapply(d, `[[`, numeric(1), "decay")
+  expect_true(all(dec >= 1 & dec <= 1.29))
+  # Latin hypercube: one draw in each tenth of the range
+  expect_equal(unname(sort(floor((dec - 1) / 0.29 * 10))), 0:9)
+  expect_true(all(vapply(d, `[[`, numeric(1), "lime") == 0.5))
+  expect_identical(d, pg_land_use_draws("cropland", 10, seed = 3, lime = 0.5))
 })

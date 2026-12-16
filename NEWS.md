@@ -1,5 +1,40 @@
 # PedoGen 0.0.0.9000
 
+* M6 science fixes (`design/m6-science-fixes-results.md`): exchangeable
+  sodium at Merced 0.8 -> 6.8 % (4.6 % measured); the deposition of every
+  chronosequence and the iron of the mafic parent materials no longer
+  fitted on one site; published orders 24 of 25 kept. Not fixed, with
+  numbers in the report: the pH bias (-0.17 -> -0.16), the base saturation
+  with depth, and the land-use carbon losses (11-19 % in 100 years with
+  published settings against 16-53 % at paired sites).
+* `pg_deposition()`: wet deposition of base cations and sodium from the
+  annual precipitation and the distance to the coast, fitted on 17
+  NADP/NTN stations of Oregon, Washington and California. The M6 scenarios
+  take their deposition from it instead of fitting it on one
+  chronosequence.
+* Sodium above the CEC now flows through a layer as through a stirred
+  tank over the step (exact solution); it no longer leaves the layer all
+  at once when the step's excess is large (Merced, 250 kyr: 5.2 and 5.1 %
+  exchangeable sodium at depth with 200 and 800 steps). New parameter
+  `g_na` (default 0.5): salt-laden water carries sodium less, as Gapon
+  exchange implies (`s_na` falls with the square root of the
+  concentration of the excess). Results with the `"sodium"` process
+  change.
+* Land-use presets take published central values; `pg_land_use_ranges()`
+  lists each setting with its range and source, and `pg_land_use_draws()`
+  draws land uses within the ranges (Latin hypercube) to carry them
+  through `pg_counterfactual()`. `export` is now the base cations removed
+  with the harvest (molc m-2 yr-1, parameter `h_exp`, taken from the root
+  zone; needs `"leaching"`) instead of a share of the plant uptake.
+* New parameters, off by default, kept for the record of what was tested:
+  `fw` (water taken up by roots also leaches the root zone) and `ph_om`
+  (organic share of the CEC shifts the pH); both were rejected on the
+  USGS chronosequences.
+* `vignette("bases-ph")` and `vignette("land-use")` follow these changes:
+  the deposition from the rain (`pg_deposition()`), the organic term of
+  the pH relation and why it stays 0, the stirred-tank routing of sodium
+  with Gapon dilution, the published land-use presets with their ranges,
+  draws within the ranges and the absolute harvest export.
 * Milestone M5 regional (`design/design.md`, section 6.3;
   `design/m5-regional-results.md`; scripts `dev/m5r_*.R`): process rates
   learned from climate, relief and parent material on 1678 KSSL pedons of

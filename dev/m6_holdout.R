@@ -1,13 +1,16 @@
 # M6: the settings fitted on one chronosequence, tested out of sample within
 # it. Usage (from the package root, after dev/m4_run_chrono.R):
 #   Rscript dev/m6_holdout.R
-# The base deposition at Cowlitz River, the calcium dust and sea salt at
-# Ventura and the iron settings of the volcanic drift (Cowlitz River) and of
-# the mafic alluvium (Honcut) each rest on one chronosequence, so no other
-# site can test them. Each is refitted here leaving one age (all profiles of
+# The calcium dust and sea salt at Ventura and the iron settings of the
+# volcanic drift (Cowlitz River) and of the mafic alluvium (Honcut) each rest
+# on one chronosequence (dev/m6_iron_loo.R tests the two iron settings on
+# each other's site). Each is refitted here leaving one age (all profiles of
 # one terrace) out, on the same grid as its fit, and scored on the age left
 # out: if a setting only described its own data, the held-out error would be
-# far above the in-sample one. Writes design/m6-holdout-results.md.
+# far above the in-sample one. The base deposition at Cowlitz River comes
+# from the rain since 2026-12-15 (pg_deposition()); the same refit shows the
+# deposition its base saturation would choose without each age. Writes
+# design/m6-holdout-results.md.
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(2)
 source("dev/m4_prepare.R")
@@ -39,8 +42,6 @@ simulate_sets <- function(name, sets) {
   run <- merge(data.frame(age = ages), sets)
   B <- nrow(run)
   for (v in setdiff(names(sets), "set")) vals[[v]] <- run[[v]]
-  # Cowlitz River deposition is given at the reference cb and follows cb
-  if (name == "Cowlitz River" && "bdep" %in% names(sets)) vals$bdep <- run$bdep * CB / BDEP_CB_REF
   pB <- do.call(pg_params, c(vals, list(B = B)))
   state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1], B = B)
   state <- with_sodium(state, pB, sodium_initial(pr, hz_obs))
@@ -74,9 +75,9 @@ simulate_sets <- function(name, sets) {
 # other ages, scored on that age; `obs`, `sim` the columns compared
 holdout <- function(d, obs, sim, keys, fitted) {
   d <- d[!is.na(d[[obs]]) & !is.na(d[[sim]]), ]
-  d$key <- do.call(paste, d[keys])
+  d$key <- do.call(paste, lapply(d[keys], signif, 3))
   err <- function(x) sqrt(mean((x[[sim]] - x[[obs]])^2))
-  fk <- do.call(paste, as.list(fitted))
+  fk <- do.call(paste, lapply(as.list(fitted), signif, 3))
   do.call(rbind, lapply(sort(unique(d$age)), function(a) {
     tr <- d[d$age != a, ]
     te <- d[d$age == a, ]
@@ -95,32 +96,39 @@ summary_row <- function(what, h) {
 
 t0 <- Sys.time()
 # ---- base deposition at Cowlitz River (base saturation, %) -----------------
-cw <- simulate_sets("Cowlitz River", data.frame(bdep = c(0, 0.005, 0.0075, 0.01, 0.0125, 0.015, 0.02)))
+cw <- simulate_sets("Cowlitz River", data.frame(bdep = sort(c(0, 0.004, BASE_DEP[["Cowlitz River"]], 0.008, 0.01,
+                                                              0.0125, 0.015))))
 h_cw <- holdout(cw, "bs", "sim_bs", "bdep", BASE_DEP[["Cowlitz River"]])
 # ---- calcium dust and sea salt at Ventura (pH; exchangeable sodium, %) -----
-vg <- expand.grid(bdep = c(0.1, 0.15, 0.2, 0.25, 0.3), ndep = c(0.025, 0.03, 0.035, 0.04, 0.05))
+# the rain plus the dust (0.1-0.3)
+vg <- expand.grid(bdep = RAIN_DEP["Ventura", "bdep"] + c(0.1, DUST_VENTURA, 0.2, 0.25, 0.3),
+                  ndep = c(0.025, 0.03, 0.035, 0.04, 0.05))
 vt <- simulate_sets("Ventura", vg)
 h_vb <- holdout(vt[vt$ndep == SODIUM_DEP_VENTURA, ], "ph", "sim_ph", "bdep", BASE_DEP[["Ventura"]])
 h_vn <- holdout(vt[vt$bdep == BASE_DEP[["Ventura"]], ], "esp", "sim_esp", "ndep", SODIUM_DEP_VENTURA)
 # ---- iron of the volcanic drift and of the mafic alluvium (g kg-1) ---------
+# the mafic setting, fitted on both sites (dev/m6_iron_loo.R), is in the grid
 fe_grid <- function(fast, rfg, rfe) expand.grid(fe_yield = 0, fast = fast, rfg = rfg, rfe = rfe, fmo = 0.35)
-fv <- do.call(rbind, lapply(split(fe_grid(c(0.1, 0.2, 0.3, 0.4), c(2, 5, 10), c(0.03, 0.05, 0.07, 0.1)),
-                                  rep(1:2, each = 24)), function(g) simulate_iron("Cowlitz River", g)))
-h_fv <- holdout(fv, "obs", "sim", c("fast", "rfg", "rfe"), FE_IRON[["igneous extrusive"]][c("fast", "rfg", "rfe")])
-fh <- simulate_iron("Honcut", fe_grid(c(0, 0.05, 0.1, 0.2), 5, c(0.1, 0.15, 0.2, 0.3)))
-h_fh <- holdout(fh, "obs", "sim", c("fast", "rfg", "rfe"), FE_IRON[["Honcut"]][c("fast", "rfg", "rfe")])
+G_fe <- fe_grid(c(0.1, 0.2, 0.3, 0.4), c(3, 5, 10), c(0.05, 0.07, 0.1, 0.15))
+fe_sets <- function(name) do.call(rbind, lapply(split(G_fe, ceiling(seq_len(nrow(G_fe)) / 24)),
+                                                function(g) simulate_iron(name, g)))
+MAFIC <- FE_IRON$mafic[c("fast", "rfg", "rfe")]
+fv <- fe_sets("Cowlitz River")
+h_fv <- holdout(fv, "obs", "sim", c("fast", "rfg", "rfe"), MAFIC)
+fh <- fe_sets("Honcut")
+h_fh <- holdout(fh, "obs", "sim", c("fast", "rfg", "rfe"), MAFIC)
 message("simulated ", format(Sys.time() - t0))
 
-tab <- rbind(summary_row("Cowlitz River bdep (base saturation, %)", h_cw),
+tab <- rbind(summary_row("Cowlitz River bdep (base saturation, %; the rain value, not fitted)", h_cw),
              summary_row("Ventura bdep (pH)", h_vb),
              summary_row("Ventura ndep (exchangeable Na, %)", h_vn),
-             summary_row("Cowlitz River iron fast / rfg / rfe (dithionite Fe, g kg-1)", h_fv),
-             summary_row("Honcut iron fast / rfg / rfe (dithionite Fe, g kg-1)", h_fh))
+             summary_row("Cowlitz River iron fast / rfg / rfe (dithionite Fe, g kg-1; mafic setting)", h_fv),
+             summary_row("Honcut iron fast / rfg / rfe (dithionite Fe, g kg-1; mafic setting)", h_fh))
 tab[, 3:4] <- round(tab[, 3:4], 2)
 block <- function(x) c("```", utils::capture.output(print(x, row.names = FALSE, digits = 3)), "```", "")
 md <- c(
   "# M6: settings fitted on one chronosequence, tested out of sample", "",
-  paste0("Generated by `dev/m6_holdout.R`. Each setting is refitted on its grid leaving one age (all profiles of one terrace) out and scored on that age, with the scenario of the validation (`cb` = ", signif(CB, 3), ", `kb` = ", BIO_KB, ", `kk` = 1e-6; the Cowlitz River deposition is given at `cb` = 0.1 and follows `cb`, `dev/m6_deposition.R`). `rmse_held_out`: error on the ages left out, each predicted by the setting fitted without it; `rmse_fitted`: error on the same horizons with the setting fitted on all ages (weighted by horizons). `distinct_choices`: how many different settings the folds chose."), "",
+  paste0("Generated by `dev/m6_holdout.R`. Each setting is refitted on its grid leaving one age (all profiles of one terrace) out and scored on that age, with the scenario of the validation (`cb` = ", signif(CB, 3), ", `kb` = ", BIO_KB, ", `kk` = 1e-6; deposition of `dev/m6_deposition.R`). The Cowlitz River deposition comes from the rain (`pg_deposition()`, ", signif(BASE_DEP[["Cowlitz River"]], 3), " molc m-2 yr-1), not from a fit: its rows show the value the base saturation would choose without each age, and `rmse_fitted` the error with the rain value. Ventura `bdep` is the rain (", signif(RAIN_DEP["Ventura", "bdep"], 3), ") plus the dust. `rmse_held_out`: error on the ages left out, each predicted by the setting fitted without it; `rmse_fitted`: error on the same horizons with the setting fitted on all ages (weighted by horizons). `distinct_choices`: how many different settings the folds chose."), "",
   block(tab),
   "Base deposition at Cowlitz River, by age left out:", "", block(h_cw),
   "Calcium dust at Ventura (pH), by age left out:", "", block(h_vb),
