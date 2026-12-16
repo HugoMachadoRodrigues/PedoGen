@@ -2,6 +2,7 @@
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25297646.svg)](https://doi.org/10.5281/zenodo.25297646)
 <!-- badges: end -->
 
 **Differentiable models of soil formation in R.**
@@ -115,7 +116,9 @@ bulk density, exchangeable cations, pH, iron and colour.
 ## Citation
 
 `citation("PedoGen")` gives the reference to cite. Each release is archived
-on Zenodo with a DOI.
+on Zenodo: [10.5281/zenodo.25297646](https://doi.org/10.5281/zenodo.25297646)
+cites all versions, and each version has its own DOI (0.1.0:
+[10.5281/zenodo.25297647](https://doi.org/10.5281/zenodo.25297647)).
 
 ## Status
 

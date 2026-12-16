@@ -5,6 +5,11 @@ title: "PedoGen: Differentiable Soil Formation Models"
 version: 0.1.0
 date-released: 2026-12-16
 license: MIT
+doi: 10.5281/zenodo.25297646
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25297647
+    description: "Version 0.1.0"
 authors:
   - family-names: Rodrigues
     given-names: Hugo

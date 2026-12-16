@@ -4,5 +4,6 @@ bibentry(
   author = person("Hugo", "Rodrigues"),
   year = "2026",
   note = paste("R package version", utils::packageVersion("PedoGen")),
+  doi = "10.5281/zenodo.25297646",
   url = "https://github.com/HugoMachadoRodrigues/PedoGen"
 )
