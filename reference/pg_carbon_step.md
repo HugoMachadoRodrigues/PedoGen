@@ -9,7 +9,7 @@ steady state (`Cf = I / kf`, `Cs = h I / ks`).
 ## Usage
 
 ``` r
-pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL)
+pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL)
 ```
 
 ## Arguments
@@ -35,6 +35,17 @@ pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL)
 
   Optional state: aggregate-occluded carbon, a part of `Cs`, `[B, N]`
   (kg C m-3).
+
+- depth:
+
+  Optional `[B, N]` multiplier of both decay rates by layer (decay
+  slowing with depth, see the parameter `kz`).
+
+- clay:
+
+  Optional `[B, N]` clay (kg m-3): with the parameter `b_clay`, the slow
+  decay rate is `ks (clay / 200)^-b_clay` in each layer (mineral
+  protection).
 
 ## Value
 

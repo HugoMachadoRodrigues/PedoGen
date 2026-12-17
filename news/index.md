@@ -2,6 +2,22 @@
 
 ## PedoGen (development version)
 
+- Carbon with depth and texture, three new parameters (all 0 by default,
+  which leaves the simulation unchanged): `f_lit`, the share of the
+  input entering the surface as litter; `kz`, decay slowing with depth;
+  `b_clay`, mineral protection of the slow pool by the clay of each
+  layer.
+  [`pg_carbon_input_profile()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)
+  takes `f_lit`,
+  [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
+  `depth` and `clay`.
+
+- [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md)
+  and
+  [`pg_observe()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md)
+  take the exchangeable sodium percentage (`esp`), with the sodium
+  simulated.
+
 - [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
   and
   [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)

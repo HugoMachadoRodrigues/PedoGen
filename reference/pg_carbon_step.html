@@ -86,7 +86,7 @@ state (<code>Cf = I / kf</code>, <code>Cs = h I / ks</code>).</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pg_carbon_step</span><span class="op">(</span><span class="va">Cf</span>, <span class="va">Cs</span>, <span class="va">p</span>, <span class="va">input</span>, <span class="va">dt</span>, Cp <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pg_carbon_step</span><span class="op">(</span><span class="va">Cf</span>, <span class="va">Cs</span>, <span class="va">p</span>, <span class="va">input</span>, <span class="va">dt</span>, Cp <span class="op">=</span> <span class="cn">NULL</span>, depth <span class="op">=</span> <span class="cn">NULL</span>, clay <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -112,6 +112,17 @@ state (<code>Cf = I / kf</code>, <code>Cs = h I / ks</code>).</p>
 <dt id="arg-cp">Cp<a class="anchor" aria-label="anchor" href="#arg-cp"></a></dt>
 <dd><p>Optional state: aggregate-occluded carbon, a part of <code>Cs</code>,
 <code>[B, N]</code> (kg C m-3).</p></dd>
+
+
+<dt id="arg-depth">depth<a class="anchor" aria-label="anchor" href="#arg-depth"></a></dt>
+<dd><p>Optional <code>[B, N]</code> multiplier of both decay rates by layer
+(decay slowing with depth, see the parameter <code>kz</code>).</p></dd>
+
+
+<dt id="arg-clay">clay<a class="anchor" aria-label="anchor" href="#arg-clay"></a></dt>
+<dd><p>Optional <code>[B, N]</code> clay (kg m-3): with the parameter <code>b_clay</code>,
+the slow decay rate is <code>ks (clay / 200)^-b_clay</code> in each layer (mineral
+protection).</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -8,7 +8,7 @@ that `sum(w) * dz = 1`.
 ## Usage
 
 ``` r
-pg_carbon_input_profile(lambda, grid)
+pg_carbon_input_profile(lambda, grid, f_lit = NULL)
 ```
 
 ## Arguments
@@ -22,9 +22,19 @@ pg_carbon_input_profile(lambda, grid)
   A
   [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md).
 
+- f_lit:
+
+  Optional tensor of length `B`: share of the input entering the surface
+  layer as litter (kept within 0-1).
+
 ## Value
 
 A `[B, N]` tensor (m-1).
+
+## Details
+
+With `f_lit`, that share of the input enters the surface layer instead,
+as aboveground litter, and the rest follows the roots.
 
 ## Examples
 
