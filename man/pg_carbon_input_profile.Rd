@@ -4,12 +4,15 @@
 \alias{pg_carbon_input_profile}
 \title{Vertical distribution of carbon input}
 \usage{
-pg_carbon_input_profile(lambda, grid)
+pg_carbon_input_profile(lambda, grid, f_lit = NULL)
 }
 \arguments{
 \item{lambda}{Tensor of length \code{B} (m).}
 
 \item{grid}{A \code{\link[=pg_grid]{pg_grid()}}.}
+
+\item{f_lit}{Optional tensor of length \code{B}: share of the input entering
+the surface layer as litter (kept within 0-1).}
 }
 \value{
 A \verb{[B, N]} tensor (m-1).
@@ -19,6 +22,10 @@ Share of the total input received by each layer, per unit volume, for an
 exponential root/litter profile with e-folding depth \code{lambda}, integrated
 exactly over each layer and normalised over the column, so that
 \code{sum(w) * dz = 1}.
+}
+\details{
+With \code{f_lit}, that share of the input enters the surface layer instead,
+as aboveground litter, and the rest follows the roots.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}

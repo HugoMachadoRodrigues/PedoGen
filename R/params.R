@@ -134,7 +134,10 @@
   list("k_ag", "tillage", "log", 0.12, "yr-1", "Release rate of the aggregate-occluded carbon of the ploughed layer to the fast pool"),
   list("zb_zr", "biocycling", "log", 1, "-", "e-folding depth of the uptake of bases by roots relative to zr, the depth of the water uptake"),
   list("e_rate", "erosion", "identity", 0, "m yr-1", "Erosion rate: lowering of the soil surface, the column moving up and parent material entering at the base"),
-  list("adep", "leaching", "identity", 0, "molc m-2 yr-1", "Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them")
+  list("adep", "leaching", "identity", 0, "molc m-2 yr-1", "Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them"),
+  list("f_lit", "carbon", "identity", 0, "-", "Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); kept within 0-1"),
+  list("kz", "carbon", "identity", 0, "m-1", "Decrease of the decay rates with depth: kf and ks times exp(-kz z); kept at 0 or above"),
+  list("b_clay", "carbon", "identity", 0, "-", "Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; kept at 0 or above")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)

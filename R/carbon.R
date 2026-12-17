@@ -5,8 +5,13 @@
 #' exactly over each layer and normalised over the column, so that
 #' `sum(w) * dz = 1`.
 #'
+#' With `f_lit`, that share of the input enters the surface layer instead,
+#' as aboveground litter, and the rest follows the roots.
+#'
 #' @param lambda Tensor of length `B` (m).
 #' @param grid A [pg_grid()].
+#' @param f_lit Optional tensor of length `B`: share of the input entering
+#'   the surface layer as litter (kept within 0-1).
 #' @return A `[B, N]` tensor (m-1).
 #' @export
 #' @examplesIf torch::torch_is_installed()
@@ -14,13 +19,30 @@
 #' w <- pg_carbon_input_profile(torch::torch_tensor(0.15, dtype = torch::torch_float64()), g)
 #' # the shares integrate to one over the column
 #' sum(as.numeric(w)) * g$dz
-pg_carbon_input_profile <- function(lambda, grid) {
+pg_carbon_input_profile <- function(lambda, grid, f_lit = NULL) {
   opts <- list(dtype = lambda$dtype, device = lambda$device)
   top <- do.call(torch::torch_tensor, c(list(grid$top), opts))$unsqueeze(1)
   bot <- do.call(torch::torch_tensor, c(list(grid$bottom), opts))$unsqueeze(1)
   l <- lambda$unsqueeze(2)
   share <- torch::torch_exp(-top / l) - torch::torch_exp(-bot / l)
-  share / share$sum(dim = 2, keepdim = TRUE) / grid$dz
+  w <- share / share$sum(dim = 2, keepdim = TRUE) / grid$dz
+  if (is.null(f_lit)) return(w)
+  f <- f_lit$clamp(0, 1)$unsqueeze(2)
+  surface <- do.call(torch::torch_tensor, c(list(c(1 / grid$dz, rep(0, grid$n - 1L))), opts))$unsqueeze(1)
+  w * (1 - f) + surface * f
+}
+
+# TRUE when an optional parameter is set: non-zero, or being estimated.
+uses <- function(x) !is.null(x) && (x$requires_grad || as.numeric(x$abs()$max()$item()) > 0)
+
+# Decay rates relative to the surface, exp(-kz z) at the layer midpoints,
+# or NULL when kz is 0 everywhere.
+carbon_depth_factor <- function(p, grid) {
+  if (is.null(p$kz)) return(NULL)
+  kz <- p$kz$clamp(min = 0)
+  if (!kz$requires_grad && as.numeric(kz$max()$item()) == 0) return(NULL)
+  mid <- grid_tensor((grid$top + grid$bottom) / 2, kz)
+  torch::torch_exp(-kz$unsqueeze(2) * mid)
 }
 
 #' One time step of the two-pool carbon model
@@ -44,6 +66,11 @@ pg_carbon_input_profile <- function(lambda, grid) {
 #' @param p A `pg_params` list.
 #' @param input `[B, N]` input profile from [pg_carbon_input_profile()].
 #' @param dt Time step (yr).
+#' @param depth Optional `[B, N]` multiplier of both decay rates by layer
+#'   (decay slowing with depth, see the parameter `kz`).
+#' @param clay Optional `[B, N]` clay (kg m-3): with the parameter `b_clay`,
+#'   the slow decay rate is `ks (clay / 200)^-b_clay` in each layer (mineral
+#'   protection).
 #' @return A list with the new `Cf`, `Cs` (and `Cp` when given) and
 #'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3).
 #' @export
@@ -54,10 +81,17 @@ pg_carbon_input_profile <- function(lambda, grid) {
 #' s <- pg_initial_state(g)
 #' step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 #' step$Cf[1, 1:3]
-pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL) {
+pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL) {
   I <- p$I_tot$unsqueeze(2) * input
   kf <- p$kf$unsqueeze(2)
   ks <- p$ks$unsqueeze(2)
+  if (!is.null(depth)) {
+    kf <- kf * depth
+    ks <- ks * depth
+  }
+  if (!is.null(clay) && uses(p$b_clay)) {
+    ks <- ks * (clay$clamp(min = 1) / 200)$pow(-p$b_clay$clamp(min = 0)$unsqueeze(2))
+  }
   h <- p$h$unsqueeze(2)
 
   ef <- torch::torch_exp(-kf * dt)

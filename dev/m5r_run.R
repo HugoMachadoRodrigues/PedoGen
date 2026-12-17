@@ -29,13 +29,29 @@
 #            or _chemph: _chemdep with the relation of pH to base saturation
 #            (ph50, ph_slope) fitted on the region, one value for all
 #            pedons (2026-12-16)
+#            or _cz: the depth profile of carbon, with the share of the
+#            input entering the surface as litter (f_lit) and the slowing of
+#            decay with depth (kz) fitted on the region, one value for all
+#            pedons (2026-12-16)
+#            or _cl: mineral protection, the slow decay rate falling with
+#            the clay of each layer (b_clay), fitted on the region
+#            (2026-12-16)
+#            or _chemna: _chemph with sodium and calcite simulated (the
+#            sodium deposition from pg_deposition() too), the calcareous and
+#            sodic horizons kept and their exchangeable sodium percentage
+#            fitted (esp), the share of sodium in the weathered bases f_na
+#            and its mobility s_na shared (2026-12-16)
+#            or _chemnal: _chemna with f_na learned from the soil-forming
+#            factors (drainage among them) instead of shared (2026-12-16)
 # Writes dev/output/m5r_<fold>_<model>.rds.
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|lam)$", "", model)
-chem <- grepl("_chem(dep|fe|ph)?$", model)
-dep <- grepl("_chem(dep|fe|ph)$", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|lam|cz|cl)$", "", model)
+chem <- grepl("_chem(dep|fe|ph|na|nal)?$", model)
+dep <- grepl("_chem(dep|fe|ph|na|nal)$", model)
+na <- grepl("_chemnal?$", model)
+nal <- grepl("_chemnal$", model)
 fe <- grepl("_chemfe$", model)
 stopifnot(base_model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
 out_path <- file.path("dev/output", sprintf("m5r_%s_%s.rds", fold, model))
@@ -61,7 +77,20 @@ if (chem) {
   # log scale: pH varies little in log units
   SIGMA <- list(soc = SETTINGS$sigma, clay = SETTINGS$sigma, bs = 0.3, ph = 0.03)
 }
-if (grepl("_chemph$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
+if (grepl("_cz$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
+if (grepl("_cl$", model)) SETTINGS$shared <- c(SETTINGS$shared, "b_clay")
+if (grepl("_chem(ph|na|nal)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
+if (na) {
+  if (nal) {
+    SETTINGS$learn <- c(SETTINGS$learn, "f_na")
+    SETTINGS$shared <- c(SETTINGS$shared, "s_na")
+  } else {
+    SETTINGS$shared <- c(SETTINGS$shared, "f_na", "s_na")
+  }
+  VARS <- c(VARS, "esp")
+  PROCESSES <- c("carbon", "weathering", "illuviation", "leaching", "carbonates", "sodium", "bioturbation")
+  SIGMA$esp <- 0.5
+}
 if (fe) {
   SETTINGS$learn <- c(SETTINGS$learn, "yfe")
   VARS <- c(VARS, "iron")
@@ -70,9 +99,24 @@ if (fe) {
 }
 
 # deposition of bases per pedon (molc m-2 yr-1), or none
-fixed_of <- function(p) if (dep) list(bdep = pg_deposition(p$map, p$coast_km)$bdep) else NULL
+fixed_of <- function(p) {
+  if (!dep) return(NULL)
+  dp <- pg_deposition(p$map, p$coast_km)
+  if (na) list(bdep = dp$bdep, ndep = dp$ndep) else list(bdep = dp$bdep)
+}
+# calcite needs the precipitation in the forcing
+if (na) {
+  forcing_of <- function(p) {
+    pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000, B = nrow(p))
+  }
+}
 
 d <- readRDS("dev/output/m5r_data.rds")
+# the sodium variant keeps the calcareous and sodic horizons
+if (na) {
+  d$obs$ph <- d$obs$ph_all
+  d$obs$bs <- d$obs$bs_all
+}
 # inherited iron of each pedon: the dithionite iron of its deepest horizon
 # with a value, else the median of these
 iron0_all <- vapply(seq_len(nrow(d$pedons)), function(j) {

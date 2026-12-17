@@ -4,12 +4,14 @@
 # Usage (from the package root, after dev/m5r_run.R for the five folds):
 #   Rscript dev/m5r_chrono.R
 # The variants of 2026-12-16 (_itot, _lam, _chem, _chemdep, _chemfe,
-# _chemph) are scored too; the _chem models also on the measured pH and base saturation
+# _chemph, _cz, _cl, _chemna, _chemnal) are scored too; the _chem models also on the measured pH and base saturation
 # of the chronosequences (absolute errors, columns rmse and abs_bias), the
 # _chemfe ones on the dithionite iron (RMSLE). _chemdep, _chemfe and _chemph take the
 # deposition of bases from the precipitation and the distance to the sea of
 # each chronosequence (on the WorldClim grid, as for the KSSL pedons),
-# _chemfe the inherited iron of each profile from its deepest horizon.
+# _chemfe the inherited iron of each profile from its deepest horizon,
+# _chemna also the sodium deposition and the measured exchangeable sodium
+# percentage (RMSLE, var esp).
 # Writes dev/output/m5r_chrono.rds.
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(as.integer(Sys.getenv("PG_THREADS", "2")))
@@ -19,7 +21,7 @@ d <- readRDS("dev/output/m5r_data.rds")
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
             "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_cl", "linear_cl", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal")
 elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
                     terra::ext(-128, -112, 31, 50))
 sea_km <- terra::distance(terra::ifel(is.na(elev), 1, NA)) / 1000
@@ -61,7 +63,11 @@ for (s in sites) {
   }, numeric(1))
   iron0[is.na(iron0)] <- stats::median(iron0, na.rm = TRUE)
   xy <- cbind(stats::median(ch$profiles$lon, na.rm = TRUE), stats::median(ch$profiles$lat, na.rm = TRUE))
-  bdep <- pg_deposition(ch$map, terra::extract(sea_km, xy)[, 1])$bdep
+  dp <- pg_deposition(ch$map, terra::extract(sea_km, xy)[, 1])
+  bdep <- dp$bdep
+  # exchangeable sodium percentage, for the sodium variant
+  obs$esp <- 100 * hz$na_exch / hz$cec_sum
+  obs$esp[!is.finite(obs$esp) | obs$esp <= 0 | obs$esp > 100] <- NA
   add <- function(model, fold, pred) {
     rows[[length(rows) + 1]] <<- data.frame(site = s, model = model, fold = fold,
                                             var = c("soc", "clay"),
@@ -70,6 +76,10 @@ for (s in sites) {
     if (!is.null(pred$pred_iron)) {
       rows[[length(rows) + 1]] <<- data.frame(site = s, model = model, fold = fold, var = "iron",
                                               as.list(log_metrics(pred$iron, pred$pred_iron)))
+    }
+    if (!is.null(pred$pred_esp)) {
+      rows[[length(rows) + 1]] <<- data.frame(site = s, model = model, fold = fold, var = "esp",
+                                              as.list(log_metrics(pred$esp, pred$pred_esp)))
     }
     if (!is.null(pred$pred_bs)) for (v in c("bs", "ph")) {
       e <- pred[[paste0("pred_", v)]] - pred[[v]]
@@ -83,10 +93,15 @@ for (s in sites) {
     f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
     if (!file.exists(f)) next
     fit <- readRDS(f)$fit
-    vars <- c("soc", "clay", if (grepl("_chem", m)) c("bs", "ph"), if (grepl("_chemfe$", m)) "iron")
+    na <- grepl("_chemnal?$", m)
+    vars <- c("soc", "clay", if (grepl("_chem", m)) c("bs", "ph"), if (grepl("_chemfe$", m)) "iron",
+              if (na) "esp")
+    # the sodium variant simulates calcite, which needs the precipitation
+    fo <- if (na) pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000,
+                             B = nrow(p)) else forcing_of(p)
+    fx <- if (na) list(bdep = bdep, ndep = dp$ndep) else if (grepl("_chem(dep|fe|ph)$", m)) list(bdep = bdep)
     add(m, k, pg_predict_dpl(fit, obs, GRID, age = ch$ages, covariates = factors(p),
-                             initial_clay = p$clay0, forcing = forcing_of(p), vars = vars,
-                             fixed = if (grepl("_chem(dep|fe|ph)$", m)) list(bdep = bdep),
+                             initial_clay = p$clay0, forcing = fo, vars = vars, fixed = fx,
                              initial_iron = if (grepl("_chemfe$", m)) iron0))
   }
   # M5: the chronosequence dPL (weight prior sd 0.25) with this site left out

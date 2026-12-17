@@ -7,7 +7,8 @@
 # the log age as a predictor of the regressions: a test in time, not space.
 # Usage (from the package root, after dev/m5r_chrono.R):
 #   Rscript dev/m5r_chrono_baselines.R
-# pH and base saturation (absolute errors) and the dithionite iron (RMSLE,
+# pH and base saturation (absolute errors), the dithionite iron and the
+# exchangeable sodium percentage (RMSLE,
 # in the rmse column) are compared with the _chem process models in the
 # same way.
 # Writes dev/output/m5r_chrono_baselines.rds and prints the comparison.
@@ -45,6 +46,8 @@ for (s in sites) {
   chrono[[s]]$ch$obs$ph <- hz$ph_h2o
   chrono[[s]]$ch$obs$bs <- pmin(hz$bs_sum_pct, 100)
   chrono[[s]]$ch$obs$iron <- hz$fe_dith * ch$obs$clay / (10 * hz$clay_pct)
+  esp <- 100 * hz$na_exch / hz$cec_sum
+  chrono[[s]]$ch$obs$esp <- ifelse(is.finite(esp) & esp > 0 & esp <= 100, esp, NA)
 }
 rows <- list()
 chem_rows <- list()
@@ -71,8 +74,8 @@ for (k in 1:5) {
       }
     }
   }
-  for (v in c("bs", "ph", "iron")) {
-    lg <- v == "iron" # iron on the log scale (RMSLE in the rmse column)
+  for (v in c("bs", "ph", "iron", "esp")) {
+    lg <- v %in% c("iron", "esp") # iron and sodium on the log scale (RMSLE in the rmse column)
     y <- if (lg) log(tr$obs[[v]]) else tr$obs[[v]]
     ok <- !is.na(y)
     f <- stats::as.formula(paste("y ~ splines::ns(mid, 4) * (", paste(c(FACTORS, "log_clay0", "log_age"), collapse = " + "), ")"))
@@ -128,7 +131,7 @@ names(tab)[4] <- mcol
 wide <- stats::reshape(tab, idvar = c("model", "var"), timevar = "site", direction = "wide")
 wide$mean <- rowMeans(wide[, grep(paste0("^", mcol), names(wide))])
 print(wide[order(wide$var, wide$mean), ], digits = 3, row.names = FALSE)
-fe_rows <- proc[proc$var == "iron", ]
+fe_rows <- proc[proc$var %in% c("iron", "esp"), ]
 fe_rows$rmse <- fe_rows$rmsle
 fe_rows$abs_bias <- fe_rows$bias
 chem <- rbind(do.call(rbind, chem_rows),

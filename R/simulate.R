@@ -161,7 +161,12 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     state$Ns <- torch::torch_zeros_like(state$Cl)
   }
   initial <- state
-  if (run[["carbon"]]) input_w <- pg_carbon_input_profile(params$lambda, grid)
+  if (run[["carbon"]]) {
+    f_lit <- params$f_lit
+    if (!is.null(f_lit) && !f_lit$requires_grad && as.numeric(f_lit$abs()$max()$item()) == 0) f_lit <- NULL
+    input_w <- pg_carbon_input_profile(params$lambda, grid, f_lit)
+    depth_k <- carbon_depth_factor(params, grid)
+  }
   # litterfall returns the bases taken up by roots to the surface layer
   if (run[["biocycling"]]) {
     litter_w <- grid_tensor(c(1 / grid$dz, rep(0, grid$n - 1L)), params$kb)$expand(c(B, grid$n))
@@ -225,7 +230,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
-      out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp)
+      out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp, depth = depth_k, clay = state$Cl)
       state$Cf <- out$Cf
       state$Cs <- out$Cs
       state$Cp <- out$Cp
