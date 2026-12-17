@@ -49,7 +49,10 @@
 #'   redox concentrations, state `Fm`; needs `iron_oxides` and a water table
 #'   in the forcing), `"decalcification"` (calcite solubility from the soil
 #'   CO2; needs `carbonates`) and `"catena"` (profiles chained down a
-#'   hillslope exchange water, bases and soil; needs `catena`).
+#'   hillslope exchange water, bases and soil; needs `catena`) and
+#'   `"capillary"` (salts brought up from a shallow water table,
+#'   [pg_capillary_input()]; needs `leaching` and a water table in the
+#'   forcing).
 #' @param catena A [pg_catena()] chaining the profiles down hillslopes, for
 #'   the `"catena"` process: lateral flow of water and exchangeable bases,
 #'   and soil creep. All profiles then have the same age.
@@ -69,7 +72,8 @@
 #'   (taken up by roots), with biocycling or a harvest `bases_exported`
 #'   (taken away with the harvest, `f_exp` or `h_exp`), with sodium
 #'   `sodium_released`, `sodium_deposited` (`ndep`, part of
-#'   `bases_deposited`) and `sodium_leached` (molc m-2), with redox `iron_lost` (kg Fe m-2), with
+#'   `bases_deposited`) and `sodium_leached` (molc m-2), with the
+#'   capillary rise `bases_capillary` and `sodium_capillary` (part of it), with redox `iron_lost` (kg Fe m-2), with
 #'   a catena `bases_lateral` (bases leaving the foot of the hillslope with
 #'   the lateral flow, molc m-2) and, for the mineral mass (primary minerals
 #'   and clay, kg m-2), `soil_produced` (from the parent material at the
@@ -88,7 +92,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
                         record_every = NULL, start = 0, catena = NULL) {
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
                      "illuviation", "biocycling", "leaching", "carbonates", "sodium",
-                     "bioturbation", "tillage", "erosion", "colour", "redox", "decalcification", "catena")
+                     "bioturbation", "tillage", "erosion", "colour", "redox", "decalcification", "catena",
+                     "capillary")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -126,6 +131,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   }
   if (run[["redox"]] && (!run[["iron_oxides"]] || is.null(forcing$wt))) {
     stop("`redox` needs `iron_oxides` and a water table in the forcing (`pg_forcing(wt = )`).", call. = FALSE)
+  }
+  if (run[["capillary"]] && (!run[["leaching"]] || is.null(forcing$wt))) {
+    stop("`capillary` needs `leaching` and a water table in the forcing (`pg_forcing(wt = )`).", call. = FALSE)
   }
   if (run[["decalcification"]] && !run[["carbonates"]]) {
     stop("`decalcification` needs `carbonates`.", call. = FALSE)
@@ -192,6 +200,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     cal_cap <- params$c_cal$unsqueeze(2) * w_flux * dt_step / grid$dz
   }
   if (run[["leaching"]]) leach_flux <- pg_leaching_flux(params, forcing, grid)
+  # salts brought up from the water table (molc m-3 per step)
+  if (run[["capillary"]]) capillary <- pg_capillary_input(params, forcing, grid, dt_step)
   # harvest: Ca, Mg and K removed from the root zone (molc m-3 per step)
   harvest <- if (run[["leaching"]]) pg_harvest_demand(params, grid, dt_step)
 
@@ -205,11 +215,13 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     budget$bases_released <- zero_b
     budget$bases_leached <- zero_b
     if (run[["leaching"]]) budget$bases_deposited <- zero_b
+    if (run[["capillary"]]) budget$bases_capillary <- zero_b
   }
   if (run[["sodium"]]) {
     budget$sodium_released <- zero_b
     budget$sodium_deposited <- zero_b
     budget$sodium_leached <- zero_b
+    if (run[["capillary"]]) budget$sodium_capillary <- zero_b
   }
   if (run[["biocycling"]] || !is.null(harvest)) {
     budget$bases_cycled <- zero_b
@@ -340,6 +352,15 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       }
       dep <- top(dep_top)
       budget$bases_deposited <- budget$bases_deposited + dep_top$squeeze(2)
+      if (run[["capillary"]]) {
+        # groundwater salts, left where the rising water is taken up
+        dep <- dep + capillary$total
+        budget$bases_capillary <- budget$bases_capillary + capillary$total$sum(dim = 2) * grid$dz
+        if (run[["sodium"]]) {
+          na_dep <- if (is.null(na_dep)) capillary$sodium else na_dep + capillary$sodium
+          budget$sodium_capillary <- budget$sodium_capillary + capillary$sodium$sum(dim = 2) * grid$dz
+        }
+      }
       if (run[["decalcification"]]) {
         # calcite solubility from the CO2 of the soil air of this step
         sol <- pg_calcite_solubility(pg_soil_co2(respired_rate, params, forcing, grid), params, forcing)

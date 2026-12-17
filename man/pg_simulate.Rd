@@ -64,7 +64,10 @@ also opt-in: \code{"colour"} (Munsell value and chroma reported by
 redox concentrations, state \code{Fm}; needs \code{iron_oxides} and a water table
 in the forcing), \code{"decalcification"} (calcite solubility from the soil
 CO2; needs \code{carbonates}) and \code{"catena"} (profiles chained down a
-hillslope exchange water, bases and soil; needs \code{catena}).}
+hillslope exchange water, bases and soil; needs \code{catena}) and
+\code{"capillary"} (salts brought up from a shallow water table,
+\code{\link[=pg_capillary_input]{pg_capillary_input()}}; needs \code{leaching} and a water table in the
+forcing).}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}
@@ -89,7 +92,8 @@ from the atmosphere (\code{bdep}), with biocycling \code{bases_cycled}
 (taken up by roots), with biocycling or a harvest \code{bases_exported}
 (taken away with the harvest, \code{f_exp} or \code{h_exp}), with sodium
 \code{sodium_released}, \code{sodium_deposited} (\code{ndep}, part of
-\code{bases_deposited}) and \code{sodium_leached} (molc m-2), with redox \code{iron_lost} (kg Fe m-2), with
+\code{bases_deposited}) and \code{sodium_leached} (molc m-2), with the
+capillary rise \code{bases_capillary} and \code{sodium_capillary} (part of it), with redox \code{iron_lost} (kg Fe m-2), with
 a catena \code{bases_lateral} (bases leaving the foot of the hillslope with
 the lateral flow, molc m-2) and, for the mineral mass (primary minerals
 and clay, kg m-2), \code{soil_produced} (from the parent material at the

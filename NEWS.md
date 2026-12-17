@@ -1,5 +1,10 @@
 # PedoGen (development version)
 
+* New process `"capillary"`: salts brought up from a shallow water table
+  by capillary rise (`pg_capillary_input()`; parameters `q_cap`, `z_cap`,
+  `c_gw` and `f_gw`), for the saline and sodic soils of valley floors.
+  `pg_drainage_water_table()` gives a water-table depth for each drainage
+  class.
 * Carbon with depth and texture, three new parameters (all 0 by default,
   which leaves the simulation unchanged): `f_lit`, the share of the input
   entering the surface as litter; `kz`, decay slowing with depth; `b_clay`,

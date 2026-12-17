@@ -32,6 +32,7 @@ code of the clone. `PG_THREADS` sets the torch threads of a run (default 2).
 | USGS Bulletin 1590 chronosequences (Rogness et al. 2024) | M4, M5, M6, `sci_*` | shipped with the package (`usgs1590_profiles`, `usgs1590_horizons`, `usgs1590_clay_minerals`); rebuilt by `data-raw/usgs_bulletin_1590.R` | none to download |
 | KSSL laboratory and morphology snapshots, release 2026.07 | `m5r_*` | `install.packages("labtaxa")`, then `labtaxa::load_labtaxa()` and `labtaxa::load_labmorph()` download and cache them | about 80 MB |
 | WorldClim 2.1, 10 arc-minutes: the 19 bioclimatic variables and elevation | `m5r_*` | `geodata::worldclim_global("bio", res = 10, path = "dev/output/worldclim")` and `geodata::elevation_global(res = 10, path = "dev/output/worldclim")`, giving `dev/output/worldclim/climate/wc2.1_10m/` | 53 MB |
+| USGS geologic maps of California, Oregon and Washington, OFR 2005-1305 (Ludington et al. 2007), v1.3: `CAgeol_dd.zip`, `ORgeol_dd.zip`, `WAgeol_dd.zip` and the matching `*csv.zip` | `m5r_geol_ages.R` (the `_geo` variant) | from mrdata.usgs.gov/geology/state, unpacked into `dev/output/usgs_geol/` (`CAgeol_dd/`, `ORgeol_dd/`, `WAgeol_dd/` with the shapefiles, and the csv tables) | 54 MB |
 | NADP/NTN rain chemistry, 17 stations | `m6_deposition_fit.R` | the station means are written in the script (read from nadp.slh.wisc.edu) | none to download |
 
 ## Order of the runs
@@ -50,19 +51,26 @@ independent and can go in parallel.
    - `m5r_prepare.R` (needs labtaxa and WorldClim), then
      `m5r_chem_prepare.R` (pH, base saturation, dithionite iron, the
      exchangeable sodium percentage and the distance to the sea);
+   - `m5r_geol_ages.R` (needs the geologic maps): the age prior of each
+     pedon truncated to the age range of its map unit, for `_geo`;
    - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
-     header (about 7-10 min per fit with `_cz` and `_cl`; 15-30 min with
-     `_chem`, `_chemdep`, `_chemph`, `_chemfe`, `_chemna` and `_chemnal`);
+     header (about 7-10 min per fit with `_cz` and `_cl`; 15-25 min with
+     `_czs`, `_clf`, `_geo`, `_chem`, `_chemdep`, `_chemph`, `_chemfe`,
+     `_chemna` and `_chemnal`; about 1 h with `_chemcap` and 1.5 h with
+     `_full`);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
    - `m5r_compare.R`: the variants `_itot`, `_lam`, `_chem`, `_chemdep`,
-     `_chemph`, `_chemfe`, `_cz`, `_cl`, `_chemna` and `_chemnal` against
+     `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_cl`, `_clf`,
+     `_chemna`, `_chemnal` and `_chemcap` against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the
      predictions of the held-out pedons averaged over their age prior
      (Gauss-Hermite, 7 nodes) instead of taken at its median.
+   - `sci_geol_ages.R` (after `m5r_geol_ages.R`): the held-out pedons
+     predicted with the geologic age priors, without a refit.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);

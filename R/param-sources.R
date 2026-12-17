@@ -82,7 +82,11 @@
     "adep",
     "f_lit",
     "kz",
-    "b_clay"
+    "b_clay",
+    "q_cap",
+    "z_cap",
+    "c_gw",
+    "f_gw"
   ),
   basis = c(
     "order of magnitude",
@@ -164,7 +168,11 @@
     "off",
     "off",
     "off",
-    "off"
+    "off",
+    "order of magnitude",
+    "order of magnitude",
+    "order of magnitude",
+    "order of magnitude"
   ),
   source = c(
     "No source given in the documentation. Not fitted in M4.",
@@ -246,7 +254,11 @@
     "Default 0; tested as a fix of the Honcut pH bias and rejected (design.md 4.5; NEWS.md).",
     "Default 0 (all input with the roots). Fitted on the KSSL pedons of California, Oregon and Washington (design.md 6.3 item 8); aboveground litter is a third to a half of the input of forests and grasslands.",
     "Default 0 (decay the same at all depths). Vertically resolved carbon models use an e-folding depth of decomposition of 0.5 m, kz = 2 m-1 (Koven et al. 2013, Biogeosciences 10:7109-7131); fitted on the KSSL pedons in design.md 6.3 item 8.",
-    "Default 0 (decay independent of texture). Stable carbon rises with clay (Hassink 1997, Plant Soil 191:77-87; the texture terms of Century and RothC); fitted on the KSSL pedons in design.md 6.3 item 8."
+    "Default 0 (decay independent of texture). Stable carbon rises with clay (Hassink 1997, Plant Soil 191:77-87; the texture terms of Century and RothC); fitted on the KSSL pedons in design.md 6.3 item 8.",
+    "Evaporation from a water table falls steeply with its depth, from the evaporative demand near the surface to a few mm per year below 2-3 m (Gardner 1958, Soil Science 85:228-232); 1 m yr-1 is near the demand of a dry climate (design.md 4.9).",
+    "With q_cap: 0.14 m yr-1 from a water table at 1 m, 0.02 at 2 m, the order of steady evaporation from loams (Gardner 1958); fitted on the KSSL pedons in design.md 6.3 item 9.",
+    "20 molc m-3 is about 2 dS m-1, a slightly saline shallow groundwater; valley-floor groundwater of the San Joaquin Valley reaches several times more (design.md 4.9).",
+    "Half the cations sodium, as in saline-sodic groundwater of arid basins; fitted on the KSSL pedons in design.md 6.3 item 9."
   ),
   valid_for = c(
     "Not assessed",
@@ -328,7 +340,11 @@
     "any soil (option off)",
     "any soil (option off)",
     "any soil (option off)",
-    "any soil (option off)"
+    "any soil (option off)",
+    "soils over a shallow water table (process capillary, off by default)",
+    "soils over a shallow water table (process capillary, off by default)",
+    "soils over a shallow water table (process capillary, off by default)",
+    "soils over a shallow water table (process capillary, off by default)"
   ),
   stringsAsFactors = FALSE
 )

@@ -43,15 +43,31 @@
 #            and its mobility s_na shared (2026-12-16)
 #            or _chemnal: _chemna with f_na learned from the soil-forming
 #            factors (drainage among them) instead of shared (2026-12-16)
+#            or _czs: _cz started from f_lit = 0.3 and kz = 1 m-1 (from 0,
+#            f_lit fell below its bound at once, where its gradient is
+#            zero) (2026-12-17)
+#            or _full: all the training pedons of the fold (instead of 600)
+#            and 600 iterations (2026-12-17)
+#            or _geo: the age priors truncated by the age range of the
+#            Quaternary unit of the geologic map (dev/m5r_geol_ages.R)
+#            (2026-12-17)
+#            or _clf: the log of the initial clay among the factors, and
+#            mineral protection (b_clay) learned from them for each pedon
+#            (2026-12-17)
+#            or _chemcap: _chemnal with salts brought up from the water
+#            table (process capillary; the water table from the drainage
+#            class, pg_drainage_water_table()), the groundwater salts c_gw
+#            learned from the factors, z_cap and f_gw shared (2026-12-17)
 # Writes dev/output/m5r_<fold>_<model>.rds.
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|lam|cz|cl)$", "", model)
-chem <- grepl("_chem(dep|fe|ph|na|nal)?$", model)
-dep <- grepl("_chem(dep|fe|ph|na|nal)$", model)
-na <- grepl("_chemnal?$", model)
-nal <- grepl("_chemnal$", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf)$", "", model)
+chem <- grepl("_chem(dep|fe|ph|na|nal|cap)?$", model)
+dep <- grepl("_chem(dep|fe|ph|na|nal|cap)$", model)
+na <- grepl("_chem(na|nal|cap)$", model)
+nal <- grepl("_chem(nal|cap)$", model)
+cap <- grepl("_chemcap$", model)
 fe <- grepl("_chemfe$", model)
 stopifnot(base_model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
 out_path <- file.path("dev/output", sprintf("m5r_%s_%s.rds", fold, model))
@@ -77,9 +93,16 @@ if (chem) {
   # log scale: pH varies little in log units
   SIGMA <- list(soc = SETTINGS$sigma, clay = SETTINGS$sigma, bs = 0.3, ph = 0.03)
 }
-if (grepl("_cz$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
+if (grepl("_czs?$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
+START <- if (grepl("_czs$", model)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
 if (grepl("_cl$", model)) SETTINGS$shared <- c(SETTINGS$shared, "b_clay")
-if (grepl("_chem(ph|na|nal)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
+if (grepl("_clf$", model)) SETTINGS$learn <- c(SETTINGS$learn, "b_clay")
+covariates_of <- function(p) {
+  x <- factors(p)
+  if (grepl("_clf$", model)) x$log_clay0 <- log(p$clay0)
+  x
+}
+if (grepl("_chem(ph|na|nal|cap)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
 if (na) {
   if (nal) {
     SETTINGS$learn <- c(SETTINGS$learn, "f_na")
@@ -90,6 +113,11 @@ if (na) {
   VARS <- c(VARS, "esp")
   PROCESSES <- c("carbon", "weathering", "illuviation", "leaching", "carbonates", "sodium", "bioturbation")
   SIGMA$esp <- 0.5
+}
+if (cap) {
+  SETTINGS$learn <- c(SETTINGS$learn, "c_gw")
+  SETTINGS$shared <- c(SETTINGS$shared, "z_cap", "f_gw")
+  PROCESSES <- c(PROCESSES, "capillary")
 }
 if (fe) {
   SETTINGS$learn <- c(SETTINGS$learn, "yfe")
@@ -107,11 +135,18 @@ fixed_of <- function(p) {
 # calcite needs the precipitation in the forcing
 if (na) {
   forcing_of <- function(p) {
-    pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000, B = nrow(p))
+    pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000, B = nrow(p),
+               wt = if (cap) pg_drainage_water_table(p$drainage_class))
   }
 }
 
 d <- readRDS("dev/output/m5r_data.rds")
+if (grepl("_geo$", model)) {
+  geo <- readRDS("dev/output/m5r_geol_ages.rds")
+  stopifnot(identical(geo$pedon_key, d$pedons$pedon_key))
+  d$pedons$age_prior <- geo$age_prior_geol
+  d$pedons$age_sd_log <- geo$age_sd_log_geol
+}
 # the sodium variant keeps the calcareous and sodic horizons
 if (na) {
   d$obs$ph <- d$obs$ph_all
@@ -128,6 +163,10 @@ d$pedons$iron0 <- iron0_all
 pd <- d$pedons
 train_i <- if (fold == "all") seq_len(nrow(pd)) else which(pd$fold != as.integer(fold))
 set.seed(if (fold == "all") 99 else as.integer(fold))
+if (grepl("_full$", model)) {
+  N_TRAIN <- Inf
+  SETTINGS$iter <- 600L
+}
 train_i <- sort(if (length(train_i) > N_TRAIN) sample(train_i, N_TRAIN) else train_i)
 test_i <- if (fold == "all") integer(0) else which(pd$fold == as.integer(fold))
 tr <- subset_pedons(d, train_i)
@@ -136,8 +175,9 @@ age_sd <- if (base_model == "flat") rep(FLAT_SD, nrow(tr$pedons)) else tr$pedons
 
 t0 <- Sys.time()
 fit <- pg_fit_dpl(
+  start = START,
   obs = tr$obs[, c("profile", "top", "bottom", VARS)], grid = GRID,
-  age = age_prior, site = seq_len(nrow(tr$pedons)), covariates = factors(tr$pedons),
+  age = age_prior, site = seq_len(nrow(tr$pedons)), covariates = covariates_of(tr$pedons),
   learn = SETTINGS$learn, shared = SETTINGS$shared,
   hidden = if (grepl("network", model)) SETTINGS$hidden else 0L, climate = !grepl("physics", model),
   initial = c(list(clay = tr$pedons$clay0, primary = 300), if (fe) list(iron = tr$pedons$iron0)),
@@ -154,7 +194,7 @@ if (length(test_i)) {
   # a new pedon has no observed age: it is predicted at the median of its
   # prior (the landform or parent-material group)
   te_age <- if (base_model == "flat") rep(FLAT_AGE, nrow(te$pedons)) else te$pedons$age_prior
-  out$pred <- pg_predict_dpl(fit, te$obs, GRID, age = te_age, covariates = factors(te$pedons),
+  out$pred <- pg_predict_dpl(fit, te$obs, GRID, age = te_age, covariates = covariates_of(te$pedons),
                              initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons), vars = VARS,
                              fixed = fixed_of(te$pedons),
                              initial_iron = if (fe) te$pedons$iron0)

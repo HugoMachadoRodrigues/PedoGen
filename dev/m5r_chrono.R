@@ -4,7 +4,7 @@
 # Usage (from the package root, after dev/m5r_run.R for the five folds):
 #   Rscript dev/m5r_chrono.R
 # The variants of 2026-12-16 (_itot, _lam, _chem, _chemdep, _chemfe,
-# _chemph, _cz, _cl, _chemna, _chemnal) are scored too; the _chem models also on the measured pH and base saturation
+# _chemph, _cz, _czs, _full, _cl, _chemna, _chemnal, _chemcap) are scored too; the _chem models also on the measured pH and base saturation
 # of the chronosequences (absolute errors, columns rmse and abs_bias), the
 # _chemfe ones on the dithionite iron (RMSLE). _chemdep, _chemfe and _chemph take the
 # deposition of bases from the precipitation and the distance to the sea of
@@ -21,7 +21,7 @@ d <- readRDS("dev/output/m5r_data.rds")
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
             "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_cl", "linear_cl", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
 elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
                     terra::ext(-128, -112, 31, 50))
 sea_km <- terra::distance(terra::ifel(is.na(elev), 1, NA)) / 1000
@@ -93,14 +93,15 @@ for (s in sites) {
     f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
     if (!file.exists(f)) next
     fit <- readRDS(f)$fit
-    na <- grepl("_chemnal?$", m)
+    na <- grepl("_chem(na|nal|cap)$", m)
+    cap <- grepl("_chemcap$", m)
     vars <- c("soc", "clay", if (grepl("_chem", m)) c("bs", "ph"), if (grepl("_chemfe$", m)) "iron",
               if (na) "esp")
     # the sodium variant simulates calcite, which needs the precipitation
     fo <- if (na) pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000,
-                             B = nrow(p)) else forcing_of(p)
+                             B = nrow(p), wt = if (cap) pg_drainage_water_table(p$drainage_class)) else forcing_of(p)
     fx <- if (na) list(bdep = bdep, ndep = dp$ndep) else if (grepl("_chem(dep|fe|ph)$", m)) list(bdep = bdep)
-    add(m, k, pg_predict_dpl(fit, obs, GRID, age = ch$ages, covariates = factors(p),
+    add(m, k, pg_predict_dpl(fit, obs, GRID, age = ch$ages, covariates = if (grepl("_clf$", m)) cbind(factors(p), log_clay0 = log(p$clay0)) else factors(p),
                              initial_clay = p$clay0, forcing = fo, vars = vars, fixed = fx,
                              initial_iron = if (grepl("_chemfe$", m)) iron0))
   }

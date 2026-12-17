@@ -13,7 +13,7 @@ source("dev/m5r_common.R")
 set.seed(1)
 d <- readRDS("dev/output/m5r_data.rds")
 models <- c("known", "linear", "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_cl", "linear_cl", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
 metric <- function(o, p, log_scale = TRUE) {
   ok <- !is.na(o) & !is.na(p) & o > 0 & p > 0
   r <- if (log_scale) log(p[ok]) - log(o[ok]) else p[ok] - o[ok]

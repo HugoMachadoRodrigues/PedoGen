@@ -924,6 +924,33 @@ of the rain variability for Ventura alone (section 4.8). Settings per
 site are kept for what is measured per site (the sea salt of Ventura, the
 calcite of its sandstone, the vegetation of Honcut).
 
+**Salts from a shallow water table** (process `"capillary"`, 2026-12-17;
+`pg_capillary_input()`). Sodium otherwise enters with weathering and
+deposition and only moves down. Where the water table is shallow,
+groundwater rises by capillarity and leaves the soil by evaporation and
+root uptake; its salts stay. The rise falls steeply with the depth of the
+water table `wt` (Gardner 1958):
+
+    q = q_cap exp(-wt / z_cap)            (m yr-1)
+
+and it carries `c_gw` molc m-3 of cations, a share `f_gw` sodium. In each
+step the salts `q c_gw dt` (molc m-2) are added above the water table in
+proportion to the root water uptake, `exp(-z / zr)`, then settle with the
+other bases (`pg_settle_excess()`): sodium takes exchange sites, the rest
+fills the CEC or precipitates as calcite and soluble salts, and the
+percolating water carries them down again. With rain enough to wash them
+out they leave; under a dry climate they build up. Defaults `q_cap` = 1 m
+yr-1, `z_cap` = 0.5 m (0.14 m yr-1 from a water table at 1 m, 0.02 at 2
+m), `c_gw` = 20 molc m-3 (about 2 dS m-1), `f_gw` = 0.5. Only the
+product `q_cap c_gw` sets the salt flux; the water itself does not enter
+the water balance of the other processes. `pg_drainage_water_table()`
+gives a mean water-table depth for each drainage class of the Soil Survey
+Manual (6, 5, 4, 1.5, 1, 0.5 and 0.2 m from excessively to very poorly
+drained) when it was not measured. In a test column at 16 degC, 0.25 m of
+rain and 0.01 m yr-1 of percolation, a water table at 1 m or less makes
+the whole column sodic within 2000 yr; at 5 m it leaves it as without the
+process. Fitted on the KSSL pedons in section 6.3 item 9.
+
 ### 4.10 v2 processes
 
 Four opt-in processes, added in v2 (2026-12-15): Munsell value and chroma,
@@ -1590,25 +1617,85 @@ What it shows:
      the salts brought up from a shallow water table, which make the
      sodic soils of the valleys, are not in the model.
 
+9. **Capillary salts, the carbon start, all pedons, geologic ages and
+   clay as a factor** (2026-12-17; suffixes `_chemcap`, `_czs`, `_full`,
+   `_geo` and `_clf`; section 12 of `design/m5-regional-results.md`).
+   Each attacks one limit of item 8; none closes it.
+
+   | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Space: ESP | Time: ESP |
+   |---|---|---|---|---|---|---|
+   | known ages | 0.862 | 0.610 | 0.747 | 1.009 | | |
+   | litter from a start of 0.3 (`_czs`) | 0.865 | 0.610 | 0.749 | 1.023 | | |
+   | all pedons, 600 iterations (`_full`) | 0.853 | 0.606 | 0.731 | 1.031 | | |
+   | geologic age priors (`_geo`) | 0.863 | 0.607 | 0.747 | 0.989 | | |
+   | log parent clay a factor, `b_clay` learned (`_clf`) | 0.841 | 0.606 | 0.899 | 1.015 | | |
+   | sodium, `f_na` learned (`_chemnal`) | 0.866 | 0.632 | 0.758 | 0.857 | 1.32 | 1.29 |
+   | + capillary salts (`_chemcap`) | 0.866 | 0.616 | 0.759 | 0.938 | 1.38 | 1.28 |
+   | latent ages, linear | 0.876 | 0.831 | 0.759 | 0.672 | | |
+   | + geologic age priors (`_geo`) | 0.878 | 0.827 | 0.759 | 0.676 | | |
+   | + `_clf` | 1.063 | 0.787 | 1.093 | 0.659 | | |
+   | latent ages, `_chemcap` | 0.873 | 0.665 | 0.751 | 0.714 | 1.32 | 1.28 |
+   | random forest | 0.748 | 0.564 | 0.713 | 1.135 | 0.96 | 1.08 |
+
+   - **Capillary salts** (section 4.9; the water table from the drainage
+     class, `c_gw` learned from the factors, `z_cap` and `f_gw` shared).
+     The fit turns the process off where it should act: `c_gw` is 50
+     molc m-3 on the well drained pedons, where a water table at 5-6 m
+     cancels it anyway, and 0.01 on the very poorly drained; `z_cap` falls
+     to 0.28 m, `f_gw` to 0.14. The ESP error of the poorly drained classes
+     grows (class 6: 1.42 to 1.68). Only 37 % of the very poorly drained
+     horizons are sodic: the drainage class says where the water table is
+     shallow, not where its water is saline, and one depth per class
+     cannot separate them. The process stays, off by default, for sites
+     with a measured water table and groundwater.
+   - **The carbon start.** Started from `f_lit` = 0.3 and `kz` = 1 m-1,
+     the fit drives `f_lit` back below 0 (no litter) and `kz` to 1.2-1.3
+     m-1: the data reject a surface input, it was not the start. The
+     residual by depth does not move (-0.41 at 0-10 cm, +0.27 at 50-100
+     cm).
+   - **All pedons** (1230-1470 a fold, 600 iterations; 1.5 h a fit
+     against 0.3 h): SOC 0.862 to 0.853 in space and 0.747 to 0.731 in
+     time; clay barely moves. The 600-pedon sample was a small part of the
+     gap to the forest.
+   - **Geologic ages.** The latent-age prior of each pedon is truncated to
+     the age range of its map unit (USGS OFR 2005-1305, the geologic maps
+     of California, Oregon and Washington; Ludington et al. 2007) and moment
+     matched (`dev/m5r_geol_ages.R`). 409 pedons lie on Quaternary units;
+     the prior of 367 changes (Oregon Qs, 100 pedons, 20 to 59 kyr;
+     Washington Qa and Oregon Qal, 10-20 to 3.4 kyr); the California unit
+     Q (0-5.3 Ma, 383 pedons) says nothing. Refitted, the errors change by
+     less than 0.005 over all pedons; on the changed ones the clay of the
+     latent-age model worsens (0.915 to 0.949, bias +0.15 to +0.25). A
+     map unit dates its deposit, not the surface the soil formed on.
+   - **Clay as a factor of carbon.** With the log parent clay among the
+     factors and mineral protection learned for each pedon, SOC in space
+     improves at known ages (0.862 to 0.841, the best process model) but
+     not in time (0.747 to 0.899), and with latent ages it fails (1.063:
+     the held-out pedons, at the median of their prior, are 0.3-0.6 too
+     high in log at every depth). The learned `b_clay` is below 0, and
+     cut to 0, for most pedons. As with `_cl` (item 8), what helps between
+     sites in space does not hold along a chronosequence.
+
 **Limits.**
-- 600 of the 1230-1470 training pedons per fit, 300 iterations and 40
-  steps. More iterations do not help: the linear model with fixed ages
-  changes by 0.17 % over the last 50 iterations, and a network that fits
-  the training pedons better predicts worse.
-- Ages from expert landform priors, never measured; averaging over the
-  prior (item 8) helps clay, not carbon.
-- Carbon in space stays behind the forest (0.85-0.86 against 0.75): the
-  error is between sites and follows clay and parent material, not the
-  climate the rates are learned from.
-- No upward flow of water and salts from a water table: sodic soils are
-  predicted no better than by the forest.
+- Carbon in space stays behind the forest (0.84-0.86 against 0.75): the
+  steady-state profile is one exponential while the observed log profile
+  is convex (residual -0.41 at the surface, +0.27 at 50-100 cm in every
+  variant), and the error between sites follows clay and parent material.
+  Neither litter (`_cz`, `_czs`), clay protection (`_cl`, `_clf`) nor
+  more pedons (`_full`) closes it.
+- Ages are never measured: landform priors, and geologic map units that
+  date the deposit rather than the surface, help neither carbon nor clay.
+- Sodic soils need the depth and salinity of the groundwater: the
+  drainage class gives neither the salinity nor the spread within a class.
 
 **Next.**
-- Capillary rise from a shallow water table (drainage class as its
-  depth), carrying sodium and calcite up.
-- Clay and parent material as covariates of the carbon input and of
-  mineral protection, so the protection can differ between soils
-  instead of being one value for the region.
+- A second, slow-cycling carbon pool fed at depth by roots and dissolved
+  carbon, which can make the log profile convex.
+- Measured water tables and groundwater electrical conductivity (for
+  instance from the National Water Information System wells) for the
+  capillary salts.
+- Dated surfaces (radiocarbon, luminescence, cosmogenic) where they
+  exist, to replace the priors on part of the pedons.
 
 ## 6.4 Taxonomic trajectories (M6)
 
