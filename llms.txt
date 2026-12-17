@@ -209,10 +209,10 @@ Read simulated profiles as horizons, stocks and gradients.
   : Atmospheric deposition from the rainfall and the distance to the
   coast
 
-## Carbonates and decalcification
+## Carbonates, decalcification and salts
 
-Calcite solubility from soil CO2 and temperature, and the depth of the
-front.
+Calcite solubility from soil CO2 and temperature, the depth of the
+front, and salts brought up from a shallow water table.
 
 - [`pg_soil_co2()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_soil_co2.md)
   : CO2 of the soil air
@@ -220,6 +220,10 @@ front.
   : Solubility of calcite in the soil water
 - [`pg_calcite_front()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_front.md)
   : Depth of the decalcification front
+- [`pg_capillary_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_capillary_input.md)
+  : Salts brought up from a shallow water table
+- [`pg_drainage_water_table()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_drainage_water_table.md)
+  : Water-table depth from the drainage class
 
 ## Iron, colour and redox
 

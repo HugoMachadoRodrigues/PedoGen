@@ -177,7 +177,10 @@ also opt-in: <code>"colour"</code> (Munsell value and chroma reported by
 redox concentrations, state <code>Fm</code>; needs <code>iron_oxides</code> and a water table
 in the forcing), <code>"decalcification"</code> (calcite solubility from the soil
 CO2; needs <code>carbonates</code>) and <code>"catena"</code> (profiles chained down a
-hillslope exchange water, bases and soil; needs <code>catena</code>).</p></dd>
+hillslope exchange water, bases and soil; needs <code>catena</code>) and
+<code>"capillary"</code> (salts brought up from a shallow water table,
+<code><a href="pg_capillary_input.html">pg_capillary_input()</a></code>; needs <code>leaching</code> and a water table in the
+forcing).</p></dd>
 
 
 <dt id="arg-record-every">record_every<a class="anchor" aria-label="anchor" href="#arg-record-every"></a></dt>
@@ -210,7 +213,8 @@ from the atmosphere (<code>bdep</code>), with biocycling <code>bases_cycled</cod
 (taken up by roots), with biocycling or a harvest <code>bases_exported</code>
 (taken away with the harvest, <code>f_exp</code> or <code>h_exp</code>), with sodium
 <code>sodium_released</code>, <code>sodium_deposited</code> (<code>ndep</code>, part of
-<code>bases_deposited</code>) and <code>sodium_leached</code> (molc m-2), with redox <code>iron_lost</code> (kg Fe m-2), with
+<code>bases_deposited</code>) and <code>sodium_leached</code> (molc m-2), with the
+capillary rise <code>bases_capillary</code> and <code>sodium_capillary</code> (part of it), with redox <code>iron_lost</code> (kg Fe m-2), with
 a catena <code>bases_lateral</code> (bases leaving the foot of the hillslope with
 the lateral flow, molc m-2) and, for the mineral mass (primary minerals
 and clay, kg m-2), <code>soil_produced</code> (from the parent material at the

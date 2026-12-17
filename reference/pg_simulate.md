@@ -101,7 +101,10 @@ pg_simulate(
   and a water table in the forcing), `"decalcification"` (calcite
   solubility from the soil CO2; needs `carbonates`) and `"catena"`
   (profiles chained down a hillslope exchange water, bases and soil;
-  needs `catena`).
+  needs `catena`) and `"capillary"` (salts brought up from a shallow
+  water table,
+  [`pg_capillary_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_capillary_input.md);
+  needs `leaching` and a water table in the forcing).
 
 - record_every:
 
@@ -135,15 +138,16 @@ the atmosphere (`bdep`), with biocycling `bases_cycled` (taken up by
 roots), with biocycling or a harvest `bases_exported` (taken away with
 the harvest, `f_exp` or `h_exp`), with sodium `sodium_released`,
 `sodium_deposited` (`ndep`, part of `bases_deposited`) and
-`sodium_leached` (molc m-2), with redox `iron_lost` (kg Fe m-2), with a
-catena `bases_lateral` (bases leaving the foot of the hillslope with the
-lateral flow, molc m-2) and, for the mineral mass (primary minerals and
-clay, kg m-2), `soil_produced` (from the parent material at the base),
-`soil_buried` (below the column) and `soil_exported` (from the foot of
-the hillslope); with erosion `soil_eroded` (mineral mass, kg m-2) and
-`carbon_eroded` (kg C m-2) removed from the surface. `params`, `forcing`
-and `processes` keep the parameters, forcing (with a catena, its routed
-percolation) and processes.
+`sodium_leached` (molc m-2), with the capillary rise `bases_capillary`
+and `sodium_capillary` (part of it), with redox `iron_lost` (kg Fe m-2),
+with a catena `bases_lateral` (bases leaving the foot of the hillslope
+with the lateral flow, molc m-2) and, for the mineral mass (primary
+minerals and clay, kg m-2), `soil_produced` (from the parent material at
+the base), `soil_buried` (below the column) and `soil_exported` (from
+the foot of the hillslope); with erosion `soil_eroded` (mineral mass, kg
+m-2) and `carbon_eroded` (kg C m-2) removed from the surface. `params`,
+`forcing` and `processes` keep the parameters, forcing (with a catena,
+its routed percolation) and processes.
 
 ## Examples
 
