@@ -137,7 +137,11 @@
   list("adep", "leaching", "identity", 0, "molc m-2 yr-1", "Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them"),
   list("f_lit", "carbon", "identity", 0, "-", "Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); kept within 0-1"),
   list("kz", "carbon", "identity", 0, "m-1", "Decrease of the decay rates with depth: kf and ks times exp(-kz z); kept at 0 or above"),
-  list("b_clay", "carbon", "identity", 0, "-", "Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; kept at 0 or above")
+  list("b_clay", "carbon", "identity", 0, "-", "Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; kept at 0 or above"),
+  list("q_cap", "capillary", "log", 1, "m yr-1", "Capillary rise from a water table at the surface; it falls as exp(-wt / z_cap) with the depth of the water table"),
+  list("z_cap", "capillary", "log", 0.5, "m", "e-folding depth of the capillary rise with the depth of the water table"),
+  list("c_gw", "capillary", "log", 20, "molc m-3", "Cations carried by the groundwater that rises (salts left where it is taken up or evaporates)"),
+  list("f_gw", "capillary", "logit", 0.5, "-", "Share of sodium in the cations of the groundwater")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)
