@@ -6,7 +6,8 @@
 # calcite or sodium (calcareous and sodic horizons are left out of both).
 # Also the dithionite-citrate iron (`iron`, Fe of the oxides, kg m-3, from
 # its % of the fine earth with the density and coarse fragments of the clay)
-# and the distance of each pedon to the sea (`coast_km`, km), for the
+# and the distance of each pedon to the sea (see also the sodium columns
+# below) (`coast_km`, km), for the
 # atmospheric deposition of bases (pg_deposition()): from the sea cells of
 # WorldClim 2.1 at 10 arc-minutes (cells of 18 km); it gives 115, 183, 140
 # and 15 km for Cowlitz River, Honcut, Merced and Ventura, measured on the
@@ -27,6 +28,15 @@ calc <- !is.na(ph) & ph > 8.2
 d$obs$bs <- ifelse(calc | is.na(bs), NA, pmin(bs, 100))
 d$obs$ph <- ifelse(calc, NA, ph)
 d$obs$bs[!is.na(d$obs$bs) & d$obs$bs <= 0] <- NA
+# For the sodium variant (_chemna): all horizons, calcareous and sodic ones
+# included (`ph_all`, `bs_all`), and the exchangeable sodium percentage
+# (`esp`, KSSL exchangeable_sodium, %)
+d$obs$ph_all <- ph
+d$obs$bs_all <- ifelse(is.na(bs) | bs <= 0, NA, pmin(bs, 100))
+esp <- h$exchangeable_sodium[m]
+d$obs$esp <- ifelse(!is.na(esp) & esp > 0 & esp <= 100, esp, NA)
+cat("with ESP", sum(!is.na(d$obs$esp)), "of which above 15:", sum(d$obs$esp > 15, na.rm = TRUE),
+    "; with pH, all horizons:", sum(!is.na(d$obs$ph_all)), "\n")
 fe_pct <- h$fe_dithionite_citrate_extractable[m]
 d$obs$iron <- ifelse(!is.na(fe_pct) & fe_pct > 0, fe_pct * d$obs$clay / d$obs$clay_total, NA)
 cat("horizons with dithionite iron", sum(!is.na(d$obs$iron)), "in", length(unique(d$obs$profile[!is.na(d$obs$iron)])),

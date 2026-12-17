@@ -79,7 +79,10 @@
     "k_ag",
     "zb_zr",
     "e_rate",
-    "adep"
+    "adep",
+    "f_lit",
+    "kz",
+    "b_clay"
   ),
   basis = c(
     "order of magnitude",
@@ -156,6 +159,9 @@
     "order of magnitude",
     "literature",
     "literature",
+    "off",
+    "off",
+    "off",
     "off",
     "off",
     "off"
@@ -237,7 +243,10 @@
     "Chosen to empty nine tenths in 20 years, the time to new equilibrium after conversion to cropland (design.md 4.1; Poeplau et al. 2011).",
     "Default 1: bases taken up at the depth of the water uptake. Deeper uptake fixes the Honcut pH but saturates the 3 Myr Merced topsoil (design.md 4.5, 4.6; dev/sci_roots.R).",
     "Default 0 (no erosion). Land-use settings: tilled fields median 1.54 mm yr-1, conservation agriculture 0.082 (R/landuse.R; Montgomery 2007).",
-    "Default 0; tested as a fix of the Honcut pH bias and rejected (design.md 4.5; NEWS.md)."
+    "Default 0; tested as a fix of the Honcut pH bias and rejected (design.md 4.5; NEWS.md).",
+    "Default 0 (all input with the roots). Fitted on the KSSL pedons of California, Oregon and Washington (design.md 6.3 item 8); aboveground litter is a third to a half of the input of forests and grasslands.",
+    "Default 0 (decay the same at all depths). Vertically resolved carbon models use an e-folding depth of decomposition of 0.5 m, kz = 2 m-1 (Koven et al. 2013, Biogeosciences 10:7109-7131); fitted on the KSSL pedons in design.md 6.3 item 8.",
+    "Default 0 (decay independent of texture). Stable carbon rises with clay (Hassink 1997, Plant Soil 191:77-87; the texture terms of Century and RothC); fitted on the KSSL pedons in design.md 6.3 item 8."
   ),
   valid_for = c(
     "Not assessed",
@@ -315,6 +324,9 @@
     "Forest and grassland topsoils (native soils before ploughing)",
     "Ploughed layer of soils converted to cropland",
     "any soil (neutral setting); larger where roots are known to take up bases deep",
+    "any soil (option off)",
+    "any soil (option off)",
+    "any soil (option off)",
     "any soil (option off)",
     "any soil (option off)"
   ),

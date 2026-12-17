@@ -4,7 +4,7 @@
 \alias{pg_carbon_step}
 \title{One time step of the two-pool carbon model}
 \usage{
-pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL)
+pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL)
 }
 \arguments{
 \item{Cf, Cs}{States, \verb{[B, N]} (kg C m-3).}
@@ -17,6 +17,13 @@ pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL)
 
 \item{Cp}{Optional state: aggregate-occluded carbon, a part of \code{Cs},
 \verb{[B, N]} (kg C m-3).}
+
+\item{depth}{Optional \verb{[B, N]} multiplier of both decay rates by layer
+(decay slowing with depth, see the parameter \code{kz}).}
+
+\item{clay}{Optional \verb{[B, N]} clay (kg m-3): with the parameter \code{b_clay},
+the slow decay rate is \code{ks (clay / 200)^-b_clay} in each layer (mineral
+protection).}
 }
 \value{
 A list with the new \code{Cf}, \code{Cs} (and \code{Cp} when given) and

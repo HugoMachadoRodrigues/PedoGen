@@ -13,7 +13,7 @@ source("dev/m5r_common.R")
 set.seed(1)
 d <- readRDS("dev/output/m5r_data.rds")
 models <- c("known", "linear", "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_cl", "linear_cl", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal")
 metric <- function(o, p, log_scale = TRUE) {
   ok <- !is.na(o) & !is.na(p) & o > 0 & p > 0
   r <- if (log_scale) log(p[ok]) - log(o[ok]) else p[ok] - o[ok]
@@ -33,9 +33,15 @@ for (m in models) for (k in 1:5) {
   ob <- te$obs[match(key, paste(te$obs$profile, te$obs$top)), ]
   for (v in c("soc", "clay")) add(m, k, v, metric(ob[[v]], pr[[paste0("pred_", v)]]))
   if (!is.null(pr$pred_iron)) add(m, k, "iron", metric(ob$iron, pr$pred_iron))
+  if (!is.null(pr$pred_esp)) add(m, k, "esp", metric(ob$esp, pr$pred_esp))
   if (!is.null(pr$pred_bs)) {
     add(m, k, "bs", metric(ob$bs, pr$pred_bs, FALSE))
     add(m, k, "ph", metric(ob$ph, pr$pred_ph, FALSE))
+    # the sodium variant also on all horizons, calcareous and sodic included
+    if (!is.null(pr$pred_esp)) {
+      add(m, k, "bs_all", metric(ob$bs_all, pr$pred_bs, FALSE))
+      add(m, k, "ph_all", metric(ob$ph_all, pr$pred_ph, FALSE))
+    }
   }
 }
 # baselines for SOC and clay from dev/m5r_baselines.R
@@ -55,9 +61,9 @@ for (k in 1:5) {
   te <- subset_pedons(d, which(d$pedons$fold == k))
   xtr <- horizon_table(tr)
   xte <- horizon_table(te)
-  for (v in c("bs", "ph", "iron")) {
-    # iron on the log scale, as the process models are scored
-    lg <- v == "iron"
+  for (v in c("bs", "ph", "iron", "esp", "bs_all", "ph_all")) {
+    # iron and sodium on the log scale, as the process models are scored
+    lg <- v %in% c("iron", "esp")
     y <- if (lg) log(tr$obs[[v]]) else tr$obs[[v]]
     back <- if (lg) exp else identity
     ok <- !is.na(y)
@@ -90,6 +96,6 @@ tab <- stats::aggregate(cbind(rmse, bias) ~ model + var, all, mean)
 tab$folds <- stats::aggregate(rmse ~ model + var, all, length)$rmse
 wide <- stats::reshape(tab[, c("model", "var", "rmse")], idvar = "model", timevar = "var", direction = "wide")
 names(wide) <- sub("rmse.", "", names(wide))
-cat("Mean over folds: RMSLE for soc, clay and iron, RMSE for bs (%) and ph\n")
+cat("Mean over folds: RMSLE for soc, clay, iron and esp, RMSE for bs (%) and ph\n")
 print(wide[order(wide$soc), ], digits = 3, row.names = FALSE)
 saveRDS(list(metrics = all, table = tab), "dev/output/m5r_compare.rds")

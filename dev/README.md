@@ -48,17 +48,21 @@ independent and can go in parallel.
    for each site left out, as its header lists; `m5_summarise.R`.
 3. **M5 regional, KSSL pedons:**
    - `m5r_prepare.R` (needs labtaxa and WorldClim), then
-     `m5r_chem_prepare.R` (pH, base saturation, dithionite iron and the
-     distance to the sea);
+     `m5r_chem_prepare.R` (pH, base saturation, dithionite iron, the
+     exchangeable sodium percentage and the distance to the sea);
    - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
-     header (about 10 min per fit; 15-30 min with `_chem`, `_chemdep`,
-     `_chemph` and `_chemfe`);
+     header (about 7-10 min per fit with `_cz` and `_cl`; 15-30 min with
+     `_chem`, `_chemdep`, `_chemph`, `_chemfe`, `_chemna` and `_chemnal`);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
    - `m5r_compare.R`: the variants `_itot`, `_lam`, `_chem`, `_chemdep`,
-     `_chemph` and `_chemfe` against the regressions, for SOC, clay, pH,
-     base saturation and iron.
+     `_chemph`, `_chemfe`, `_cz`, `_cl`, `_chemna` and `_chemnal` against
+     the regressions, for SOC, clay, pH, base saturation, iron and the
+     exchangeable sodium percentage.
+   - `sci_age_prior.R <models>` (comma-separated, after the fits): the
+     predictions of the held-out pedons averaged over their age prior
+     (Gauss-Hermite, 7 nodes) instead of taken at its median.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);

@@ -1,4 +1,4 @@
-.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron")
+.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron", "esp")
 
 state_var <- function(state, var) {
   switch(var,
@@ -20,10 +20,12 @@ state_var <- function(state, var) {
 #'   `bottom` (cm, as in `aqp`) and one column per observed variable
 #'   (`soc`, `clay` or `primary`, kg m-3; `bs`, base saturation, %; `ph`,
 #'   pH in water; `iron`, iron of the oxides as Fe, the dithionite-extractable
-#'   iron, kg m-3; `NA` allowed; values at or below 0 are treated as missing,
-#'   since errors are on the log scale). `bs` and `ph` need the exchangeable bases
-#'   of the simulation (processes `"leaching"` or `"biocycling"`), `iron` its
-#'   iron oxides (process `"iron_oxides"`).
+#'   iron, kg m-3; `esp`, exchangeable sodium, % of the CEC; `NA` allowed;
+#'   values at or below 0 are treated as missing, since errors are on the log
+#'   scale). `bs` and `ph` need the exchangeable bases of the simulation
+#'   (processes `"leaching"` or `"biocycling"`), `iron` its iron oxides
+#'   (process `"iron_oxides"`), `esp` its exchangeable sodium (process
+#'   `"sodium"`).
 #' @param grid A [pg_grid()].
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
@@ -81,7 +83,10 @@ pg_observe <- function(x, design, vars = design$vars, params = NULL) {
   if (is.null(params) && inherits(x, "pg_sim")) params <- x$params
   avg <- function(layers) (layers[design$profile, ] * design$W)$sum(dim = 2)
   out <- lapply(vars, function(v) {
-    if (v %in% c("bs", "ph")) {
+    if (v == "esp" && is.null(s$Na)) {
+      stop("`esp` needs the exchangeable sodium (`Na`): simulate with \"sodium\".", call. = FALSE)
+    }
+    if (v %in% c("bs", "ph", "esp")) {
       if (is.null(params)) stop("`params` is required for `", v, "`.", call. = FALSE)
       if (is.null(s$Bx)) stop("`", v, "` needs the exchangeable bases (`Bx`): simulate with ",
                               "\"leaching\" or \"biocycling\".", call. = FALSE)
@@ -93,6 +98,8 @@ pg_observe <- function(x, design, vars = design$vars, params = NULL) {
       # base saturation of the horizon: its bases over its CEC (%)
       bs = avg(s$Bx) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
       ph = avg(pg_ph(s, params)),
+      # exchangeable sodium percentage of the horizon
+      esp = avg(s$Na) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
       avg(state_var(s, v))
     )
   })

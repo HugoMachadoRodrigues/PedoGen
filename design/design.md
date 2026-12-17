@@ -1546,21 +1546,69 @@ What it shows:
    - Colour is not fitted: its hue is categorical and derived in the
      model from the iron oxides and the carbon, both now observed.
 
+8. **Carbon profile, mineral protection, the age prior and sodium**
+   (2026-12-16; suffixes `_cz`, `_cl`, `_chemna` and `_chemnal`;
+   `dev/sci_age_prior.R`; section 11 of `design/m5-regional-results.md`).
+   Three carbon parameters, off by default (0): `f_lit`, the share of the
+   input entering the surface layer as litter; `kz`, the fall of the
+   decay rates with depth, `exp(-kz z)` (Koven et al. 2013); `b_clay`,
+   mineral protection, `ks` times `(clay / 200)^-b_clay` in each layer
+   (Hassink 1997; the texture terms of Century and RothC).
+   `pg_observe()` takes the exchangeable sodium percentage (`esp`).
+
+   | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Space: ESP | Time: ESP |
+   |---|---|---|---|---|---|---|
+   | known ages | 0.862 | 0.610 | 0.747 | 1.009 | | |
+   | + litter and depth (`_cz`) | 0.863 | 0.610 | 0.746 | 1.018 | | |
+   | + mineral protection (`_cl`) | 0.846 | 0.610 | 0.821 | 1.034 | | |
+   | + sodium, calcite (`_chemna`) | 0.864 | 0.637 | 0.753 | 0.831 | 1.42 | 1.37 |
+   | + `f_na` from the factors (`_chemnal`) | 0.866 | 0.632 | 0.758 | 0.857 | 1.32 | 1.29 |
+   | random forest | 0.748 | 0.564 | 0.713 | 1.135 | 0.96 | 1.08 |
+
+   - **Carbon.** The regional fit puts no litter at the surface (`f_lit`
+     at its bound 0) and keeps `kz` near 0.7 m-1 with no gain. The error
+     left is shrinkage between sites (topsoils poor in carbon too high,
+     rich ones too low) and grows with the clay of the horizon (residual
+     -0.31 to +0.21 from the sandiest to the most clayey fifth; the
+     factors explain none of it). Mineral protection (`b_clay` 0.22-0.28)
+     takes part of it in space (0.862 to 0.846) but loses in time (0.747
+     to 0.821): the chronosequence soils gain clay with age, and the
+     protection then holds carbon the young profiles do not have. The
+     option stays off by default.
+   - **The age prior.** Averaging the prediction over the log-normal
+     prior (Gauss-Hermite, 7 nodes) instead of taking its median lowers
+     the clay error of the latent-age models in space (linear 0.83 to
+     0.76, `_chemph` 0.67 to 0.64); carbon does not change.
+   - **Sodium** in the region is not sea salt: horizons with ESP > 15
+     are 2-4 % near the coast and 24-42 % below 400 mm of rain, and 37 %
+     of the very poorly drained horizons against 9 % of the well drained.
+     With sodium and calcite simulated, the calcareous and sodic horizons
+     are fitted too (pH on 8863 horizons, ESP on 5036). The model gets
+     the mean ESP but not its spread (bias -1.6 in log on the horizons
+     above 15, +0.6 below 1); learning `f_na` from the factors helps a
+     little (1.42 to 1.32). Its sodium only moves down with percolation:
+     the salts brought up from a shallow water table, which make the
+     sodic soils of the valleys, are not in the model.
+
 **Limits.**
-- 600 of the 1230-1470 training pedons per fit.
-- 300 iterations: the loss still falls by 0.1-1.9 % over the last 50.
-- 40 steps.
-- Ages from expert landform priors, never measured.
-- SOC and clay are observed; pH and base saturation in the `_chem`
-  variants (item 6), the dithionite iron in `_chemfe` (item 7). Carbon nears equilibrium within a few centuries
-  (1 / `ks`, about 230 yr), so only clay and the chemistry carry the age.
+- 600 of the 1230-1470 training pedons per fit, 300 iterations and 40
+  steps. More iterations do not help: the linear model with fixed ages
+  changes by 0.17 % over the last 50 iterations, and a network that fits
+  the training pedons better predicts worse.
+- Ages from expert landform priors, never measured; averaging over the
+  prior (item 8) helps clay, not carbon.
+- Carbon in space stays behind the forest (0.85-0.86 against 0.75): the
+  error is between sites and follows clay and parent material, not the
+  climate the rates are learned from.
+- No upward flow of water and salts from a water table: sodic soils are
+  predicted no better than by the forest.
 
 **Next.**
-- Sodium and the sea salt that feeds it, for the coastal and sodic
-  soils left out so far; deposition, the pH relation and iron oxides
-  were added (item 7).
-- Integrating the prediction over the age prior instead of using its
-  median.
+- Capillary rise from a shallow water table (drainage class as its
+  depth), carrying sodium and calcite up.
+- Clay and parent material as covariates of the carbon input and of
+  mineral protection, so the protection can differ between soils
+  instead of being one value for the region.
 
 ## 6.4 Taxonomic trajectories (M6)
 

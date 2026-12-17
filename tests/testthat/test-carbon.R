@@ -84,3 +84,51 @@ test_that("tillage lowers the topsoil carbon faster with occluded carbon, with g
   top(till)$backward()
   expect_lt(as.numeric(raw$k_ag$grad), 0)
 })
+
+test_that("surface litter and decay slowing with depth reshape the carbon profile", {
+  g <- pg_grid(1, 0.1)
+  p <- pg_params()
+  w0 <- pg_carbon_input_profile(p$lambda, g)
+  w1 <- pg_carbon_input_profile(p$lambda, g, f_lit = dpl_tensor(0.4))
+  expect_equal(sum(as.numeric(w1)) * g$dz, 1, tolerance = 1e-12)
+  expect_gt(as.numeric(w1[1, 1]), as.numeric(w0[1, 1]))
+  expect_lt(as.numeric(w1[1, 5]), as.numeric(w0[1, 5]))
+  # defaults (f_lit = kz = 0) leave the simulation unchanged
+  run <- function(...) {
+    q <- pg_params(...)
+    as.numeric(torch::as_array(pg_simulate(q, g, years = 2000, steps = 10)$state$Cs[1, ]))
+  }
+  base <- run()
+  expect_equal(run(f_lit = 0, kz = 0), base)
+  deep <- run(kz = 2)
+  expect_true(all(deep[6:10] / base[6:10] > deep[1] / base[1]))
+  lit <- run(f_lit = 0.4)
+  expect_gt(lit[1], base[1])
+  expect_lt(lit[8], base[8])
+  # gradients reach both from their defaults
+  q <- pg_params()
+  for (nm in c("f_lit", "kz")) q[[nm]]$requires_grad_(TRUE)
+  s <- pg_simulate(q, g, years = 2000, steps = 10)$state
+  (s$Cs[1, 1] - s$Cs[1, 8])$backward()
+  expect_gt(q$f_lit$grad$item(), 0)
+  expect_gt(q$kz$grad$abs()$item(), 0)
+})
+
+test_that("mineral protection keeps more stable carbon in clayey layers", {
+  g <- pg_grid(1, 0.1)
+  run <- function(clay, ...) {
+    s <- pg_initial_state(g, clay = clay)
+    as.numeric(torch::as_array(pg_simulate(pg_params(...), g, years = 3000, steps = 10, state = s,
+                                           processes = "carbon")$state$Cs[1, ]))
+  }
+  expect_equal(run(400, b_clay = 0), run(400))
+  ratio <- function(cl) run(cl, b_clay = 0.5)[1] / run(cl)[1]
+  expect_gt(ratio(600), 1)
+  expect_lt(ratio(50), 1)
+  expect_equal(run(200, b_clay = 0.5), run(200), tolerance = 1e-10)
+  q <- pg_params()
+  q$b_clay$requires_grad_(TRUE)
+  s <- pg_simulate(q, g, years = 3000, steps = 10, state = pg_initial_state(g, clay = 500), processes = "carbon")
+  s$state$Cs$sum()$backward()
+  expect_gt(q$b_clay$grad$item(), 0)
+})

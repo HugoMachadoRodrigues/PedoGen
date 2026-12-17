@@ -56,3 +56,18 @@ test_that("iron oxides are observed at horizons, with gradients", {
   sim0 <- pg_simulate(pg_params(), g, years = 2e4, steps = 20)
   expect_error(pg_observe(sim0, d), "iron_oxides")
 })
+
+test_that("exchangeable sodium is observed at horizons", {
+  g <- pg_grid(1, 0.1)
+  obs <- data.frame(profile = 1, top = c(0, 50), bottom = c(20, 80), esp = c(2, 10))
+  d <- pg_obs_design(obs, g)
+  procs <- c("carbon", "weathering", "illuviation", "leaching", "sodium", "bioturbation")
+  sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 20, processes = procs,
+                     forcing = pg_forcing(perc = 0.02))
+  esp <- as.numeric(torch::as_array(pg_observe(sim, d)$esp))
+  na <- as.matrix(torch::as_array(d$W)) %*% as.numeric(torch::as_array(sim$state$Na[1, ]))
+  cec <- as.matrix(torch::as_array(d$W)) %*% as.numeric(torch::as_array(pg_cec(sim$state, sim$params)[1, ]))
+  expect_equal(esp, as.numeric(100 * na / cec), tolerance = 1e-10)
+  expect_true(all(esp > 0 & esp < 100))
+  expect_error(pg_observe(pg_simulate(pg_params(), g, years = 2e4, steps = 20), d), "sodium")
+})
