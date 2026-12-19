@@ -54,6 +54,16 @@
 #            or _clf: the log of the initial clay among the factors, and
 #            mineral protection (b_clay) learned from them for each pedon
 #            (2026-12-17)
+#            or _cd: a deep carbon pool of dissolved carbon sorbed below
+#            (f_doc, lambda_doc, k_doc fitted on the region, one value each,
+#            started from f_doc = 0.02) (2026-12-17)
+#            or _dated: _geo with the cosmogenic ages of dated moraines on
+#            the same glacial map unit (dev/m5r_dated_ages.R) (2026-12-17)
+#            or _chemgw: _chemcap with measured groundwater: the water
+#            table of the wells within 3 km (else Fan et al. 2017), the
+#            groundwater cations c_gw and sodium share f_gw from the wells
+#            within 10 km (else their regional median), all fixed; q_cap
+#            and z_cap shared (dev/m5r_groundwater.R) (2026-12-17)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -62,12 +72,13 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf)$", "", model)
-chem <- grepl("_chem(dep|fe|ph|na|nal|cap)?$", model)
-dep <- grepl("_chem(dep|fe|ph|na|nal|cap)$", model)
-na <- grepl("_chem(na|nal|cap)$", model)
-nal <- grepl("_chem(nal|cap)$", model)
-cap <- grepl("_chemcap$", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|dated|chemgw)$", "", model)
+chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw)?$", model)
+dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw)$", model)
+na <- grepl("_chem(na|nal|cap|gw)$", model)
+nal <- grepl("_chem(nal|cap|gw)$", model)
+cap <- grepl("_chem(cap|gw)$", model)
+gw <- grepl("_chemgw$", model)
 fe <- grepl("_chemfe$", model)
 stopifnot(base_model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
 out_path <- file.path("dev/output", sprintf("m5r_%s_%s.rds", fold, model))
@@ -95,6 +106,10 @@ if (chem) {
 }
 if (grepl("_czs?$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
 START <- if (grepl("_czs$", model)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
+if (grepl("_cd$", model)) {
+  SETTINGS$shared <- c(SETTINGS$shared, "f_doc", "lambda_doc", "k_doc")
+  START <- pg_params(B = 1L, f_doc = 0.02)
+}
 if (grepl("_cl$", model)) SETTINGS$shared <- c(SETTINGS$shared, "b_clay")
 if (grepl("_clf$", model)) SETTINGS$learn <- c(SETTINGS$learn, "b_clay")
 covariates_of <- function(p) {
@@ -102,7 +117,7 @@ covariates_of <- function(p) {
   if (grepl("_clf$", model)) x$log_clay0 <- log(p$clay0)
   x
 }
-if (grepl("_chem(ph|na|nal|cap)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
+if (grepl("_chem(ph|na|nal|cap|gw)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
 if (na) {
   if (nal) {
     SETTINGS$learn <- c(SETTINGS$learn, "f_na")
@@ -114,9 +129,15 @@ if (na) {
   PROCESSES <- c("carbon", "weathering", "illuviation", "leaching", "carbonates", "sodium", "bioturbation")
   SIGMA$esp <- 0.5
 }
-if (cap) {
+if (cap && gw) {
+  SETTINGS$shared <- c(SETTINGS$shared, "q_cap", "z_cap")
+  GW <- readRDS("dev/output/m5r_groundwater.rds")
+}
+if (cap && !gw) {
   SETTINGS$learn <- c(SETTINGS$learn, "c_gw")
   SETTINGS$shared <- c(SETTINGS$shared, "z_cap", "f_gw")
+}
+if (cap) {
   PROCESSES <- c(PROCESSES, "capillary")
 }
 if (fe) {
@@ -130,17 +151,30 @@ if (fe) {
 fixed_of <- function(p) {
   if (!dep) return(NULL)
   dp <- pg_deposition(p$map, p$coast_km)
-  if (na) list(bdep = dp$bdep, ndep = dp$ndep) else list(bdep = dp$bdep)
+  out <- if (na) list(bdep = dp$bdep, ndep = dp$ndep) else list(bdep = dp$bdep)
+  if (gw) {
+    g <- GW[match(p$pedon_key, GW$pedon_key), ]
+    out$c_gw <- ifelse(is.na(g$c_gw), stats::median(GW$c_gw, na.rm = TRUE), g$c_gw)
+    out$f_gw <- ifelse(is.na(g$f_gw), stats::median(GW$f_gw, na.rm = TRUE), g$f_gw)
+  }
+  out
 }
 # calcite needs the precipitation in the forcing
 if (na) {
   forcing_of <- function(p) {
     pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000, B = nrow(p),
-               wt = if (cap) pg_drainage_water_table(p$drainage_class))
+               wt = if (gw) GW$wt[match(p$pedon_key, GW$pedon_key)]
+                    else if (cap) pg_drainage_water_table(p$drainage_class))
   }
 }
 
 d <- readRDS("dev/output/m5r_data.rds")
+if (grepl("_dated$", model)) {
+  dated <- readRDS("dev/output/m5r_dated_ages.rds")
+  stopifnot(identical(dated$pedon_key, d$pedons$pedon_key))
+  d$pedons$age_prior <- dated$age_prior_dated
+  d$pedons$age_sd_log <- dated$age_sd_log_dated
+}
 if (grepl("_geo$", model)) {
   geo <- readRDS("dev/output/m5r_geol_ages.rds")
   stopifnot(identical(geo$pedon_key, d$pedons$pedon_key))

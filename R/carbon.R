@@ -32,6 +32,9 @@ pg_carbon_input_profile <- function(lambda, grid, f_lit = NULL) {
   w * (1 - f) + surface * f
 }
 
+# Total organic carbon of a state, the deep pool included when present.
+soc_of <- function(s) if (is.null(s$Cd)) s$Cf + s$Cs else s$Cf + s$Cs + s$Cd
+
 # TRUE when an optional parameter is set: non-zero, or being estimated.
 uses <- function(x) !is.null(x) && (x$requires_grad || as.numeric(x$abs()$max()$item()) > 0)
 
@@ -60,6 +63,15 @@ carbon_depth_factor <- function(p, grid) {
 #' pool as a whole is unchanged. See [pg_aggregate_release()] for what the
 #' plough does to it.
 #'
+#' With `Cd` and `doc` (the parameter `f_doc` above 0), a third pool: the
+#' share `f_doc` of the decay of the fast pool leaves as dissolved organic
+#' carbon (instead of CO2), moves down with the water and is sorbed below
+#' (`doc`, from [pg_doc_operator()]); sorbed, it decays at `k_doc`
+#' (`dCd/dt = D - k_doc Cd`, exactly), thousands of years. Its steady
+#' profile is deeper than the input, so the soil carbon becomes the sum of
+#' a shallow and a deep profile. What passes the base of the column is
+#' returned as `doc_out`.
+#'
 #' @param Cf,Cs States, `[B, N]` (kg C m-3).
 #' @param Cp Optional state: aggregate-occluded carbon, a part of `Cs`,
 #'   `[B, N]` (kg C m-3).
@@ -71,8 +83,13 @@ carbon_depth_factor <- function(p, grid) {
 #' @param clay Optional `[B, N]` clay (kg m-3): with the parameter `b_clay`,
 #'   the slow decay rate is `ks (clay / 200)^-b_clay` in each layer (mineral
 #'   protection).
-#' @return A list with the new `Cf`, `Cs` (and `Cp` when given) and
-#'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3).
+#' @param Cd Optional state: the deep pool of sorbed dissolved carbon,
+#'   `[B, N]` (kg C m-3).
+#' @param doc With `Cd`: the `[B, N + 1, N]` operator of [pg_doc_operator()].
+#' @return A list with the new `Cf`, `Cs` (and `Cp`, `Cd` when given) and
+#'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
+#'   with `Cd`, `doc_out`, the dissolved carbon leached below the column
+#'   during the step, length `B` (kg C m-2).
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -81,7 +98,8 @@ carbon_depth_factor <- function(p, grid) {
 #' s <- pg_initial_state(g)
 #' step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 #' step$Cf[1, 1:3]
-pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL) {
+pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL,
+                           Cd = NULL, doc = NULL) {
   I <- p$I_tot$unsqueeze(2) * input
   kf <- p$kf$unsqueeze(2)
   ks <- p$ks$unsqueeze(2)
@@ -105,7 +123,59 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay =
 
   out <- list(Cf = Cf_new, Cs = Cs_new, respired = (1 - h) * decayed_f + decayed_s)
   if (!is.null(Cp)) out$Cp <- Cp * es + p$f_ag$unsqueeze(2) * S / ks * (1 - es)
+  if (!is.null(Cd)) {
+    # dissolved carbon: taken from what the fast pool respires
+    f_doc <- torch::torch_minimum(p$f_doc$clamp(min = 0)$unsqueeze(2), 1 - h)
+    leached <- f_doc * decayed_f
+    moved <- torch::torch_matmul(doc, leached$unsqueeze(3))$squeeze(3)
+    D <- moved[, seq_len(ncol(Cd))] / dt
+    kd <- p$k_doc$unsqueeze(2)
+    ed <- torch::torch_exp(-kd * dt)
+    Cd_new <- Cd * ed + D / kd * (1 - ed)
+    out$Cd <- Cd_new
+    out$respired <- out$respired - leached + (Cd + D * dt - Cd_new)
+    out$doc_out <- moved[, ncol(Cd) + 1L]
+  }
   out
+}
+
+#' Downward transport and sorption of dissolved organic carbon
+#'
+#' Dissolved carbon produced in a layer (at its midpoint) moves down and is
+#' sorbed as it goes: the share left after a distance `x` is
+#' `exp(-x / lambda_doc)`. Element `[b, i, j]` is the share of what layer `j`
+#' produces that is sorbed in layer `i` (`i >= j`), integrated exactly over
+#' the layer; the last column of the result (`i = N + 1`) is the share that
+#' passes the base of the column. Applied to a production in kg C m-3, the
+#' first `N` rows give kg C m-3 sorbed, the last kg C m-2 lost, once
+#' multiplied by `dz` (see [pg_carbon_step()]).
+#'
+#' @param lambda_doc Tensor of length `B` (m).
+#' @param grid A [pg_grid()].
+#' @return A `[B, N + 1, N]` tensor.
+#' @export
+#' @examplesIf torch::torch_is_installed()
+#' g <- pg_grid(1, 0.1)
+#' M <- pg_doc_operator(torch::torch_tensor(0.3, dtype = torch::torch_float64()), g)
+#' # each source layer: sorbed below plus leached out sum to one
+#' as.numeric(M[1, , 1]$sum())
+pg_doc_operator <- function(lambda_doc, grid) {
+  n <- grid$n
+  mid <- (grid$top + grid$bottom) / 2
+  # distances from each source midpoint to the top and base of each layer
+  top <- outer(grid$top, mid, "-")
+  bot <- outer(grid$bottom, mid, "-")
+  # the source layer sorbs from its midpoint down only
+  top[cbind(seq_len(n), seq_len(n))] <- 0
+  below <- outer(seq_len(n), seq_len(n), ">=")
+  like <- function(x) new_tensor(x, dtype = lambda_doc$dtype, device = lambda_doc$device)
+  l <- lambda_doc$view(c(-1, 1, 1))
+  share <- (torch::torch_exp(-like(pmax(top, 0))$unsqueeze(1) / l) -
+    torch::torch_exp(-like(pmax(bot, 0))$unsqueeze(1) / l)) * like(below * 1)$unsqueeze(1)
+  out_share <- torch::torch_exp(-like(grid$bottom[n] - mid)$unsqueeze(1) / lambda_doc$view(c(-1, 1)))
+  # rows 1..N: kg C m-3 sorbed per kg C m-3 produced (equal layer thickness);
+  # row N + 1: kg C m-2 leached out per kg C m-3 produced
+  torch::torch_cat(list(share, (out_share * grid$dz)$unsqueeze(2)), dim = 2)
 }
 
 #' Release of aggregate-occluded carbon by the plough

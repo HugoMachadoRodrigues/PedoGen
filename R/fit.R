@@ -2,7 +2,7 @@
 
 state_var <- function(state, var) {
   switch(var,
-    soc = state$Cf + state$Cs,
+    soc = soc_of(state),
     clay = state$Cl,
     primary = state$P,
     iron = state$Fo,

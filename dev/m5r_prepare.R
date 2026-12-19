@@ -94,7 +94,8 @@ pm <- tolower(sub(" *&.*$", "", s$pmkind))
 s$pm_group <- ifelse(is.na(pm), "unknown",
   ifelse(grepl("till|moraine|drift", pm), "glacial",
   ifelse(grepl("loess|eolian|aeolian", pm), "eolian",
-  ifelse(grepl("ash|pumice|tephra|cinder|lahar|volcanic", pm), "volcanic",
+  # "ash" as a word: the pattern alone also took outwash (fixed 2026-12-17)
+  ifelse(grepl("\\bash\\b|pumice|tephra|cinder|lahar|volcanic", pm), "volcanic",
   ifelse(grepl("residuum|colluvium|slope alluvium|saprolite|pedisediment|mass movement|landslide|creep", pm), "residual",
   ifelse(grepl("alluvium|lacustrine|marine|outwash|estuarine|deltaic|fluvi|beach|lagoon", pm), "alluvial", "unknown"))))))
 

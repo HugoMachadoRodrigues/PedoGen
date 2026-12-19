@@ -33,6 +33,10 @@ code of the clone. `PG_THREADS` sets the torch threads of a run (default 2).
 | KSSL laboratory and morphology snapshots, release 2026.07 | `m5r_*` | `install.packages("labtaxa")`, then `labtaxa::load_labtaxa()` and `labtaxa::load_labmorph()` download and cache them | about 80 MB |
 | WorldClim 2.1, 10 arc-minutes: the 19 bioclimatic variables and elevation | `m5r_*` | `geodata::worldclim_global("bio", res = 10, path = "dev/output/worldclim")` and `geodata::elevation_global(res = 10, path = "dev/output/worldclim")`, giving `dev/output/worldclim/climate/wc2.1_10m/` | 53 MB |
 | USGS geologic maps of California, Oregon and Washington, OFR 2005-1305 (Ludington et al. 2007), v1.3: `CAgeol_dd.zip`, `ORgeol_dd.zip`, `WAgeol_dd.zip` and the matching `*csv.zip` | `m5r_geol_ages.R` (the `_geo` variant) | from mrdata.usgs.gov/geology/state, unpacked into `dev/output/usgs_geol/` (`CAgeol_dd/`, `ORgeol_dd/`, `WAgeol_dd/` with the shapefiles, and the csv tables) | 54 MB |
+| USGS Water Data OGC API: the latest depth to water of the wells (parameter 72019, `latest-field-measurements`) and their depth (`monitoring-locations`), California, Oregon and Washington | `m5r_groundwater.R` (the `_chemgw` variant) | downloaded by the script into `dev/output/groundwater/` (`usgs_levels_*.csv`, `usgs_wells_*.csv`) | 27 MB |
+| Water Quality Portal: specific conductance and sodium of the wells of the three states (Result and Station tables) | `m5r_groundwater.R` | downloaded by the script into `dev/output/groundwater/` (`wqp_*.zip`) | 6 MB |
+| Equilibrium water-table depth, North America, 30 arc-seconds (Fan et al. 2017), `NAMERICA_WTD_annualmean.nc` | `m5r_groundwater.R`, where no well is near | downloaded by the script (thredds-gfnl.usc.es) into `dev/output/groundwater/` | 69 MB |
+| Cosmogenic exposure ages, expage-202610 (Heyman; expage.github.io, CC0), `expage-202610.txt` | `m5r_dated_ages.R` (the `_dated` variant) | from expage.github.io, into `dev/output/expage/` | 4 MB |
 | NADP/NTN rain chemistry, 17 stations | `m6_deposition_fit.R` | the station means are written in the script (read from nadp.slh.wisc.edu) | none to download |
 
 ## Order of the runs
@@ -53,17 +57,24 @@ independent and can go in parallel.
      exchangeable sodium percentage and the distance to the sea);
    - `m5r_geol_ages.R` (needs the geologic maps): the age prior of each
      pedon truncated to the age range of its map unit, for `_geo`;
+   - `m5r_dated_ages.R` (after `m5r_geol_ages.R`, needs expage): the
+     cosmogenic ages of dated moraines in place of the prior of the pedons
+     on the same glacial units, for `_dated`;
+   - `m5r_groundwater.R` (downloads its data): the water-table depth and
+     the salinity and sodium of the groundwater near each pedon, for
+     `_chemgw`;
    - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
      header (about 7-10 min per fit with `_cz` and `_cl`; 15-25 min with
-     `_czs`, `_clf`, `_geo`, `_chem`, `_chemdep`, `_chemph`, `_chemfe`,
-     `_chemna` and `_chemnal`; about 1 h with `_chemcap` and 1.5 h with
-     `_full`);
+     `_czs`, `_clf`, `_geo`, `_dated`, `_cd`, `_chem`, `_chemdep`,
+     `_chemph`, `_chemfe`, `_chemna` and `_chemnal`; about 1 h with
+     `_chemcap` and `_chemgw` and 1.5 h with `_full`);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
    - `m5r_compare.R`: the variants `_itot`, `_lam`, `_chem`, `_chemdep`,
-     `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_cl`, `_clf`,
-     `_chemna`, `_chemnal` and `_chemcap` against
+     `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_dated`,
+     `_cl`, `_clf`, `_cd`, `_chemna`, `_chemnal`, `_chemcap` and `_chemgw`
+     against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the

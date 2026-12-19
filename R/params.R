@@ -141,7 +141,10 @@
   list("q_cap", "capillary", "log", 1, "m yr-1", "Capillary rise from a water table at the surface; it falls as exp(-wt / z_cap) with the depth of the water table"),
   list("z_cap", "capillary", "log", 0.5, "m", "e-folding depth of the capillary rise with the depth of the water table"),
   list("c_gw", "capillary", "log", 20, "molc m-3", "Cations carried by the groundwater that rises (salts left where it is taken up or evaporates)"),
-  list("f_gw", "capillary", "logit", 0.5, "-", "Share of sodium in the cations of the groundwater")
+  list("f_gw", "capillary", "logit", 0.5, "-", "Share of sodium in the cations of the groundwater"),
+  list("f_doc", "carbon", "identity", 0, "-", "Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; kept within 0 and 1 - h"),
+  list("lambda_doc", "carbon", "log", 0.3, "m", "Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc)"),
+  list("k_doc", "carbon", "log", 1e-3, "yr-1", "Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr)")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)
