@@ -149,7 +149,7 @@ of percolation for every profile.</p></dd>
 
 <dt id="arg-state">state<a class="anchor" aria-label="anchor" href="#arg-state"></a></dt>
 <dd><p>Optional initial state, a list of <code>[B, N]</code> tensors (<code>Cf</code>,
-<code>Cs</code>, <code>Cp</code> for the aggregate-occluded part of <code>Cs</code> (default <code>f_ag Cs</code>),
+<code>Cs</code>, <code>Cp</code> for the aggregate-occluded part of <code>Cs</code> (default <code>f_ag Cs</code>), <code>Cd</code> for the deep pool (default none),
 <code>P</code>, <code>Cl</code>, <code>Bx</code> for leaching and biocycling, <code>Kc</code> for
 kaolinisation, <code>Gb</code> for gibbsite, <code>Fo</code> for iron oxides, <code>Fp</code> for the
 iron of resistant primary minerals such as magnetite and <code>Fg</code> for the iron
@@ -207,6 +207,8 @@ and soil creep. All profiles then have the same age.</p></dd>
 <code>history</code> (list of states) and <code>times</code>, and cumulative mass budgets per
 profile: <code>input</code> and <code>respired</code> carbon (kg C m-2), <code>dissolved</code> mineral
 mass lost by weathering and clay <code>leached</code> below the column (kg m-2);
+with the deep carbon pool (<code>f_doc</code> above 0; state <code>Cd</code>), the dissolved
+carbon <code>doc_leached</code> below the column (kg C m-2);
 with leaching or biocycling, <code>bases_released</code> by weathering and
 <code>bases_leached</code> below the column, with leaching <code>bases_deposited</code>
 from the atmosphere (<code>bdep</code>), with biocycling <code>bases_cycled</code>

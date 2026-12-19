@@ -9,7 +9,18 @@ steady state (`Cf = I / kf`, `Cs = h I / ks`).
 ## Usage
 
 ``` r
-pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL)
+pg_carbon_step(
+  Cf,
+  Cs,
+  p,
+  input,
+  dt,
+  Cp = NULL,
+  depth = NULL,
+  clay = NULL,
+  Cd = NULL,
+  doc = NULL
+)
 ```
 
 ## Arguments
@@ -47,10 +58,22 @@ pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL)
   decay rate is `ks (clay / 200)^-b_clay` in each layer (mineral
   protection).
 
+- Cd:
+
+  Optional state: the deep pool of sorbed dissolved carbon, `[B, N]` (kg
+  C m-3).
+
+- doc:
+
+  With `Cd`: the `[B, N + 1, N]` operator of
+  [`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md).
+
 ## Value
 
-A list with the new `Cf`, `Cs` (and `Cp` when given) and `respired`, the
-carbon lost as CO2 during the step, `[B, N]` (kg C m-3).
+A list with the new `Cf`, `Cs` (and `Cp`, `Cd` when given) and
+`respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
+with `Cd`, `doc_out`, the dissolved carbon leached below the column
+during the step, length `B` (kg C m-2).
 
 ## Details
 
@@ -60,6 +83,16 @@ like the rest of the slow pool (`dCp/dt = f_ag S - ks Cp`), so the slow
 pool as a whole is unchanged. See
 [`pg_aggregate_release()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_aggregate_release.md)
 for what the plough does to it.
+
+With `Cd` and `doc` (the parameter `f_doc` above 0), a third pool: the
+share `f_doc` of the decay of the fast pool leaves as dissolved organic
+carbon (instead of CO2), moves down with the water and is sorbed below
+(`doc`, from
+[`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md));
+sorbed, it decays at `k_doc` (`dCd/dt = D - k_doc Cd`, exactly),
+thousands of years. Its steady profile is deeper than the input, so the
+soil carbon becomes the sum of a shallow and a deep profile. What passes
+the base of the column is returned as `doc_out`.
 
 ## Examples
 

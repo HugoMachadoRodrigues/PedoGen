@@ -67,14 +67,14 @@ pg_simulate(
 - state:
 
   Optional initial state, a list of `[B, N]` tensors (`Cf`, `Cs`, `Cp`
-  for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `P`,
-  `Cl`, `Bx` for leaching and biocycling, `Kc` for kaolinisation, `Gb`
-  for gibbsite, `Fo` for iron oxides, `Fp` for the iron of resistant
-  primary minerals such as magnetite and `Fg` for the iron of
-  fast-weathering ones such as volcanic glass, `Cc` for calcite (with
-  any sodium salts, molc m-3), `Na` for exchangeable sodium (part of
-  `Bx`) and `Ns` for sodium salts (part of `Cc`)). Missing variables are
-  taken from
+  for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `Cd` for
+  the deep pool (default none), `P`, `Cl`, `Bx` for leaching and
+  biocycling, `Kc` for kaolinisation, `Gb` for gibbsite, `Fo` for iron
+  oxides, `Fp` for the iron of resistant primary minerals such as
+  magnetite and `Fg` for the iron of fast-weathering ones such as
+  volcanic glass, `Cc` for calcite (with any sodium salts, molc m-3),
+  `Na` for exchangeable sodium (part of `Bx`) and `Ns` for sodium salts
+  (part of `Cc`)). Missing variables are taken from
   [`pg_initial_state()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)
   (fresh parent material without carbon); a missing `Bx` is the CEC of
   the initial state (full base saturation).
@@ -131,23 +131,25 @@ pg_simulate(
 A list of class `pg_sim` with the final `state`, the recorded `history`
 (list of states) and `times`, and cumulative mass budgets per profile:
 `input` and `respired` carbon (kg C m-2), `dissolved` mineral mass lost
-by weathering and clay `leached` below the column (kg m-2); with
-leaching or biocycling, `bases_released` by weathering and
-`bases_leached` below the column, with leaching `bases_deposited` from
-the atmosphere (`bdep`), with biocycling `bases_cycled` (taken up by
-roots), with biocycling or a harvest `bases_exported` (taken away with
-the harvest, `f_exp` or `h_exp`), with sodium `sodium_released`,
-`sodium_deposited` (`ndep`, part of `bases_deposited`) and
-`sodium_leached` (molc m-2), with the capillary rise `bases_capillary`
-and `sodium_capillary` (part of it), with redox `iron_lost` (kg Fe m-2),
-with a catena `bases_lateral` (bases leaving the foot of the hillslope
-with the lateral flow, molc m-2) and, for the mineral mass (primary
-minerals and clay, kg m-2), `soil_produced` (from the parent material at
-the base), `soil_buried` (below the column) and `soil_exported` (from
-the foot of the hillslope); with erosion `soil_eroded` (mineral mass, kg
-m-2) and `carbon_eroded` (kg C m-2) removed from the surface. `params`,
-`forcing` and `processes` keep the parameters, forcing (with a catena,
-its routed percolation) and processes.
+by weathering and clay `leached` below the column (kg m-2); with the
+deep carbon pool (`f_doc` above 0; state `Cd`), the dissolved carbon
+`doc_leached` below the column (kg C m-2); with leaching or biocycling,
+`bases_released` by weathering and `bases_leached` below the column,
+with leaching `bases_deposited` from the atmosphere (`bdep`), with
+biocycling `bases_cycled` (taken up by roots), with biocycling or a
+harvest `bases_exported` (taken away with the harvest, `f_exp` or
+`h_exp`), with sodium `sodium_released`, `sodium_deposited` (`ndep`,
+part of `bases_deposited`) and `sodium_leached` (molc m-2), with the
+capillary rise `bases_capillary` and `sodium_capillary` (part of it),
+with redox `iron_lost` (kg Fe m-2), with a catena `bases_lateral` (bases
+leaving the foot of the hillslope with the lateral flow, molc m-2) and,
+for the mineral mass (primary minerals and clay, kg m-2),
+`soil_produced` (from the parent material at the base), `soil_buried`
+(below the column) and `soil_exported` (from the foot of the hillslope);
+with erosion `soil_eroded` (mineral mass, kg m-2) and `carbon_eroded`
+(kg C m-2) removed from the surface. `params`, `forcing` and `processes`
+keep the parameters, forcing (with a catena, its routed percolation) and
+processes.
 
 ## Examples
 

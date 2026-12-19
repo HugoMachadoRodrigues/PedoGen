@@ -2,6 +2,13 @@
 
 ## PedoGen (development version)
 
+- A deep carbon pool, off by default: the share `f_doc` of the decay of
+  the fast pool leaves as dissolved organic carbon, is sorbed below over
+  `lambda_doc`
+  ([`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md))
+  and decays at `k_doc`; state `Cd`, budget `doc_leached`. Its steady
+  profile bends the log carbon profile.
+
 - New process `"capillary"`: salts brought up from a shallow water table
   by capillary rise
   ([`pg_capillary_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_capillary_input.md);

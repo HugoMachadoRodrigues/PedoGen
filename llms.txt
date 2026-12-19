@@ -177,6 +177,8 @@ Read simulated profiles as horizons, stocks and gradients.
   : Vertical distribution of carbon input
 - [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
   : One time step of the two-pool carbon model
+- [`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md)
+  : Downward transport and sorption of dissolved organic carbon
 - [`pg_aggregate_release()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_aggregate_release.md)
   : Release of aggregate-occluded carbon by the plough
 - [`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)

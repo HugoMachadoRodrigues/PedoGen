@@ -86,7 +86,18 @@ state (<code>Cf = I / kf</code>, <code>Cs = h I / ks</code>).</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pg_carbon_step</span><span class="op">(</span><span class="va">Cf</span>, <span class="va">Cs</span>, <span class="va">p</span>, <span class="va">input</span>, <span class="va">dt</span>, Cp <span class="op">=</span> <span class="cn">NULL</span>, depth <span class="op">=</span> <span class="cn">NULL</span>, clay <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pg_carbon_step</span><span class="op">(</span></span>
+<span>  <span class="va">Cf</span>,</span>
+<span>  <span class="va">Cs</span>,</span>
+<span>  <span class="va">p</span>,</span>
+<span>  <span class="va">input</span>,</span>
+<span>  <span class="va">dt</span>,</span>
+<span>  Cp <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  depth <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  clay <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  Cd <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  doc <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -124,11 +135,22 @@ state (<code>Cf = I / kf</code>, <code>Cs = h I / ks</code>).</p>
 the slow decay rate is <code>ks (clay / 200)^-b_clay</code> in each layer (mineral
 protection).</p></dd>
 
+
+<dt id="arg-cd">Cd<a class="anchor" aria-label="anchor" href="#arg-cd"></a></dt>
+<dd><p>Optional state: the deep pool of sorbed dissolved carbon,
+<code>[B, N]</code> (kg C m-3).</p></dd>
+
+
+<dt id="arg-doc">doc<a class="anchor" aria-label="anchor" href="#arg-doc"></a></dt>
+<dd><p>With <code>Cd</code>: the <code>[B, N + 1, N]</code> operator of <code><a href="pg_doc_operator.html">pg_doc_operator()</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with the new <code>Cf</code>, <code>Cs</code> (and <code>Cp</code> when given) and
-<code>respired</code>, the carbon lost as CO2 during the step, <code>[B, N]</code> (kg C m-3).</p>
+    <p>A list with the new <code>Cf</code>, <code>Cs</code> (and <code>Cp</code>, <code>Cd</code> when given) and
+<code>respired</code>, the carbon lost as CO2 during the step, <code>[B, N]</code> (kg C m-3);
+with <code>Cd</code>, <code>doc_out</code>, the dissolved carbon leached below the column
+during the step, length <code>B</code> (kg C m-2).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -137,6 +159,14 @@ too: it receives the share <code>f_ag</code> of the transfer and decays at <code
 like the rest of the slow pool (<code>dCp/dt = f_ag S - ks Cp</code>), so the slow
 pool as a whole is unchanged. See <code><a href="pg_aggregate_release.html">pg_aggregate_release()</a></code> for what the
 plough does to it.</p>
+<p>With <code>Cd</code> and <code>doc</code> (the parameter <code>f_doc</code> above 0), a third pool: the
+share <code>f_doc</code> of the decay of the fast pool leaves as dissolved organic
+carbon (instead of CO2), moves down with the water and is sorbed below
+(<code>doc</code>, from <code><a href="pg_doc_operator.html">pg_doc_operator()</a></code>); sorbed, it decays at <code>k_doc</code>
+(<code>dCd/dt = D - k_doc Cd</code>, exactly), thousands of years. Its steady
+profile is deeper than the input, so the soil carbon becomes the sum of
+a shallow and a deep profile. What passes the base of the column is
+returned as <code>doc_out</code>.</p>
     </div>
 
     <div class="section level2">
