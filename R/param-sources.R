@@ -86,7 +86,10 @@
     "q_cap",
     "z_cap",
     "c_gw",
-    "f_gw"
+    "f_gw",
+    "f_doc",
+    "lambda_doc",
+    "k_doc"
   ),
   basis = c(
     "order of magnitude",
@@ -171,6 +174,9 @@
     "off",
     "order of magnitude",
     "order of magnitude",
+    "order of magnitude",
+    "order of magnitude",
+    "off",
     "order of magnitude",
     "order of magnitude"
   ),
@@ -258,7 +264,10 @@
     "Evaporation from a water table falls steeply with its depth, from the evaporative demand near the surface to a few mm per year below 2-3 m (Gardner 1958, Soil Science 85:228-232); 1 m yr-1 is near the demand of a dry climate (design.md 4.9).",
     "With q_cap: 0.14 m yr-1 from a water table at 1 m, 0.02 at 2 m, the order of steady evaporation from loams (Gardner 1958); fitted on the KSSL pedons in design.md 6.3 item 9.",
     "20 molc m-3 is about 2 dS m-1, a slightly saline shallow groundwater; valley-floor groundwater of the San Joaquin Valley reaches several times more (design.md 4.9).",
-    "Half the cations sodium, as in saline-sodic groundwater of arid basins; fitted on the KSSL pedons in design.md 6.3 item 9."
+    "Half the cations sodium, as in saline-sodic groundwater of arid basins; fitted on the KSSL pedons in design.md 6.3 item 9.",
+    "Default 0 (no deep pool). Dissolved organic carbon leaving the forest floor is of the order of 10-40 g C m-2 yr-1, a few to 15 % of the litter input (Michalzik et al. 2001, Biogeochemistry 52:173-205; Kalbitz et al. 2000, Soil Science 165:277-304); fitted on the KSSL pedons in design.md 6.3 item 10.",
+    "Most dissolved organic carbon is sorbed by the mineral subsoil within decimetres to a metre below the forest floor (Kaiser and Kalbitz 2012, Soil Biology and Biochemistry 52:29-32); 0.3 m is in that range (design.md 4.1).",
+    "Subsoil carbon has radiocarbon ages of thousands of years (Trumbore 2000, Ecological Applications 10:399-411; Rumpel and Koegel-Knabner 2011, Plant and Soil 338:143-158); 1e-3 yr-1, a mean residence of 1000 yr, keeps the deep pool of the order of the slow pool when f_doc is a few per cent (design.md 4.1)."
   ),
   valid_for = c(
     "Not assessed",
@@ -344,7 +353,10 @@
     "soils over a shallow water table (process capillary, off by default)",
     "soils over a shallow water table (process capillary, off by default)",
     "soils over a shallow water table (process capillary, off by default)",
-    "soils over a shallow water table (process capillary, off by default)"
+    "soils over a shallow water table (process capillary, off by default)",
+    "all soils (deep carbon, off by default)",
+    "all soils (deep carbon, with f_doc)",
+    "all soils (deep carbon, with f_doc)"
   ),
   stringsAsFactors = FALSE
 )

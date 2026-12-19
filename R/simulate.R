@@ -24,7 +24,7 @@
 #' @param forcing A [pg_forcing()] list. Defaults to 15 degC and 0.3 m yr-1
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
-#'   `Cs`, `Cp` for the aggregate-occluded part of `Cs` (default `f_ag Cs`),
+#'   `Cs`, `Cp` for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `Cd` for the deep pool (default none),
 #'   `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
 #'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
 #'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
@@ -66,6 +66,8 @@
 #'   `history` (list of states) and `times`, and cumulative mass budgets per
 #'   profile: `input` and `respired` carbon (kg C m-2), `dissolved` mineral
 #'   mass lost by weathering and clay `leached` below the column (kg m-2);
+#'   with the deep carbon pool (`f_doc` above 0; state `Cd`), the dissolved
+#'   carbon `doc_leached` below the column (kg C m-2);
 #'   with leaching or biocycling, `bases_released` by weathering and
 #'   `bases_leached` below the column, with leaching `bases_deposited`
 #'   from the atmosphere (`bdep`), with biocycling `bases_cycled`
@@ -163,6 +165,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (bases && is.null(state$Bx)) state$Bx <- pg_cec(state, params)
   # aggregate-occluded carbon: its share of the slow pool, unless given
   if (run[["carbon"]] && is.null(state$Cp)) state$Cp <- params$f_ag$unsqueeze(2) * state$Cs
+  # the deep pool of sorbed dissolved carbon, when f_doc is set
+  deep <- run[["carbon"]] && uses(params$f_doc)
+  if (deep && is.null(state$Cd)) state$Cd <- torch::torch_zeros_like(state$Cl)
   if (run[["carbonates"]] && is.null(state$Cc)) state$Cc <- torch::torch_zeros_like(state$Cl)
   if (run[["sodium"]] && is.null(state$Na)) state$Na <- torch::torch_zeros_like(state$Cl)
   if (run[["sodium"]] && run[["carbonates"]] && is.null(state$Ns)) {
@@ -174,6 +179,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     if (!is.null(f_lit) && !f_lit$requires_grad && as.numeric(f_lit$abs()$max()$item()) == 0) f_lit <- NULL
     input_w <- pg_carbon_input_profile(params$lambda, grid, f_lit)
     depth_k <- carbon_depth_factor(params, grid)
+    if (deep) {
+      doc_op <- pg_doc_operator(params$lambda_doc, grid)
+    }
   }
   # litterfall returns the bases taken up by roots to the surface layer
   if (run[["biocycling"]]) {
@@ -211,6 +219,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   recorded <- integer()
   zero_b <- torch::torch_zeros_like(ref)
   budget <- list(respired = zero_b, dissolved = zero_b, leached = zero_b)
+  if (deep) budget$doc_leached <- zero_b
   if (bases) {
     budget$bases_released <- zero_b
     budget$bases_leached <- zero_b
@@ -242,10 +251,15 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
-      out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp, depth = depth_k, clay = state$Cl)
+      out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp, depth = depth_k, clay = state$Cl,
+                            Cd = state$Cd, doc = if (deep) doc_op)
       state$Cf <- out$Cf
       state$Cs <- out$Cs
       state$Cp <- out$Cp
+      if (deep) {
+        state$Cd <- out$Cd
+        budget$doc_leached <- budget$doc_leached + out$doc_out
+      }
       # the plough exposes the carbon occluded in the aggregates it breaks
       if (run[["tillage"]]) state <- pg_aggregate_release(state, params, grid, dt_step)
       budget$respired <- budget$respired + out$respired$sum(dim = 2) * grid$dz
@@ -415,7 +429,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
         out <- pg_erosion_apply(erosion, state[[v]], parent[[v]])
         state[[v]] <- out$x
         if (v %in% c("P", "Cl")) budget$soil_eroded <- budget$soil_eroded + out$eroded
-        if (v %in% c("Cf", "Cs")) budget$carbon_eroded <- budget$carbon_eroded + out$eroded
+        if (v %in% c("Cf", "Cs", "Cd")) budget$carbon_eroded <- budget$carbon_eroded + out$eroded
       }
     }
     if (i %% every == 0L || i == n_steps) {
@@ -469,7 +483,7 @@ pg_mineral_mass <- function(x, grid = x$grid) {
 #' pg_stock(sim)
 pg_stock <- function(x, grid = x$grid) {
   s <- if (inherits(x, "pg_sim")) x$state else x
-  (s$Cf + s$Cs)$sum(dim = 2) * grid$dz
+  soc_of(s)$sum(dim = 2) * grid$dz
 }
 
 #' @export

@@ -50,7 +50,7 @@ pg_munsell <- function(state, params = NULL, hematite = NULL, rho = 1400) {
   }
   if (is.null(params)) stop("`params` is required.", call. = FALSE)
   col <- function(nm) params[[nm]]$unsqueeze(2)
-  oc <- (state$Cf + state$Cs) * (100 / rho)
+  oc <- soc_of(state) * (100 / rho)
   fe <- if (is.null(state$Fo)) torch::torch_zeros_like(oc) else matrix_iron(state) * (100 * .FE2O3_PER_FE / rho)
   red <- torch::torch_zeros_like(oc)
   if (!is.null(state$Fo)) {

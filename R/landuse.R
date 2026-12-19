@@ -381,10 +381,10 @@ summary.pg_counterfactual <- function(object, time = nrow(object$sim$times), top
   pr <- object$sim$params
   out <- object$design
   out$age <- object$sim$times[time, ]
-  out$soc_top <- topsum(arr(st$Cf + st$Cs))
+  out$soc_top <- topsum(arr(soc_of(st)))
   out$soc_total <- num(pg_stock(st, g))
   s0 <- object$native$state
-  soc0 <- rep(topsum(arr(s0$Cf + s0$Cs)), length(levels(out$use)))
+  soc0 <- rep(topsum(arr(soc_of(s0))), length(levels(out$use)))
   out$soc_top_change <- 100 * (out$soc_top / soc0 - 1)
   if (!is.null(st$Bx)) {
     out$bs_top <- 100 * topsum(arr(st$Bx)) / topsum(arr(pg_cec(st, pr)))

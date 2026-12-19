@@ -26,7 +26,7 @@ pg_cec <- function(state, params = NULL) {
   }
   if (is.null(params)) stop("`params` is required.", call. = FALSE)
   # tensor first: torch for R casts a left-hand R scalar to float32
-  (clay_cec(state, params) + params$a_om$unsqueeze(2) * (state$Cf + state$Cs)) * 0.01
+  (clay_cec(state, params) + params$a_om$unsqueeze(2) * soc_of(state)) * 0.01
 }
 
 # Exchange capacity held by the clay, cmolc m-3 x 100: 2:1 clay at a_clay,
@@ -267,7 +267,7 @@ saturated_solve <- function(A, r, room) {
 # and the bases leaving the base of the column (molc m-2).
 pg_bases_with_clay <- function(Bx, state, p, op, grid, Na = NULL) {
   on_clay <- clay_cec(state, p)
-  total <- on_clay + p$a_om$unsqueeze(2) * (state$Cf + state$Cs)
+  total <- on_clay + p$a_om$unsqueeze(2) * soc_of(state)
   share <- on_clay / total$clamp(min = 1e-12) * op$mobile
   M <- Bx * share
   out <- pg_route_mobile(M, op, grid)
