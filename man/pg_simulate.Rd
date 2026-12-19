@@ -38,7 +38,7 @@ exactly \code{steps} steps of length \code{years / steps} (time rescaling, see
 of percolation for every profile.}
 
 \item{state}{Optional initial state, a list of \verb{[B, N]} tensors (\code{Cf},
-\code{Cs}, \code{Cp} for the aggregate-occluded part of \code{Cs} (default \verb{f_ag Cs}),
+\code{Cs}, \code{Cp} for the aggregate-occluded part of \code{Cs} (default \verb{f_ag Cs}), \code{Cd} for the deep pool (default none),
 \code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
 kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the
 iron of resistant primary minerals such as magnetite and \code{Fg} for the iron
@@ -86,6 +86,8 @@ A list of class \code{pg_sim} with the final \code{state}, the recorded
 \code{history} (list of states) and \code{times}, and cumulative mass budgets per
 profile: \code{input} and \code{respired} carbon (kg C m-2), \code{dissolved} mineral
 mass lost by weathering and clay \code{leached} below the column (kg m-2);
+with the deep carbon pool (\code{f_doc} above 0; state \code{Cd}), the dissolved
+carbon \code{doc_leached} below the column (kg C m-2);
 with leaching or biocycling, \code{bases_released} by weathering and
 \code{bases_leached} below the column, with leaching \code{bases_deposited}
 from the atmosphere (\code{bdep}), with biocycling \code{bases_cycled}

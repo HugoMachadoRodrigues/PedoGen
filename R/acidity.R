@@ -64,7 +64,7 @@ pg_ph <- function(state, params = NULL) {
 
 # Share of the CEC held by organic matter (0-1), [B, N].
 pg_organic_share <- function(state, params) {
-  om <- params$a_om$unsqueeze(2) * (state$Cf + state$Cs)
+  om <- params$a_om$unsqueeze(2) * soc_of(state)
   om / (clay_cec(state, params) + om)$clamp(min = 1e-12)
 }
 

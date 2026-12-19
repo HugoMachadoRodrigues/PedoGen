@@ -4,7 +4,18 @@
 \alias{pg_carbon_step}
 \title{One time step of the two-pool carbon model}
 \usage{
-pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL)
+pg_carbon_step(
+  Cf,
+  Cs,
+  p,
+  input,
+  dt,
+  Cp = NULL,
+  depth = NULL,
+  clay = NULL,
+  Cd = NULL,
+  doc = NULL
+)
 }
 \arguments{
 \item{Cf, Cs}{States, \verb{[B, N]} (kg C m-3).}
@@ -24,10 +35,17 @@ pg_carbon_step(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL)
 \item{clay}{Optional \verb{[B, N]} clay (kg m-3): with the parameter \code{b_clay},
 the slow decay rate is \code{ks (clay / 200)^-b_clay} in each layer (mineral
 protection).}
+
+\item{Cd}{Optional state: the deep pool of sorbed dissolved carbon,
+\verb{[B, N]} (kg C m-3).}
+
+\item{doc}{With \code{Cd}: the \verb{[B, N + 1, N]} operator of \code{\link[=pg_doc_operator]{pg_doc_operator()}}.}
 }
 \value{
-A list with the new \code{Cf}, \code{Cs} (and \code{Cp} when given) and
-\code{respired}, the carbon lost as CO2 during the step, \verb{[B, N]} (kg C m-3).
+A list with the new \code{Cf}, \code{Cs} (and \code{Cp}, \code{Cd} when given) and
+\code{respired}, the carbon lost as CO2 during the step, \verb{[B, N]} (kg C m-3);
+with \code{Cd}, \code{doc_out}, the dissolved carbon leached below the column
+during the step, length \code{B} (kg C m-2).
 }
 \description{
 Integrates, layer by layer,
@@ -43,6 +61,15 @@ too: it receives the share \code{f_ag} of the transfer and decays at \code{ks}
 like the rest of the slow pool (\verb{dCp/dt = f_ag S - ks Cp}), so the slow
 pool as a whole is unchanged. See \code{\link[=pg_aggregate_release]{pg_aggregate_release()}} for what the
 plough does to it.
+
+With \code{Cd} and \code{doc} (the parameter \code{f_doc} above 0), a third pool: the
+share \code{f_doc} of the decay of the fast pool leaves as dissolved organic
+carbon (instead of CO2), moves down with the water and is sorbed below
+(\code{doc}, from \code{\link[=pg_doc_operator]{pg_doc_operator()}}); sorbed, it decays at \code{k_doc}
+(\verb{dCd/dt = D - k_doc Cd}, exactly), thousands of years. Its steady
+profile is deeper than the input, so the soil carbon becomes the sum of
+a shallow and a deep profile. What passes the base of the column is
+returned as \code{doc_out}.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}

@@ -90,6 +90,28 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   time to the new equilibrium of paired sites converted to cropland
   (17-23 years; Poeplau et al. 2011): chosen on that pace, so the pace is
   not an independent test, the size is (section 6.5).
+- Deep carbon from dissolved organic carbon, state `Cd` [kg C m^-3]
+  (since 2026-12-17; off by default, `f_doc` = 0). With one input
+  profile and decay rates that change smoothly with depth, every pool at
+  steady state is the input profile times a constant, and the log of the
+  carbon falls on one straight line. Measured profiles bend: steep in the
+  topsoil, flatter below (the KSSL pedons, section 6.3 item 9). A share
+  `f_doc` of the decay of the fast pool leaves as dissolved organic carbon
+  instead of CO2 (10-40 g C m-2 yr-1 below the forest floor, a few to 15 %
+  of the litter; Michalzik et al. 2001; Kalbitz et al. 2000), moves down
+  with the water and is sorbed by the mineral subsoil (Kaiser and Kalbitz
+  2012): of what a layer produces at its midpoint, the share left after a
+  distance `x` is `exp(-x / lambda_doc)` (`pg_doc_operator()`, exact over
+  each layer, nothing moves up, what passes the base of the column is
+  `doc_leached`). Sorbed carbon decays at `k_doc`, exactly over the step
+  (`dCd/dt = D - k_doc Cd`); subsoil carbon is old, with radiocarbon ages
+  of thousands of years (Trumbore 2000; Rumpel and Koegel-Knabner 2011).
+  `lambda_doc` = 0.3 m, `k_doc` = 1e-3 yr-1 (mean residence 1000 yr).
+  The steady carbon is then the sum of a shallow profile, the input, and
+  a deep one, its convolution with the sorption: a bending log profile.
+  At the default rates (2 m column, 10 kyr), `f_doc` = 0.01 raises the
+  log carbon at 1 m from -2.5 to -0.3 and changes the topsoil by 0.02.
+  Fitted on the KSSL pedons in section 6.3 item 10.
 
 ### 4.2 Bioturbation (v0)
 
@@ -1676,26 +1698,103 @@ What it shows:
      cut to 0, for most pedons. As with `_cl` (item 8), what helps between
      sites in space does not hold along a chronosequence.
 
+10. **A deep carbon pool, measured groundwater and dated surfaces**
+    (2026-12-18; suffixes `_cd`, `_chemgw` and `_dated`; section 13 of
+    `design/m5-regional-results.md`). The three answers to the limits of
+    item 9. Before them, the parent material of the pedons was corrected:
+    the pattern for volcanic ash also took "outwash", and 31 pedons on
+    glacial outwash were classed volcanic (74 to 43 volcanic pedons);
+    every model below was refitted on the corrected data (most errors of
+    item 9 change by 0.025 or less; the ESP of the latent-age `_chemnal`
+    goes from 1.31 to 1.35).
+
+    | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Space: ESP | Time: ESP |
+    |---|---|---|---|---|---|---|
+    | known ages | 0.860 | 0.614 | 0.750 | 1.016 | | |
+    | + deep carbon (`_cd`) | 0.836 | 0.614 | 0.670 | 1.023 | | |
+    | geologic age priors (`_geo`) | 0.861 | 0.614 | 0.750 | 1.006 | | |
+    | + dated moraines (`_dated`) | 0.861 | 0.610 | 0.750 | 0.998 | | |
+    | sodium, `f_na` learned (`_chemnal`) | 0.863 | 0.637 | 0.758 | 0.872 | 1.32 | 1.31 |
+    | + measured groundwater (`_chemgw`) | 0.864 | 0.635 | 0.755 | 0.872 | 1.35 | 1.31 |
+    | latent ages, linear | 0.874 | 0.821 | 0.760 | 0.677 | | |
+    | + `_cd` | 0.876 | 0.963 | 0.675 | 0.749 | | |
+    | + `_geo` | 0.875 | 0.814 | 0.760 | 0.682 | | |
+    | + `_dated` | 0.875 | 0.802 | 0.760 | 0.681 | | |
+    | latent ages, `_chemnal` | 0.864 | 0.675 | 0.755 | 0.705 | 1.35 | 1.32 |
+    | latent ages, `_chemgw` | 0.869 | 0.681 | 0.754 | 0.699 | 1.31 | 1.34 |
+    | random forest | 0.748 | 0.565 | 0.709 | 1.160 | 0.96 | 1.08 |
+
+    - **Deep carbon** (section 4.1; `f_doc`, `lambda_doc` and `k_doc`
+      fitted on the region, one value each, from `f_doc` = 0.02). It is
+      the first change since item 8 that moves the depth residual: from
+      -0.42, -0.04, +0.24, +0.26 and -0.10 at 0-10, 10-30, 30-60, 60-100
+      and below 100 cm to -0.21, +0.08, +0.18, +0.09 and -0.07. SOC in
+      space goes from 0.860 to 0.836, and in time from 0.750 to 0.670,
+      better than the forest (0.709; Cowlitz River 0.54 against 0.74,
+      Ventura 0.70 against 0.83); clay does not move. The five folds agree:
+      `f_doc` 0.036-0.052, `lambda_doc` 2.1-2.8 m (the sorbed carbon
+      spreads over the whole column) and `k_doc` 0.0022-0.0025 yr-1 (mean
+      residence 400-460 yr). That turnover is faster than the radiocarbon
+      ages of subsoil carbon: stocks alone fix the ratio of input to decay
+      of the pool, not each. With latent ages the pool trades with the
+      age: in two folds the training ages become much younger (median 0.19
+      and 0.43 of the prior, against 0.48-0.50 without the pool), and the
+      held-out pedons, predicted at the median of their prior, are too high
+      in clay (bias +0.69 and +0.71 in log) and carbon (+0.28 and +0.32).
+      With ages fixed the pool is safe; it stays off by default.
+    - **Measured groundwater** (`dev/m5r_groundwater.R`). The water-table
+      depth is the median of the shallow wells within 3 km (USGS Water
+      Data, 743 pedons), else the equilibrium grid of Fan et al. (2017);
+      the salinity `c_gw` (specific conductance / 100) and sodium share
+      `f_gw` of the groundwater come from the wells within 10 km (Water
+      Quality Portal, 1236 pedons; regional median elsewhere), fixed for
+      each pedon; `q_cap` and `z_cap` shared. Saline groundwater goes with
+      sodic soils: the conductance near a pedon has a Spearman correlation
+      of 0.44 with its largest ESP, and 47 % of the pedons near wells above
+      1000 uS cm-1 are sodic against 14 % near fresher wells. The depth of the
+      wells does not (correlation 0.09, the grid 0.10, the drainage class
+      0.15): even on the very poorly drained pedons the median well water
+      is 3.9 m down, the aquifer and not the seasonal water table of the
+      soil. The fit then turns the capillary rise off (`z_cap` 0.02-0.17
+      m, `q_cap` 0.01-0.06 m yr-1): ESP 1.32 to 1.35 with fixed ages,
+      1.35 to 1.31 with latent ages (1.73 to 1.64 near saline wells); the
+      sodic horizons stay too low (bias -1.1 to -1.4).
+    - **Dated surfaces** (`dev/m5r_dated_ages.R`). Radiocarbon and
+      luminescence ages of the public compilations lie near only 10-30
+      pedons, and KSSL has no age field. Cosmogenic exposure ages reach
+      further through the map unit: of 123 dated moraines and surfaces of
+      the region (expage-202610, 515 10Be samples, the median of each
+      group), none lies within 2 km and 150 m of a glacial pedon, but 27
+      pedons lie on the same glacial unit as one within 15 km (California
+      and Washington Qg). Their prior moves from 18-65 kyr (median 37, the
+      geologic prior) to 15.5-36.5 kyr (median 21), sd of log age 0.4. On
+      their 166 horizons clay goes from 0.945 with the geologic prior
+      (0.906 with the landform one) to 0.805 at fixed ages, and from 1.514
+      (1.378) to 1.309 with latent ages, still too high (bias +0.22 and
+      +0.71); SOC does not move. Over all pedons the changes are below
+      0.015: measured ages help where they exist, and they exist on 2 % of
+      the pedons.
+
 **Limits.**
-- Carbon in space stays behind the forest (0.84-0.86 against 0.75): the
-  steady-state profile is one exponential while the observed log profile
-  is convex (residual -0.41 at the surface, +0.27 at 50-100 cm in every
-  variant), and the error between sites follows clay and parent material.
-  Neither litter (`_cz`, `_czs`), clay protection (`_cl`, `_clf`) nor
-  more pedons (`_full`) closes it.
-- Ages are never measured: landform priors, and geologic map units that
-  date the deposit rather than the surface, help neither carbon nor clay.
-- Sodic soils need the depth and salinity of the groundwater: the
-  drainage class gives neither the salinity nor the spread within a class.
+- Carbon in space stays behind the forest (0.84 against 0.75) though in
+  time the deep pool is ahead (0.67 against 0.71): what is left is the
+  error between sites, which follows clay and parent material. Stocks do
+  not separate the input to the deep pool from its decay (`f_doc` and
+  `k_doc`), and with latent ages the pool and the age trade.
+- Ages are measured on few pedons: the cosmogenic ages reach 27, all on
+  glacial units, and map units date the deposit, not the surface.
+- Sodic soils: the salinity of the groundwater is now measured, but the
+  depth of the wells is that of the aquifer, too deep for capillary rise;
+  the seasonal water table of the soil is not measured.
 
 **Next.**
-- A second, slow-cycling carbon pool fed at depth by roots and dissolved
-  carbon, which can make the log profile convex.
-- Measured water tables and groundwater electrical conductivity (for
-  instance from the National Water Information System wells) for the
+- Radiocarbon of subsoil carbon (the International Soil Radiocarbon
+  Database) to fit `k_doc` apart from `f_doc`.
+- The seasonal high water table of each soil from the soil survey
+  (SSURGO component months) with the salinity of the wells, for the
   capillary salts.
-- Dated surfaces (radiocarbon, luminescence, cosmogenic) where they
-  exist, to replace the priors on part of the pedons.
+- Radiocarbon and luminescence ages of alluvial and eolian surfaces,
+  which no machine-readable compilation of the region holds yet.
 
 ## 6.4 Taxonomic trajectories (M6)
 
@@ -1933,9 +2032,10 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - **M5** dPL across chronosequences (rates from climate), leave one site
   out. Done. Regional dPL on 1678 KSSL pedons of the Pacific states (via
   labtaxa), rates from climate, relief and parent material, latent ages
-  under a landform prior, spatial blocks (section 6.3). Done. Next: age-
-  sensitive observations (iron oxides, base saturation, colour), litter
-  input from the factors.
+  under a landform prior, spatial blocks (section 6.3). Done, with iron,
+  pH, base saturation, sodium, capillary salts, a deep carbon pool,
+  measured groundwater and dated surfaces (items 7-10). Next: subsoil
+  radiocarbon, the seasonal water table of the soil survey.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
