@@ -144,7 +144,10 @@
   list("f_gw", "capillary", "logit", 0.5, "-", "Share of sodium in the cations of the groundwater"),
   list("f_doc", "carbon", "identity", 0, "-", "Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; kept within 0 and 1 - h"),
   list("lambda_doc", "carbon", "log", 0.3, "m", "Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc)"),
-  list("k_doc", "carbon", "log", 1e-3, "yr-1", "Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr)")
+  list("k_doc", "carbon", "log", 1e-3, "yr-1", "Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr)"),
+  list("c_inh", "carbon", "identity", 0, "kg C m-3", "Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; kept at 0 or above"),
+  list("k_inh", "carbon", "log", 1e-4, "yr-1", "Decay rate of the inherited carbon Ci (mean residence 10 000 yr)"),
+  list("f14_inh", "carbon", "logit", 0.5, "-", "Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr)")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)
@@ -173,15 +176,29 @@
 #' @param wt_base Depth of the slowly permeable layer on which the water
 #'   is perched (m), length 1 or `B`: no saturation below it. `NULL` or
 #'   `Inf` for groundwater.
+#' @param wt_months Depth of the water table (m) through the year, in
+#'   periods of equal length (for instance the 12 months): a vector, the
+#'   same for every profile, or a matrix with one row per profile, or
+#'   `NULL`. The `"capillary"` process takes the mean of its flux over the
+#'   periods. When `wt` is `NULL`, `wt` and `wt_amp` are set from the
+#'   shallowest and the deepest period (for the `"redox"` process).
+#' @param year Calendar year at the end of the run (AD, the year of
+#'   sampling), length 1 or `B`, or `NULL`: the `"radiocarbon"` process then
+#'   adds the 14C of the atmosphere since 1850, the bomb carbon
+#'   ([pg_atm14c()]). `NULL`: a pre-industrial atmosphere throughout.
+#' @param zone Zone of the atmospheric 14C record, `"NH"`, `"tropics"` or
+#'   `"SH"` (see [pg_atm14c()]), length 1 or `B`.
 #' @inheritParams pg_param_table
 #' @return A named list of tensors of class `pg_forcing`.
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
 #' pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
+#' # month by month: at 0.2 m in winter, 2.5 m in summer
+#' pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))$wt
 pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NULL,
-                       wt = NULL, wt_amp = 0, wt_base = NULL,
-                       dtype = torch::torch_float64(), device = "cpu") {
+                       wt = NULL, wt_amp = 0, wt_base = NULL, wt_months = NULL,
+                       year = NULL, zone = "NH", dtype = torch::torch_float64(), device = "cpu") {
   if (!length(temp) %in% c(1L, B) || !length(perc) %in% c(1L, B) ||
       (!is.null(prec) && !length(prec) %in% c(1L, B))) {
     stop("`temp`, `perc` and `prec` must have length 1 or B.", call. = FALSE)
@@ -200,6 +217,19 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NUL
     }
     out$prec_cv <- new_tensor(rep_len(prec_cv, B), dtype = dtype, device = device)
   }
+  if (!is.null(wt_months)) {
+    wm <- if (is.matrix(wt_months)) wt_months else matrix(wt_months, nrow = 1L)
+    if (!nrow(wm) %in% c(1L, B) || any(!is.finite(wm)) || any(wm < 0)) {
+      stop("`wt_months` must be non-negative depths, a vector or a matrix with B rows.", call. = FALSE)
+    }
+    wm <- wm[rep_len(seq_len(nrow(wm)), B), , drop = FALSE]
+    if (is.null(wt)) {
+      lo <- apply(wm, 1, min)
+      hi <- apply(wm, 1, max)
+      wt <- (lo + hi) / 2
+      wt_amp <- (hi - lo) / 2
+    }
+  }
   if (!is.null(wt)) {
     if (!length(wt) %in% c(1L, B) || !length(wt_amp) %in% c(1L, B) || any(wt_amp < 0) ||
         (!is.null(wt_base) && !length(wt_base) %in% c(1L, B))) {
@@ -210,6 +240,17 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NUL
     if (!is.null(wt_base) && any(is.finite(wt_base))) {
       out$wt_base <- new_tensor(rep_len(pmin(wt_base, 1e6), B), dtype = dtype, device = device)
     }
+    if (!is.null(wt_months)) {
+      out$wt_months <- new_tensor(as.numeric(t(wm)), dtype = dtype, device = device)$reshape(c(B, ncol(wm)))
+    }
+  }
+  if (!is.null(year)) {
+    zone <- match.arg(zone, c("NH", "tropics", "SH"), several.ok = TRUE)
+    if (!length(year) %in% c(1L, B) || any(!is.finite(year)) || !length(zone) %in% c(1L, B)) {
+      stop("`year` and `zone` must have length 1 or B, `year` finite.", call. = FALSE)
+    }
+    out$year <- new_tensor(rep_len(year, B), dtype = dtype, device = device)
+    out$zone <- new_tensor(rep_len(match(zone, c("NH", "tropics", "SH")), B), dtype = dtype, device = device)
   }
   structure(out, class = "pg_forcing")
 }

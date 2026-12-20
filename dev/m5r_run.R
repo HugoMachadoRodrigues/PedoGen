@@ -64,6 +64,28 @@
 #            groundwater cations c_gw and sodium share f_gw from the wells
 #            within 10 km (else their regional median), all fixed; q_cap
 #            and z_cap shared (dev/m5r_groundwater.R) (2026-12-17)
+#            or _chemwt: _chemgw with the seasonal water table of the
+#            soil survey: the depth of free water in each month (SSURGO
+#            component months; the aquifer depth, at least 2 m, in the
+#            months without) (dev/m5r_seasonal_wt.R) (2026-12-19)
+#            or _cd14: _cd with the radiocarbon of the carbon (process
+#            radiocarbon) and the Delta-14C of the ISRaD profiles of the
+#            region added to the training set (dev/m5r_radiocarbon.R; their
+#            soil ages where dated, else the parent-material prior; the
+#            year of sampling for the bomb carbon) (2026-12-19)
+#            or _cdz14: _cd14 with the decay of the fast and slow pools
+#            slowed with depth, exp(-kz z), kz shared, started from 1.2
+#            m-1, the value of the stocks alone (_czs) (2026-12-19)
+#            or _ci14: _cd14 with carbon inherited from the parent
+#            material: c_inh learned from the factors (started from 1 kg C
+#            m-3), k_inh and f14_inh shared (2026-12-20)
+#            or _ci14f: _ci14 with f14_inh learned from the factors too,
+#            k_inh shared: the radiocarbon of the carbon brought in with
+#            the sediment may differ with the parent material (2026-12-20)
+#            or _ci14d: _ci14 with the deep pool kept at the values of the
+#            _cd14 fit of the same fold and age model (f_doc, lambda_doc,
+#            k_doc not fitted again; in _ci14 f_doc fell below 0, where it
+#            has no gradient) (2026-12-20)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -72,13 +94,14 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|dated|chemgw)$", "", model)
-chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw)?$", model)
-dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw)$", model)
-na <- grepl("_chem(na|nal|cap|gw)$", model)
-nal <- grepl("_chem(nal|cap|gw)$", model)
-cap <- grepl("_chem(cap|gw)$", model)
-gw <- grepl("_chemgw$", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|dated|chemgw|chemwt)$", "", model)
+chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", model)
+dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", model)
+na <- grepl("_chem(na|nal|cap|gw|wt)$", model)
+nal <- grepl("_chem(nal|cap|gw|wt)$", model)
+cap <- grepl("_chem(cap|gw|wt)$", model)
+gw <- grepl("_chem(gw|wt)$", model)
+seasonal <- grepl("_chemwt$", model)
 fe <- grepl("_chemfe$", model)
 stopifnot(base_model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
 out_path <- file.path("dev/output", sprintf("m5r_%s_%s.rds", fold, model))
@@ -106,9 +129,48 @@ if (chem) {
 }
 if (grepl("_czs?$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
 START <- if (grepl("_czs$", model)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
-if (grepl("_cd$", model)) {
+if (grepl("_c(d|d14|dz14|i14f?)$", model)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_doc", "lambda_doc", "k_doc")
   START <- pg_params(B = 1L, f_doc = 0.02)
+}
+# carbon of the parent material, its amount from the factors (the parent
+# material among them)
+if (grepl("_ci14[fd]?$", model)) {
+  SETTINGS$learn <- c(SETTINGS$learn, "c_inh")
+  SETTINGS$shared <- c(SETTINGS$shared, "k_inh", "f14_inh")
+  if (grepl("f$", model)) {
+    SETTINGS$learn <- c(SETTINGS$learn, "f14_inh")
+    SETTINGS$shared <- setdiff(SETTINGS$shared, "f14_inh")
+  }
+  START <- pg_params(B = 1L, f_doc = 0.02, c_inh = 1)
+}
+# the deep pool of _cd14, held fixed: the KSSL pedons, 10-20 kyr old, do
+# not tell a pool that fills from one that drains
+if (grepl("_ci14d$", model)) {
+  cd <- readRDS(file.path("dev/output", sprintf("m5r_%s_%s_cd14.rds", fold, base_model)))$fit$estimates
+  SETTINGS$shared <- setdiff(SETTINGS$shared, c("f_doc", "lambda_doc", "k_doc"))
+  START <- pg_params(B = 1L, f_doc = as.numeric(cd$f_doc[1]), lambda_doc = as.numeric(cd$lambda_doc[1]),
+                     k_doc = as.numeric(cd$k_doc[1]), c_inh = 1)
+}
+# decay slowed with depth (kz), which radiocarbon may identify; kz is kept
+# at 0 or above, with no gradient below 0, so the start is that of the
+# stocks alone (_czs), well above 0
+if (grepl("_cdz14$", model)) {
+  SETTINGS$shared <- c(SETTINGS$shared, "kz")
+  START <- pg_params(B = 1L, f_doc = 0.02, kz = 1.2)
+}
+# radiocarbon: the ISRaD profiles join the training set; the pedons have no
+# Delta-14C and no year of sampling (no bomb carbon)
+cd14 <- grepl("_c(dz?14|i14[fd]?)$", model)
+if (cd14) {
+  PROCESSES <- c(PROCESSES, "radiocarbon")
+  VARS <- c(VARS, "d14c")
+  SIGMA <- list(soc = SETTINGS$sigma, clay = SETTINGS$sigma, d14c = 0.1)
+  RC <- readRDS("dev/output/m5r_radiocarbon.rds")
+  forcing_of <- function(p) {
+    pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), B = nrow(p),
+               year = if (is.null(p$year)) 1850 else ifelse(is.na(p$year), 1850, p$year))
+  }
 }
 if (grepl("_cl$", model)) SETTINGS$shared <- c(SETTINGS$shared, "b_clay")
 if (grepl("_clf$", model)) SETTINGS$learn <- c(SETTINGS$learn, "b_clay")
@@ -117,7 +179,7 @@ covariates_of <- function(p) {
   if (grepl("_clf$", model)) x$log_clay0 <- log(p$clay0)
   x
 }
-if (grepl("_chem(ph|na|nal|cap|gw)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
+if (grepl("_chem(ph|na|nal|cap|gw|wt)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
 if (na) {
   if (nal) {
     SETTINGS$learn <- c(SETTINGS$learn, "f_na")
@@ -132,6 +194,7 @@ if (na) {
 if (cap && gw) {
   SETTINGS$shared <- c(SETTINGS$shared, "q_cap", "z_cap")
   GW <- readRDS("dev/output/m5r_groundwater.rds")
+  if (seasonal) SW <- readRDS("dev/output/m5r_seasonal_wt.rds")
 }
 if (cap && !gw) {
   SETTINGS$learn <- c(SETTINGS$learn, "c_gw")
@@ -163,8 +226,10 @@ fixed_of <- function(p) {
 if (na) {
   forcing_of <- function(p) {
     pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000, B = nrow(p),
-               wt = if (gw) GW$wt[match(p$pedon_key, GW$pedon_key)]
-                    else if (cap) pg_drainage_water_table(p$drainage_class))
+               wt = if (seasonal) NULL
+                    else if (gw) GW$wt[match(p$pedon_key, GW$pedon_key)]
+                    else if (cap) pg_drainage_water_table(p$drainage_class),
+               wt_months = if (seasonal) SW$wt_months[match(p$pedon_key, SW$pedon_key), , drop = FALSE])
   }
 }
 
@@ -206,6 +271,19 @@ test_i <- if (fold == "all") integer(0) else which(pd$fold == as.integer(fold))
 tr <- subset_pedons(d, train_i)
 age_prior <- if (base_model == "flat") rep(FLAT_AGE, nrow(tr$pedons)) else tr$pedons$age_prior
 age_sd <- if (base_model == "flat") rep(FLAT_SD, nrow(tr$pedons)) else tr$pedons$age_sd_log
+if (cd14) {
+  n0 <- nrow(tr$pedons)
+  cols <- c("pedon_key", "lat", "lon", "mat", "map", "prec_seasonality", "elevation", "slope",
+            "drainage_class", "pm_group", "age_prior", "age_sd_log", "clay0")
+  tr$pedons$year <- NA_real_
+  tr$pedons <- rbind(tr$pedons[, c(cols, "year")], RC$pedons[, c(cols, "year")])
+  ro <- RC$obs
+  ro$profile <- ro$profile + n0
+  tr$obs$d14c <- NA_real_
+  tr$obs <- rbind(tr$obs[, c("profile", "top", "bottom", VARS)], ro[, c("profile", "top", "bottom", VARS)])
+  age_prior <- tr$pedons$age_prior
+  age_sd <- tr$pedons$age_sd_log
+}
 
 t0 <- Sys.time()
 fit <- pg_fit_dpl(
@@ -229,10 +307,19 @@ if (length(test_i)) {
   # prior (the landform or parent-material group)
   te_age <- if (base_model == "flat") rep(FLAT_AGE, nrow(te$pedons)) else te$pedons$age_prior
   out$pred <- pg_predict_dpl(fit, te$obs, GRID, age = te_age, covariates = covariates_of(te$pedons),
-                             initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons), vars = VARS,
+                             initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons),
+                             vars = setdiff(VARS, "d14c"),
                              fixed = fixed_of(te$pedons),
                              initial_iron = if (fe) te$pedons$iron0)
   out$test <- te$pedons$pedon_key
+}
+if (cd14) {
+  # the radiocarbon profiles, at their fitted ages
+  rc_age <- if (grepl("known", model)) RC$pedons$age_prior else fit$age[n0 + seq_len(nrow(RC$pedons))]
+  out$radiocarbon <- pg_predict_dpl(fit, RC$obs[, c("profile", "top", "bottom", "soc", "d14c")], GRID,
+                                    age = rc_age, covariates = covariates_of(RC$pedons),
+                                    initial_clay = RC$pedons$clay0, forcing = forcing_of(RC$pedons),
+                                    vars = c("soc", "d14c"))
 }
 saveRDS(out, out_path)
 unlink(lock)

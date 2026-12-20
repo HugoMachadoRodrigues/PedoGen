@@ -326,6 +326,8 @@ pg_trajectory <- function(params, grid, ages, forcing = NULL, state = NULL, step
   ages <- sort(as.numeric(ages))
   A <- length(ages)
   one <- function(x, what) {
+    # a seasonal water table is one row of periods
+    if (x$dim() == 2L && x$size(1) == 1L) return(x$expand(c(A, -1L))$contiguous())
     if (x$numel() != 1L) stop(sprintf("`%s` must describe one profile.", what), call. = FALSE)
     x$reshape(1)$expand(A)$contiguous()
   }

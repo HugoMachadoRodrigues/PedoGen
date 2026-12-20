@@ -11,12 +11,14 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
 \code{bottom} (cm, as in \code{aqp}) and one column per observed variable
 (\code{soc}, \code{clay} or \code{primary}, kg m-3; \code{bs}, base saturation, \%; \code{ph},
 pH in water; \code{iron}, iron of the oxides as Fe, the dithionite-extractable
-iron, kg m-3; \code{esp}, exchangeable sodium, \% of the CEC; \code{NA} allowed;
-values at or below 0 are treated as missing, since errors are on the log
-scale). \code{bs} and \code{ph} need the exchangeable bases of the simulation
-(processes \code{"leaching"} or \code{"biocycling"}), \code{iron} its iron oxides
-(process \code{"iron_oxides"}), \code{esp} its exchangeable sodium (process
-\code{"sodium"}).}
+iron, kg m-3; \code{esp}, exchangeable sodium, \% of the CEC; \code{d14c}, the
+Delta-14C of the organic carbon, per mil; \code{NA} allowed; values at or
+below 0, or for \code{d14c} at or below -1000, are treated as missing, since
+errors are on the log scale, of \code{1 + d14c / 1000} for \code{d14c}). \code{bs} and
+\code{ph} need the exchangeable bases of the simulation (processes
+\code{"leaching"} or \code{"biocycling"}), \code{iron} its iron oxides (process
+\code{"iron_oxides"}), \code{esp} its exchangeable sodium (process \code{"sodium"}),
+\code{d14c} its radiocarbon (process \code{"radiocarbon"}).}
 
 \item{grid}{A \code{\link[=pg_grid]{pg_grid()}}.}
 

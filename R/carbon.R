@@ -33,7 +33,12 @@ pg_carbon_input_profile <- function(lambda, grid, f_lit = NULL) {
 }
 
 # Total organic carbon of a state, the deep pool included when present.
-soc_of <- function(s) if (is.null(s$Cd)) s$Cf + s$Cs else s$Cf + s$Cs + s$Cd
+soc_of <- function(s) {
+  out <- s$Cf + s$Cs
+  if (!is.null(s$Cd)) out <- out + s$Cd
+  if (!is.null(s$Ci)) out <- out + s$Ci
+  out
+}
 
 # TRUE when an optional parameter is set: non-zero, or being estimated.
 uses <- function(x) !is.null(x) && (x$requires_grad || as.numeric(x$abs()$max()$item()) > 0)
@@ -72,6 +77,10 @@ carbon_depth_factor <- function(p, grid) {
 #' a shallow and a deep profile. What passes the base of the column is
 #' returned as `doc_out`.
 #'
+#' With `Ci` (the parameter `c_inh` above 0), the carbon inherited from the
+#' parent material: present from the start, it receives nothing and decays
+#' at `k_inh`, exactly (`dCi/dt = -k_inh Ci`).
+#'
 #' @param Cf,Cs States, `[B, N]` (kg C m-3).
 #' @param Cp Optional state: aggregate-occluded carbon, a part of `Cs`,
 #'   `[B, N]` (kg C m-3).
@@ -86,10 +95,18 @@ carbon_depth_factor <- function(p, grid) {
 #' @param Cd Optional state: the deep pool of sorbed dissolved carbon,
 #'   `[B, N]` (kg C m-3).
 #' @param doc With `Cd`: the `[B, N + 1, N]` operator of [pg_doc_operator()].
-#' @return A list with the new `Cf`, `Cs` (and `Cp`, `Cd` when given) and
+#' @param Ci Optional state: the carbon inherited from the parent material,
+#'   `[B, N]` (kg C m-3).
+#' @param R Optional radiocarbon of the pools: a list of `Rf`, `Rs` (and
+#'   `Rd` with `Cd`, `Ri` with `Ci`), each pool times its fraction modern,
+#'   `[B, N]` (kg C m-3). They take the same inputs, rates and transfers as the carbon and
+#'   decay radioactively too (mean life 8267 yr); see [pg_radiocarbon()].
+#' @param f_atm With `R`: fraction modern of the carbon input (the
+#'   atmosphere), a number or a `[B, 1]` tensor.
+#' @return A list with the new `Cf`, `Cs` (and `Cp`, `Cd`, `Ci` when given) and
 #'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
 #'   with `Cd`, `doc_out`, the dissolved carbon leached below the column
-#'   during the step, length `B` (kg C m-2).
+#'   during the step, length `B` (kg C m-2); with `R`, the new `R`.
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -99,18 +116,12 @@ carbon_depth_factor <- function(p, grid) {
 #' step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 #' step$Cf[1, 1:3]
 pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL,
-                           Cd = NULL, doc = NULL) {
-  I <- p$I_tot$unsqueeze(2) * input
-  kf <- p$kf$unsqueeze(2)
-  ks <- p$ks$unsqueeze(2)
-  if (!is.null(depth)) {
-    kf <- kf * depth
-    ks <- ks * depth
-  }
-  if (!is.null(clay) && uses(p$b_clay)) {
-    ks <- ks * (clay$clamp(min = 1) / 200)$pow(-p$b_clay$clamp(min = 0)$unsqueeze(2))
-  }
-  h <- p$h$unsqueeze(2)
+                           Cd = NULL, doc = NULL, Ci = NULL, R = NULL, f_atm = 1) {
+  r <- carbon_rates(p, input, depth, clay)
+  I <- r$I
+  kf <- r$kf
+  ks <- r$ks
+  h <- r$h
 
   ef <- torch::torch_exp(-kf * dt)
   Cf_new <- Cf * ef + I / kf * (1 - ef)
@@ -136,7 +147,27 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay =
     out$respired <- out$respired - leached + (Cd + D * dt - Cd_new)
     out$doc_out <- moved[, ncol(Cd) + 1L]
   }
+  if (!is.null(Ci)) {
+    Ci_new <- Ci * torch::torch_exp(-p$k_inh$unsqueeze(2) * dt)
+    out$Ci <- Ci_new
+    out$respired <- out$respired + (Ci - Ci_new)
+  }
+  if (!is.null(R)) out$R <- radiocarbon_pools(R, I * f_atm, kf, ks, h, dt, p, doc)
   out
+}
+
+# Input and decay rates of the carbon pools in each layer, [B, N].
+carbon_rates <- function(p, input, depth = NULL, clay = NULL) {
+  kf <- p$kf$unsqueeze(2)
+  ks <- p$ks$unsqueeze(2)
+  if (!is.null(depth)) {
+    kf <- kf * depth
+    ks <- ks * depth
+  }
+  if (!is.null(clay) && uses(p$b_clay)) {
+    ks <- ks * (clay$clamp(min = 1) / 200)$pow(-p$b_clay$clamp(min = 0)$unsqueeze(2))
+  }
+  list(I = p$I_tot$unsqueeze(2) * input, kf = kf, ks = ks, h = p$h$unsqueeze(2))
 }
 
 #' Downward transport and sorption of dissolved organic carbon
@@ -206,6 +237,12 @@ pg_aggregate_release <- function(state, p, grid, dt) {
   top <- grid_tensor(grid$top, p$z_till)
   s <- ((p$z_till$unsqueeze(2) - top) / grid$dz)$clamp(min = 0, max = 1)
   released <- state$Cp * (1 - torch::torch_exp(-p$k_ag$unsqueeze(2) * s * dt))
+  if (!is.null(state$Rs)) {
+    # the released carbon carries the radiocarbon of the slow pool
+    moved <- state$Rs * (released / state$Cs$clamp(min = 1e-12))
+    state$Rs <- state$Rs - moved
+    state$Rf <- state$Rf + moved
+  }
   state$Cp <- state$Cp - released
   state$Cs <- state$Cs - released
   state$Cf <- state$Cf + released

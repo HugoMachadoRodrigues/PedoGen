@@ -293,7 +293,7 @@ pg_counterfactual <- function(params, grid, age, land_use = list(
   per_use <- function(what) {
     new_tensor(rep(setting(what), each = B), dtype = ref$dtype, device = ref$device)
   }
-  rep_b <- function(x) x$`repeat`(L)
+  rep_b <- function(x) if (x$dim() == 2L) x$`repeat`(c(L, 1L)) else x$`repeat`(L)
   p2 <- structure(lapply(params, rep_b), class = class(params))
   p2$I_tot <- p2$I_tot * per_use("input")
   p2$lambda <- p2$lambda * per_use("input_depth")
