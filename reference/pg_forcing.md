@@ -17,6 +17,9 @@ pg_forcing(
   wt = NULL,
   wt_amp = 0,
   wt_base = NULL,
+  wt_months = NULL,
+  year = NULL,
+  zone = "NH",
   dtype = torch::torch_float64(),
   device = "cpu"
 )
@@ -64,6 +67,29 @@ pg_forcing(
   Depth of the slowly permeable layer on which the water is perched (m),
   length 1 or `B`: no saturation below it. `NULL` or `Inf` for
   groundwater.
+
+- wt_months:
+
+  Depth of the water table (m) through the year, in periods of equal
+  length (for instance the 12 months): a vector, the same for every
+  profile, or a matrix with one row per profile, or `NULL`. The
+  `"capillary"` process takes the mean of its flux over the periods.
+  When `wt` is `NULL`, `wt` and `wt_amp` are set from the shallowest and
+  the deepest period (for the `"redox"` process).
+
+- year:
+
+  Calendar year at the end of the run (AD, the year of sampling), length
+  1 or `B`, or `NULL`: the `"radiocarbon"` process then adds the 14C of
+  the atmosphere since 1850, the bomb carbon
+  ([`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md)).
+  `NULL`: a pre-industrial atmosphere throughout.
+
+- zone:
+
+  Zone of the atmospheric 14C record, `"NH"`, `"tropics"` or `"SH"` (see
+  [`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md)),
+  length 1 or `B`.
 
 - dtype, device:
 
@@ -114,4 +140,7 @@ pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
 #> 
 #> attr(,"class")
 #> [1] "pg_forcing"
+# month by month: at 0.2 m in winter, 2.5 m in summer
+pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))$wt
+#> Error in pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5,     2.5, 1.5, 0.6, 0.3)): unused argument (wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))
 ```

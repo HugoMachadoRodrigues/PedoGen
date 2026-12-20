@@ -19,7 +19,10 @@ pg_carbon_step(
   depth = NULL,
   clay = NULL,
   Cd = NULL,
-  doc = NULL
+  doc = NULL,
+  Ci = NULL,
+  R = NULL,
+  f_atm = 1
 )
 ```
 
@@ -68,12 +71,30 @@ pg_carbon_step(
   With `Cd`: the `[B, N + 1, N]` operator of
   [`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md).
 
+- Ci:
+
+  Optional state: the carbon inherited from the parent material,
+  `[B, N]` (kg C m-3).
+
+- R:
+
+  Optional radiocarbon of the pools: a list of `Rf`, `Rs` (and `Rd` with
+  `Cd`, `Ri` with `Ci`), each pool times its fraction modern, `[B, N]`
+  (kg C m-3). They take the same inputs, rates and transfers as the
+  carbon and decay radioactively too (mean life 8267 yr); see
+  [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md).
+
+- f_atm:
+
+  With `R`: fraction modern of the carbon input (the atmosphere), a
+  number or a `[B, 1]` tensor.
+
 ## Value
 
-A list with the new `Cf`, `Cs` (and `Cp`, `Cd` when given) and
+A list with the new `Cf`, `Cs` (and `Cp`, `Cd`, `Ci` when given) and
 `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
 with `Cd`, `doc_out`, the dissolved carbon leached below the column
-during the step, length `B` (kg C m-2).
+during the step, length `B` (kg C m-2); with `R`, the new `R`.
 
 ## Details
 
@@ -93,6 +114,10 @@ sorbed, it decays at `k_doc` (`dCd/dt = D - k_doc Cd`, exactly),
 thousands of years. Its steady profile is deeper than the input, so the
 soil carbon becomes the sum of a shallow and a deep profile. What passes
 the base of the column is returned as `doc_out`.
+
+With `Ci` (the parameter `c_inh` above 0), the carbon inherited from the
+parent material: present from the start, it receives nothing and decays
+at `k_inh`, exactly (`dCi/dt = -k_inh Ci`).
 
 ## Examples
 

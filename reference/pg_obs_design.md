@@ -20,11 +20,14 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
   (`soc`, `clay` or `primary`, kg m-3; `bs`, base saturation, %; `ph`,
   pH in water; `iron`, iron of the oxides as Fe, the
   dithionite-extractable iron, kg m-3; `esp`, exchangeable sodium, % of
-  the CEC; `NA` allowed; values at or below 0 are treated as missing,
-  since errors are on the log scale). `bs` and `ph` need the
-  exchangeable bases of the simulation (processes `"leaching"` or
-  `"biocycling"`), `iron` its iron oxides (process `"iron_oxides"`),
-  `esp` its exchangeable sodium (process `"sodium"`).
+  the CEC; `d14c`, the Delta-14C of the organic carbon, per mil; `NA`
+  allowed; values at or below 0, or for `d14c` at or below -1000, are
+  treated as missing, since errors are on the log scale, of
+  `1 + d14c / 1000` for `d14c`). `bs` and `ph` need the exchangeable
+  bases of the simulation (processes `"leaching"` or `"biocycling"`),
+  `iron` its iron oxides (process `"iron_oxides"`), `esp` its
+  exchangeable sodium (process `"sodium"`), `d14c` its radiocarbon
+  (process `"radiocarbon"`).
 
 - grid:
 

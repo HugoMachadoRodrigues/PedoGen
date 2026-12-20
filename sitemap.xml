@@ -23,6 +23,7 @@
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_pedons.html</loc></url>
+<url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_base_saturation.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_front.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_solubility.html</loc></url>
@@ -65,6 +66,7 @@
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_ph.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_fit.html</loc></url>
+<url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_redox_operator.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_saturation.html</loc></url>
 <url><loc>https://hugomachadorodrigues.github.io/PedoGen/reference/pg_sensitivity.html</loc></url>

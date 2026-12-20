@@ -68,9 +68,12 @@ pg_simulate(
 
   Optional initial state, a list of `[B, N]` tensors (`Cf`, `Cs`, `Cp`
   for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `Cd` for
-  the deep pool (default none), `P`, `Cl`, `Bx` for leaching and
-  biocycling, `Kc` for kaolinisation, `Gb` for gibbsite, `Fo` for iron
-  oxides, `Fp` for the iron of resistant primary minerals such as
+  the deep pool (default none), `Ci` for the carbon inherited from the
+  parent material (default `c_inh` in every layer when it is above 0),
+  `Rf`, `Rs`, `Rd`, `Ri` for their radiocarbon (default: modern, and
+  `f14_inh Ci` for the inherited carbon), `P`, `Cl`, `Bx` for leaching
+  and biocycling, `Kc` for kaolinisation, `Gb` for gibbsite, `Fo` for
+  iron oxides, `Fp` for the iron of resistant primary minerals such as
   magnetite and `Fg` for the iron of fast-weathering ones such as
   volcanic glass, `Cc` for calcite (with any sodium salts, molc m-3),
   `Na` for exchangeable sodium (part of `Bx`) and `Ns` for sodium salts
@@ -104,7 +107,11 @@ pg_simulate(
   needs `catena`) and `"capillary"` (salts brought up from a shallow
   water table,
   [`pg_capillary_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_capillary_input.md);
-  needs `leaching` and a water table in the forcing).
+  needs `leaching` and a water table in the forcing) and `"radiocarbon"`
+  (the 14C of the carbon pools, states `Rf`, `Rs` and `Rd`, with the
+  atmosphere up to the year of sampling of the forcing;
+  [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md);
+  needs `carbon`).
 
 - record_every:
 

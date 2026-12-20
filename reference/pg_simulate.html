@@ -150,6 +150,10 @@ of percolation for every profile.</p></dd>
 <dt id="arg-state">state<a class="anchor" aria-label="anchor" href="#arg-state"></a></dt>
 <dd><p>Optional initial state, a list of <code>[B, N]</code> tensors (<code>Cf</code>,
 <code>Cs</code>, <code>Cp</code> for the aggregate-occluded part of <code>Cs</code> (default <code>f_ag Cs</code>), <code>Cd</code> for the deep pool (default none),
+<code>Ci</code> for the carbon inherited from the parent material (default <code>c_inh</code>
+in every layer when it is above 0),
+<code>Rf</code>, <code>Rs</code>, <code>Rd</code>, <code>Ri</code> for their radiocarbon (default: modern, and
+<code>f14_inh Ci</code> for the inherited carbon),
 <code>P</code>, <code>Cl</code>, <code>Bx</code> for leaching and biocycling, <code>Kc</code> for
 kaolinisation, <code>Gb</code> for gibbsite, <code>Fo</code> for iron oxides, <code>Fp</code> for the
 iron of resistant primary minerals such as magnetite and <code>Fg</code> for the iron
@@ -180,7 +184,9 @@ CO2; needs <code>carbonates</code>) and <code>"catena"</code> (profiles chained 
 hillslope exchange water, bases and soil; needs <code>catena</code>) and
 <code>"capillary"</code> (salts brought up from a shallow water table,
 <code><a href="pg_capillary_input.html">pg_capillary_input()</a></code>; needs <code>leaching</code> and a water table in the
-forcing).</p></dd>
+forcing) and <code>"radiocarbon"</code> (the 14C of the carbon pools, states <code>Rf</code>,
+<code>Rs</code> and <code>Rd</code>, with the atmosphere up to the year of sampling of the
+forcing; <code><a href="pg_radiocarbon.html">pg_radiocarbon()</a></code>; needs <code>carbon</code>).</p></dd>
 
 
 <dt id="arg-record-every">record_every<a class="anchor" aria-label="anchor" href="#arg-record-every"></a></dt>

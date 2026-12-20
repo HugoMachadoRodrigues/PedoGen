@@ -8,7 +8,11 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Salts brought up from a shallow water table — pg_capillary_input"><meta name="description" content='Groundwater rises by capillarity from the water table and is taken up by
 roots or evaporates; its salts stay where the water leaves. The upward
 flux falls steeply with the depth of the water table wt (Gardner 1958):
-q = q_cap exp(-wt / z_cap) (m yr-1). The water carries c_gw molc m-3
+q = q_cap exp(-wt / z_cap) (m yr-1). A seasonal water table
+(pg_forcing(), wt_months) gives the mean of the flux over the
+periods of the year, each with its depth: a water table near the surface
+for a few months brings up more salt than one at its mean depth all
+year. The water carries c_gw molc m-3
 of cations, a share f_gw of them sodium; they are left in the layers
 above the water table in proportion to the root water uptake,
 exp(-z / zr). Percolation then carries them down again with the other
@@ -18,7 +22,11 @@ saline and sodic soils of valley floors and basins. See
 design/design.md, section 4.9.'><meta property="og:description" content='Groundwater rises by capillarity from the water table and is taken up by
 roots or evaporates; its salts stay where the water leaves. The upward
 flux falls steeply with the depth of the water table wt (Gardner 1958):
-q = q_cap exp(-wt / z_cap) (m yr-1). The water carries c_gw molc m-3
+q = q_cap exp(-wt / z_cap) (m yr-1). A seasonal water table
+(pg_forcing(), wt_months) gives the mean of the flux over the
+periods of the year, each with its depth: a water table near the surface
+for a few months brings up more salt than one at its mean depth all
+year. The water carries c_gw molc m-3
 of cations, a share f_gw of them sodium; they are left in the layers
 above the water table in proportion to the root water uptake,
 exp(-z / zr). Percolation then carries them down again with the other
@@ -89,7 +97,11 @@ design/design.md, section 4.9.'><meta property="og:image" content="https://hugom
     <p>Groundwater rises by capillarity from the water table and is taken up by
 roots or evaporates; its salts stay where the water leaves. The upward
 flux falls steeply with the depth of the water table <code>wt</code> (Gardner 1958):
-<code>q = q_cap exp(-wt / z_cap)</code> (m yr-1). The water carries <code>c_gw</code> molc m-3
+<code>q = q_cap exp(-wt / z_cap)</code> (m yr-1). A seasonal water table
+(<code><a href="pg_forcing.html">pg_forcing()</a></code>, <code>wt_months</code>) gives the mean of the flux over the
+periods of the year, each with its depth: a water table near the surface
+for a few months brings up more salt than one at its mean depth all
+year. The water carries <code>c_gw</code> molc m-3
 of cations, a share <code>f_gw</code> of them sodium; they are left in the layers
 above the water table in proportion to the root water uptake,
 <code>exp(-z / zr)</code>. Percolation then carries them down again with the other
@@ -139,6 +151,11 @@ saline and sodic soils of valley floors and basins. See
 <span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pg_capillary_input(pg_params(B = 3), f, g, dt = 100):</span> could not find function "pg_capillary_input"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">total</span><span class="op">$</span><span class="fu">sum</span><span class="op">(</span>dim <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fl">0.25</span>, <span class="fl">2</span><span class="op">)</span> <span class="co"># molc m-2 per 100 yr</span></span></span>
 <span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'x' not found</span>
+<span class="r-in"><span><span class="co"># at 0.3 m from January to April, at 3 m the rest of the year</span></span></span>
+<span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_forcing.html">pg_forcing</a></span><span class="op">(</span>wt_months <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pg_forcing(wt_months = rep(c(0.3, 3), c(4, 8))):</span> unused argument (wt_months = rep(c(0.3, 3), c(4, 8)))</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu">pg_capillary_input</span><span class="op">(</span><span class="fu"><a href="pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">s</span>, <span class="va">g</span>, dt <span class="op">=</span> <span class="fl">100</span><span class="op">)</span><span class="op">$</span><span class="va">total</span><span class="op">$</span><span class="fu">sum</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fl">0.25</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pg_capillary_input(pg_params(), s, g, dt = 100):</span> could not find function "pg_capillary_input"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

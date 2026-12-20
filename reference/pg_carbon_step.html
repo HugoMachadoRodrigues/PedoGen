@@ -96,7 +96,10 @@ state (<code>Cf = I / kf</code>, <code>Cs = h I / ks</code>).</p>
 <span>  depth <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  clay <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Cd <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  doc <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  doc <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  Ci <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  R <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  f_atm <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -144,13 +147,30 @@ protection).</p></dd>
 <dt id="arg-doc">doc<a class="anchor" aria-label="anchor" href="#arg-doc"></a></dt>
 <dd><p>With <code>Cd</code>: the <code>[B, N + 1, N]</code> operator of <code><a href="pg_doc_operator.html">pg_doc_operator()</a></code>.</p></dd>
 
+
+<dt id="arg-ci">Ci<a class="anchor" aria-label="anchor" href="#arg-ci"></a></dt>
+<dd><p>Optional state: the carbon inherited from the parent material,
+<code>[B, N]</code> (kg C m-3).</p></dd>
+
+
+<dt id="arg-r">R<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
+<dd><p>Optional radiocarbon of the pools: a list of <code>Rf</code>, <code>Rs</code> (and
+<code>Rd</code> with <code>Cd</code>, <code>Ri</code> with <code>Ci</code>), each pool times its fraction modern,
+<code>[B, N]</code> (kg C m-3). They take the same inputs, rates and transfers as the carbon and
+decay radioactively too (mean life 8267 yr); see <code><a href="pg_radiocarbon.html">pg_radiocarbon()</a></code>.</p></dd>
+
+
+<dt id="arg-f-atm">f_atm<a class="anchor" aria-label="anchor" href="#arg-f-atm"></a></dt>
+<dd><p>With <code>R</code>: fraction modern of the carbon input (the
+atmosphere), a number or a <code>[B, 1]</code> tensor.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with the new <code>Cf</code>, <code>Cs</code> (and <code>Cp</code>, <code>Cd</code> when given) and
+    <p>A list with the new <code>Cf</code>, <code>Cs</code> (and <code>Cp</code>, <code>Cd</code>, <code>Ci</code> when given) and
 <code>respired</code>, the carbon lost as CO2 during the step, <code>[B, N]</code> (kg C m-3);
 with <code>Cd</code>, <code>doc_out</code>, the dissolved carbon leached below the column
-during the step, length <code>B</code> (kg C m-2).</p>
+during the step, length <code>B</code> (kg C m-2); with <code>R</code>, the new <code>R</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -167,6 +187,9 @@ carbon (instead of CO2), moves down with the water and is sorbed below
 profile is deeper than the input, so the soil carbon becomes the sum of
 a shallow and a deep profile. What passes the base of the column is
 returned as <code>doc_out</code>.</p>
+<p>With <code>Ci</code> (the parameter <code>c_inh</code> above 0), the carbon inherited from the
+parent material: present from the start, it receives nothing and decays
+at <code>k_inh</code>, exactly (<code>dCi/dt = -k_inh Ci</code>).</p>
     </div>
 
     <div class="section level2">

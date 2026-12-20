@@ -2,6 +2,42 @@
 
 ## PedoGen (development version)
 
+- Carbon inherited from the parent material, off by default: `c_inh` kg
+  C m-3 in every layer at the start and in the parent material that
+  enters the column (state `Ci`), decaying at `k_inh`, with the fraction
+  modern `f14_inh` it was deposited with (state `Ri` with
+  `"radiocarbon"`).
+  [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
+  takes `Ci`, and
+  [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  adds a `soc_inherited` column.
+
+- New process `"radiocarbon"`: the 14C of the carbon pools (states `Rf`,
+  `Rs`, `Rd`), with radioactive decay and the atmosphere of
+  [`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md)
+  (Graven et al. 2017, Sierra 2018). The bomb carbon is added up to the
+  year of sampling (`pg_forcing(year = , zone = )`).
+  [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md)
+  gives the Delta-14C of each layer,
+  [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  a `d14c` column, and
+  [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md)
+  takes `d14c` observations, with errors on the log of the fraction
+  modern.
+  [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
+  takes the radiocarbon pools (`R`, `f_atm`), and the plough moves
+  radiocarbon with the carbon it releases.
+
+- A seasonal water table: `pg_forcing(wt_months = )`, a depth for each
+  period of the year. The capillary rise takes the mean of its flux over
+  the periods, and `wt` and `wt_amp` follow from the shallowest and
+  deepest period. A water table at the surface now leaves its capillary
+  salts in the top layer instead of none.
+  [`pg_counterfactual()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_counterfactual.md)
+  and
+  [`pg_trajectory()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_trajectory.md)
+  carry the monthly depths.
+
 - A deep carbon pool, off by default: the share `f_doc` of the decay of
   the fast pool leaves as dissolved organic carbon, is sorbed below over
   `lambda_doc`

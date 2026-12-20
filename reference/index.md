@@ -45,6 +45,10 @@ Read simulated profiles as horizons, stocks and gradients.
   : Downward transport and sorption of dissolved organic carbon
 - [`pg_aggregate_release()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_aggregate_release.md)
   : Release of aggregate-occluded carbon by the plough
+- [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md)
+  : Radiocarbon of the soil carbon
+- [`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md)
+  : Radiocarbon of the atmosphere
 - [`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)
   : Implicit operator for vertical diffusion (bioturbation)
 - [`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)

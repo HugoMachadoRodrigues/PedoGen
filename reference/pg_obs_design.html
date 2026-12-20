@@ -89,12 +89,14 @@ the profile each horizon belongs to.</p>
 <code>bottom</code> (cm, as in <code>aqp</code>) and one column per observed variable
 (<code>soc</code>, <code>clay</code> or <code>primary</code>, kg m-3; <code>bs</code>, base saturation, %; <code>ph</code>,
 pH in water; <code>iron</code>, iron of the oxides as Fe, the dithionite-extractable
-iron, kg m-3; <code>esp</code>, exchangeable sodium, % of the CEC; <code>NA</code> allowed;
-values at or below 0 are treated as missing, since errors are on the log
-scale). <code>bs</code> and <code>ph</code> need the exchangeable bases of the simulation
-(processes <code>"leaching"</code> or <code>"biocycling"</code>), <code>iron</code> its iron oxides
-(process <code>"iron_oxides"</code>), <code>esp</code> its exchangeable sodium (process
-<code>"sodium"</code>).</p></dd>
+iron, kg m-3; <code>esp</code>, exchangeable sodium, % of the CEC; <code>d14c</code>, the
+Delta-14C of the organic carbon, per mil; <code>NA</code> allowed; values at or
+below 0, or for <code>d14c</code> at or below -1000, are treated as missing, since
+errors are on the log scale, of <code>1 + d14c / 1000</code> for <code>d14c</code>). <code>bs</code> and
+<code>ph</code> need the exchangeable bases of the simulation (processes
+<code>"leaching"</code> or <code>"biocycling"</code>), <code>iron</code> its iron oxides (process
+<code>"iron_oxides"</code>), <code>esp</code> its exchangeable sodium (process <code>"sodium"</code>),
+<code>d14c</code> its radiocarbon (process <code>"radiocarbon"</code>).</p></dd>
 
 
 <dt id="arg-grid">grid<a class="anchor" aria-label="anchor" href="#arg-grid"></a></dt>
