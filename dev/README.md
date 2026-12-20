@@ -69,25 +69,27 @@ independent and can go in parallel.
      depth of free water in each month of the soil survey component of
      each pedon, for `_chemwt`;
    - `m5r_radiocarbon.R` (needs ISRaD and WorldClim): the radiocarbon
-     profiles of the region with their soil-forming factors, for `_cd14`;
+     profiles of the region with their soil-forming factors, for `_cd14`,
+     `_cdz14`, `_ci14`, `_ci14f` and `_ci14d`;
    - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
      header (about 7-10 min per fit with `_cz` and `_cl`; 15-25 min with
      `_czs`, `_clf`, `_geo`, `_dated`, `_cd`, `_chem`, `_chemdep`,
      `_chemph`, `_chemfe`, `_chemna` and `_chemnal`; about 40 min with
      `_cd14` and `_cdz14`; about 1 h with `_chemcap`, `_chemgw` and
-     `_chemwt` and 1.5 h with `_full`);
+     `_chemwt` and 1.5 h with `_full`, `_ci14`, `_ci14f` and `_ci14d`);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
    - `m5r_compare.R`: the variants `_itot`, `_lam`, `_chem`, `_chemdep`,
      `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_dated`,
-     `_cl`, `_clf`, `_cd`, `_cd14`, `_cdz14`, `_chemna`, `_chemnal`,
+     `_cl`, `_clf`, `_cd`, `_cd14`, `_cdz14`, `_ci14`, `_ci14f`,
+     `_ci14d`, `_chemna`, `_chemnal`,
      `_chemcap`, `_chemgw` and `_chemwt` against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
-   - `m5r_radiocarbon_eval.R` (after the `_cd`, `_cd14` and `_cdz14`
-     fits): the Delta-14C of the ISRaD profiles by depth and the fitted
-     deep pool.
+   - `m5r_radiocarbon_eval.R` (after the `_cd`, `_cd14`, `_cdz14`,
+     `_ci14`, `_ci14f` and `_ci14d` fits): the Delta-14C of the ISRaD profiles by
+     depth, the fitted deep pool and the inherited carbon.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the
      predictions of the held-out pedons averaged over their age prior
      (Gauss-Hermite, 7 nodes) instead of taken at its median.
@@ -96,6 +98,9 @@ independent and can go in parallel.
    - `sci_radiocarbon_ridge.R` (after fold 1 of `_cd14`): the deep pool
      along its ridge of equal stocks, and `kz`, without a refit; prints
      the likelihood of the stocks and of the radiocarbon.
+   - `sci_radiocarbon_age.R` (after `m5r_radiocarbon_eval.R`): the
+     Delta-14C error by soil age and depth, and the inherited carbon
+     fitted for each parent material.
    - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
      fits): the sodium error by water table and groundwater salinity.
 4. **M6, soil chemistry, colour and mineralogy:**

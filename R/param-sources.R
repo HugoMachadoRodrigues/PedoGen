@@ -89,7 +89,10 @@
     "f_gw",
     "f_doc",
     "lambda_doc",
-    "k_doc"
+    "k_doc",
+    "c_inh",
+    "k_inh",
+    "f14_inh"
   ),
   basis = c(
     "order of magnitude",
@@ -174,6 +177,9 @@
     "off",
     "order of magnitude",
     "order of magnitude",
+    "order of magnitude",
+    "order of magnitude",
+    "off",
     "order of magnitude",
     "order of magnitude",
     "off",
@@ -267,7 +273,10 @@
     "Half the cations sodium, as in saline-sodic groundwater of arid basins; fitted on the KSSL pedons in design.md 6.3 item 9.",
     "Default 0 (no deep pool). Dissolved organic carbon leaving the forest floor is of the order of 10-40 g C m-2 yr-1, a few to 15 % of the litter input (Michalzik et al. 2001, Biogeochemistry 52:173-205; Kalbitz et al. 2000, Soil Science 165:277-304); fitted on the KSSL pedons in design.md 6.3 item 10.",
     "Most dissolved organic carbon is sorbed by the mineral subsoil within decimetres to a metre below the forest floor (Kaiser and Kalbitz 2012, Soil Biology and Biochemistry 52:29-32); 0.3 m is in that range (design.md 4.1).",
-    "Subsoil carbon has radiocarbon ages of thousands of years (Trumbore 2000, Ecological Applications 10:399-411; Rumpel and Koegel-Knabner 2011, Plant and Soil 338:143-158); 1e-3 yr-1, a mean residence of 1000 yr, keeps the deep pool of the order of the slow pool when f_doc is a few per cent (design.md 4.1)."
+    "Subsoil carbon has radiocarbon ages of thousands of years (Trumbore 2000, Ecological Applications 10:399-411; Rumpel and Koegel-Knabner 2011, Plant and Soil 338:143-158); 1e-3 yr-1, a mean residence of 1000 yr, keeps the deep pool of the order of the slow pool when f_doc is a few per cent (design.md 4.1).",
+    "Default 0 (no inherited carbon). Alluvial and eolian sediments carry the carbon of the soils they were eroded from, and buried and alluvial subsoils hold carbon thousands of years old (Trumbore 2000, Ecological Applications 10:399-411; Chaopricha and Marin-Spiotta 2014, Soil Biology and Biochemistry 69:251-264); fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 12.",
+    "Carbon that survived erosion, transport and deposition is the stable part of the carbon of the soils upstream; 1e-4 yr-1, a mean residence of 10 000 yr, between the slow pool and the inert organic matter of RothC, which does not decay (Falloon et al. 1998, Soil Biology and Biochemistry 30:1207-1211) (design.md 4.1). The regional fits take 1.4e-5 to 5.6e-5 yr-1, and 6.6e-5 to 4.3e-4 next to the deep pool (design.md 6.3 item 12).",
+    "Eroded soil carbon mixes topsoil and subsoil carbon, of Delta-14C from about -100 to -500 per mil (Trumbore 2000); 0.5, -500 per mil, is the old end (design.md 4.1). The regional fits take 0.3 to 0.98, about the same for each parent material (design.md 6.3 item 12)."
   ),
   valid_for = c(
     "Not assessed",
@@ -356,7 +365,10 @@
     "soils over a shallow water table (process capillary, off by default)",
     "all soils (deep carbon, off by default)",
     "all soils (deep carbon, with f_doc)",
-    "all soils (deep carbon, with f_doc)"
+    "all soils (deep carbon, with f_doc)",
+    "soils on sediments: alluvium, loess, outwash (inherited carbon, off by default)",
+    "soils on sediments (inherited carbon, with c_inh)",
+    "soils on sediments (inherited carbon, with c_inh)"
   ),
   stringsAsFactors = FALSE
 )

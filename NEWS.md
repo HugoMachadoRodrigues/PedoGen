@@ -1,5 +1,11 @@
 # PedoGen (development version)
 
+* Carbon inherited from the parent material, off by default: `c_inh` kg C
+  m-3 in every layer at the start and in the parent material that enters
+  the column (state `Ci`), decaying at `k_inh`, with the fraction modern
+  `f14_inh` it was deposited with (state `Ri` with `"radiocarbon"`).
+  `pg_carbon_step()` takes `Ci`, and `pg_as_horizons()` adds a
+  `soc_inherited` column.
 * New process `"radiocarbon"`: the 14C of the carbon pools (states `Rf`,
   `Rs`, `Rd`), with radioactive decay and the atmosphere of
   `pg_atm14c()` (Graven et al. 2017, Sierra 2018). The bomb carbon is

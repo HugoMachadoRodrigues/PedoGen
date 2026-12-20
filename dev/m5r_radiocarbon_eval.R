@@ -2,13 +2,17 @@
 # under the regional fits of the carbon with depth (dev/m5r_run.R), fitted
 # on the carbon stocks of the pedons only, `_cd` (the deep pool of dissolved
 # carbon), and fitted with the Delta-14C of these profiles too, `_cd14` and
-# `_cdz14` (the deep pool, and the deep pool with decay slowed with depth).
+# `_cdz14` (the deep pool, and the deep pool with decay slowed with depth)
+# and `_ci14` (the deep pool and the carbon inherited from the parent
+# material; `_ci14f` with the radiocarbon of that carbon learned for each
+# pedon, `_ci14d` with the deep pool held at its `_cd14` values).
 # The fit on the stocks is run again with the radiocarbon process (the
 # atmosphere up to the year of sampling) at the ages of the profiles (dated,
 # else the parent-material prior); the others carry their own predictions
 # (at the fitted ages).
 # Writes dev/output/m5r_radiocarbon_eval.rds and prints the errors of
-# Delta-14C (per mil) by depth and the deep-pool parameters of each fold.
+# Delta-14C (per mil) by depth and the deep-pool parameters of each fold
+# (the median over the pedons of a parameter learned for each).
 # Usage (after the fits): Rscript dev/m5r_radiocarbon_eval.R
 devtools::load_all(quiet = TRUE)
 source("dev/m5r_common.R")
@@ -19,7 +23,9 @@ forcing_rc <- function(p) {
 BANDS <- c(-1, 10, 30, 60, 100, 200)
 rows <- list()
 pars <- list()
-MODELS <- c("known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14")
+MODELS <- c("known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14",
+            "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f",
+            "known_ci14d", "linear_ci14d")
 for (m in MODELS) for (k in 1:5) {
   f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
   if (!file.exists(f)) next
@@ -39,10 +45,12 @@ for (m in MODELS) for (k in 1:5) {
   e <- fit$estimates
   sh <- function(nm) {
     v <- if (is.null(e[[nm]])) fit$start[[nm]] else e[[nm]]
-    if (is.null(v)) NA_real_ else as.numeric(v[1])
+    if (is.null(v)) NA_real_ else stats::median(as.numeric(v))
   }
   pars[[length(pars) + 1]] <- data.frame(model = m, fold = k, f_doc = sh("f_doc"), lambda_doc = sh("lambda_doc"),
-                                         k_doc = sh("k_doc"), kz = sh("kz"), lambda = sh("lambda"))
+                                         k_doc = sh("k_doc"), kz = sh("kz"), lambda = sh("lambda"),
+                                         k_inh = sh("k_inh"), f14_inh = sh("f14_inh"),
+                                         c_inh = if (is.null(e$c_inh)) NA_real_ else stats::median(e$c_inh))
 }
 pred <- do.call(rbind, rows)
 pars <- do.call(rbind, pars)

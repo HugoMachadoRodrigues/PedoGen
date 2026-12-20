@@ -144,7 +144,10 @@
   list("f_gw", "capillary", "logit", 0.5, "-", "Share of sodium in the cations of the groundwater"),
   list("f_doc", "carbon", "identity", 0, "-", "Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; kept within 0 and 1 - h"),
   list("lambda_doc", "carbon", "log", 0.3, "m", "Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc)"),
-  list("k_doc", "carbon", "log", 1e-3, "yr-1", "Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr)")
+  list("k_doc", "carbon", "log", 1e-3, "yr-1", "Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr)"),
+  list("c_inh", "carbon", "identity", 0, "kg C m-3", "Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; kept at 0 or above"),
+  list("k_inh", "carbon", "log", 1e-4, "yr-1", "Decay rate of the inherited carbon Ci (mean residence 10 000 yr)"),
+  list("f14_inh", "carbon", "logit", 0.5, "-", "Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr)")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)

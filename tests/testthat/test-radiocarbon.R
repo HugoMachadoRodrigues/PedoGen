@@ -107,3 +107,38 @@ test_that("the plough moves radiocarbon with the carbon it releases", {
   expect_equal(num(out$Rs / out$Cs), rep(0.7, g$n), tolerance = 1e-12)
   expect_equal(num(out$Rf), num(s$Rf) + 0.7 * released, tolerance = 1e-12)
 })
+
+test_that("carbon inherited from the parent material decays with its own radiocarbon", {
+  skip_if_no_torch()
+  g <- pg_grid(1, 0.1)
+  pr <- c("carbon", "bioturbation", "radiocarbon")
+  plain <- pg_simulate(pg_params(), g, years = 1e4, steps = 40, processes = pr)
+  expect_null(plain$state$Ci)                       # off by default
+  p <- pg_params(c_inh = 3, k_inh = 1e-4, f14_inh = 0.5)
+  sim <- pg_simulate(p, g, years = 1e4, steps = 40, processes = pr)
+  # exact decay, uniform with depth, and no effect on the other pools
+  expect_equal(num(sim$state$Ci[1, ]), rep(3 * exp(-1), g$n), tolerance = 1e-10)
+  expect_equal(num(sim$state$Ri / sim$state$Ci), rep(0.5 * exp(-1e4 / 8267), g$n), tolerance = 1e-10)
+  expect_equal(num(sim$state$Cs), num(plain$state$Cs), tolerance = 1e-12)
+  # the carbon budget closes with the inherited stock at the start
+  expect_equal(num(sim$input + 3 * 1 - sim$respired - pg_stock(sim)), 0, tolerance = 1e-9)
+  # old carbon makes the subsoil older, more so where the young carbon is scarce
+  d_with <- num(pg_radiocarbon(sim))
+  d_without <- num(pg_radiocarbon(plain))
+  expect_true(all(d_with < d_without))
+  expect_lt(d_with[g$n] - d_without[g$n], d_with[1] - d_without[1])
+  h <- pg_as_horizons(sim, spc = FALSE)
+  expect_equal(h$soc_inherited, num(sim$state$Ci[1, ]), tolerance = 1e-10)
+  expect_equal(h$soc, num(sim$state$Cf + sim$state$Cs + sim$state$Ci)[seq_len(g$n)], tolerance = 1e-10)
+  # differentiable in its three parameters
+  q <- pg_params(c_inh = 2, k_inh = 2e-4, f14_inh = 0.6)
+  for (nm in c("c_inh", "k_inh", "f14_inh")) q[[nm]]$requires_grad_(TRUE)
+  s2 <- pg_simulate(q, g, years = 5000, steps = 20, forcing = pg_forcing(year = 2000), processes = pr)
+  obs <- data.frame(profile = 1, top = c(0, 50), bottom = c(10, 80), soc = c(20, 5), d14c = c(30, -300))
+  o <- pg_observe(s2, pg_obs_design(obs, g))
+  (o$d14c$sum() + o$soc$sum())$backward()
+  for (nm in c("c_inh", "k_inh", "f14_inh")) {
+    gr <- as.numeric(q[[nm]]$grad)
+    expect_true(is.finite(gr) && gr != 0, info = nm)
+  }
+})

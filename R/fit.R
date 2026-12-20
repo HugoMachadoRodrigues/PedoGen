@@ -111,7 +111,7 @@ pg_observe <- function(x, design, vars = design$vars, params = NULL) {
       # exchangeable sodium percentage of the horizon
       esp = avg(s$Na) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
       # Delta-14C of the carbon of the horizon: its radiocarbon over its carbon
-      d14c = (avg(s$Rf + s$Rs + (if (is.null(s$Rd)) 0 else s$Rd)) /
+      d14c = (avg(s$Rf + s$Rs + (if (is.null(s$Rd)) 0 else s$Rd) + (if (is.null(s$Ri)) 0 else s$Ri)) /
                 avg(soc_of(s))$clamp(min = 1e-12) - 1) * 1000,
       avg(state_var(s, v))
     )

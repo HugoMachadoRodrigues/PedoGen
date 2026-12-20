@@ -2,7 +2,7 @@
 .tau14 <- 8267
 
 # One step of the radiocarbon of the pools, `R` a list of `Rf`, `Rs` (and
-# `Rd`): carbon times its 14C ratio to the standard (fraction modern),
+# `Rd`, `Ri`): carbon times its 14C ratio to the standard (fraction modern),
 # kg C m-3. They follow the carbon pools (same inputs, rates and transfers)
 # and also decay radioactively; `I14` is the input times the fraction
 # modern of the atmosphere. What each pool passes on is its biological
@@ -23,6 +23,8 @@ radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL) {
     ed <- torch::torch_exp(-ad * dt)
     out$Rd <- R$Rd * ed + moved[, seq_len(ncol(R$Rd))] / dt / ad * (1 - ed)
   }
+  # inherited carbon: no input, biological and radioactive decay
+  if (!is.null(R$Ri)) out$Ri <- R$Ri * torch::torch_exp(-(p$k_inh$unsqueeze(2) + lam) * dt)
   out
 }
 
@@ -104,8 +106,9 @@ radiocarbon_bomb <- function(state, p, input, depth, grid, forcing, doc = NULL) 
 #' record of [pg_atm14c()] up to the year of sampling (`pg_forcing(year =
 #' )`), when one is given. Radioactive decay (mean life 8267 yr) ages the
 #' carbon that stays: -100 per mil is about 870 years, -500 per mil 5700.
-#' Old carbon at depth, the slow and the deep pools, gives the negative
-#' values of subsoils; the bomb carbon of the last decades, the positive
+#' Old carbon at depth, the slow and the deep pools and the carbon
+#' inherited from the parent material (fraction modern `f14_inh` when
+#' deposited), gives the negative values of subsoils; the bomb carbon of the last decades, the positive
 #' values of the topsoil.
 #'
 #' @param x A `pg_sim` (run with `"radiocarbon"`) or a state list with
@@ -126,6 +129,7 @@ pg_radiocarbon <- function(x) {
   }
   R <- s$Rf + s$Rs
   if (!is.null(s$Rd)) R <- R + s$Rd
+  if (!is.null(s$Ri)) R <- R + s$Ri
   C <- soc_of(s)
   out <- (R / C$clamp(min = 1e-12) - 1) * 1000
   torch::torch_where(C > 1e-12, out, torch::torch_full_like(out, NaN))

@@ -137,6 +137,26 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   its decay (`k_doc`) set its stock through their ratio, but its age
   through `k_doc` alone. Fitted on the ISRaD profiles of the region in
   section 6.3 item 11.
+- Carbon inherited from the parent material, state `Ci` [kg C m^-3]
+  (since 2026-12-20; off by default, `c_inh` = 0). Sediments carry the
+  carbon of the soils they were eroded from, and alluvial and buried
+  subsoils hold carbon thousands of years old (Chaopricha and
+  Marin-Spiotta 2014). `c_inh` is in every layer at the start and in the
+  parent material that enters the column (erosion, creep). It receives
+  nothing and decays at `k_inh`, exactly (1e-4 yr-1, between the slow
+  pool and the inert organic matter of RothC, which does not decay;
+  Falloon et al. 1998). Its radiocarbon starts at `f14_inh` times its
+  carbon (0.5, -500 per mil) and decays radioactively too, so after `t`
+  years its fraction modern is `f14_inh exp(-t / 8267)`: the parent
+  carbon of an old soil is radiocarbon-dead. Unlike the deep pool it does
+  not need time to fill: it is there from the start and only falls. In a
+  1 m column after 10 kyr, `c_inh` = 3 kg C m-3 takes Delta-14C from -26
+  to -47 per mil at the surface and from -28 to -756 at the base, where
+  the young carbon is scarce. Fitted on the KSSL pedons and the ISRaD
+  profiles in section 6.3 item 12: it accounts for the old subsoil carbon
+  of soils younger than 100 kyr, not for that of older soils, where it has
+  decayed. Fitted alone it takes the place of the deep pool; held next to
+  the deep pool it improves the carbon of the chronosequences.
 
 ### 4.2 Bioturbation (v0)
 
@@ -1883,15 +1903,94 @@ What it shows:
       older than their soil. The subsoil carbon of alluvium came with the
       sediment; every simulated soil starts without carbon.
 
+12. **Carbon inherited from the parent material** (2026-12-20; suffixes
+    `_ci14`, `_ci14f` and `_ci14d`; section 15 of
+    `design/m5-regional-results.md`). The answer to the first Next of
+    item 11: `_cd14` with the pool `Ci` of section 4.1, `c_inh` learned
+    from the factors (started from 1 kg C m-3), `k_inh` and `f14_inh`
+    shared (`_ci14`); with `f14_inh` learned from the factors too
+    (`_ci14f`); or with the deep pool held at the values of the `_cd14`
+    fit of the same fold and age model (`_ci14d`). Delta-14C bias over
+    the 507 horizons of the ISRaD profiles, per mil.
+
+    | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Delta-14C bias |
+    |---|---|---|---|---|---|
+    | known ages, `_cd14` | 0.839 | 0.611 | 0.668 | 1.035 | +151 |
+    | + inherited carbon (`_ci14`) | 0.817 | 0.612 | 0.792 | 1.039 | +69 |
+    | + `f14_inh` from the factors (`_ci14f`) | 0.817 | 0.612 | 0.792 | 1.039 | +68 |
+    | + the deep pool of `_cd14` held (`_ci14d`) | 0.833 | 0.612 | 0.632 | 1.036 | +120 |
+    | latent ages, `_cd14` | 0.878 | 0.810 | 0.647 | 0.720 | +140 |
+    | + `_ci14` | 0.887 | 0.660 | 1.032 | 0.935 | +72 |
+    | + `_ci14f` | 0.887 | 0.660 | 1.031 | 0.935 | +68 |
+    | + `_ci14d` | 0.881 | 0.772 | 0.597 | 0.835 | +107 |
+    | random forest | 0.748 | 0.565 | 0.709 | 1.160 | |
+
+    - **Fitted alone, the inherited carbon replaces the deep pool.** In 9
+      of the 10 `_ci14` fits `f_doc` falls below 0, where it has no
+      gradient, and the deep pool is off. `c_inh` is 1.3-3.8 kg C m-3 by
+      parent material with fixed ages and 2.4-5.1 with latent ages (0 on
+      glacial till in every fold), `k_inh` 1.4e-5-4.1e-5 and 5.3e-5-5.6e-5
+      yr-1 (mean residence 18-73 kyr), `f14_inh` 0.60-0.98. The
+      Delta-14C bias halves (RMSE 231 to 217 per mil with fixed ages, 221
+      to 195 with latent ages) and SOC in space improves with fixed ages
+      (0.839 to 0.817). With latent ages the training ages stay nearer
+      their prior (median 0.72-0.90 of it, 0.62-0.94 with `_cd14`) and
+      clay in space falls from 0.810 to 0.660, in all five folds. But the
+      chronosequences lose their carbon (SOC in time 0.668 to 0.792 and
+      0.647 to 1.032, too low at all four): the inherited carbon only
+      falls, and on their older surfaces it has gone, where the deep pool
+      kept filling. The training pedons, 10-20 kyr old, do not tell a
+      pool that fills from one that drains. With latent ages clay in time
+      worsens too (0.720 to 0.935, too low at all four, most on the
+      Cowlitz and Merced terraces).
+    - **By soil age** (`dev/sci_radiocarbon_age.R`; the ages of the ISRaD
+      profiles, dated or from the prior). Below 60 cm the bias of
+      `_cd14` is about +200 per mil on soils younger than 30 kyr and +300
+      at 30-100 kyr; with `_ci14` and latent ages it is +11 (below 5 kyr),
+      -11 (5-30 kyr) and +6 (30-100 kyr), with fixed ages +75, -147 and
+      +161. On the 21 dated profiles older than 100 kyr (the Merced
+      terraces, ISRaD entries Baisden_2007 and Harden_1987; the Cowlitz
+      River terraces, Lawrence_2015; the marine terraces near Santa Cruz
+      and Cape Mendocino, Masiello_2004 and Lawrence_2021) the bias stays
+      at +350 to +390 in every variant: their old subsoil carbon is that
+      of the soil, held by its minerals (Torn et al. 1997, Masiello et
+      al. 2004). In the topsoil (0-10 cm) the bias goes from +20 to -24
+      with `_ci14`: `c_inh` is the same at every depth.
+    - **`f14_inh` from the factors (`_ci14f`)** changes little: alluvium
+      takes 0.86-0.95 against 0.97-0.99 for loess with fixed ages, the
+      RMSE of Delta-14C moves by 1 per cent, and SOC and clay do not move.
+    - **With the deep pool of `_cd14` held (`_ci14d`)** the inherited
+      carbon becomes a supplement: `c_inh` goes to the residual soils
+      (3.5-8.6 kg C m-3 with fixed ages, 6.6-14.4 with latent ages) and is
+      0 on loess in 8 of the 10 fits, `k_inh` 6.6e-5-4.3e-4 yr-1 (mean
+      residence 2-15 kyr), `f14_inh` 0.29-0.91. The radiocarbon improves
+      less (bias at 1-2 m +402 and +391, against +430 and +415) but SOC
+      improves in space and in time at once: with fixed ages 0.839 to
+      0.833 and 0.668 to 0.632, the best in time of the report, with clay
+      unchanged. With latent ages SOC in time is 0.597, but clay trades
+      space (0.810 to 0.772) for time (0.720 to 0.835). The carbon of the
+      ISRaD profiles improves too (RMSLE 0.756 to 0.746 and 0.705 to
+      0.679). A pool of a few thousand years on residuum is closer to the
+      slow carbon of the soil than to carbon brought in with a sediment:
+      held next to the deep pool, `Ci` fills what the two pools leave.
+
 **Limits.**
-- Carbon in space stays behind the forest (0.84 against 0.75) though in
-  time the deep pool is ahead (0.65-0.67 against 0.71): what is left is
-  the error between sites, which follows clay and parent material.
-- Subsoil carbon is too young: -36 per mil against -470 at 1-2 m. Neither
-  a deep pool nor decay slowed with depth reconciles the stocks with the
-  radiocarbon; the old carbon of the alluvial subsoils is inherited from
-  the sediment, which the model does not carry. The radiocarbon holds the
-  latent ages, so with it the deep pool no longer trades with the age.
+- Carbon in space stays behind the forest (0.82-0.83 against 0.75)
+  though in time the deep pool with the inherited carbon is ahead
+  (0.60-0.63 against 0.71): what is left is the error between sites,
+  which follows clay and parent material.
+- The subsoil carbon of old soils is too young: on the dated terraces
+  older than 100 kyr (21 profiles) the bias below 60 cm stays at +350 to
+  +390 per mil with or without the inherited carbon, which has decayed
+  there. Their old carbon is that of the soil, held by its minerals, and
+  no pool of the model turns over that slowly. On younger soils the
+  inherited carbon closes the gap, but fitted alone it takes the place of
+  the deep pool and the old soils of the chronosequences lose their
+  carbon (SOC in time 0.79-1.03); held next to the deep pool (`_ci14d`) it
+  closes less of the gap. The topsoil gets too old (bias -25 per mil at
+  0-10 cm with `_ci14`): `c_inh` is the same at every depth. The
+  radiocarbon holds the latent ages, so with it the carbon pools no
+  longer trade with the age.
 - Ages are measured on few pedons: the cosmogenic ages reach 27, all on
   glacial units, and map units date the deposit, not the surface.
 - Sodic soils: the seasonal water table of the soil survey and the
@@ -1899,12 +1998,19 @@ What it shows:
   half as much too low), but the wet, saline soils that stay non-sodic get
   sodium too.
 - Shared parameters kept at 0 or above by a clamp (`kz`, `f_doc`) have no
-  gradient below 0: a fit that crosses 0 stays there.
+  gradient below 0: a fit that crosses 0 stays there (`f_doc` in 9 of the
+  10 `_ci14` fits).
 
 **Next.**
-- Inherited carbon: the carbon of the parent material and its radiocarbon
-  (fraction modern) in the initial state, for alluvial and eolian
-  deposits, fitted on the ISRaD profiles.
+- Mineral-associated carbon on old surfaces: a passive pool whose
+  capacity grows with the short-range-order minerals and iron oxides of
+  the soil (Torn et al. 1997, Masiello et al. 2004), fitted on the dated
+  terraces among the ISRaD profiles.
+- Inherited carbon that changes with depth (the stratified carbon of
+  floodplains, buried A horizons) instead of one value for the column.
+- The deep pool and the inherited carbon fitted together on soils of all
+  ages (the dated terraces of the ISRaD profiles and the chronosequences
+  in the training set), with `f_doc` on a scale that keeps a gradient.
 - The drainage and irrigation of the soil survey and the gypsum of the
   horizons, for the wet, saline soils that stay non-sodic.
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
@@ -2149,8 +2255,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   under a landform prior, spatial blocks (section 6.3). Done, with iron,
   pH, base saturation, sodium, capillary salts, a deep carbon pool,
   measured groundwater, dated surfaces, the seasonal water table of the
-  soil survey and subsoil radiocarbon (items 7-11). Next: inherited
-  carbon of the sediments, the drainage of the sodic soils.
+  soil survey, subsoil radiocarbon and the carbon inherited from the
+  sediments (items 7-12). Next: the mineral carbon of old surfaces, the
+  drainage of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron

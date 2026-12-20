@@ -25,7 +25,10 @@
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
 #'   `Cs`, `Cp` for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `Cd` for the deep pool (default none),
-#'   `Rf`, `Rs`, `Rd` for their radiocarbon (default: modern),
+#'   `Ci` for the carbon inherited from the parent material (default `c_inh`
+#'   in every layer when it is above 0),
+#'   `Rf`, `Rs`, `Rd`, `Ri` for their radiocarbon (default: modern, and
+#'   `f14_inh Ci` for the inherited carbon),
 #'   `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
 #'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
 #'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
@@ -174,12 +177,20 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   # the deep pool of sorbed dissolved carbon, when f_doc is set
   deep <- run[["carbon"]] && uses(params$f_doc)
   if (deep && is.null(state$Cd)) state$Cd <- torch::torch_zeros_like(state$Cl)
-  # radiocarbon of the pools: the carbon present at the start is modern
+  # the carbon of the parent material (sediment), when c_inh is set: in
+  # every layer at the start, and in the parent material that enters
+  if (run[["carbon"]] && uses(params$c_inh) && is.null(state$Ci)) {
+    state$Ci <- params$c_inh$clamp(min = 0)$unsqueeze(2) * torch::torch_ones_like(state$Cl)
+  }
+  inherit <- run[["carbon"]] && !is.null(state$Ci)
+  # radiocarbon of the pools: the carbon present at the start is modern,
+  # the inherited carbon has the fraction modern it was deposited with
   radio <- run[["radiocarbon"]]
   if (radio) {
     if (is.null(state$Rf)) state$Rf <- state$Cf$clone()
     if (is.null(state$Rs)) state$Rs <- state$Cs$clone()
     if (deep && is.null(state$Rd)) state$Rd <- state$Cd$clone()
+    if (inherit && is.null(state$Ri)) state$Ri <- params$f14_inh$unsqueeze(2) * state$Ci
   }
   if (run[["carbonates"]] && is.null(state$Cc)) state$Cc <- torch::torch_zeros_like(state$Cl)
   if (run[["sodium"]] && is.null(state$Na)) state$Na <- torch::torch_zeros_like(state$Cl)
@@ -265,8 +276,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
       out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp, depth = depth_k, clay = state$Cl,
-                            Cd = state$Cd, doc = if (deep) doc_op,
-                            R = if (radio) state[intersect(c("Rf", "Rs", "Rd"), names(state))])
+                            Cd = state$Cd, doc = if (deep) doc_op, Ci = if (inherit) state$Ci,
+                            R = if (radio) state[intersect(c("Rf", "Rs", "Rd", "Ri"), names(state))])
       state$Cf <- out$Cf
       if (radio) state[names(out$R)] <- out$R
       state$Cs <- out$Cs
@@ -275,6 +286,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
         state$Cd <- out$Cd
         budget$doc_leached <- budget$doc_leached + out$doc_out
       }
+      if (inherit) state$Ci <- out$Ci
       # the plough exposes the carbon occluded in the aggregates it breaks
       if (run[["tillage"]]) state <- pg_aggregate_release(state, params, grid, dt_step)
       budget$respired <- budget$respired + out$respired$sum(dim = 2) * grid$dz
@@ -444,7 +456,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
         out <- pg_erosion_apply(erosion, state[[v]], parent[[v]])
         state[[v]] <- out$x
         if (v %in% c("P", "Cl")) budget$soil_eroded <- budget$soil_eroded + out$eroded
-        if (v %in% c("Cf", "Cs", "Cd")) budget$carbon_eroded <- budget$carbon_eroded + out$eroded
+        if (v %in% c("Cf", "Cs", "Cd", "Ci")) budget$carbon_eroded <- budget$carbon_eroded + out$eroded
       }
     }
     if (i %% every == 0L || i == n_steps) {

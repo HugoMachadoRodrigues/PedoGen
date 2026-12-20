@@ -15,6 +15,7 @@ pg_carbon_step(
   clay = NULL,
   Cd = NULL,
   doc = NULL,
+  Ci = NULL,
   R = NULL,
   f_atm = 1
 )
@@ -43,16 +44,19 @@ protection).}
 
 \item{doc}{With \code{Cd}: the \verb{[B, N + 1, N]} operator of \code{\link[=pg_doc_operator]{pg_doc_operator()}}.}
 
+\item{Ci}{Optional state: the carbon inherited from the parent material,
+\verb{[B, N]} (kg C m-3).}
+
 \item{R}{Optional radiocarbon of the pools: a list of \code{Rf}, \code{Rs} (and
-\code{Rd} with \code{Cd}), each pool times its fraction modern, \verb{[B, N]} (kg C
-m-3). They take the same inputs, rates and transfers as the carbon and
+\code{Rd} with \code{Cd}, \code{Ri} with \code{Ci}), each pool times its fraction modern,
+\verb{[B, N]} (kg C m-3). They take the same inputs, rates and transfers as the carbon and
 decay radioactively too (mean life 8267 yr); see \code{\link[=pg_radiocarbon]{pg_radiocarbon()}}.}
 
 \item{f_atm}{With \code{R}: fraction modern of the carbon input (the
 atmosphere), a number or a \verb{[B, 1]} tensor.}
 }
 \value{
-A list with the new \code{Cf}, \code{Cs} (and \code{Cp}, \code{Cd} when given) and
+A list with the new \code{Cf}, \code{Cs} (and \code{Cp}, \code{Cd}, \code{Ci} when given) and
 \code{respired}, the carbon lost as CO2 during the step, \verb{[B, N]} (kg C m-3);
 with \code{Cd}, \code{doc_out}, the dissolved carbon leached below the column
 during the step, length \code{B} (kg C m-2); with \code{R}, the new \code{R}.
@@ -80,6 +84,10 @@ carbon (instead of CO2), moves down with the water and is sorbed below
 profile is deeper than the input, so the soil carbon becomes the sum of
 a shallow and a deep profile. What passes the base of the column is
 returned as \code{doc_out}.
+
+With \code{Ci} (the parameter \code{c_inh} above 0), the carbon inherited from the
+parent material: present from the start, it receives nothing and decays
+at \code{k_inh}, exactly (\verb{dCi/dt = -k_inh Ci}).
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}

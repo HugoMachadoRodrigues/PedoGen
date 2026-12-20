@@ -22,8 +22,9 @@ times fraction modern. The pools start at the fraction modern 1 (the
 standard) and take the atmosphere of their time: 1 before 1850, then the
 record of \code{\link[=pg_atm14c]{pg_atm14c()}} up to the year of sampling (\code{pg_forcing(year = )}), when one is given. Radioactive decay (mean life 8267 yr) ages the
 carbon that stays: -100 per mil is about 870 years, -500 per mil 5700.
-Old carbon at depth, the slow and the deep pools, gives the negative
-values of subsoils; the bomb carbon of the last decades, the positive
+Old carbon at depth, the slow and the deep pools and the carbon
+inherited from the parent material (fraction modern \code{f14_inh} when
+deposited), gives the negative values of subsoils; the bomb carbon of the last decades, the positive
 values of the topsoil.
 }
 \examples{
