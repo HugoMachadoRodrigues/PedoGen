@@ -37,6 +37,8 @@ code of the clone. `PG_THREADS` sets the torch threads of a run (default 2).
 | Water Quality Portal: specific conductance and sodium of the wells of the three states (Result and Station tables) | `m5r_groundwater.R` | downloaded by the script into `dev/output/groundwater/` (`wqp_*.zip`) | 6 MB |
 | Equilibrium water-table depth, North America, 30 arc-seconds (Fan et al. 2017), `NAMERICA_WTD_annualmean.nc` | `m5r_groundwater.R`, where no well is near | downloaded by the script (thredds-gfnl.usc.es) into `dev/output/groundwater/` | 69 MB |
 | Cosmogenic exposure ages, expage-202610 (Heyman; expage.github.io, CC0), `expage-202610.txt` | `m5r_dated_ages.R` (the `_dated` variant) | from expage.github.io, into `dev/output/expage/` | 4 MB |
+| SSURGO through Soil Data Access (USDA-NRCS, sdmdataaccess.sc.egov.usda.gov): the map unit under each pedon, its components, their monthly soil moisture (`comonth`, `cosoilmoist`) and the map-unit water-table aggregates (`muaggatt`) | `m5r_seasonal_wt.R` (the `_chemwt` variant) | queried by the script into `dev/output/ssurgo/` (csv) | 1 MB |
+| International Soil Radiocarbon Database (Lawrence et al. 2020), `ISRaD_extra.rda`; atmospheric 14C `Graven_2017.rda` and `future14C.rda` | `m5r_radiocarbon.R` (the `_cd14` variant), `data-raw/atm14c.R` | from github.com/International-Soil-Radiocarbon-Database/ISRaD, branch main (`ISRaD_data_files/database/`, `Rpkg/data/`), into `dev/output/israd/` | 3 MB |
 | NADP/NTN rain chemistry, 17 stations | `m6_deposition_fit.R` | the station means are written in the script (read from nadp.slh.wisc.edu) | none to download |
 
 ## Order of the runs
@@ -63,25 +65,39 @@ independent and can go in parallel.
    - `m5r_groundwater.R` (downloads its data): the water-table depth and
      the salinity and sodium of the groundwater near each pedon, for
      `_chemgw`;
+   - `m5r_seasonal_wt.R` (after `m5r_groundwater.R`; queries SSURGO): the
+     depth of free water in each month of the soil survey component of
+     each pedon, for `_chemwt`;
+   - `m5r_radiocarbon.R` (needs ISRaD and WorldClim): the radiocarbon
+     profiles of the region with their soil-forming factors, for `_cd14`;
    - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
      header (about 7-10 min per fit with `_cz` and `_cl`; 15-25 min with
      `_czs`, `_clf`, `_geo`, `_dated`, `_cd`, `_chem`, `_chemdep`,
-     `_chemph`, `_chemfe`, `_chemna` and `_chemnal`; about 1 h with
-     `_chemcap` and `_chemgw` and 1.5 h with `_full`);
+     `_chemph`, `_chemfe`, `_chemna` and `_chemnal`; about 40 min with
+     `_cd14` and `_cdz14`; about 1 h with `_chemcap`, `_chemgw` and
+     `_chemwt` and 1.5 h with `_full`);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
    - `m5r_compare.R`: the variants `_itot`, `_lam`, `_chem`, `_chemdep`,
      `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_dated`,
-     `_cl`, `_clf`, `_cd`, `_chemna`, `_chemnal`, `_chemcap` and `_chemgw`
-     against
+     `_cl`, `_clf`, `_cd`, `_cd14`, `_cdz14`, `_chemna`, `_chemnal`,
+     `_chemcap`, `_chemgw` and `_chemwt` against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
+   - `m5r_radiocarbon_eval.R` (after the `_cd`, `_cd14` and `_cdz14`
+     fits): the Delta-14C of the ISRaD profiles by depth and the fitted
+     deep pool.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the
      predictions of the held-out pedons averaged over their age prior
      (Gauss-Hermite, 7 nodes) instead of taken at its median.
    - `sci_geol_ages.R` (after `m5r_geol_ages.R`): the held-out pedons
      predicted with the geologic age priors, without a refit.
+   - `sci_radiocarbon_ridge.R` (after fold 1 of `_cd14`): the deep pool
+     along its ridge of equal stocks, and `kz`, without a refit; prints
+     the likelihood of the stocks and of the radiocarbon.
+   - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
+     fits): the sodium error by water table and groundwater salinity.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);

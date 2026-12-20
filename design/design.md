@@ -112,6 +112,31 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   At the default rates (2 m column, 10 kyr), `f_doc` = 0.01 raises the
   log carbon at 1 m from -2.5 to -0.3 and changes the topsoil by 0.02.
   Fitted on the KSSL pedons in section 6.3 item 10.
+- Radiocarbon, states `Rf`, `Rs`, `Rd` [kg C m^-3] (process
+  `"radiocarbon"`, since 2026-12-19; `pg_radiocarbon()`). Each pool
+  carries its carbon times its fraction modern (the 14C ratio to the
+  standard). The radiocarbon pools take the same inputs, rates and
+  transfers as the carbon and also decay radioactively (mean life 8267
+  yr), exactly over the step: a pool of rate `k` loses `(k + 1/8267) R`,
+  of which it passes on the biological share `k / (k + 1/8267)` (to the
+  slow pool, to the dissolved carbon). The input takes the fraction modern
+  of the atmosphere. Before 1850 that is 1, the standard. The bomb carbon
+  of the last decades cannot follow steps of centuries, but the model is
+  linear in its radiocarbon. So the run takes a constant atmosphere, and
+  the response to the atmosphere above the standard since 1850
+  (`pg_atm14c()`: Graven et al. 2017 to 2015, the projection of Sierra
+  2018 to 2025) is added year by year up to the year of sampling
+  (`pg_forcing(year = )`), with the rates, inputs and carbon of the final
+  state and no transport over these decades. Delta-14C of a layer is
+  `1000 (R / C - 1)`, and of a horizon the carbon-weighted mean (`d14c`
+  in `pg_obs_design()`). Its errors are on the log of the fraction modern,
+  which is minus the radiocarbon age over 8267 yr. A pool fed by a modern
+  atmosphere at steady state holds the fraction `k / (k + 1/8267)`: -100
+  per mil means a mean age of about 900 yr, -500 per mil 8000 yr. This
+  separates what stocks cannot: the input to the deep pool (`f_doc`) and
+  its decay (`k_doc`) set its stock through their ratio, but its age
+  through `k_doc` alone. Fitted on the ISRaD profiles of the region in
+  section 6.3 item 11.
 
 ### 4.2 Bioturbation (v0)
 
@@ -968,7 +993,15 @@ product `q_cap c_gw` sets the salt flux; the water itself does not enter
 the water balance of the other processes. `pg_drainage_water_table()`
 gives a mean water-table depth for each drainage class of the Soil Survey
 Manual (6, 5, 4, 1.5, 1, 0.5 and 0.2 m from excessively to very poorly
-drained) when it was not measured. In a test column at 16 degC, 0.25 m of
+drained) when it was not measured. A seasonal water table (since
+2026-12-19; `pg_forcing(wt_months = )`, a depth for each period of the
+year) gives the mean over the periods of the flux, each period with its
+salts left above its own water table. The flux falls exponentially with
+depth, so a few months near the surface bring up more salt than the mean
+depth all year: at 0.3 m for four months and 3 m the rest of the year,
+with the defaults, 0.18 m yr-1 against 0.015 at the mean depth of 2.1 m.
+A water table at the surface leaves its salts in the top layer. Fitted
+on the KSSL pedons in section 6.3 item 11. In a test column at 16 degC, 0.25 m of
 rain and 0.01 m yr-1 of percolation, a water table at 1 m or less makes
 the whole column sodic within 2000 yr; at 5 m it leaves it as without the
 process. Fitted on the KSSL pedons in section 6.3 item 9.
@@ -1775,24 +1808,105 @@ What it shows:
       0.015: measured ages help where they exist, and they exist on 2 % of
       the pedons.
 
+11. **A seasonal water table and subsoil radiocarbon** (2026-12-19;
+    suffixes `_chemwt`, `_cd14` and `_cdz14`; section 14 of
+    `design/m5-regional-results.md`). The two answers to the Next of item
+    10.
+
+    | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Space: ESP | Time: ESP |
+    |---|---|---|---|---|---|---|
+    | known ages, deep carbon (`_cd`) | 0.836 | 0.614 | 0.670 | 1.023 | | |
+    | + radiocarbon of 116 profiles (`_cd14`) | 0.839 | 0.611 | 0.668 | 1.035 | | |
+    | + decay slowed with depth (`_cdz14`) | 0.840 | 0.611 | 0.668 | 1.035 | | |
+    | measured groundwater (`_chemgw`) | 0.864 | 0.635 | 0.755 | 0.872 | 1.35 | 1.31 |
+    | + seasonal water table (`_chemwt`) | 0.862 | 0.635 | 0.758 | 0.881 | 1.38 | 1.36 |
+    | latent ages, `_cd` | 0.876 | 0.963 | 0.675 | 0.749 | | |
+    | + `_cd14` | 0.878 | 0.810 | 0.647 | 0.720 | | |
+    | + `_cdz14` | 0.878 | 0.809 | 0.649 | 0.720 | | |
+    | latent ages, `_chemgw` | 0.869 | 0.681 | 0.754 | 0.699 | 1.31 | 1.34 |
+    | + `_chemwt` | 0.870 | 0.682 | 0.752 | 0.690 | 1.37 | 1.38 |
+    | random forest | 0.748 | 0.565 | 0.709 | 1.160 | 0.96 | 1.08 |
+
+    - **Seasonal water table** (section 4.9; `dev/m5r_seasonal_wt.R`).
+      Each pedon takes the soil survey component of its map unit (SSURGO,
+      Soil Data Access) with the name of its series (964 pedons), else the
+      largest; the depth of free water in each month is the top of its
+      shallowest wet layer. 427 pedons are wet in some month; the survey
+      records the months only where a water table comes within 2 m, and
+      the other months take the aquifer depth of item 10, at least 2 m.
+      The salts of the groundwater are those of `_chemgw`. Wet months and
+      saline wells (above 1000 uS cm-1) together mark the sodic soils: 26
+      of 37 such pedons are sodic, against 37 of 97 near saline wells
+      without wet months, 34 of 205 wet near fresher wells and 58 of 422
+      with neither. The fit keeps the rise small (`q_cap` 0.003-0.18 m
+      yr-1, `z_cap` 0.06-0.34 m). The sodic horizons (pedons whose largest
+      ESP is 15 or more) are half as much too low: bias -0.68 to -0.41
+      with fixed ages, -0.53 to -0.16 with latent ages (the wet ones -0.98
+      to -0.82 and -0.76 to -0.42). But the horizons near saline wells
+      now get too much sodium on average (bias -0.11 to +0.58 where wet,
+      +0.74 to +0.99 elsewhere, fixed ages), and the ESP error grows
+      (1.35 to 1.38, 1.31 to 1.37). The water table now says where salts
+      come up; nothing in the model says which of the wet, saline soils
+      stay non-sodic (drainage, irrigation, gypsum).
+    - **Subsoil radiocarbon** (section 4.1; `dev/m5r_radiocarbon.R`). Of
+      the International Soil Radiocarbon Database (Lawrence et al. 2020),
+      116 control profiles (forest, grassland, shrubland) within 100 km of
+      a KSSL pedon, from 26 studies: 507 horizons with Delta-14C, 264 below
+      30 cm, the soil age of 40 profiles (the parent-material prior of the
+      region for the others). The median is +32, -83, -169, -252 and -470
+      per mil at 0-10, 10-30, 30-60, 60-100 and 100-200 cm. The fits on
+      the stocks alone (`_cd`) give -36 per mil at 1-2 m (bias +452, RMSE
+      476). With the profiles in the training set (`_cd14`, sd 0.1 on the
+      log of the fraction modern) the pool hardly moves (`k_doc`
+      0.0017-0.0027 yr-1, `f_doc` 0.037-0.051; bias at 1-2 m +430 with
+      fixed ages, +415 with latent ages). Along the ridge of equal stocks
+      (`f_doc` and `k_doc` scaled together, fold 1) the radiocarbon misfit
+      halves at a scale of 0.03 (`k_doc` 7.6e-5 yr-1, -257 per mil at 1-2
+      m), but the misfit of the KSSL carbon grows more (negative
+      log-likelihood 54.7e3 to 65.1e3): so slow a pool does not fill
+      within the 10-20 kyr of the soils. Decay slowed with depth
+      (`_cdz14`, `kz` shared; Koven et al. 2013) does not help: started
+      from 1.2 m-1, the value of the stocks alone (`_czs`), the fit takes
+      `kz` to -0.13-0.74 m-1 (0 below 0), and the errors are those of
+      `_cd14` (started from 0.5 m-1 it went below 0 within the first
+      iterations, where `kz` has no gradient). What the radiocarbon does:
+      it holds the latent ages. With `_cd` two folds fitted much younger
+      training ages (median 0.19 and 0.43 of the prior) and the held-out
+      pedons came out too high in clay (bias +0.71 and +0.69); with
+      `_cd14` the ages stay at 0.44-0.87 of the prior and these biases are
+      +0.32 and +0.34: clay in space 0.963 to 0.810 (`linear` 0.821), and
+      SOC in time 0.647, the best of the report (forest 0.709). The carbon
+      of the radiocarbon profiles improves too (RMSLE 0.93 to 0.76 with
+      fixed ages; at 1-2 m, 1.41 to 0.81). Where the old carbon is: below
+      60 cm the median is -341 per mil on alluvium, -223 on loess and -123
+      on residuum, and -296 on surfaces younger than 3 kyr (5 horizons),
+      older than their soil. The subsoil carbon of alluvium came with the
+      sediment; every simulated soil starts without carbon.
+
 **Limits.**
 - Carbon in space stays behind the forest (0.84 against 0.75) though in
-  time the deep pool is ahead (0.67 against 0.71): what is left is the
-  error between sites, which follows clay and parent material. Stocks do
-  not separate the input to the deep pool from its decay (`f_doc` and
-  `k_doc`), and with latent ages the pool and the age trade.
+  time the deep pool is ahead (0.65-0.67 against 0.71): what is left is
+  the error between sites, which follows clay and parent material.
+- Subsoil carbon is too young: -36 per mil against -470 at 1-2 m. Neither
+  a deep pool nor decay slowed with depth reconciles the stocks with the
+  radiocarbon; the old carbon of the alluvial subsoils is inherited from
+  the sediment, which the model does not carry. The radiocarbon holds the
+  latent ages, so with it the deep pool no longer trades with the age.
 - Ages are measured on few pedons: the cosmogenic ages reach 27, all on
   glacial units, and map units date the deposit, not the surface.
-- Sodic soils: the salinity of the groundwater is now measured, but the
-  depth of the wells is that of the aquifer, too deep for capillary rise;
-  the seasonal water table of the soil is not measured.
+- Sodic soils: the seasonal water table of the soil survey and the
+  salinity of the wells now place the capillary salts (the sodic horizons
+  half as much too low), but the wet, saline soils that stay non-sodic get
+  sodium too.
+- Shared parameters kept at 0 or above by a clamp (`kz`, `f_doc`) have no
+  gradient below 0: a fit that crosses 0 stays there.
 
 **Next.**
-- Radiocarbon of subsoil carbon (the International Soil Radiocarbon
-  Database) to fit `k_doc` apart from `f_doc`.
-- The seasonal high water table of each soil from the soil survey
-  (SSURGO component months) with the salinity of the wells, for the
-  capillary salts.
+- Inherited carbon: the carbon of the parent material and its radiocarbon
+  (fraction modern) in the initial state, for alluvial and eolian
+  deposits, fitted on the ISRaD profiles.
+- The drainage and irrigation of the soil survey and the gypsum of the
+  horizons, for the wet, saline soils that stay non-sodic.
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
   which no machine-readable compilation of the region holds yet.
 
@@ -2034,8 +2148,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   labtaxa), rates from climate, relief and parent material, latent ages
   under a landform prior, spatial blocks (section 6.3). Done, with iron,
   pH, base saturation, sodium, capillary salts, a deep carbon pool,
-  measured groundwater and dated surfaces (items 7-10). Next: subsoil
-  radiocarbon, the seasonal water table of the soil survey.
+  measured groundwater, dated surfaces, the seasonal water table of the
+  soil survey and subsoil radiocarbon (items 7-11). Next: inherited
+  carbon of the sediments, the drainage of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron

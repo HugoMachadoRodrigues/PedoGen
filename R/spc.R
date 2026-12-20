@@ -13,7 +13,7 @@
 #' @param rho Fine-earth density used for percentages (kg m-3).
 #' @param spc Return a `SoilProfileCollection` (requires `aqp`).
 #' @return A data frame or a `SoilProfileCollection` with columns `id`, `top`,
-#'   `bottom` (cm), `soc_fast`, `soc_slow`, `soc_deep` (with the deep pool), `soc`, `primary`, `clay`
+#'   `bottom` (cm), `soc_fast`, `soc_slow`, `soc_deep` (with the deep pool), `soc`, `d14c` (Delta-14C, per mil, with the radiocarbon), `primary`, `clay`
 #'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with kaolinisation
 #'   and gibbsite `kaolinite`, `gibbsite` (kg m-3), `kaolinite_frac` (of the
 #'   clay), `kaolinite_pct` (% of the clay), `gibbsite_pct` (% of the fine
@@ -61,6 +61,7 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
     h$soc_deep <- as_vec(s$Cd)
     h$soc <- h$soc + h$soc_deep
   }
+  if (!is.null(s$Rf)) h$d14c <- as_vec(pg_radiocarbon(s))
   h$soc_pct <- 100 * h$soc / rho
   h$clay_pct <- 100 * h$clay / rho
   if (!is.null(s$Kc)) h$kaolinite <- as_vec(s$Kc)

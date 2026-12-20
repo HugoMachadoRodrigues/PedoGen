@@ -23,7 +23,11 @@ A list of \verb{[B, N]} tensors, molc m-3 added in one step: \code{total}
 Groundwater rises by capillarity from the water table and is taken up by
 roots or evaporates; its salts stay where the water leaves. The upward
 flux falls steeply with the depth of the water table \code{wt} (Gardner 1958):
-\verb{q = q_cap exp(-wt / z_cap)} (m yr-1). The water carries \code{c_gw} molc m-3
+\verb{q = q_cap exp(-wt / z_cap)} (m yr-1). A seasonal water table
+(\code{\link[=pg_forcing]{pg_forcing()}}, \code{wt_months}) gives the mean of the flux over the
+periods of the year, each with its depth: a water table near the surface
+for a few months brings up more salt than one at its mean depth all
+year. The water carries \code{c_gw} molc m-3
 of cations, a share \code{f_gw} of them sodium; they are left in the layers
 above the water table in proportion to the root water uptake,
 \code{exp(-z / zr)}. Percolation then carries them down again with the other
@@ -39,5 +43,8 @@ g <- pg_grid(2, 0.25)
 f <- pg_forcing(wt = c(0.5, 1, 3), B = 3)
 x <- pg_capillary_input(pg_params(B = 3), f, g, dt = 100)
 round(as.numeric(x$total$sum(dim = 2)) * 0.25, 2) # molc m-2 per 100 yr
+# at 0.3 m from January to April, at 3 m the rest of the year
+s <- pg_forcing(wt_months = rep(c(0.3, 3), c(4, 8)))
+round(as.numeric(pg_capillary_input(pg_params(), s, g, dt = 100)$total$sum()) * 0.25, 2)
 \dontshow{\}) # examplesIf}
 }

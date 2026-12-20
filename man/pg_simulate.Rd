@@ -39,6 +39,7 @@ of percolation for every profile.}
 
 \item{state}{Optional initial state, a list of \verb{[B, N]} tensors (\code{Cf},
 \code{Cs}, \code{Cp} for the aggregate-occluded part of \code{Cs} (default \verb{f_ag Cs}), \code{Cd} for the deep pool (default none),
+\code{Rf}, \code{Rs}, \code{Rd} for their radiocarbon (default: modern),
 \code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
 kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the
 iron of resistant primary minerals such as magnetite and \code{Fg} for the iron
@@ -67,7 +68,9 @@ CO2; needs \code{carbonates}) and \code{"catena"} (profiles chained down a
 hillslope exchange water, bases and soil; needs \code{catena}) and
 \code{"capillary"} (salts brought up from a shallow water table,
 \code{\link[=pg_capillary_input]{pg_capillary_input()}}; needs \code{leaching} and a water table in the
-forcing).}
+forcing) and \code{"radiocarbon"} (the 14C of the carbon pools, states \code{Rf},
+\code{Rs} and \code{Rd}, with the atmosphere up to the year of sampling of the
+forcing; \code{\link[=pg_radiocarbon]{pg_radiocarbon()}}; needs \code{carbon}).}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}

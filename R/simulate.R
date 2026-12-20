@@ -25,6 +25,7 @@
 #'   of percolation for every profile.
 #' @param state Optional initial state, a list of `[B, N]` tensors (`Cf`,
 #'   `Cs`, `Cp` for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `Cd` for the deep pool (default none),
+#'   `Rf`, `Rs`, `Rd` for their radiocarbon (default: modern),
 #'   `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
 #'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
 #'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
@@ -52,7 +53,9 @@
 #'   hillslope exchange water, bases and soil; needs `catena`) and
 #'   `"capillary"` (salts brought up from a shallow water table,
 #'   [pg_capillary_input()]; needs `leaching` and a water table in the
-#'   forcing).
+#'   forcing) and `"radiocarbon"` (the 14C of the carbon pools, states `Rf`,
+#'   `Rs` and `Rd`, with the atmosphere up to the year of sampling of the
+#'   forcing; [pg_radiocarbon()]; needs `carbon`).
 #' @param catena A [pg_catena()] chaining the profiles down hillslopes, for
 #'   the `"catena"` process: lateral flow of water and exchangeable bases,
 #'   and soil creep. All profiles then have the same age.
@@ -95,7 +98,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
                      "illuviation", "biocycling", "leaching", "carbonates", "sodium",
                      "bioturbation", "tillage", "erosion", "colour", "redox", "decalcification", "catena",
-                     "capillary")
+                     "capillary", "radiocarbon")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -134,6 +137,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["redox"]] && (!run[["iron_oxides"]] || is.null(forcing$wt))) {
     stop("`redox` needs `iron_oxides` and a water table in the forcing (`pg_forcing(wt = )`).", call. = FALSE)
   }
+  if (run[["radiocarbon"]] && !run[["carbon"]]) {
+    stop("`radiocarbon` needs `carbon`.", call. = FALSE)
+  }
   if (run[["capillary"]] && (!run[["leaching"]] || is.null(forcing$wt))) {
     stop("`capillary` needs `leaching` and a water table in the forcing (`pg_forcing(wt = )`).", call. = FALSE)
   }
@@ -168,6 +174,13 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   # the deep pool of sorbed dissolved carbon, when f_doc is set
   deep <- run[["carbon"]] && uses(params$f_doc)
   if (deep && is.null(state$Cd)) state$Cd <- torch::torch_zeros_like(state$Cl)
+  # radiocarbon of the pools: the carbon present at the start is modern
+  radio <- run[["radiocarbon"]]
+  if (radio) {
+    if (is.null(state$Rf)) state$Rf <- state$Cf$clone()
+    if (is.null(state$Rs)) state$Rs <- state$Cs$clone()
+    if (deep && is.null(state$Rd)) state$Rd <- state$Cd$clone()
+  }
   if (run[["carbonates"]] && is.null(state$Cc)) state$Cc <- torch::torch_zeros_like(state$Cl)
   if (run[["sodium"]] && is.null(state$Na)) state$Na <- torch::torch_zeros_like(state$Cl)
   if (run[["sodium"]] && run[["carbonates"]] && is.null(state$Ns)) {
@@ -252,8 +265,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   for (i in seq_len(n_steps)) {
     if (run[["carbon"]]) {
       out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp, depth = depth_k, clay = state$Cl,
-                            Cd = state$Cd, doc = if (deep) doc_op)
+                            Cd = state$Cd, doc = if (deep) doc_op,
+                            R = if (radio) state[intersect(c("Rf", "Rs", "Rd"), names(state))])
       state$Cf <- out$Cf
+      if (radio) state[names(out$R)] <- out$R
       state$Cs <- out$Cs
       state$Cp <- out$Cp
       if (deep) {
@@ -438,6 +453,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     }
   }
 
+  # the bomb radiocarbon, up to the year of sampling
+  if (radio && !is.null(forcing$year)) {
+    state <- radiocarbon_bomb(state, params, input_w, depth_k, grid, forcing, if (deep) doc_op)
+    history[[length(history)]] <- state
+  }
   input <- if (run[["carbon"]]) params$I_tot * years_t else zero_b
   # recorded times: one row per record, one column per profile (yr)
   if (!length(start) %in% c(1L, B)) stop("`start` must have length 1 or B.", call. = FALSE)

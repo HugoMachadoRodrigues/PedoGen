@@ -1,4 +1,9 @@
-.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron", "esp")
+.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron", "esp", "d14c")
+
+# Scale of the errors: log for every variable; log(1 + d14c / 1000), the
+# log of the fraction modern (minus the radiocarbon age / 8267 yr), for
+# Delta-14C.
+obs_scale <- function(v, x) if (v == "d14c") torch::torch_log1p(x / 1000) else torch::torch_log(x)
 
 state_var <- function(state, var) {
   switch(var,
@@ -20,12 +25,14 @@ state_var <- function(state, var) {
 #'   `bottom` (cm, as in `aqp`) and one column per observed variable
 #'   (`soc`, `clay` or `primary`, kg m-3; `bs`, base saturation, %; `ph`,
 #'   pH in water; `iron`, iron of the oxides as Fe, the dithionite-extractable
-#'   iron, kg m-3; `esp`, exchangeable sodium, % of the CEC; `NA` allowed;
-#'   values at or below 0 are treated as missing, since errors are on the log
-#'   scale). `bs` and `ph` need the exchangeable bases of the simulation
-#'   (processes `"leaching"` or `"biocycling"`), `iron` its iron oxides
-#'   (process `"iron_oxides"`), `esp` its exchangeable sodium (process
-#'   `"sodium"`).
+#'   iron, kg m-3; `esp`, exchangeable sodium, % of the CEC; `d14c`, the
+#'   Delta-14C of the organic carbon, per mil; `NA` allowed; values at or
+#'   below 0, or for `d14c` at or below -1000, are treated as missing, since
+#'   errors are on the log scale, of `1 + d14c / 1000` for `d14c`). `bs` and
+#'   `ph` need the exchangeable bases of the simulation (processes
+#'   `"leaching"` or `"biocycling"`), `iron` its iron oxides (process
+#'   `"iron_oxides"`), `esp` its exchangeable sodium (process `"sodium"`),
+#'   `d14c` its radiocarbon (process `"radiocarbon"`).
 #' @param grid A [pg_grid()].
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
@@ -43,7 +50,7 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
   values <- lapply(vars, function(v) {
     x <- obs[[v]]
     # errors are on the log scale: a value of 0 or less cannot be compared
-    bad <- !is.na(x) & x <= 0
+    bad <- !is.na(x) & x <= (if (v == "d14c") -1000 else 0)
     if (any(bad)) {
       warning(sum(bad), " value(s) of `", v, "` at or below 0 treated as missing.", call. = FALSE)
       x[bad] <- NA
@@ -94,12 +101,18 @@ pg_observe <- function(x, design, vars = design$vars, params = NULL) {
     if (v == "iron" && is.null(s$Fo)) {
       stop("`iron` needs the iron oxides (`Fo`): simulate with \"iron_oxides\".", call. = FALSE)
     }
+    if (v == "d14c" && is.null(s$Rf)) {
+      stop("`d14c` needs the radiocarbon (`Rf`, `Rs`): simulate with \"radiocarbon\".", call. = FALSE)
+    }
     switch(v,
       # base saturation of the horizon: its bases over its CEC (%)
       bs = avg(s$Bx) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
       ph = avg(pg_ph(s, params)),
       # exchangeable sodium percentage of the horizon
       esp = avg(s$Na) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
+      # Delta-14C of the carbon of the horizon: its radiocarbon over its carbon
+      d14c = (avg(s$Rf + s$Rs + (if (is.null(s$Rd)) 0 else s$Rd)) /
+                avg(soc_of(s))$clamp(min = 1e-12) - 1) * 1000,
       avg(state_var(s, v))
     )
   })
@@ -111,7 +124,7 @@ log_residuals <- function(pred, design, sigma) {
   out <- lapply(names(pred), function(v) {
     obs <- design$values[[v]]
     ok <- !torch::torch_isnan(obs)
-    r <- (torch::torch_log(pred[[v]][ok]) - torch::torch_log(obs[ok])) / sigma[[v]]
+    r <- (obs_scale(v, pred[[v]][ok]) - obs_scale(v, obs[ok])) / sigma[[v]]
     r
   })
   torch::torch_cat(out)
@@ -336,7 +349,7 @@ pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
   sim <- pg_simulate(p, grid, years = torch::torch_exp(log_age), steps = steps,
                      forcing = forcing, processes = processes)
   pred <- pg_observe(sim, design, vars)
-  y <- torch::torch_cat(lapply(pred, torch::torch_log))
+  y <- torch::torch_cat(lapply(names(pred), function(v) obs_scale(v, pred[[v]])))
 
   col_names <- c(which, if (include_age) sprintf("log_age[%d]", seq_len(B)))
   J <- matrix(0, y$numel(), length(col_names), dimnames = list(NULL, col_names))

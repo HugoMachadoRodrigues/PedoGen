@@ -82,6 +82,8 @@ reference:
   - pg_carbon_step
   - pg_doc_operator
   - pg_aggregate_release
+  - pg_radiocarbon
+  - pg_atm14c
   - pg_diffusion_operator
   - pg_apply_transport
 - title: Weathering and clay

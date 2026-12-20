@@ -21,7 +21,7 @@ d <- readRDS("dev/output/m5r_data.rds")
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
             "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
 elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
                     terra::ext(-128, -112, 31, 50))
 sea_km <- terra::distance(terra::ifel(is.na(elev), 1, NA)) / 1000
@@ -90,9 +90,9 @@ for (s in sites) {
     }
   }
   # the chronosequences have no well data here: drainage-class water table and
-# the regional medians of the groundwater salts (variant _chemgw)
+# the regional medians of the groundwater salts (variants _chemgw, _chemwt)
 gw_fixed <- function(m) {
-  if (!grepl("_chemgw$", m)) return(NULL)
+  if (!grepl("_chem(gw|wt)$", m)) return(NULL)
   g <- readRDS("dev/output/m5r_groundwater.rds")
   list(c_gw = stats::median(g$c_gw, na.rm = TRUE), f_gw = stats::median(g$f_gw, na.rm = TRUE))
 }
@@ -100,8 +100,8 @@ for (m in models) for (k in 1:5) {
     f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
     if (!file.exists(f)) next
     fit <- readRDS(f)$fit
-    na <- grepl("_chem(na|nal|cap|gw)$", m)
-    cap <- grepl("_chem(cap|gw)$", m)
+    na <- grepl("_chem(na|nal|cap|gw|wt)$", m)
+    cap <- grepl("_chem(cap|gw|wt)$", m)
     vars <- c("soc", "clay", if (grepl("_chem", m)) c("bs", "ph"), if (grepl("_chemfe$", m)) "iron",
               if (na) "esp")
     # the sodium variant simulates calcite, which needs the precipitation

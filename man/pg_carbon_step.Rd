@@ -14,7 +14,9 @@ pg_carbon_step(
   depth = NULL,
   clay = NULL,
   Cd = NULL,
-  doc = NULL
+  doc = NULL,
+  R = NULL,
+  f_atm = 1
 )
 }
 \arguments{
@@ -40,12 +42,20 @@ protection).}
 \verb{[B, N]} (kg C m-3).}
 
 \item{doc}{With \code{Cd}: the \verb{[B, N + 1, N]} operator of \code{\link[=pg_doc_operator]{pg_doc_operator()}}.}
+
+\item{R}{Optional radiocarbon of the pools: a list of \code{Rf}, \code{Rs} (and
+\code{Rd} with \code{Cd}), each pool times its fraction modern, \verb{[B, N]} (kg C
+m-3). They take the same inputs, rates and transfers as the carbon and
+decay radioactively too (mean life 8267 yr); see \code{\link[=pg_radiocarbon]{pg_radiocarbon()}}.}
+
+\item{f_atm}{With \code{R}: fraction modern of the carbon input (the
+atmosphere), a number or a \verb{[B, 1]} tensor.}
 }
 \value{
 A list with the new \code{Cf}, \code{Cs} (and \code{Cp}, \code{Cd} when given) and
 \code{respired}, the carbon lost as CO2 during the step, \verb{[B, N]} (kg C m-3);
 with \code{Cd}, \code{doc_out}, the dissolved carbon leached below the column
-during the step, length \code{B} (kg C m-2).
+during the step, length \code{B} (kg C m-2); with \code{R}, the new \code{R}.
 }
 \description{
 Integrates, layer by layer,

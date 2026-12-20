@@ -1,5 +1,20 @@
 # PedoGen (development version)
 
+* New process `"radiocarbon"`: the 14C of the carbon pools (states `Rf`,
+  `Rs`, `Rd`), with radioactive decay and the atmosphere of
+  `pg_atm14c()` (Graven et al. 2017, Sierra 2018). The bomb carbon is
+  added up to the year of sampling (`pg_forcing(year = , zone = )`).
+  `pg_radiocarbon()` gives the Delta-14C of each layer, `pg_as_horizons()`
+  a `d14c` column, and `pg_obs_design()` takes `d14c` observations, with
+  errors on the log of the fraction modern. `pg_carbon_step()` takes the
+  radiocarbon pools (`R`, `f_atm`), and the plough moves radiocarbon with
+  the carbon it releases.
+* A seasonal water table: `pg_forcing(wt_months = )`, a depth for each
+  period of the year. The capillary rise takes the mean of its flux over
+  the periods, and `wt` and `wt_amp` follow from the shallowest and
+  deepest period. A water table at the surface now leaves its capillary
+  salts in the top layer instead of none. `pg_counterfactual()` and
+  `pg_trajectory()` carry the monthly depths.
 * A deep carbon pool, off by default: the share `f_doc` of the decay of the
   fast pool leaves as dissolved organic carbon, is sorbed below over
   `lambda_doc` (`pg_doc_operator()`) and decays at `k_doc`; state `Cd`,

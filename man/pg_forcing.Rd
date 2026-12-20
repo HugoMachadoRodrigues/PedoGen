@@ -13,6 +13,9 @@ pg_forcing(
   wt = NULL,
   wt_amp = 0,
   wt_base = NULL,
+  wt_months = NULL,
+  year = NULL,
+  zone = "NH",
   dtype = torch::torch_float64(),
   device = "cpu"
 )
@@ -44,6 +47,21 @@ calcite further down.}
 is perched (m), length 1 or \code{B}: no saturation below it. \code{NULL} or
 \code{Inf} for groundwater.}
 
+\item{wt_months}{Depth of the water table (m) through the year, in
+periods of equal length (for instance the 12 months): a vector, the
+same for every profile, or a matrix with one row per profile, or
+\code{NULL}. The \code{"capillary"} process takes the mean of its flux over the
+periods. When \code{wt} is \code{NULL}, \code{wt} and \code{wt_amp} are set from the
+shallowest and the deepest period (for the \code{"redox"} process).}
+
+\item{year}{Calendar year at the end of the run (AD, the year of
+sampling), length 1 or \code{B}, or \code{NULL}: the \code{"radiocarbon"} process then
+adds the 14C of the atmosphere since 1850, the bomb carbon
+(\code{\link[=pg_atm14c]{pg_atm14c()}}). \code{NULL}: a pre-industrial atmosphere throughout.}
+
+\item{zone}{Zone of the atmospheric 14C record, \code{"NH"}, \code{"tropics"} or
+\code{"SH"} (see \code{\link[=pg_atm14c]{pg_atm14c()}}), length 1 or \code{B}.}
+
 \item{dtype, device}{Torch dtype and device.}
 }
 \value{
@@ -58,5 +76,7 @@ clay mobilisation. In the parameter-learning setting (dPL) they are inputs.
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
 pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
+# month by month: at 0.2 m in winter, 2.5 m in summer
+pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))$wt
 \dontshow{\}) # examplesIf}
 }
