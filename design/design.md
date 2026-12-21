@@ -332,8 +332,8 @@ steps against 0.88 with 4000.
 The M4 chronosequence fits (`dev/m4_run_chrono.R`, 50 steps) were run
 again with the coupled step: the RMSLE of SOC and clay of each fit moves
 by 0.005 at most (Merced SOC 0.837 to 0.834), and the leave-one-profile-out
-SOC from 0.496 to 0.468 at Cowlitz River, 0.590 to 0.584 at Honcut and not
-at Ventura. The bioturbation depth `zb` halves at Cowlitz River and Merced
+SOC from 0.496 to 0.468 at Cowlitz River, 0.590 to 0.584 at Honcut, 0.820
+to 0.806 at Merced and not at Ventura (clay at most 0.025 lower). The bioturbation depth `zb` halves at Cowlitz River and Merced
 and falls by a quarter at Honcut, where `D0` doubles; both are weakly
 constrained there.
 `design/m4-results.md` keeps the fits of the split.
