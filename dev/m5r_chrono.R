@@ -12,6 +12,10 @@
 # _chemfe the inherited iron of each profile from its deepest horizon,
 # _chemna also the sodium deposition and the measured exchangeable sodium
 # percentage (RMSLE, var esp).
+# PG_MODELS (a comma-separated list) scores those models only and keeps the
+# rows of the others in dev/output/m5r_chrono.rds: the fits made before the
+# carbon and its mixing were one step (2026-12-21, design.md, section 4.4.1)
+# must be refitted, not predicted with today's step.
 # Writes dev/output/m5r_chrono.rds.
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(as.integer(Sys.getenv("PG_THREADS", "2")))
@@ -22,6 +26,8 @@ sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
             "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
             "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
+only <- Sys.getenv("PG_MODELS")
+if (nzchar(only)) models <- strsplit(only, ",")[[1]]
 elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
                     terra::ext(-128, -112, 31, 50))
 sea_km <- terra::distance(terra::ifel(is.na(elev), 1, NA)) / 1000
@@ -118,7 +124,13 @@ for (m in models) for (k in 1:5) {
   add("m5_chrono_dpl", NA, pr5)
   message(s, " done")
 }
-saveRDS(do.call(rbind, lapply(rows, function(r) {
+out <- do.call(rbind, lapply(rows, function(r) {
   for (v in c("rmse", "abs_bias")) if (is.null(r[[v]])) r[[v]] <- NA
   r
-})), "dev/output/m5r_chrono.rds")
+}))
+path <- "dev/output/m5r_chrono.rds"
+if (nzchar(only) && file.exists(path)) {
+  before <- readRDS(path)
+  out <- rbind(before[!before$model %in% out$model, ], out)
+}
+saveRDS(out, path)

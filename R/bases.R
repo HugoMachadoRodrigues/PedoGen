@@ -69,7 +69,7 @@ pg_base_saturation <- function(state, params = NULL) {
 # layers with room (pg_cascade_excess()); what is left leaves the column.
 pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
                              Cc = NULL, Na = NULL, Ns = NULL, na_released = NULL, cap = NULL,
-                             bio = NULL, wflux = NULL) {
+                             bio = NULL, wflux = NULL, mixing = NULL) {
   n <- grid$n
   cec <- cec$clamp(min = 1e-9)
   # water leaving each layer (m yr-1): the percolation, or with fw the
@@ -84,7 +84,9 @@ pg_leaching_step <- function(Bx, released, cec, p, forcing, grid, dt,
   a <- mu * dt
   A <- torch::torch_diag_embed(1 + a) -
     torch::torch_diag_embed(a[, 1:(n - 1), drop = FALSE], offset = -1)
-  if (!is.null(bio)) return(leach_with_roots(Bx, released, cec, p, grid, A, a, bio, Cc, Na, Ns, na_released, cap))
+  if (!is.null(bio) || !is.null(mixing)) {
+    return(leach_together(Bx, released, cec, p, grid, A, a, bio, mixing, Cc, Na, Ns, na_released, cap))
+  }
   if (!is.null(Na)) {
     # sodium and the other bases as two pools: the water carries sodium at
     # s_na times their concentration (it is held far more weakly)
@@ -128,19 +130,23 @@ base_uptake_depth <- function(p) {
   if (is.null(p$zb_zr)) zb else zb * p$zb_zr$unsqueeze(2)
 }
 
-# Leaching with biocycling (design.md, sections 4.5 and 4.6). The roots and
-# the water act on the bases other than sodium together, in one
-# backward-Euler step with saturation inside it (saturated_solve()): a
+# Leaching with biocycling and bioturbation (design.md, sections 4.4.1, 4.5
+# and 4.6). The water, the roots (`bio`) and the mixing of the soil
+# (`mixing`, the exchange matrix of a step) act on the bases other than
+# sodium together, in one backward-Euler step with saturation inside it
+# (saturated_solve()): a
 # saturated layer keeps its CEC, is leached and taken up at it, and passes
 # its excess down within the step. Split apart, or with the cascade after
 # the step, a step as long as the residence of the bases in the root zone
 # emptied its lower layers into the surface during the step, so that they
 # were hardly leached: the base saturation depended on the step (Honcut, 1.6
-# Myr, topsoil: 50 % with 200 steps, 94 % with 3200). Sodium, not taken up
-# by plants, is leached on its own first; the other bases fill the CEC left.
+# Myr, topsoil: 50 % with 200 steps, 94 % with 3200). Mixed after the
+# step, the bases left the carbon that holds them: its CEC stays near the
+# surface (pg_carbon_operator()). Sodium, not taken up by plants, is leached
+# and mixed on its own first; the other bases fill the CEC left.
 # The excess passed down is handed back to the layers it came from, so that
 # pg_settle_excess() routes it with the calcite and sodium limits.
-leach_with_roots <- function(Bx, released, cec, p, grid, A, a, bio, Cc, Na, Ns, na_released, cap) {
+leach_together <- function(Bx, released, cec, p, grid, A, a, bio, mixing, Cc, Na, Ns, na_released, cap) {
   n <- grid$n
   res <- list()
   room <- cec
@@ -152,12 +158,18 @@ leach_with_roots <- function(Bx, released, cec, p, grid, A, a, bio, Cc, Na, Ns, 
     an <- a * p$s_na$unsqueeze(2)
     An <- torch::torch_diag_embed(1 + an) -
       torch::torch_diag_embed(an[, 1:(n - 1), drop = FALSE], offset = -1)
-    Na <- torch::linalg_solve_triangular(An, (Na + na_rel)$unsqueeze(3), upper = FALSE)$squeeze(3)
+    Na <- if (is.null(mixing)) {
+      torch::linalg_solve_triangular(An, (Na + na_rel)$unsqueeze(3), upper = FALSE)$squeeze(3)
+    } else {
+      torch::linalg_solve(An + mixing, (Na + na_rel)$unsqueeze(3))$squeeze(3)
+    }
     res$na_leached <- an[, n] * Na[, n] * grid$dz
     room <- (cec - Na)$clamp(min = 0)
   }
-  sol <- saturated_solve(A + bio$M, r, room)
-  res[c("uptake", "exported")] <- biocycling_fluxes(bio, sol$x, grid)
+  if (!is.null(bio)) A <- A + bio$M
+  if (!is.null(mixing)) A <- A + mixing
+  sol <- saturated_solve(A, r, room)
+  if (!is.null(bio)) res[c("uptake", "exported")] <- biocycling_fluxes(bio, sol$x, grid)
   bottom <- a[, n] * sol$x[, n] * grid$dz
   # the excess goes back to where it came from, for the routing below
   zero <- torch::torch_zeros_like(sol$e[, 1:1, drop = FALSE])
@@ -204,10 +216,12 @@ pg_cascade_excess <- function(x, cec) {
 # I + dt (diag(k) - w (k dz)^T) has unit column sums (weighted by dz), so
 # the step conserves bases exactly, and it is an M-matrix, so it keeps them
 # non-negative. Returns the new Bx and the bases taken up (molc m-2).
-pg_biocycling_step <- function(Bx, p, w, grid, dt) {
+# `mixing`: bioturbation solved with it (the exchange matrix of a step).
+pg_biocycling_step <- function(Bx, p, w, grid, dt, mixing = NULL) {
   bio <- biocycling_operator(p, w, grid, dt)
-  x <- torch::linalg_solve(torch::torch_diag_embed(torch::torch_ones_like(Bx)) + bio$M,
-                           Bx$unsqueeze(3))$squeeze(3)
+  A <- torch::torch_diag_embed(torch::torch_ones_like(Bx)) + bio$M
+  if (!is.null(mixing)) A <- A + mixing
+  x <- torch::linalg_solve(A, Bx$unsqueeze(3))$squeeze(3)
   c(list(Bx = x), biocycling_fluxes(bio, x, grid))
 }
 

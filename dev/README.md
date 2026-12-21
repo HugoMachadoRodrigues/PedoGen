@@ -104,8 +104,21 @@ independent and can go in parallel.
      Delta-14C error by soil age and depth, the inherited carbon fitted
      for each parent material, and the shared carbon parameters of the
      `_cj14`, `_cm14` and `_cm14k` fits.
+   - `sci_split_step.R` (after `m5r_compare.R`, `m5r_chrono.R` and
+     `m5r_radiocarbon_eval.R`): the fits with the decay and the mixing of
+     the carbon in one step against the same fits before 2026-12-21, kept
+     with their evaluations in `dev/output/split_step/`.
+   - `sci_split_ages.R <fold> [package folder]`: how far the latent ages
+     of `linear` had fitted the error of the split step.
    - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
      fits): the sodium error by water table and groundwater salinity.
+
+   Since 2026-12-21 the carbon decays and is mixed in one step
+   (`design/design.md`, section 4.4.1). The models `known`, `linear`,
+   `_cd`, `_cd14`, `_cj14` and `_cm14` were fitted again with it. The
+   others keep the rates and the predictions of the step before, and
+   `m5r_chrono.R` predicts again with the step of the package, so give it
+   the refitted models only: `PG_MODELS=known,linear,known_cd14,...`.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);

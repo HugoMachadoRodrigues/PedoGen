@@ -1,13 +1,14 @@
 #' Simulate soil profile formation
 #'
 #' Runs the column model forward in time for a batch of profiles. Each step
-#' applies, in order: carbon input and decay (exact), weathering (exact), clay
+#' applies, in order: carbon input and decay with the bioturbation of the
+#' carbon pools (solved together, [pg_carbon_operator()]), weathering (exact), clay
 #' iron oxides from weathering, kaolinisation of 2:1 clay and desilication
 #' of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
 #' filtering operator, carrying kaolinite, gibbsite, iron oxides and the
 #' exchangeable bases held on the clay), base biocycling and base-cation
 #' leaching (implicit, when requested) and bioturbation (implicit mixing of
-#' every state variable). Every operation is a torch operation, so gradients
+#' every other state variable). Every operation is a torch operation, so gradients
 #' of any function of the output with respect to the parameters are available
 #' with `$backward()`.
 #'
@@ -211,6 +212,13 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     if (deep) {
       doc_op <- pg_doc_operator(params$lambda_doc, grid)
     }
+    # pools the carbon step follows; bioturbation mixes them while they
+    # decay, in the same step
+    pools <- c("Cf", "Cs", "Cp", if (deep) "Cd", if (inherit) "Ci", if (mineral) "Cm")
+    pools_14c <- if (radio) c("Rf", "Rs", if (deep) "Rd", if (inherit) "Ri", if (mineral) "Rm")
+    pool_op <- if (run[["bioturbation"]]) {
+      pg_carbon_operator(params, grid, dt_step, depth_k, setdiff(c(pools, pools_14c), c("Cp", "Cm", "Rm")))
+    }
   }
   # litterfall returns the bases taken up by roots to the surface layer
   if (run[["biocycling"]]) {
@@ -223,6 +231,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
+  # the exchangeable bases are mixed in the step that leaches and cycles them
+  mix_bases <- if (run[["bioturbation"]] && bases) {
+    exchange_matrix(interface_diffusivity(params$D0, params$zb, grid) * (dt_step / grid$dz^2))
+  }
   if (run[["tillage"]]) till <- pg_tillage_operator(params$z_till, grid)
   if (run[["redox"]]) redox <- pg_redox_operator(params, forcing, grid, dt_step)
   if (run[["catena"]] || run[["erosion"]]) {
@@ -283,7 +295,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       out <- pg_carbon_step(state$Cf, state$Cs, params, input_w, dt_step, Cp = state$Cp, depth = depth_k, clay = state$Cl,
                             Cd = state$Cd, doc = if (deep) doc_op, Ci = if (inherit) state$Ci,
                             Cm = if (mineral) state$Cm,
-                            R = if (radio) state[intersect(c("Rf", "Rs", "Rd", "Ri", "Rm"), names(state))])
+                            R = if (radio) state[pools_14c], operator = pool_op)
       state$Cf <- out$Cf
       if (radio) state[names(out$R)] <- out$R
       state$Cs <- out$Cs
@@ -364,6 +376,13 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       state$Fm <- out$Fm
       budget$iron_lost <- budget$iron_lost + out$lost
     }
+    if (run[["bioturbation"]]) {
+      # every state but the carbon pools, mixed in their own step, and the
+      # exchangeable bases, mixed in theirs, below: the CEC is then that of
+      # the end of the step
+      v <- setdiff(names(state), c(if (run[["carbon"]]) c(pools, pools_14c), if (bases) c("Bx", "Na")))
+      state[v] <- lapply(state[v], function(x) pg_apply_transport(mix, x))
+    }
     if (run[["catena"]] && bases) {
       # exchangeable bases move with the lateral flow to the profile below
       out <- catena_bases_step(state$Bx, pg_cec(state, params), state$Na, params, cat_water,
@@ -375,7 +394,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     if (run[["biocycling"]] && !run[["leaching"]]) {
       # plants take up Ca, Mg and K, not sodium
       na <- if (run[["sodium"]]) state$Na else NULL
-      out <- pg_biocycling_step(if (is.null(na)) state$Bx else state$Bx - na, params, litter_w, grid, dt_step)
+      out <- pg_biocycling_step(if (is.null(na)) state$Bx else state$Bx - na, params, litter_w, grid, dt_step,
+                                mix_bases)
       budget$bases_cycled <- budget$bases_cycled + out$uptake
       budget$bases_exported <- budget$bases_exported + out$exported
       # litter returns Ca, Mg and K to the surface; they refill the root zone
@@ -418,7 +438,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
                               Cc = state$Cc, Na = state$Na, Ns = state$Ns,
                               na_released = na_dep,
                               cap = if (run[["carbonates"]]) cal_cap,
-                              bio = if (run[["biocycling"]]) bio_op, wflux = leach_flux)
+                              bio = if (run[["biocycling"]]) bio_op, wflux = leach_flux,
+                              mixing = mix_bases)
       state$Bx <- out$Bx
       if (run[["biocycling"]]) {
         budget$bases_cycled <- budget$bases_cycled + out$uptake
@@ -438,9 +459,6 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
         state$Bx <- state$Bx - taken
         budget$bases_exported <- budget$bases_exported + taken$sum(dim = 2) * grid$dz
       }
-    }
-    if (run[["bioturbation"]]) {
-      state <- lapply(state, function(x) pg_apply_transport(mix, x))
     }
     if (run[["tillage"]]) {
       state <- lapply(state, function(x) pg_apply_transport(till, x))
@@ -474,7 +492,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 
   # the bomb radiocarbon, up to the year of sampling
   if (radio && !is.null(forcing$year)) {
-    state <- radiocarbon_bomb(state, params, input_w, depth_k, grid, forcing, if (deep) doc_op)
+    state <- radiocarbon_bomb(state, params, input_w, depth_k, grid, forcing, if (deep) doc_op,
+                              mixed = run[["bioturbation"]])
     history[[length(history)]] <- state
   }
   input <- if (run[["carbon"]]) params$I_tot * years_t else zero_b

@@ -53,6 +53,9 @@ real data are used (milestone M3).
      not depend on `dt`;
   3. vertical transport (bioturbation; later percolation), integrated
      **implicitly** (backward Euler), unconditionally stable.
+  The carbon pools and the exchangeable bases turn over faster than a long
+  step, so their reactions and their mixing are solved together (since
+  2026-12-21, section 4.4.1).
 - Splitting is first-order in `dt`; the error is checked against reference
   runs with small `dt` in the tests.
 
@@ -243,30 +246,107 @@ Clay-dependent filtering (a positive feedback that sharpens Bt horizons,
 
 ### 4.4.1 Order of processes within a step
 
-carbon (input + decay) → weathering (→ iron oxides, opt-in) → kaolinisation
-(opt-in) → gibbsite (opt-in) → illuviation → redox (opt-in) → lateral
-bases (catena, opt-in) → biocycling and leaching (opt-in; with calcite and
-its CO2-dependent solubility) → bioturbation → tillage (opt-in) → soil
-creep (catena, opt-in). Value and chroma (`"colour"`) are computed from the
-state, not stepped.
+carbon (input, decay and bioturbation of its pools) → weathering (→ iron
+oxides, opt-in) → kaolinisation (opt-in) → gibbsite (opt-in) → illuviation
+→ redox (opt-in) → bioturbation of the minerals and salts → lateral bases
+(catena, opt-in) → biocycling, leaching and bioturbation of the
+exchangeable bases (opt-in; with calcite and its CO2-dependent solubility)
+→ tillage (opt-in) → soil creep (catena, opt-in). Value and chroma
+(`"colour"`) are computed from the state, not stepped.
 Bioturbation mixes every state variable, so it competes with illuviation:
 strong mixing erases textural contrast, as observed in the field.
 
-The order is a splitting: each process takes the whole step in turn. With
-long steps it flattens the carbon of the topsoil (found 2026-12-20,
-`dev/sci_radiocarbon_age.R` and a check of the step length). The carbon
-pools reach their balance with the input in each step, then bioturbation
-mixes that balance over the whole step, though the fast pool turns over in
-a few years and is barely mixed in reality. With the defaults (`D0` = 1e-4
-m2 yr-1) and 40 steps, the top 5 cm of a 10 kyr soil hold 30 % less fast
-carbon and 7 % less slow carbon than with steps of 5 years; at 30 kyr the
-slow carbon is 17 % lower there and 39 % higher at 35-40 cm than with
-steps of 25 years. The regional fits (`steps` = 40, steps of 250 yr at
-10 kyr and of 75 kyr at 3 Myr) carry this error, which their parameters
-partly absorb. The bomb
-radiocarbon, added in yearly steps without mixing (section 4.1), then
-meets a topsoil with too little carbon: on a few profiles older than 200
-kyr it gives a Delta-14C the atmosphere never had.
+The order is a splitting: each process takes the whole step in turn. That
+is accurate for the minerals, which change little in a step. It is not for
+the carbon pools and the exchangeable bases, which turn over in years to
+centuries: until 2026-12-21 each step brought them to their balance and
+bioturbation then mixed that balance over the whole step, though the fast
+pool is barely mixed before it decays. With the defaults (`D0` = 1e-4 m2
+yr-1), SOC (kg m-3) in two layers, by age and number of steps:
+
+| age, layer | 40 steps, split | 200, split | 4000, split | 40, 200 or 2000 steps, together |
+|---|---|---|---|---|
+| 10 kyr, 0-5 cm | 42.5 | 45.4 | 46.5 | 46.5 |
+| 10 kyr, 35-40 cm | 9.5 | 8.6 | 8.3 | 8.3 |
+| 100 kyr, 0-5 cm | 30.3 | 39.8 | 45.9 | 46.5 |
+| 100 kyr, 35-40 cm | 15.7 | 10.8 | 8.4 | 8.3 |
+| 1 Myr, 0-5 cm | 19.4 | 26.5 | 42.5 | 46.5 |
+| 1 Myr, 35-40 cm | 16.6 | 16.9 | 9.5 | 8.3 |
+
+The regional fits (`steps` = 40, steps of 250 yr at 10 kyr and of 75 kyr
+at 3 Myr) carried this error, which their parameters partly absorbed. The
+bomb radiocarbon, added in yearly steps without mixing (section 4.1), then
+met a topsoil with too little carbon and gave a few profiles older than
+200 kyr a Delta-14C the atmosphere never had.
+
+**Carbon.** Decay and mixing are now one step (`pg_carbon_operator()`,
+`pool_step()` in `R/carbon.R`). For a pool `x` with the decay rate `k_i` of
+each layer, the source `s_i` (constant in the step) and the exchange matrix
+`M` of bioturbation (symmetric, rows and columns summing to zero), the
+mixing flux between layers is taken at the end of the step, as in backward
+Euler, and each layer then decays exactly with `s - M x1` as its source:
+
+    x1_i = x0_i exp(-k_i dt) + (s - M x1)_i (1 - exp(-k_i dt)) / k_i
+
+which is the symmetric positive definite system
+
+    (e + k + M) x1 = e x0 + s,   e_i = k_i / (exp(k_i dt) - 1).
+
+What layer `i` loses by decay is `x0 + (s - M x1) dt - x1`, or
+`k dt x1 - (1 - e dt)(x1 - x0)`: never negative, and the exchanges cancel
+over the column, so the budget closes to rounding. Without mixing the step
+is the exact one of section 4.1; at steady state `x1` solves
+`(k + M) x = s`, exact for any `dt`. The loss of each pool feeds the next
+(fast to slow and deep, slow and deep to the clay), and the 14C pools take
+the same step with the rate `k + 1 / 8267`. Pools with a constant rate need
+one inverse per run; the slow pool with `b_clay` and the carbon held by the
+clay, whose rates follow the state, one solve per step. The bomb
+radiocarbon is mixed in its yearly steps the same way, and run only for
+the profiles sampled after 1850. A gradient of the regional set-up (670
+profiles, 40 steps, every pool and its 14C) costs 14 % more than before.
+
+Alternatives tried on a prototype (fast, slow and inherited pool, 40 steps,
+0.2 to 100 kyr): plain backward Euler of decay and mixing is exact at
+steady state too, but errs by up to 1.7 % in the transient of the slow
+pools and 2.6 per mil in Delta-14C, against 1.7 % and 1.6 per mil here
+(0.4 % and 0.7 per mil at 10 kyr, where backward Euler gives 1.5 % and
+2.6); splitting the loss of the column by the inverse of `k + M` gives
+negative losses where `kz` slows the decay with depth. Sub-steps or a
+Strang splitting would need steps near the turnover of the fast pool.
+With 40 steps, every pool and its radiocarbon are within 1 % of steps of
+7 and 20 yr at 10 and 30 kyr, and Delta-14C within 3 per mil
+(`tests/testthat/test-carbon-mixing.R`).
+
+**Exchangeable bases.** The CEC of the organic matter now stays where the
+carbon is, so mixing the bases over the whole step, after the leaching,
+would carry them away from it (base saturation up to 4 in the subsoil of a
+1 Myr soil with 40 steps). Their mixing joins the step that leaches and
+cycles them (`leach_together()` in `R/bases.R`, section 4.6): `dt M` is
+added to its matrix, which stays an M-matrix, for the sodium too, with the
+saturation inside the step. The minerals are mixed before that step, so
+that nothing changes the CEC after it. The topsoil of a 100 kyr soil
+(`cb` = 0.3, `kb` = 0.01) has a base saturation of 1.00 with 40, 200 or
+4000 steps, and of 0.93, 0.96 and 1.00 before; at 15-20 cm 0.89 with 40
+steps against 0.88 with 4000.
+
+The M4 chronosequence fits (`dev/m4_run_chrono.R`, 50 steps) were run
+again with the coupled step: the RMSLE of SOC and clay of each fit moves
+by 0.005 at most (Merced SOC 0.837 to 0.834), and the leave-one-profile-out
+SOC from 0.496 to 0.468 at Cowlitz River, 0.590 to 0.584 at Honcut and not
+at Ventura. The bioturbation depth `zb` halves at Cowlitz River and Merced
+and falls by a quarter at Honcut, where `D0` doubles; both are weakly
+constrained there.
+`design/m4-results.md` keeps the fits of the split.
+
+The M6 results (200 steps, sections 4.5-4.9 and 6.4) were made with the
+split and hold with the coupled step at the same rates: 24 of the 25
+published Alfisols and Ultisols still agree at `cb` = 0.0562, still the
+best value of the scan, and no simulated class changes there
+(`dev/m6_bases.R`, `kb` = 1e-4, `kk` = 1e-6). In the validation
+(`dev/m6_validate.R`) the pH RMSE goes from 0.75 to 0.76 and that of the
+base saturation from 12.8 to 13.3 % (Merced 12.0 to 13.1); sodium, iron and
+hue do not move. The reports of `design/m6-*.md` keep the numbers of the
+split.
 
 ### 4.4.2 Simplifications (M2)
 
@@ -711,8 +791,9 @@ at the surface:
   solved with a cumulative minimum); what reaches the base leaves the
   column. The same cascade replaces, in leaching, the earlier rule that
   removed any excess from the column.
-- With leaching (the M6 scenarios), biocycling and leaching are one step
-  (`leach_with_roots()` in `R/bases.R`): backward Euler for the two
+- With leaching (the M6 scenarios), biocycling and leaching (and, since
+  2026-12-21, the bioturbation of the bases, section 4.4.1) are one step
+  (`leach_together()` in `R/bases.R`): backward Euler for them
   together, with saturation inside the step. A layer that would hold more
   than its CEC stays at it, is leached and taken up at it, and passes the
   excess `e_i >= 0` to the layer below within the step:
@@ -2091,6 +2172,54 @@ What it shows:
       -0.57, `_cm14` -0.22, -0.14, +0.05, -0.02, `_cm14k` -0.12, -0.26,
       +0.24, -0.40.
 
+14. **Decay and mixing of the carbon in one step** (2026-12-21; section
+    17 of `design/m5-regional-results.md`). The step of section 4.4.1
+    replaces the splitting of decay and mixing, and ten models (`known`,
+    `linear`, `_cd`, `_cd14`, `_cj14`, `_cm14`) were fitted again on the
+    same folds and settings. RMSLE, before and now; Delta-14C RMSE over the
+    507 horizons of the ISRaD profiles, per mil. For `_cd14` "before" is
+    the split step with `f_doc` on the log scale (a control fit), since its
+    first fits predate that scale.
+
+    | Model | Space: SOC | Time: SOC | Time: clay | Delta-14C |
+    |---|---|---|---|---|
+    | known ages | 0.860, 0.859 | 0.750, 0.741 | 1.016, 1.014 | |
+    | known ages, `_cd14` | 0.841, 0.842 | 0.687, 0.661 | 1.035, 1.040 | 223, 217 |
+    | known ages, `_cm14` | 0.815, 0.820 | 0.680, 0.677 | 1.067, 1.063 | 179, 167 |
+    | latent ages | 0.874, 0.863 | 0.760, 0.740 | 0.677, 0.859 | |
+    | latent ages, `_cd14` | 0.938, 0.913 | 0.795, 0.750 | 0.670, 0.709 | 156, 151 |
+    | latent ages, `_cj14` | 0.996, 1.012 | 0.965, 0.827 | 0.880, 0.959 | 190, 164 |
+    | latent ages, `_cm14` | 0.916, 0.924 | 0.794, 0.792 | 0.769, 0.765 | 141, 126 |
+
+    - **The radiocarbon of old topsoils is no longer impossible.** The six
+      predictions of `known_cm14` above +500 per mil (up to +3040) are
+      gone; no model predicts above +210. The radiocarbon improves or
+      holds in all eight models that carry it, by up to 12 per mil with
+      fixed ages and 26 with latent ages. Below 60 cm on the dated soils older than
+      100 kyr the bias of `known_cm14` goes from +226 to +213 per mil: the
+      subsoil of old soils is still too young.
+    - **With fixed ages the carbon does not move** (within 0.005 in space,
+      0.01 in time); the fitted bioturbation is faster (`D0` 1.6-5 times
+      higher), since the splitting had flattened the profile in its place.
+    - **The latent ages had used the error.** Its size grows with the
+      length of the step, so the age could fit the carbon through it: the
+      fitted ages of `linear` lowered the carbon misfit of the training
+      pedons by 6 900-10 300 under the split step, by 3 400-3 600 under the
+      new step with the same fit (`dev/sci_split_ages.R`). Refitted, the
+      ages of `linear` go from 0.41-0.70 of their prior to 0.83-1.09 and
+      those of `_cj14` from 0.64-0.84 to 1.3-1.5; the weathering slows
+      (`kw` of `linear` 6.4e-5-1.1e-4 to 8.3e-6-1.5e-5 yr-1) and the clay
+      in time loses what the younger ages gave it (0.677 to 0.859). The
+      clay in time of the latent-age fits before was partly the error of
+      the carbon step.
+    - **The log scale of `f_doc`, not the step, gave the radiocarbon of
+      `linear_cd14` its gain** (221 to 156 per mil, then 151 with the new
+      step) and cost its carbon; the new step gives part of the carbon
+      back (in time 0.795 to 0.750). The control fits of the split step
+      repeat the fits before exactly where nothing else changed (`linear`).
+    - The M4 chronosequence fits and the M6 orders hold (section 4.4.1):
+      RMSLE within 0.005 at each site, 24 of 25 published orders.
+
 **Limits.**
 - Carbon in space stays behind the forest (0.81-0.83 against 0.75)
   though in time the deep pool with the inherited carbon is ahead
@@ -2109,10 +2238,10 @@ What it shows:
   thousand years, and with `k_inh` held (`_cm14k`) older, with the clay
   carbon off. Neither the ages nor the slow pools of those fits can be
   read on their own.
-- The carbon and the mixing of a step are split (section 4.4.1): with the
-  40 steps of the regional fits the topsoil carbon is too flat on old
-  soils, and on five topsoil horizons of profiles 200 kyr to 3 Myr old the
-  bomb radiocarbon gives +520 to +3040 per mil (`_cm14`, fixed ages).
+- The other processes of a step are still split (section 4.4.1): the
+  clay of 100 kyr soils changes with the number of steps through the
+  illuviation, and with it the carbon the clay holds (16 % at 100 kyr
+  between 40 steps and steps of a few decades).
 - Ages are measured on few pedons: the cosmogenic ages reach 27, all on
   glacial units, and map units date the deposit, not the surface.
 - Sodic soils: the seasonal water table of the soil survey and the
@@ -2121,9 +2250,6 @@ What it shows:
   sodium too.
 
 **Next.**
-- A step for carbon and mixing that does not split them, or sub-steps
-  where the carbon turns over faster than a step (section 4.4.1), with
-  the regional fits run again on it.
 - The capacity of the clay from the short-range-order minerals and iron
   oxides of the soil (Torn et al. 1997, Masiello et al. 2004): the oxalate
   and dithionite extracts of the KSSL horizons, and the iron of section
@@ -2379,9 +2505,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   pH, base saturation, sodium, capillary salts, a deep carbon pool,
   measured groundwater, dated surfaces, the seasonal water table of the
   soil survey, subsoil radiocarbon, the carbon inherited from the
-  sediments and the carbon held by the clay (items 7-13). Next: a step
-  that does not split carbon and mixing, the capacity of the clay from
-  its minerals, the drainage of the sodic soils.
+  sediments, the carbon held by the clay and the carbon decayed and mixed
+  in one step (items 7-14). Next: the capacity of the clay from its
+  minerals, the drainage of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -2616,7 +2742,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   forks start after a spin-up with short steps; the M6 calibration, run
   with 200 steps, carries this error.
 - 2026-12-15 — M6: biocycling and leaching are one step with the
-  saturation inside it (`leach_with_roots()`, a linear complementarity
+  saturation inside it (`leach_together()`, a linear complementarity
   problem solved by active set; section 4.6). The split steps did not
   converge: the 1.6 Myr Honcut topsoil was at 50, 79 and 94 % base
   saturation with 200, 800 and 3 200 steps. Tried and rejected: backward
@@ -2805,3 +2931,14 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   time with fixed ages and makes the subsoil of old soils older (section
   6.3 item 13). The splitting of carbon and mixing (section 4.4.1) is left
   for a change of its own, since it moves every regional fit.
+- 2026-12-21 — The carbon pools decay and are mixed in one step, by an
+  exponentially fitted implicit scheme (section 4.4.1), and the
+  exchangeable bases are mixed in their leaching step. Chosen over
+  sub-steps and Strang splitting, which need steps near the turnover of
+  the fast pool and multiply the gradient cost; this one keeps the cost
+  within 15 %, is exact without mixing and at steady state, and does not
+  depend on the length of the step. The regional fits that carry the
+  carbon were run again: the radiocarbon improves or holds in every model, the
+  carbon with fixed ages does not move, and the latent ages, which had
+  fitted the error of the split, move to their prior (section 6.3 item
+  14).

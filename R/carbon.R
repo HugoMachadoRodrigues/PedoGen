@@ -91,6 +91,10 @@ carbon_depth_factor <- function(p, grid) {
 #' fills over tens of thousands of years and, where little is supplied
 #' (the subsoil), turns over at about `k_min`: the old carbon of old soils.
 #'
+#' With `operator`, bioturbation mixes the pools while they decay: each layer
+#' also exchanges carbon with its neighbours, and the two are solved together
+#' ([pg_carbon_operator()]).
+#'
 #' @param Cf,Cs States, `[B, N]` (kg C m-3).
 #' @param Cp Optional state: aggregate-occluded carbon, a part of `Cs`,
 #'   `[B, N]` (kg C m-3).
@@ -113,6 +117,8 @@ carbon_depth_factor <- function(p, grid) {
 #'   `Rd` with `Cd`, `Ri` with `Ci`, `Rm` with `Cm`), each pool times its fraction modern,
 #'   `[B, N]` (kg C m-3). They take the same inputs, rates and transfers as the carbon and
 #'   decay radioactively too (mean life 8267 yr); see [pg_radiocarbon()].
+#' @param operator Optional [pg_carbon_operator()]: bioturbation of the pools
+#'   during the step, solved together with their decay.
 #' @param f_atm With `R`: fraction modern of the carbon input (the
 #'   atmosphere), a number or a `[B, 1]` tensor.
 #' @return A list with the new `Cf`, `Cs` (and `Cp`, `Cd`, `Ci`, `Cm` when given) and
@@ -123,61 +129,145 @@ carbon_depth_factor <- function(p, grid) {
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' p <- pg_params()
-#' input <- p$I_tot$unsqueeze(2) * pg_carbon_input_profile(p$lambda, g)
+#' input <- pg_carbon_input_profile(p$lambda, g)
 #' s <- pg_initial_state(g)
 #' step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 #' step$Cf[1, 1:3]
 pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL,
-                           Cd = NULL, doc = NULL, Ci = NULL, Cm = NULL, R = NULL, f_atm = 1) {
+                           Cd = NULL, doc = NULL, Ci = NULL, Cm = NULL, R = NULL, f_atm = 1,
+                           operator = NULL) {
   r <- carbon_rates(p, input, depth, clay)
-  I <- r$I
-  kf <- r$kf
-  ks <- r$ks
   h <- r$h
 
-  ef <- torch::torch_exp(-kf * dt)
-  Cf_new <- Cf * ef + I / kf * (1 - ef)
-  decayed_f <- Cf + I * dt - Cf_new
+  f <- pool_step(Cf, r$I, pool_operator_of("Cf", r$kf, dt, operator))
+  S <- h * f$lost / dt
+  op_s <- pool_operator_of("Cs", r$ks, dt, operator)
+  s <- pool_step(Cs, S, op_s)
 
-  S <- h * decayed_f / dt
-  es <- torch::torch_exp(-ks * dt)
-  Cs_new <- Cs * es + S / ks * (1 - es)
-  decayed_s <- Cs + S * dt - Cs_new
-
-  out <- list(Cf = Cf_new, Cs = Cs_new, respired = (1 - h) * decayed_f + decayed_s)
-  decomposed <- decayed_s
-  if (!is.null(Cp)) out$Cp <- Cp * es + p$f_ag$unsqueeze(2) * S / ks * (1 - es)
+  out <- list(Cf = f$x, Cs = s$x, respired = (1 - h) * f$lost + s$lost)
+  decomposed <- s$lost
+  if (!is.null(Cp)) out$Cp <- pool_step(Cp, p$f_ag$unsqueeze(2) * S, op_s)$x
   if (!is.null(Cd)) {
     # dissolved carbon: taken from what the fast pool respires
     f_doc <- torch::torch_minimum(p$f_doc$clamp(min = 0)$unsqueeze(2), 1 - h)
-    leached <- f_doc * decayed_f
+    leached <- f_doc * f$lost
     moved <- torch::torch_matmul(doc, leached$unsqueeze(3))$squeeze(3)
-    D <- moved[, seq_len(ncol(Cd))] / dt
-    kd <- p$k_doc$unsqueeze(2)
-    ed <- torch::torch_exp(-kd * dt)
-    Cd_new <- Cd * ed + D / kd * (1 - ed)
-    out$Cd <- Cd_new
-    out$respired <- out$respired - leached + (Cd + D * dt - Cd_new)
-    decomposed <- decomposed + (Cd + D * dt - Cd_new)
+    d <- pool_step(Cd, moved[, seq_len(ncol(Cd))] / dt,
+                   pool_operator_of("Cd", p$k_doc$unsqueeze(2), dt, operator))
+    out$Cd <- d$x
+    out$respired <- out$respired - leached + d$lost
+    decomposed <- decomposed + d$lost
     out$doc_out <- moved[, ncol(Cd) + 1L]
   }
   if (!is.null(Ci)) {
-    Ci_new <- Ci * torch::torch_exp(-p$k_inh$unsqueeze(2) * dt)
-    out$Ci <- Ci_new
-    out$respired <- out$respired + (Ci - Ci_new)
+    i <- pool_step(Ci, torch::torch_zeros_like(Ci), pool_operator_of("Ci", p$k_inh$unsqueeze(2), dt, operator))
+    out$Ci <- i$x
+    out$respired <- out$respired + i$lost
   }
   m <- NULL
   if (!is.null(Cm)) {
     if (is.null(clay)) stop("`Cm` needs `clay`.", call. = FALSE)
     m <- mineral_rates(p, decomposed, clay, dt)
-    em <- torch::torch_exp(-m$r * dt)
-    Cm_new <- Cm * em + m$supply / m$r * (1 - em)
-    out$Cm <- Cm_new
-    # what the clay gains no longer leaves as CO2
-    out$respired <- out$respired - (Cm_new - Cm)
+    held <- pool_step(Cm, m$supply, pool_operator_of("Cm", m$r, dt, operator))
+    out$Cm <- held$x
+    # what the clay takes no longer leaves as CO2, what it loses does
+    out$respired <- out$respired - (m$supply * dt - held$lost)
   }
-  if (!is.null(R)) out$R <- radiocarbon_pools(R, I * f_atm, kf, ks, h, dt, p, doc, m)
+  if (!is.null(R)) out$R <- radiocarbon_pools(R, r$I * f_atm, r$kf, r$ks, h, dt, p, doc, m, operator)
   out
+}
+
+# Operator of one pool over a step: decay at the rate `k` (yr-1, [B, 1] or
+# [B, N]) and, with `mixing` (the exchange matrix of exchange_matrix(),
+# yr-1), bioturbation, solved together. Between layers the mixing flux is
+# taken at the end of the step (backward Euler); given that flux, each layer
+# decays exactly. The new pool x1 then solves
+#   (e + k + M) x1 = e x0 + source, with e = k / (exp(k dt) - 1),
+# a symmetric positive definite system. Without mixing it is the exact step;
+# at steady state it is exact for any dt. `invert`: keep the inverse, for
+# rates that do not change from step to step.
+pool_operator <- function(k, dt, mixing = NULL, invert = FALSE) {
+  if (is.null(mixing)) return(list(k = k, dt = dt, keep = torch::torch_exp(-k * dt)))
+  kdt <- k * dt
+  # beyond exp(50) nothing of the start is left
+  e <- k / torch::torch_expm1(kdt$clamp(max = 50))
+  diagonal <- (e + k)$expand(c(mixing$size(1), mixing$size(2)))
+  A <- torch::torch_diag_embed(diagonal) + mixing
+  list(k = k, dt = dt, e = e, A = if (!invert) A, inverse = if (invert) torch::linalg_inv(A))
+}
+
+# The operator of the pool `v` (named as its state): prepared by
+# pg_carbon_operator() when its rate is constant, else built here.
+pool_operator_of <- function(v, k, dt, operator = NULL) {
+  ready <- operator$pools[[v]]
+  if (is.null(ready)) pool_operator(k, dt, operator$mixing) else ready
+}
+
+# A pool `x` (kg m-3) with a constant `source` (kg m-3 yr-1) over a step:
+# its new value and `lost`, what decayed in each layer (kg m-3). With mixing,
+# lost = x0 + (source - M x1) dt - x1: never negative, and what the layers
+# exchange cancels over the column.
+pool_step <- function(x, source, op) {
+  if (!is.null(op$keep)) {
+    new <- x * op$keep + source / op$k * (1 - op$keep)
+    return(list(x = new, lost = x + source * op$dt - new))
+  }
+  b <- x * op$e + source
+  new <- if (is.null(op$inverse)) torch::linalg_solve(op$A, b$unsqueeze(3))$squeeze(3) else
+    pg_apply_transport(op$inverse, b)
+  list(x = new, lost = new * op$k * op$dt - (new - x) * (1 - op$e * op$dt))
+}
+
+#' Decay and bioturbation of the carbon pools, solved together
+#'
+#' The carbon pools turn over in years to thousands of years, a step of a
+#' long run lasts hundreds to thousands. Decaying a pool over the step first
+#' and mixing the result over the whole step afterwards spreads fresh
+#' carbon much deeper than its short life allows. This operator solves both
+#' at once in [pg_carbon_step()]: the mixing flux between layers is taken at
+#' the end of the step (backward Euler, as in [pg_diffusion_operator()]) and,
+#' given that flux, each layer decays exactly. The step is stable and
+#' positive for any `dt`, conserves carbon in every layer, is the exact
+#' decay without mixing (`D0 = 0`) and has the exact steady state of decay
+#' and mixing for any `dt`. See `design/design.md`, section 4.4.1.
+#'
+#' The system of each pool is inverted once when its rate does not change
+#' during the run; the pools whose rate follows the clay (the slow pool with
+#' `b_clay`, the carbon held by the clay) are solved in each step.
+#'
+#' @param p A `pg_params` list (`D0`, `zb` and the decay rates).
+#' @param grid A [pg_grid()].
+#' @param dt Time step (yr), a number or a `[B, 1]` tensor.
+#' @param depth Optional `[B, N]` multiplier of the decay rates by layer, as
+#'   in [pg_carbon_step()].
+#' @param pools Pools to prepare, named as their states: `"Cf"`, `"Cs"`,
+#'   `"Cd"`, `"Ci"` and their radiocarbon `"Rf"`, `"Rs"`, `"Rd"`, `"Ri"`.
+#'   Others are solved in each step.
+#' @return A list for the argument `operator` of [pg_carbon_step()], used
+#'   with the same `p` and `dt`.
+#' @export
+#' @examplesIf torch::torch_is_installed()
+#' g <- pg_grid(1, 0.1)
+#' p <- pg_params()
+#' input <- pg_carbon_input_profile(p$lambda, g)
+#' s <- pg_initial_state(g)
+#' op <- pg_carbon_operator(p, g, dt = 250)
+#' step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 250, operator = op)
+#' as.numeric(step$Cs)
+pg_carbon_operator <- function(p, grid, dt, depth = NULL, pools = c("Cf", "Cs")) {
+  mixing <- exchange_matrix(interface_diffusivity(p$D0, p$zb, grid) / grid$dz^2)
+  r <- carbon_rates(p, depth = depth)
+  k <- list(Cf = r$kf, Cs = if (!uses(p$b_clay)) r$ks,
+            Cd = if (!is.null(p$k_doc)) p$k_doc$unsqueeze(2),
+            Ci = if (!is.null(p$k_inh)) p$k_inh$unsqueeze(2))
+  ops <- list()
+  for (v in pools) {
+    k_v <- k[[sub("^R", "C", v)]]
+    if (is.null(k_v)) next
+    if (startsWith(v, "R")) k_v <- k_v + 1 / .tau14
+    ops[[v]] <- pool_operator(k_v, dt, mixing, invert = TRUE)
+  }
+  list(mixing = mixing, pools = ops)
 }
 
 # Supply of the carbon held by the clay (the share f_min of what the slow
@@ -191,7 +281,7 @@ mineral_rates <- function(p, decomposed, clay, dt) {
 }
 
 # Input and decay rates of the carbon pools in each layer, [B, N].
-carbon_rates <- function(p, input, depth = NULL, clay = NULL) {
+carbon_rates <- function(p, input = NULL, depth = NULL, clay = NULL) {
   kf <- p$kf$unsqueeze(2)
   ks <- p$ks$unsqueeze(2)
   if (!is.null(depth)) {
@@ -201,7 +291,7 @@ carbon_rates <- function(p, input, depth = NULL, clay = NULL) {
   if (!is.null(clay) && uses(p$b_clay)) {
     ks <- ks * (clay$clamp(min = 1) / 200)$pow(-p$b_clay$clamp(min = 0)$unsqueeze(2))
   }
-  list(I = p$I_tot$unsqueeze(2) * input, kf = kf, ks = ks, h = p$h$unsqueeze(2))
+  list(I = if (!is.null(input)) p$I_tot$unsqueeze(2) * input, kf = kf, ks = ks, h = p$h$unsqueeze(2))
 }
 
 #' Downward transport and sorption of dissolved organic carbon
