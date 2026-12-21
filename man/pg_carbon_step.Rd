@@ -18,7 +18,8 @@ pg_carbon_step(
   Ci = NULL,
   Cm = NULL,
   R = NULL,
-  f_atm = 1
+  f_atm = 1,
+  operator = NULL
 )
 }
 \arguments{
@@ -58,6 +59,9 @@ decay radioactively too (mean life 8267 yr); see \code{\link[=pg_radiocarbon]{pg
 
 \item{f_atm}{With \code{R}: fraction modern of the carbon input (the
 atmosphere), a number or a \verb{[B, 1]} tensor.}
+
+\item{operator}{Optional \code{\link[=pg_carbon_operator]{pg_carbon_operator()}}: bioturbation of the pools
+during the step, solved together with their decay.}
 }
 \value{
 A list with the new \code{Cf}, \code{Cs} (and \code{Cp}, \code{Cd}, \code{Ci}, \code{Cm} when given) and
@@ -101,12 +105,16 @@ full it is (Langmuir exchange); held, it decays at \code{k_min}
 (\verb{dCm/dt = M - (k_min + M / Q) Cm}, with \code{M} the supply, exactly). It
 fills over tens of thousands of years and, where little is supplied
 (the subsoil), turns over at about \code{k_min}: the old carbon of old soils.
+
+With \code{operator}, bioturbation mixes the pools while they decay: each layer
+also exchanges carbon with its neighbours, and the two are solved together
+(\code{\link[=pg_carbon_operator]{pg_carbon_operator()}}).
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 p <- pg_params()
-input <- p$I_tot$unsqueeze(2) * pg_carbon_input_profile(p$lambda, g)
+input <- pg_carbon_input_profile(p$lambda, g)
 s <- pg_initial_state(g)
 step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 step$Cf[1, 1:3]

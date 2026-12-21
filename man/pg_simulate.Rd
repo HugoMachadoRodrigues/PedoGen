@@ -114,13 +114,14 @@ processes.
 }
 \description{
 Runs the column model forward in time for a batch of profiles. Each step
-applies, in order: carbon input and decay (exact), weathering (exact), clay
+applies, in order: carbon input and decay with the bioturbation of the
+carbon pools (solved together, \code{\link[=pg_carbon_operator]{pg_carbon_operator()}}), weathering (exact), clay
 iron oxides from weathering, kaolinisation of 2:1 clay and desilication
 of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
 filtering operator, carrying kaolinite, gibbsite, iron oxides and the
 exchangeable bases held on the clay), base biocycling and base-cation
 leaching (implicit, when requested) and bioturbation (implicit mixing of
-every state variable). Every operation is a torch operation, so gradients
+every other state variable). Every operation is a torch operation, so gradients
 of any function of the output with respect to the parameters are available
 with \verb{$backward()}.
 }

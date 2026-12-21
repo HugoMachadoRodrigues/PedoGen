@@ -1,5 +1,15 @@
 # PedoGen (development version)
 
+* The carbon pools decay and are mixed by bioturbation in one step, solved
+  together (`pg_carbon_operator()`, argument `operator` of
+  `pg_carbon_step()`), instead of one after the other. The carbon profile
+  no longer depends on the length of the step: with 40 steps, the top 5 cm
+  of a soil of 100 kyr held a third less carbon than with short steps, and
+  nearly twice as much at 35-40 cm. The bomb radiocarbon is mixed too, which ends
+  Delta-14C values above the atmosphere on old soils. The exchangeable
+  bases are mixed in the step that leaches and cycles them. **Simulations
+  with `"carbon"` or the bases and `"bioturbation"` change**, most with long
+  steps and old soils, and rates fitted before should be fitted again.
 * Carbon held by the clay, off by default: a share `f_min` of what the
   slow and deep pools decompose is sorbed on the clay, up to the capacity
   `q_min` per kg of clay, displacing what it holds as it fills, and decays

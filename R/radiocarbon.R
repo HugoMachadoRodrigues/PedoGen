@@ -8,33 +8,29 @@
 # modern of the atmosphere. What each pool passes on is its biological
 # decay only, the share k / (k + 1 / 8267) of what it loses. `m`: the supply
 # and turnover of the carbon held by the clay (mineral_rates()), with `Rm`.
-radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL, m = NULL) {
+# `operator`: the bioturbation of the pools (pg_carbon_operator()).
+radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL, m = NULL, operator = NULL) {
   lam <- 1 / .tau14
-  af <- kf + lam
-  ef <- torch::torch_exp(-af * dt)
-  Rf <- R$Rf * ef + I14 / af * (1 - ef)
-  bio_f <- kf / af * (R$Rf + I14 * dt - Rf)
-  a_s <- ks + lam
-  es <- torch::torch_exp(-a_s * dt)
-  out <- list(Rf = Rf, Rs = R$Rs * es + h * bio_f / dt / a_s * (1 - es))
-  bio_s <- ks / a_s * (R$Rs + h * bio_f - out$Rs)
+  # one pool with the biological rate k: its new value and what it passes on
+  pool <- function(v, k, source) {
+    s <- pool_step(R[[v]], source, pool_operator_of(v, k + lam, dt, operator))
+    list(x = s$x, passed = s$lost * (k / (k + lam)))
+  }
+  f <- pool("Rf", kf, I14)
+  s <- pool("Rs", ks, h * f$passed / dt)
+  out <- list(Rf = f$x, Rs = s$x)
+  passed <- s$passed
   if (!is.null(R$Rd)) {
     f_doc <- torch::torch_minimum(p$f_doc$clamp(min = 0)$unsqueeze(2), 1 - h)
-    moved <- torch::torch_matmul(doc, (f_doc * bio_f)$unsqueeze(3))$squeeze(3)[, seq_len(ncol(R$Rd))]
-    kd <- p$k_doc$unsqueeze(2)
-    ad <- kd + lam
-    ed <- torch::torch_exp(-ad * dt)
-    out$Rd <- R$Rd * ed + moved / dt / ad * (1 - ed)
-    bio_s <- bio_s + kd / ad * (R$Rd + moved - out$Rd)
+    moved <- torch::torch_matmul(doc, (f_doc * f$passed)$unsqueeze(3))$squeeze(3)[, seq_len(ncol(R$Rd))]
+    d <- pool("Rd", p$k_doc$unsqueeze(2), moved / dt)
+    out$Rd <- d$x
+    passed <- passed + d$passed
   }
   # the clay takes the 14C of what the slow and deep pools decompose
-  if (!is.null(R$Rm)) {
-    am <- m$r + lam
-    em <- torch::torch_exp(-am * dt)
-    out$Rm <- R$Rm * em + p$f_min$unsqueeze(2) * bio_s / dt / am * (1 - em)
-  }
+  if (!is.null(R$Rm)) out$Rm <- pool("Rm", m$r, p$f_min$unsqueeze(2) * passed / dt)$x
   # inherited carbon: no input, biological and radioactive decay
-  if (!is.null(R$Ri)) out$Ri <- R$Ri * torch::torch_exp(-(p$k_inh$unsqueeze(2) + lam) * dt)
+  if (!is.null(R$Ri)) out$Ri <- pool("Ri", p$k_inh$unsqueeze(2), torch::torch_zeros_like(R$Ri))$x
   out
 }
 
@@ -82,14 +78,29 @@ pg_atm14c <- function(year, zone = "NH") {
 # year of each profile (`forcing$year`), with the rates and inputs of the
 # final state (the decades of the bomb are short beside the soil). Added
 # to the run with a constant atmosphere, it gives the radiocarbon of the
-# soil when it was sampled: the model is linear in its radiocarbon.
-radiocarbon_bomb <- function(state, p, input, depth, grid, forcing, doc = NULL) {
+# soil when it was sampled: the model is linear in its radiocarbon. With
+# `mixed`, bioturbation mixes it as it does the carbon. Only the profiles
+# sampled after 1850 are run.
+radiocarbon_bomb <- function(state, p, input, depth, grid, forcing, doc = NULL, mixed = FALSE) {
   year <- as.numeric(torch::as_array(forcing$year$detach()$cpu()))
-  B <- length(year)
-  n <- max(0L, as.integer(ceiling(max(year) - 1850)))
-  if (n == 0L) return(state)
-  zone <- if (is.null(forcing$zone)) rep(1L, B) else
+  after <- which(year > 1850)
+  if (!length(after)) return(state)
+  zone <- if (is.null(forcing$zone)) rep(1L, length(year)) else
     as.integer(torch::as_array(forcing$zone$detach()$cpu()))
+  whole <- state
+  index <- torch::torch_tensor(after, dtype = torch::torch_long(), device = state$Cf$device)$clone()
+  if (length(after) < length(year)) {
+    take <- function(x) if (is.null(x)) NULL else x$index_select(1, index)
+    state <- lapply(state, take)
+    p <- lapply(p, take)
+    input <- take(input)
+    depth <- take(depth)
+    doc <- take(doc)
+    year <- year[after]
+    zone <- zone[after]
+  }
+  B <- length(year)
+  n <- as.integer(ceiling(max(year) - 1850))
   # mid-year of each annual step, ending at the year of each profile
   when <- outer(year, seq_len(n) - n - 0.5, "+")
   excess <- matrix(pg_atm14c(as.vector(when), rep(c("NH", "tropics", "SH")[zone], n)) / 1000, B, n)
@@ -108,11 +119,19 @@ radiocarbon_bomb <- function(state, p, input, depth, grid, forcing, doc = NULL) 
     if (!is.null(state$Cd)) decomposed <- decomposed + p$k_doc$unsqueeze(2) * state$Cd
     m <- mineral_rates(p, decomposed, state$Cl, 1)
   }
-  for (k in seq_len(n)) {
-    d <- radiocarbon_pools(d, r$I * e[, k]$unsqueeze(2), r$kf, r$ks, r$h, 1, p, doc, m)
+  operator <- NULL
+  if (mixed) {
+    # the rates of the final state hold for every year: one inverse per pool
+    operator <- pg_carbon_operator(p, grid, 1, depth, setdiff(names(d), "Rm"))
+    invert <- function(k) pool_operator(k + 1 / .tau14, 1, operator$mixing, invert = TRUE)
+    if (is.null(operator$pools$Rs)) operator$pools$Rs <- invert(r$ks)
+    if (!is.null(m)) operator$pools$Rm <- invert(m$r)
   }
-  for (v in names(d)) state[[v]] <- state[[v]] + d[[v]]
-  state
+  for (k in seq_len(n)) {
+    d <- radiocarbon_pools(d, r$I * e[, k]$unsqueeze(2), r$kf, r$ks, r$h, 1, p, doc, m, operator)
+  }
+  for (v in names(d)) whole[[v]] <- whole[[v]]$index_add(1, index, d[[v]])
+  whole
 }
 
 #' Radiocarbon of the soil carbon

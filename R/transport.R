@@ -22,20 +22,27 @@
 #' # mass is conserved
 #' c(before = as.numeric(x$sum()), after = as.numeric(y$sum()))
 pg_diffusion_operator <- function(D0, zb, grid, dt) {
-  n <- grid$n
-  dz <- grid$dz
-  z_int <- new_tensor(grid$bottom[-n], dtype = D0$dtype, device = D0$device)
-  # D at the N - 1 interfaces between layers: [B, N - 1]
-  D <- D0$unsqueeze(2) * torch::torch_exp(-z_int$unsqueeze(1) / zb$unsqueeze(2))
-  k <- D * (dt / dz^2)
-  B <- D0$size(1)
-  zero <- torch::torch_zeros(B, 1, dtype = D0$dtype, device = D0$device)
+  k <- interface_diffusivity(D0, zb, grid) * (dt / grid$dz^2)
+  one <- torch::torch_ones(D0$size(1), grid$n, dtype = D0$dtype, device = D0$device)
+  torch::linalg_inv(torch::torch_diag_embed(one) + exchange_matrix(k))
+}
+
+# D at the N - 1 interfaces between layers (m2 yr-1), [B, N - 1].
+interface_diffusivity <- function(D0, zb, grid) {
+  z_int <- new_tensor(grid$bottom[-grid$n], dtype = D0$dtype, device = D0$device)
+  D0$unsqueeze(2) * torch::torch_exp(-z_int$unsqueeze(1) / zb$unsqueeze(2))
+}
+
+# Exchange between neighbouring layers at the rates `k`, [B, N - 1], one per
+# interface: the matrix M, [B, N, N], symmetric with rows and columns that
+# sum to zero, whose product M x is what each layer loses to its neighbours.
+exchange_matrix <- function(k) {
+  zero <- torch::torch_zeros(k$size(1), 1, dtype = k$dtype, device = k$device)
   k_up <- torch::torch_cat(list(zero, k), dim = 2) # interface above each layer
   k_dn <- torch::torch_cat(list(k, zero), dim = 2) # interface below each layer
-  A <- torch::torch_diag_embed(1 + k_up + k_dn) -
+  torch::torch_diag_embed(k_up + k_dn) -
     torch::torch_diag_embed(k, offset = 1) -
     torch::torch_diag_embed(k, offset = -1)
-  torch::linalg_inv(A)
 }
 
 #' Apply a transport operator to a batched state
