@@ -163,3 +163,24 @@ test_that("inherited iron oxides start the profiles and iron is fitted", {
   expect_error(pg_predict_dpl(m, obs, g, age = c(5000, 5000), covariates = data.frame(temp = c(10, 15)),
                               initial_clay = 100, vars = "iron", initial_iron = c(-1, 2)), "non-negative")
 })
+
+test_that("a fit made before the log scale of kz predicts as it did", {
+  d <- dpl_twin()
+  m <- pg_fit_dpl(d$obs, d$g, age = d$ages, site = d$site, covariates = d$cov,
+                  learn = "kw", shared = "kz", fit_initial = character(),
+                  start = pg_params(kz = 0.5), initial = list(clay = 80, primary = 350),
+                  forcing = pg_forcing(temp = 10, B = d$B), steps = 20, iter = 2)
+  expect_equal(unname(m$transform), c("log", "log"))
+  test <- d$obs[d$obs$profile %in% 7:9, ]
+  test$profile <- test$profile - 6L
+  predict3 <- function(model) {
+    pg_predict_dpl(model, test, d$g, age = d$ages[7:9], covariates = d$cov[3, , drop = FALSE],
+                   initial_clay = 80, forcing = pg_forcing(temp = 10, B = 3), vars = "soc")$pred_soc
+  }
+  # the same fit as saved before 2026-12-20: kz stored as it is, no transforms
+  old <- m
+  old$transform <- NULL
+  old$net$shared <- exp(m$net$shared)
+  expect_equal(predict3(old), predict3(m), tolerance = 1e-10)
+  expect_false(isTRUE(all.equal(predict3(old), predict3(utils::modifyList(old, list(transform = m$transform))))))
+})

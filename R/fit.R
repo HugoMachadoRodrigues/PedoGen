@@ -111,12 +111,24 @@ pg_observe <- function(x, design, vars = design$vars, params = NULL) {
       # exchangeable sodium percentage of the horizon
       esp = avg(s$Na) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
       # Delta-14C of the carbon of the horizon: its radiocarbon over its carbon
-      d14c = (avg(s$Rf + s$Rs + (if (is.null(s$Rd)) 0 else s$Rd) + (if (is.null(s$Ri)) 0 else s$Ri)) /
+      d14c = (avg(s$Rf + s$Rs + (if (is.null(s$Rd)) 0 else s$Rd) + (if (is.null(s$Ri)) 0 else s$Ri) +
+                    (if (is.null(s$Rm)) 0 else s$Rm)) /
                 avg(soc_of(s))$clamp(min = 1e-12) - 1) * 1000,
       avg(state_var(s, v))
     )
   })
   stats::setNames(out, vars)
+}
+
+# Estimated parameters must start where their unconstrained value is
+# finite: above 0 on the log scale, strictly between 0 and 1 on the logit.
+check_free_start <- function(raw, nms) {
+  ok <- vapply(nms, function(nm) all(is.finite(torch::as_array(raw[[nm]]$detach()))), logical(1))
+  if (!all(ok)) {
+    stop("Start ", paste(nms[!ok], collapse = ", "), " above 0 (a share below 1): estimated on the ",
+         "log or logit scale, ", if (sum(!ok) > 1) "they" else "it", " cannot leave 0 or 1.", call. = FALSE)
+  }
+  invisible()
 }
 
 # Log-scale residuals of simulated vs observed values, NA-masked.
@@ -163,7 +175,11 @@ assemble_raw <- function(fixed, free, B) {
 #' @param age_sd Standard deviation of the log-age prior, length 1 or B. A
 #'   tiny value for one profile acts as a dated profile.
 #' @param start Starting (and prior centre) parameters, a `pg_params` list
-#'   with B profiles. Defaults to the package defaults.
+#'   with B profiles. Defaults to the package defaults. An estimated
+#'   parameter must start above 0 (a share below 1): parameters are
+#'   estimated on the log or logit scale ([pg_param_table()]), so one whose
+#'   default of 0 switches a process off (`f_doc`, `c_inh`, `f_min`, ...)
+#'   needs a start.
 #' @param initial Parent material: named list with `clay` and `primary`
 #'   (kg m-3), each of length 1 or B. Fixed values, or the prior median and
 #'   starting point of those listed in `fit_initial`.
@@ -208,6 +224,7 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
   }
 
   raw_start <- lapply(pg_unconstrain(start), function(x) x$detach())
+  check_free_start(raw_start, fit)
   free <- lapply(stats::setNames(fit, fit), function(nm) {
     x <- raw_start[[nm]]
     x <- if (nm %in% local) x$clone() else x$mean()$reshape(1)
@@ -335,6 +352,7 @@ pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
   design <- pg_obs_design(obs, grid)
   B <- design$n_profiles
   raw <- lapply(pg_unconstrain(params), function(x) x$detach())
+  check_free_start(raw, which)
   theta <- lapply(stats::setNames(which, which), function(nm) {
     raw[[nm]][1]$reshape(1)$clone()$requires_grad_(TRUE)
   })

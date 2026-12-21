@@ -40,8 +40,9 @@ of percolation for every profile.}
 \item{state}{Optional initial state, a list of \verb{[B, N]} tensors (\code{Cf},
 \code{Cs}, \code{Cp} for the aggregate-occluded part of \code{Cs} (default \verb{f_ag Cs}), \code{Cd} for the deep pool (default none),
 \code{Ci} for the carbon inherited from the parent material (default \code{c_inh}
-in every layer when it is above 0),
-\code{Rf}, \code{Rs}, \code{Rd}, \code{Ri} for their radiocarbon (default: modern, and
+in every layer when it is above 0), \code{Cm} for the carbon held by the clay
+(default none),
+\code{Rf}, \code{Rs}, \code{Rd}, \code{Ri}, \code{Rm} for their radiocarbon (default: modern, and
 \verb{f14_inh Ci} for the inherited carbon),
 \code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
 kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the

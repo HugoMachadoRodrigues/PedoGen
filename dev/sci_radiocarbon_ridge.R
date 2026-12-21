@@ -46,10 +46,12 @@ score <- function(f, label) {
 }
 i_fdoc <- match("f_doc", fit$shared)
 i_kdoc <- match("k_doc", fit$shared)
-# f_doc is stored as is, k_doc as its log
+# k_doc is stored as its log; f_doc as it is in fits made before 2026-12-20,
+# as its log since
+fdoc_log <- identical(fit_transforms("f_doc", fit$transform, legacy = TRUE)[["f_doc"]], "log")
 for (s in c(1, 0.3, 0.1, 0.03, 0.01)) {
   f <- fit
-  f$net$shared[i_fdoc] <- fit$net$shared[i_fdoc] * s
+  f$net$shared[i_fdoc] <- if (fdoc_log) fit$net$shared[i_fdoc] + log(s) else fit$net$shared[i_fdoc] * s
   f$net$shared[i_kdoc] <- fit$net$shared[i_kdoc] + log(s)
   score(f, sprintf("scale %.2f", s))
 }

@@ -37,6 +37,7 @@ soc_of <- function(s) {
   out <- s$Cf + s$Cs
   if (!is.null(s$Cd)) out <- out + s$Cd
   if (!is.null(s$Ci)) out <- out + s$Ci
+  if (!is.null(s$Cm)) out <- out + s$Cm
   out
 }
 
@@ -81,6 +82,15 @@ carbon_depth_factor <- function(p, grid) {
 #' parent material: present from the start, it receives nothing and decays
 #' at `k_inh`, exactly (`dCi/dt = -k_inh Ci`).
 #'
+#' With `Cm` (the parameter `f_min` above 0), the carbon held by the clay:
+#' the share `f_min` of what the slow and deep pools decompose (microbial
+#' products, instead of CO2) is sorbed on the clay, whose capacity is
+#' `Q = q_min clay`, and displaces what the clay holds in proportion to how
+#' full it is (Langmuir exchange); held, it decays at `k_min`
+#' (`dCm/dt = M - (k_min + M / Q) Cm`, with `M` the supply, exactly). It
+#' fills over tens of thousands of years and, where little is supplied
+#' (the subsoil), turns over at about `k_min`: the old carbon of old soils.
+#'
 #' @param Cf,Cs States, `[B, N]` (kg C m-3).
 #' @param Cp Optional state: aggregate-occluded carbon, a part of `Cs`,
 #'   `[B, N]` (kg C m-3).
@@ -97,13 +107,15 @@ carbon_depth_factor <- function(p, grid) {
 #' @param doc With `Cd`: the `[B, N + 1, N]` operator of [pg_doc_operator()].
 #' @param Ci Optional state: the carbon inherited from the parent material,
 #'   `[B, N]` (kg C m-3).
+#' @param Cm Optional state: the carbon held by the clay, `[B, N]` (kg C
+#'   m-3); needs `clay`.
 #' @param R Optional radiocarbon of the pools: a list of `Rf`, `Rs` (and
-#'   `Rd` with `Cd`, `Ri` with `Ci`), each pool times its fraction modern,
+#'   `Rd` with `Cd`, `Ri` with `Ci`, `Rm` with `Cm`), each pool times its fraction modern,
 #'   `[B, N]` (kg C m-3). They take the same inputs, rates and transfers as the carbon and
 #'   decay radioactively too (mean life 8267 yr); see [pg_radiocarbon()].
 #' @param f_atm With `R`: fraction modern of the carbon input (the
 #'   atmosphere), a number or a `[B, 1]` tensor.
-#' @return A list with the new `Cf`, `Cs` (and `Cp`, `Cd`, `Ci` when given) and
+#' @return A list with the new `Cf`, `Cs` (and `Cp`, `Cd`, `Ci`, `Cm` when given) and
 #'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
 #'   with `Cd`, `doc_out`, the dissolved carbon leached below the column
 #'   during the step, length `B` (kg C m-2); with `R`, the new `R`.
@@ -116,7 +128,7 @@ carbon_depth_factor <- function(p, grid) {
 #' step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 #' step$Cf[1, 1:3]
 pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay = NULL,
-                           Cd = NULL, doc = NULL, Ci = NULL, R = NULL, f_atm = 1) {
+                           Cd = NULL, doc = NULL, Ci = NULL, Cm = NULL, R = NULL, f_atm = 1) {
   r <- carbon_rates(p, input, depth, clay)
   I <- r$I
   kf <- r$kf
@@ -133,6 +145,7 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay =
   decayed_s <- Cs + S * dt - Cs_new
 
   out <- list(Cf = Cf_new, Cs = Cs_new, respired = (1 - h) * decayed_f + decayed_s)
+  decomposed <- decayed_s
   if (!is.null(Cp)) out$Cp <- Cp * es + p$f_ag$unsqueeze(2) * S / ks * (1 - es)
   if (!is.null(Cd)) {
     # dissolved carbon: taken from what the fast pool respires
@@ -145,6 +158,7 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay =
     Cd_new <- Cd * ed + D / kd * (1 - ed)
     out$Cd <- Cd_new
     out$respired <- out$respired - leached + (Cd + D * dt - Cd_new)
+    decomposed <- decomposed + (Cd + D * dt - Cd_new)
     out$doc_out <- moved[, ncol(Cd) + 1L]
   }
   if (!is.null(Ci)) {
@@ -152,8 +166,28 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay =
     out$Ci <- Ci_new
     out$respired <- out$respired + (Ci - Ci_new)
   }
-  if (!is.null(R)) out$R <- radiocarbon_pools(R, I * f_atm, kf, ks, h, dt, p, doc)
+  m <- NULL
+  if (!is.null(Cm)) {
+    if (is.null(clay)) stop("`Cm` needs `clay`.", call. = FALSE)
+    m <- mineral_rates(p, decomposed, clay, dt)
+    em <- torch::torch_exp(-m$r * dt)
+    Cm_new <- Cm * em + m$supply / m$r * (1 - em)
+    out$Cm <- Cm_new
+    # what the clay gains no longer leaves as CO2
+    out$respired <- out$respired - (Cm_new - Cm)
+  }
+  if (!is.null(R)) out$R <- radiocarbon_pools(R, I * f_atm, kf, ks, h, dt, p, doc, m)
   out
+}
+
+# Supply of the carbon held by the clay (the share f_min of what the slow
+# and deep pools decompose during the step, kg C m-3 yr-1) and its turnover
+# rate: its decay plus the share of the capacity the supply takes up each
+# year, which displaces as much of what is held (Langmuir exchange).
+mineral_rates <- function(p, decomposed, clay, dt) {
+  supply <- p$f_min$unsqueeze(2) * decomposed / dt
+  capacity <- (p$q_min$unsqueeze(2) * clay)$clamp(min = 1e-12)
+  list(supply = supply, r = p$k_min$unsqueeze(2) + supply / capacity)
 }
 
 # Input and decay rates of the carbon pools in each layer, [B, N].
