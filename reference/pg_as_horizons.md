@@ -38,19 +38,20 @@ pg_as_horizons(
 
 A data frame or a `SoilProfileCollection` with columns `id`, `top`,
 `bottom` (cm), `soc_fast`, `soc_slow`, `soc_deep` (with the deep pool),
-`soc_inherited` (with the inherited carbon), `soc`, `d14c` (Delta-14C,
-per mil, with the radiocarbon), `primary`, `clay` (kg m-3), `soc_pct`,
-`clay_pct` (%) and `age` (yr); with kaolinisation and gibbsite
-`kaolinite`, `gibbsite` (kg m-3), `kaolinite_frac` (of the clay),
-`kaolinite_pct` (% of the clay), `gibbsite_pct` (% of the fine earth)
-and `ki` (molar SiO2 / Al2O3 of the clay); with iron oxides `iron` (Fe),
-`hematite` (its share ripening with the soil age, see `tau_hm`),
-`goethite` and `redness` (Fe2O3; hematite plus `w_gt` times goethite)
-(kg m-3), `fe_dcb_pct` (Fe, %), `hematite_pct`, `goethite_pct`,
-`redness_pct` (%) and `munsell_hue_moist` (from the redness); with
-base-cation exchangeable bases (leaching or biocycling) also `bases`,
-`cec` and `al` (molc m-3), `bases_cmol`, `cec_cmol` and `al_cmol` (cmolc
-kg-1), `bs_pct` (base saturation, %) and `ph_h2o`
+`soc_inherited` (with the inherited carbon), `soc_mineral` (with the
+carbon held by the clay), `soc`, `d14c` (Delta-14C, per mil, with the
+radiocarbon), `primary`, `clay` (kg m-3), `soc_pct`, `clay_pct` (%) and
+`age` (yr); with kaolinisation and gibbsite `kaolinite`, `gibbsite` (kg
+m-3), `kaolinite_frac` (of the clay), `kaolinite_pct` (% of the clay),
+`gibbsite_pct` (% of the fine earth) and `ki` (molar SiO2 / Al2O3 of the
+clay); with iron oxides `iron` (Fe), `hematite` (its share ripening with
+the soil age, see `tau_hm`), `goethite` and `redness` (Fe2O3; hematite
+plus `w_gt` times goethite) (kg m-3), `fe_dcb_pct` (Fe, %),
+`hematite_pct`, `goethite_pct`, `redness_pct` (%) and
+`munsell_hue_moist` (from the redness); with base-cation exchangeable
+bases (leaching or biocycling) also `bases`, `cec` and `al` (molc m-3),
+`bases_cmol`, `cec_cmol` and `al_cmol` (cmolc kg-1), `bs_pct` (base
+saturation, %) and `ph_h2o`
 ([`pg_ph()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_ph.md),
 [`pg_exchangeable_al()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_exchangeable_al.md));
 with calcite `calcite` (molc m-3) and `caco3_pct` (CaCO3, %, sodium

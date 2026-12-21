@@ -188,7 +188,11 @@ a log-normal prior of standard deviation <code>prior_sd</code>.</p></dd>
 
 <dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
 <dd><p>Starting (and prior centre) parameters, a <code>pg_params</code> list
-with B profiles. Defaults to the package defaults.</p></dd>
+with B profiles. Defaults to the package defaults. An estimated
+parameter must start above 0 (a share below 1): parameters are
+estimated on the log or logit scale (<code><a href="pg_param_table.html">pg_param_table()</a></code>), so one whose
+default of 0 switches a process off (<code>f_doc</code>, <code>c_inh</code>, <code>f_min</code>, ...)
+needs a start.</p></dd>
 
 
 <dt id="arg-steps">steps<a class="anchor" aria-label="anchor" href="#arg-steps"></a></dt>
@@ -252,7 +256,9 @@ and the distance to the coast, <code><a href="pg_deposition.html">pg_deposition(
 <code>weights</code>, covariate <code>centre</code> and <code>scale</code>), <code>shared</code> values,
 parent-material factors, per-site parameter <code>estimates</code> (physical
 scale), the profile ages (<code>age</code>; estimated with <code>fit_age</code>), the <code>loss</code>
-trace and the settings needed by <code><a href="pg_predict_dpl.html">pg_predict_dpl()</a></code>.</p>
+trace and the settings needed by <code><a href="pg_predict_dpl.html">pg_predict_dpl()</a></code>, among them the
+<code>transform</code> of each estimated parameter (a fit saved before it was
+recorded is read with the transforms of its time).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

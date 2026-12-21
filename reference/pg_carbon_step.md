@@ -21,8 +21,10 @@ pg_carbon_step(
   Cd = NULL,
   doc = NULL,
   Ci = NULL,
+  Cm = NULL,
   R = NULL,
-  f_atm = 1
+  f_atm = 1,
+  operator = NULL
 )
 ```
 
@@ -76,12 +78,18 @@ pg_carbon_step(
   Optional state: the carbon inherited from the parent material,
   `[B, N]` (kg C m-3).
 
+- Cm:
+
+  Optional state: the carbon held by the clay, `[B, N]` (kg C m-3);
+  needs `clay`.
+
 - R:
 
   Optional radiocarbon of the pools: a list of `Rf`, `Rs` (and `Rd` with
-  `Cd`, `Ri` with `Ci`), each pool times its fraction modern, `[B, N]`
-  (kg C m-3). They take the same inputs, rates and transfers as the
-  carbon and decay radioactively too (mean life 8267 yr); see
+  `Cd`, `Ri` with `Ci`, `Rm` with `Cm`), each pool times its fraction
+  modern, `[B, N]` (kg C m-3). They take the same inputs, rates and
+  transfers as the carbon and decay radioactively too (mean life 8267
+  yr); see
   [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md).
 
 - f_atm:
@@ -89,12 +97,19 @@ pg_carbon_step(
   With `R`: fraction modern of the carbon input (the atmosphere), a
   number or a `[B, 1]` tensor.
 
+- operator:
+
+  Optional
+  [`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md):
+  bioturbation of the pools during the step, solved together with their
+  decay.
+
 ## Value
 
-A list with the new `Cf`, `Cs` (and `Cp`, `Cd`, `Ci` when given) and
-`respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
-with `Cd`, `doc_out`, the dissolved carbon leached below the column
-during the step, length `B` (kg C m-2); with `R`, the new `R`.
+A list with the new `Cf`, `Cs` (and `Cp`, `Cd`, `Ci`, `Cm` when given)
+and `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C
+m-3); with `Cd`, `doc_out`, the dissolved carbon leached below the
+column during the step, length `B` (kg C m-2); with `R`, the new `R`.
 
 ## Details
 
@@ -119,18 +134,32 @@ With `Ci` (the parameter `c_inh` above 0), the carbon inherited from the
 parent material: present from the start, it receives nothing and decays
 at `k_inh`, exactly (`dCi/dt = -k_inh Ci`).
 
+With `Cm` (the parameter `f_min` above 0), the carbon held by the clay:
+the share `f_min` of what the slow and deep pools decompose (microbial
+products, instead of CO2) is sorbed on the clay, whose capacity is
+`Q = q_min clay`, and displaces what the clay holds in proportion to how
+full it is (Langmuir exchange); held, it decays at `k_min`
+(`dCm/dt = M - (k_min + M / Q) Cm`, with `M` the supply, exactly). It
+fills over tens of thousands of years and, where little is supplied (the
+subsoil), turns over at about `k_min`: the old carbon of old soils.
+
+With `operator`, bioturbation mixes the pools while they decay: each
+layer also exchanges carbon with its neighbours, and the two are solved
+together
+([`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md)).
+
 ## Examples
 
 ``` r
 g <- pg_grid(1, 0.1)
 p <- pg_params()
-input <- p$I_tot$unsqueeze(2) * pg_carbon_input_profile(p$lambda, g)
+input <- pg_carbon_input_profile(p$lambda, g)
 s <- pg_initial_state(g)
 step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 step$Cf[1, 1:3]
 #> torch_tensor
-#>  0.8711
-#>  0.4472
-#>  0.2296
+#>  2.9035
+#>  1.4907
+#>  0.7654
 #> [ CPUDoubleType{3} ]
 ```

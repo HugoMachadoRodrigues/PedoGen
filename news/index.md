@@ -2,6 +2,45 @@
 
 ## PedoGen (development version)
 
+- The carbon pools decay and are mixed by bioturbation in one step,
+  solved together
+  ([`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md),
+  argument `operator` of
+  [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)),
+  instead of one after the other. The carbon profile no longer depends
+  on the length of the step: with 40 steps, the top 5 cm of a soil of
+  100 kyr held a third less carbon than with short steps, and nearly
+  twice as much at 35-40 cm. The bomb radiocarbon is mixed too, which
+  ends Delta-14C values above the atmosphere on old soils. The
+  exchangeable bases are mixed in the step that leaches and cycles them.
+  **Simulations with `"carbon"` or the bases and `"bioturbation"`
+  change**, most with long steps and old soils, and rates fitted before
+  should be fitted again.
+
+- Carbon held by the clay, off by default: a share `f_min` of what the
+  slow and deep pools decompose is sorbed on the clay, up to the
+  capacity `q_min` per kg of clay, displacing what it holds as it fills,
+  and decays at `k_min` (state `Cm`, and `Rm` with `"radiocarbon"`).
+  [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
+  takes `Cm`, and
+  [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  adds a `soc_mineral` column.
+
+- `f_lit` (now on the logit scale), `kz`, `b_clay`, `f_doc` and `c_inh`
+  (now on the log scale) are estimated on a scale that keeps a gradient
+  near 0, instead of being kept at 0 or above by a clamp. A default of 0
+  still switches their process off.
+  [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md),
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  and
+  [`pg_sensitivity()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_sensitivity.md)
+  stop when an estimated parameter starts at 0. A
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  result records the transform of each estimated parameter, and
+  [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)
+  reads a fit saved before with the transforms of its time, so it
+  predicts as it did.
+
 - Carbon inherited from the parent material, off by default: `c_inh` kg
   C m-3 in every layer at the start and in the parent material that
   enters the column (state `Ci`), decaying at `k_inh`, with the fraction

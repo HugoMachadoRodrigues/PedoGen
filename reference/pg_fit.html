@@ -141,7 +141,11 @@ tiny value for one profile acts as a dated profile.</p></dd>
 
 <dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
 <dd><p>Starting (and prior centre) parameters, a <code>pg_params</code> list
-with B profiles. Defaults to the package defaults.</p></dd>
+with B profiles. Defaults to the package defaults. An estimated
+parameter must start above 0 (a share below 1): parameters are
+estimated on the log or logit scale (<code><a href="pg_param_table.html">pg_param_table()</a></code>), so one whose
+default of 0 switches a process off (<code>f_doc</code>, <code>c_inh</code>, <code>f_min</code>, ...)
+needs a start.</p></dd>
 
 
 <dt id="arg-initial">initial<a class="anchor" aria-label="anchor" href="#arg-initial"></a></dt>

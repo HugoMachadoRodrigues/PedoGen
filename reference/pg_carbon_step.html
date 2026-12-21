@@ -98,8 +98,10 @@ state (<code>Cf = I / kf</code>, <code>Cs = h I / ks</code>).</p>
 <span>  Cd <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  doc <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Ci <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  Cm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  R <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  f_atm <span class="op">=</span> <span class="fl">1</span></span>
+<span>  f_atm <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  operator <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -153,9 +155,14 @@ protection).</p></dd>
 <code>[B, N]</code> (kg C m-3).</p></dd>
 
 
+<dt id="arg-cm">Cm<a class="anchor" aria-label="anchor" href="#arg-cm"></a></dt>
+<dd><p>Optional state: the carbon held by the clay, <code>[B, N]</code> (kg C
+m-3); needs <code>clay</code>.</p></dd>
+
+
 <dt id="arg-r">R<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
 <dd><p>Optional radiocarbon of the pools: a list of <code>Rf</code>, <code>Rs</code> (and
-<code>Rd</code> with <code>Cd</code>, <code>Ri</code> with <code>Ci</code>), each pool times its fraction modern,
+<code>Rd</code> with <code>Cd</code>, <code>Ri</code> with <code>Ci</code>, <code>Rm</code> with <code>Cm</code>), each pool times its fraction modern,
 <code>[B, N]</code> (kg C m-3). They take the same inputs, rates and transfers as the carbon and
 decay radioactively too (mean life 8267 yr); see <code><a href="pg_radiocarbon.html">pg_radiocarbon()</a></code>.</p></dd>
 
@@ -164,10 +171,15 @@ decay radioactively too (mean life 8267 yr); see <code><a href="pg_radiocarbon.h
 <dd><p>With <code>R</code>: fraction modern of the carbon input (the
 atmosphere), a number or a <code>[B, 1]</code> tensor.</p></dd>
 
+
+<dt id="arg-operator">operator<a class="anchor" aria-label="anchor" href="#arg-operator"></a></dt>
+<dd><p>Optional <code><a href="pg_carbon_operator.html">pg_carbon_operator()</a></code>: bioturbation of the pools
+during the step, solved together with their decay.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with the new <code>Cf</code>, <code>Cs</code> (and <code>Cp</code>, <code>Cd</code>, <code>Ci</code> when given) and
+    <p>A list with the new <code>Cf</code>, <code>Cs</code> (and <code>Cp</code>, <code>Cd</code>, <code>Ci</code>, <code>Cm</code> when given) and
 <code>respired</code>, the carbon lost as CO2 during the step, <code>[B, N]</code> (kg C m-3);
 with <code>Cd</code>, <code>doc_out</code>, the dissolved carbon leached below the column
 during the step, length <code>B</code> (kg C m-2); with <code>R</code>, the new <code>R</code>.</p>
@@ -190,20 +202,31 @@ returned as <code>doc_out</code>.</p>
 <p>With <code>Ci</code> (the parameter <code>c_inh</code> above 0), the carbon inherited from the
 parent material: present from the start, it receives nothing and decays
 at <code>k_inh</code>, exactly (<code>dCi/dt = -k_inh Ci</code>).</p>
+<p>With <code>Cm</code> (the parameter <code>f_min</code> above 0), the carbon held by the clay:
+the share <code>f_min</code> of what the slow and deep pools decompose (microbial
+products, instead of CO2) is sorbed on the clay, whose capacity is
+<code>Q = q_min clay</code>, and displaces what the clay holds in proportion to how
+full it is (Langmuir exchange); held, it decays at <code>k_min</code>
+(<code>dCm/dt = M - (k_min + M / Q) Cm</code>, with <code>M</code> the supply, exactly). It
+fills over tens of thousands of years and, where little is supplied
+(the subsoil), turns over at about <code>k_min</code>: the old carbon of old soils.</p>
+<p>With <code>operator</code>, bioturbation mixes the pools while they decay: each layer
+also exchanges carbon with its neighbours, and the two are solved together
+(<code><a href="pg_carbon_operator.html">pg_carbon_operator()</a></code>).</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_grid.html">pg_grid</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">input</span> <span class="op">&lt;-</span> <span class="va">p</span><span class="op">$</span><span class="va">I_tot</span><span class="op">$</span><span class="fu">unsqueeze</span><span class="op">(</span><span class="fl">2</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="pg_carbon_input_profile.html">pg_carbon_input_profile</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">lambda</span>, <span class="va">g</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">input</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_carbon_input_profile.html">pg_carbon_input_profile</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">lambda</span>, <span class="va">g</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_initial_state.html">pg_initial_state</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">step</span> <span class="op">&lt;-</span> <span class="fu">pg_carbon_step</span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">Cf</span>, <span class="va">s</span><span class="op">$</span><span class="va">Cs</span>, <span class="va">p</span>, <span class="va">input</span>, dt <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">step</span><span class="op">$</span><span class="va">Cf</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> torch_tensor</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.8711</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.4472</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.2296</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2.9035</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1.4907</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.7654</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [ CPUDoubleType{3} ]</span>
 </code></pre></div>
     </div>

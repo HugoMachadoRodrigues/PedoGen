@@ -43,6 +43,8 @@ Read simulated profiles as horizons, stocks and gradients.
   : One time step of the two-pool carbon model
 - [`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md)
   : Downward transport and sorption of dissolved organic carbon
+- [`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md)
+  : Decay and bioturbation of the carbon pools, solved together
 - [`pg_aggregate_release()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_aggregate_release.md)
   : Release of aggregate-occluded carbon by the plough
 - [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md)

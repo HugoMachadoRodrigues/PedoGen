@@ -1,15 +1,18 @@
 # Simulate soil profile formation
 
 Runs the column model forward in time for a batch of profiles. Each step
-applies, in order: carbon input and decay (exact), weathering (exact),
-clay iron oxides from weathering, kaolinisation of 2:1 clay and
-desilication of kaolinite to gibbsite (exact, when requested), clay
-illuviation (exact filtering operator, carrying kaolinite, gibbsite,
-iron oxides and the exchangeable bases held on the clay), base
-biocycling and base-cation leaching (implicit, when requested) and
-bioturbation (implicit mixing of every state variable). Every operation
-is a torch operation, so gradients of any function of the output with
-respect to the parameters are available with `$backward()`.
+applies, in order: carbon input and decay with the bioturbation of the
+carbon pools (solved together,
+[`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md)),
+weathering (exact), clay iron oxides from weathering, kaolinisation of
+2:1 clay and desilication of kaolinite to gibbsite (exact, when
+requested), clay illuviation (exact filtering operator, carrying
+kaolinite, gibbsite, iron oxides and the exchangeable bases held on the
+clay), base biocycling and base-cation leaching (implicit, when
+requested) and bioturbation (implicit mixing of every other state
+variable). Every operation is a torch operation, so gradients of any
+function of the output with respect to the parameters are available with
+`$backward()`.
 
 ## Usage
 
@@ -70,10 +73,11 @@ pg_simulate(
   for the aggregate-occluded part of `Cs` (default `f_ag Cs`), `Cd` for
   the deep pool (default none), `Ci` for the carbon inherited from the
   parent material (default `c_inh` in every layer when it is above 0),
-  `Rf`, `Rs`, `Rd`, `Ri` for their radiocarbon (default: modern, and
-  `f14_inh Ci` for the inherited carbon), `P`, `Cl`, `Bx` for leaching
-  and biocycling, `Kc` for kaolinisation, `Gb` for gibbsite, `Fo` for
-  iron oxides, `Fp` for the iron of resistant primary minerals such as
+  `Cm` for the carbon held by the clay (default none), `Rf`, `Rs`, `Rd`,
+  `Ri`, `Rm` for their radiocarbon (default: modern, and `f14_inh Ci`
+  for the inherited carbon), `P`, `Cl`, `Bx` for leaching and
+  biocycling, `Kc` for kaolinisation, `Gb` for gibbsite, `Fo` for iron
+  oxides, `Fp` for the iron of resistant primary minerals such as
   magnetite and `Fg` for the iron of fast-weathering ones such as
   volcanic glass, `Cc` for calcite (with any sodium salts, molc m-3),
   `Na` for exchangeable sodium (part of `Bx`) and `Ns` for sodium salts

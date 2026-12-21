@@ -8,6 +8,7 @@
 Functions covered:
 [`pg_carbon_input_profile()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md),
 [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md),
+[`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md),
 [`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md),
 [`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md),
 [`pg_stock()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md).
@@ -253,12 +254,72 @@ slow pool lives long enough to be mixed. The stock does not change.
 `#> 3 1e-04 11.85`\
 `#> 4 1e-03 11.85`
 
+### Decay and mixing in one step
+
+A run of 100 kyr in 40 steps has steps of 2500 years, a thousand times
+the life of the fast pool. Decay over the step followed by mixing over
+the step would carry fresh carbon much deeper than it lives to go. The
+carbon pools therefore decay and are mixed together: the mixing flux
+between layers is taken at the end of the step and, given that flux,
+each layer decays exactly. For a pool with the decay rate \\(k_i\\) and
+the source \\(s_i\\), and with \\(M\\) the exchange between layers (\\(M
+C\\) is what each layer loses to its neighbours),
+
+\\\[(e_i + k_i)\\, C_i^{n+1} + (M C^{n+1})\_i = e_i\\, C_i^n + s_i,
+\qquad e_i = \frac{k_i}{e^{k_i \Delta t} - 1} .\\\]
+
+Without mixing this is the exact step above; at steady state it does not
+depend on \\(\Delta t\\).
+[`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md)
+prepares the inverse of each pool, once per simulation, and
+[`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
+applies it. The number of steps then hardly matters:
+
+\
+`g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1``, ``0.05``)`\
+`p`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)`\
+`input`` ``<-`` `[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``p``$``lambda``, ``g``)`\
+`soc`` ``<-`` ``function``(``steps``)`` ``{`\
+`  ``s`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(``p``, ``g``, years ``=`` ``1e5``, steps ``=`` ``steps``, processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"bioturbation"``)``)``$``state`\
+`  ``num``(``s``$``Cf`` ``+`` ``s``$``Cs``)`\
+`}`\
+`# one after the other, for comparison`\
+`apart`` ``<-`` `[`pg_initial_state`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)`(``g``)`\
+`mix`` ``<-`` `[`pg_diffusion_operator`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)`(``p``$``D0``, ``p``$``zb``, ``g``, dt ``=`` ``2500``)`\
+`for`` ``(``i`` ``in`` ``1``:``40``)`` ``{`\
+`  ``out`` ``<-`` `[`pg_carbon_step`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)`(``apart``$``Cf``, ``apart``$``Cs``, ``p``, ``input``, dt ``=`` ``2500``)`\
+`  ``apart``$``Cf`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``mix``, ``out``$``Cf``)`\
+`  ``apart``$``Cs`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``mix``, ``out``$``Cs``)`\
+`}`\
+`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``soc``(``40``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lwd ``=`` ``2``, col ``=`` ``"#0072B2"``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, xlim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``50``)``,`\
+`     las ``=`` ``1``, xlab ``=`` `[`expression`](https://rdrr.io/r/base/expression.html)`(``"Organic carbon (kg C "``*``m``^``-``3``*``")"``)``, ylab ``=`` ``"Depth (cm)"``)`\
+[`points`](https://rdrr.io/r/graphics/points.html)`(``soc``(``1000``)``, ``g``$``mid`` ``*`` ``100``, col ``=`` ``"#0072B2"``)`\
+[`lines`](https://rdrr.io/r/graphics/lines.html)`(``num``(``apart``$``Cf`` ``+`` ``apart``$``Cs``)``, ``g``$``mid`` ``*`` ``100``, lty ``=`` ``2``, lwd ``=`` ``2``, col ``=`` ``"#D55E00"``)`\
+[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"together, 40 steps"``, ``"together, 1000 steps"``, ``"one after the other, 40 steps"``)``,`\
+`       col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#0072B2"``, ``"#D55E00"``)``, lwd ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``2``, ``NA``, ``2``)``, lty ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``NA``, ``2``)``,`\
+`       pch ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``1``, ``NA``)``, bty ``=`` ``"n"``)`
+
+![Figure 5. Organic carbon after 100 kyr with 40 and with 1000 steps,
+decay and mixing solved together (lines and points), and with 40 steps
+when each step decays the pools and then mixes them
+(dashed).](carbon-bioturbation_files/figure-html/together-1.png)
+
+Figure 5. Organic carbon after 100 kyr with 40 and with 1000 steps,
+decay and mixing solved together (lines and points), and with 40 steps
+when each step decays the pools and then mixes them (dashed).
+
+\
+[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+
 ### Clay and the other states are mixed too
 
-Bioturbation applies the same operator to clay, primary minerals, iron
-oxides and exchangeable bases. It therefore competes with clay
-illuviation: strong mixing erases a textural B horizon, as observed
-under intense faunal activity
+Bioturbation mixes clay, primary minerals and iron oxides with
+[`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md),
+and the exchangeable bases in the step that leaches and cycles them
+([`vignette("bases-ph")`](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.md)).
+It therefore competes with clay illuviation: strong mixing erases a
+textural B horizon, as observed under intense faunal activity
 ([`vignette("weathering-clay")`](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.md)).
 
 ## Parameters of this vignette

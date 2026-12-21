@@ -107,8 +107,9 @@
 <span><span class="va">f64</span> <span class="op">&lt;-</span> <span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/torch_dtype.html" class="external-link">torch_float64</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">num</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/as_array.html" class="external-link">as_array</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="kw">detach</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Functions covered: <code><a href="../reference/pg_carbon_input_profile.html">pg_carbon_input_profile()</a></code>,
-<code><a href="../reference/pg_carbon_step.html">pg_carbon_step()</a></code>, <code><a href="../reference/pg_diffusion_operator.html">pg_diffusion_operator()</a></code>,
-<code><a href="../reference/pg_apply_transport.html">pg_apply_transport()</a></code>, <code><a href="../reference/pg_stock.html">pg_stock()</a></code>.</p>
+<code><a href="../reference/pg_carbon_step.html">pg_carbon_step()</a></code>, <code><a href="../reference/pg_carbon_operator.html">pg_carbon_operator()</a></code>,
+<code><a href="../reference/pg_diffusion_operator.html">pg_diffusion_operator()</a></code>, <code><a href="../reference/pg_apply_transport.html">pg_apply_transport()</a></code>,
+<code><a href="../reference/pg_stock.html">pg_stock()</a></code>.</p>
 <div class="section level2">
 <h2 id="carbon-input">Carbon input<a class="anchor" aria-label="anchor" href="#carbon-input"></a>
 </h2>
@@ -332,12 +333,65 @@ slow pool lives long enough to be mixed. The stock does not change.
 <span><span class="co">#&gt; 4 1e-03 11.85</span></span></code></pre></div>
 </div>
 <div class="section level3">
+<h3 id="decay-and-mixing-in-one-step">Decay and mixing in one step<a class="anchor" aria-label="anchor" href="#decay-and-mixing-in-one-step"></a>
+</h3>
+<p>A run of 100 kyr in 40 steps has steps of 2500 years, a thousand
+times the life of the fast pool. Decay over the step followed by mixing
+over the step would carry fresh carbon much deeper than it lives to go.
+The carbon pools therefore decay and are mixed together: the mixing flux
+between layers is taken at the end of the step and, given that flux,
+each layer decays exactly. For a pool with the decay rate <span class="math inline">\(k_i\)</span> and the source <span class="math inline">\(s_i\)</span>, and with <span class="math inline">\(M\)</span> the exchange between layers (<span class="math inline">\(M C\)</span> is what each layer loses to its
+neighbours),</p>
+<p><span class="math display">\[(e_i + k_i)\, C_i^{n+1} + (M C^{n+1})_i
+= e_i\, C_i^n + s_i,
+\qquad e_i = \frac{k_i}{e^{k_i \Delta t} - 1} .\]</span></p>
+<p>Without mixing this is the exact step above; at steady state it does
+not depend on <span class="math inline">\(\Delta t\)</span>.
+<code><a href="../reference/pg_carbon_operator.html">pg_carbon_operator()</a></code> prepares the inverse of each pool,
+once per simulation, and <code><a href="../reference/pg_carbon_step.html">pg_carbon_step()</a></code> applies it. The
+number of steps then hardly matters:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_grid.html">pg_grid</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.05</span><span class="op">)</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">input</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_carbon_input_profile.html">pg_carbon_input_profile</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">lambda</span>, <span class="va">g</span><span class="op">)</span></span>
+<span><span class="va">soc</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">steps</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_simulate.html">pg_simulate</a></span><span class="op">(</span><span class="va">p</span>, <span class="va">g</span>, years <span class="op">=</span> <span class="fl">1e5</span>, steps <span class="op">=</span> <span class="va">steps</span>, processes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"carbon"</span>, <span class="st">"bioturbation"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">state</span></span>
+<span>  <span class="fu">num</span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">Cf</span> <span class="op">+</span> <span class="va">s</span><span class="op">$</span><span class="va">Cs</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># one after the other, for comparison</span></span>
+<span><span class="va">apart</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_initial_state.html">pg_initial_state</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
+<span><span class="va">mix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_diffusion_operator.html">pg_diffusion_operator</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">D0</span>, <span class="va">p</span><span class="op">$</span><span class="va">zb</span>, <span class="va">g</span>, dt <span class="op">=</span> <span class="fl">2500</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">40</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_carbon_step.html">pg_carbon_step</a></span><span class="op">(</span><span class="va">apart</span><span class="op">$</span><span class="va">Cf</span>, <span class="va">apart</span><span class="op">$</span><span class="va">Cs</span>, <span class="va">p</span>, <span class="va">input</span>, dt <span class="op">=</span> <span class="fl">2500</span><span class="op">)</span></span>
+<span>  <span class="va">apart</span><span class="op">$</span><span class="va">Cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_apply_transport.html">pg_apply_transport</a></span><span class="op">(</span><span class="va">mix</span>, <span class="va">out</span><span class="op">$</span><span class="va">Cf</span><span class="op">)</span></span>
+<span>  <span class="va">apart</span><span class="op">$</span><span class="va">Cs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_apply_transport.html">pg_apply_transport</a></span><span class="op">(</span><span class="va">mix</span>, <span class="va">out</span><span class="op">$</span><span class="va">Cs</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu">soc</span><span class="op">(</span><span class="fl">40</span><span class="op">)</span>, <span class="va">g</span><span class="op">$</span><span class="va">mid</span> <span class="op">*</span> <span class="fl">100</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"#0072B2"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">0</span><span class="op">)</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span><span class="op">)</span>,</span>
+<span>     las <span class="op">=</span> <span class="fl">1</span>, xlab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="st">"Organic carbon (kg C "</span><span class="op">*</span><span class="va">m</span><span class="op">^</span><span class="op">-</span><span class="fl">3</span><span class="op">*</span><span class="st">")"</span><span class="op">)</span>, ylab <span class="op">=</span> <span class="st">"Depth (cm)"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="fu">soc</span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span>, <span class="va">g</span><span class="op">$</span><span class="va">mid</span> <span class="op">*</span> <span class="fl">100</span>, col <span class="op">=</span> <span class="st">"#0072B2"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="fu">num</span><span class="op">(</span><span class="va">apart</span><span class="op">$</span><span class="va">Cf</span> <span class="op">+</span> <span class="va">apart</span><span class="op">$</span><span class="va">Cs</span><span class="op">)</span>, <span class="va">g</span><span class="op">$</span><span class="va">mid</span> <span class="op">*</span> <span class="fl">100</span>, lty <span class="op">=</span> <span class="fl">2</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"#D55E00"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"bottomright"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"together, 40 steps"</span>, <span class="st">"together, 1000 steps"</span>, <span class="st">"one after the other, 40 steps"</span><span class="op">)</span>,</span>
+<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#0072B2"</span>, <span class="st">"#0072B2"</span>, <span class="st">"#D55E00"</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="cn">NA</span>, <span class="fl">2</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>       pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="carbon-bioturbation_files/figure-html/together-1.png" class="r-plt" alt="Figure 5. Organic carbon after 100 kyr with 40 and with 1000 steps, decay and mixing solved together (lines and points), and with 40 steps when each step decays the pools and then mixes them (dashed)." width="100%"><p class="caption">
+Figure 5. Organic carbon after 100 kyr with 40 and with 1000 steps,
+decay and mixing solved together (lines and points), and with 40 steps
+when each step decays the pools and then mixes them (dashed).
+</p>
+</div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
 <h3 id="clay-and-the-other-states-are-mixed-too">Clay and the other states are mixed too<a class="anchor" aria-label="anchor" href="#clay-and-the-other-states-are-mixed-too"></a>
 </h3>
-<p>Bioturbation applies the same operator to clay, primary minerals,
-iron oxides and exchangeable bases. It therefore competes with clay
-illuviation: strong mixing erases a textural B horizon, as observed
-under intense faunal activity
+<p>Bioturbation mixes clay, primary minerals and iron oxides with
+<code><a href="../reference/pg_diffusion_operator.html">pg_diffusion_operator()</a></code>, and the exchangeable bases in the
+step that leaches and cycles them (<code><a href="../articles/bases-ph.html">vignette("bases-ph")</a></code>).
+It therefore competes with clay illuviation: strong mixing erases a
+textural B horizon, as observed under intense faunal activity
 (<code><a href="../articles/weathering-clay.html">vignette("weathering-clay")</a></code>).</p>
 </div>
 </div>

@@ -6,22 +6,24 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Simulate soil profile formation — pg_simulate"><meta name="description" content="Runs the column model forward in time for a batch of profiles. Each step
-applies, in order: carbon input and decay (exact), weathering (exact), clay
+applies, in order: carbon input and decay with the bioturbation of the
+carbon pools (solved together, pg_carbon_operator()), weathering (exact), clay
 iron oxides from weathering, kaolinisation of 2:1 clay and desilication
 of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
 filtering operator, carrying kaolinite, gibbsite, iron oxides and the
 exchangeable bases held on the clay), base biocycling and base-cation
 leaching (implicit, when requested) and bioturbation (implicit mixing of
-every state variable). Every operation is a torch operation, so gradients
+every other state variable). Every operation is a torch operation, so gradients
 of any function of the output with respect to the parameters are available
 with $backward()."><meta property="og:description" content="Runs the column model forward in time for a batch of profiles. Each step
-applies, in order: carbon input and decay (exact), weathering (exact), clay
+applies, in order: carbon input and decay with the bioturbation of the
+carbon pools (solved together, pg_carbon_operator()), weathering (exact), clay
 iron oxides from weathering, kaolinisation of 2:1 clay and desilication
 of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
 filtering operator, carrying kaolinite, gibbsite, iron oxides and the
 exchangeable bases held on the clay), base biocycling and base-cation
 leaching (implicit, when requested) and bioturbation (implicit mixing of
-every state variable). Every operation is a torch operation, so gradients
+every other state variable). Every operation is a torch operation, so gradients
 of any function of the output with respect to the parameters are available
 with $backward()."><meta property="og:image" content="https://hugomachadorodrigues.github.io/PedoGen/reference/figures/logo.png"><meta property="og:image:alt" content="PedoGen package logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@Hugo_MRodrigues"><meta name="twitter:site" content="@Hugo_MRodrigues"><meta name="darkreader-lock"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -85,13 +87,14 @@ with $backward()."><meta property="og:image" content="https://hugomachadorodrigu
 
     <div class="ref-description section level2">
     <p>Runs the column model forward in time for a batch of profiles. Each step
-applies, in order: carbon input and decay (exact), weathering (exact), clay
+applies, in order: carbon input and decay with the bioturbation of the
+carbon pools (solved together, <code><a href="pg_carbon_operator.html">pg_carbon_operator()</a></code>), weathering (exact), clay
 iron oxides from weathering, kaolinisation of 2:1 clay and desilication
 of kaolinite to gibbsite (exact, when requested), clay illuviation (exact
 filtering operator, carrying kaolinite, gibbsite, iron oxides and the
 exchangeable bases held on the clay), base biocycling and base-cation
 leaching (implicit, when requested) and bioturbation (implicit mixing of
-every state variable). Every operation is a torch operation, so gradients
+every other state variable). Every operation is a torch operation, so gradients
 of any function of the output with respect to the parameters are available
 with <code>$backward()</code>.</p>
     </div>
@@ -151,8 +154,9 @@ of percolation for every profile.</p></dd>
 <dd><p>Optional initial state, a list of <code>[B, N]</code> tensors (<code>Cf</code>,
 <code>Cs</code>, <code>Cp</code> for the aggregate-occluded part of <code>Cs</code> (default <code>f_ag Cs</code>), <code>Cd</code> for the deep pool (default none),
 <code>Ci</code> for the carbon inherited from the parent material (default <code>c_inh</code>
-in every layer when it is above 0),
-<code>Rf</code>, <code>Rs</code>, <code>Rd</code>, <code>Ri</code> for their radiocarbon (default: modern, and
+in every layer when it is above 0), <code>Cm</code> for the carbon held by the clay
+(default none),
+<code>Rf</code>, <code>Rs</code>, <code>Rd</code>, <code>Ri</code>, <code>Rm</code> for their radiocarbon (default: modern, and
 <code>f14_inh Ci</code> for the inherited carbon),
 <code>P</code>, <code>Cl</code>, <code>Bx</code> for leaching and biocycling, <code>Kc</code> for
 kaolinisation, <code>Gb</code> for gibbsite, <code>Fo</code> for iron oxides, <code>Fp</code> for the

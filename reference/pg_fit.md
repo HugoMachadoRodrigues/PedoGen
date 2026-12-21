@@ -68,7 +68,12 @@ pg_fit(
 - start:
 
   Starting (and prior centre) parameters, a `pg_params` list with B
-  profiles. Defaults to the package defaults.
+  profiles. Defaults to the package defaults. An estimated parameter
+  must start above 0 (a share below 1): parameters are estimated on the
+  log or logit scale
+  ([`pg_param_table()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)),
+  so one whose default of 0 switches a process off (`f_doc`, `c_inh`,
+  `f_min`, ...) needs a start.
 
 - initial:
 

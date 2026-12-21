@@ -107,7 +107,12 @@ pg_fit_dpl(
 - start:
 
   Starting (and prior centre) parameters, a `pg_params` list with B
-  profiles. Defaults to the package defaults.
+  profiles. Defaults to the package defaults. An estimated parameter
+  must start above 0 (a share below 1): parameters are estimated on the
+  log or logit scale
+  ([`pg_param_table()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)),
+  so one whose default of 0 switches a process off (`f_doc`, `c_inh`,
+  `f_min`, ...) needs a start.
 
 - steps:
 
@@ -173,7 +178,9 @@ A list of class `pg_dpl` with the fitted function (`intercept`,
 parent-material factors, per-site parameter `estimates` (physical
 scale), the profile ages (`age`; estimated with `fit_age`), the `loss`
 trace and the settings needed by
-[`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md).
+[`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md),
+among them the `transform` of each estimated parameter (a fit saved
+before it was recorded is read with the transforms of its time).
 
 ## Details
 

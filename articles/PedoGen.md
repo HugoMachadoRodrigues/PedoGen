@@ -49,8 +49,10 @@ time step applies them.
 
 Within a step the model applies, in order: carbon input and decay,
 weathering (with iron oxides, kaolinite and gibbsite when requested),
-clay illuviation, biocycling and leaching of bases, then bioturbation.
-Reactions are integrated exactly over the step, and transport
+clay illuviation, bioturbation, then biocycling and leaching of bases.
+The carbon pools and the exchangeable bases turn over fast, so
+bioturbation mixes them within their own process, solved together with
+it. Reactions are integrated exactly over the step, and transport
 implicitly, so the step can be decades to thousands of years long
 without the scheme becoming unstable.
 
@@ -293,7 +295,8 @@ descends.
 
 ## Time step
 
-Operator splitting is first-order in the step: the error falls in
+Illuviation and the mixing of the clay take the step in turn (operator
+splitting), which is first-order in the step: the error falls in
 proportion to `1 / steps`. The figure compares the textural ratio at 100
 kyr with a run of 3200 steps.
 
