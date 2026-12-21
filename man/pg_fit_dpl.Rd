@@ -65,7 +65,11 @@ a log-normal prior of standard deviation \code{prior_sd}.}
 \item{forcing}{A \code{\link[=pg_forcing]{pg_forcing()}} list.}
 
 \item{start}{Starting (and prior centre) parameters, a \code{pg_params} list
-with B profiles. Defaults to the package defaults.}
+with B profiles. Defaults to the package defaults. An estimated
+parameter must start above 0 (a share below 1): parameters are
+estimated on the log or logit scale (\code{\link[=pg_param_table]{pg_param_table()}}), so one whose
+default of 0 switches a process off (\code{f_doc}, \code{c_inh}, \code{f_min}, ...)
+needs a start.}
 
 \item{steps}{Number of time steps of each simulation (time rescaling).}
 
@@ -103,7 +107,9 @@ A list of class \code{pg_dpl} with the fitted function (\code{intercept},
 \code{weights}, covariate \code{centre} and \code{scale}), \code{shared} values,
 parent-material factors, per-site parameter \code{estimates} (physical
 scale), the profile ages (\code{age}; estimated with \code{fit_age}), the \code{loss}
-trace and the settings needed by \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}.
+trace and the settings needed by \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}, among them the
+\code{transform} of each estimated parameter (a fit saved before it was
+recorded is read with the transforms of its time).
 }
 \description{
 Differentiable parameter learning: instead of one parameter set per site,

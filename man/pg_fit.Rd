@@ -43,7 +43,11 @@ median and the starting point when \code{fit_age = TRUE}.}
 tiny value for one profile acts as a dated profile.}
 
 \item{start}{Starting (and prior centre) parameters, a \code{pg_params} list
-with B profiles. Defaults to the package defaults.}
+with B profiles. Defaults to the package defaults. An estimated
+parameter must start above 0 (a share below 1): parameters are
+estimated on the log or logit scale (\code{\link[=pg_param_table]{pg_param_table()}}), so one whose
+default of 0 switches a process off (\code{f_doc}, \code{c_inh}, \code{f_min}, ...)
+needs a start.}
 
 \item{initial}{Parent material: named list with \code{clay} and \code{primary}
 (kg m-3), each of length 1 or B. Fixed values, or the prior median and

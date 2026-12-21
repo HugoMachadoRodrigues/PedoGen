@@ -157,6 +157,39 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   of soils younger than 100 kyr, not for that of older soils, where it has
   decayed. Fitted alone it takes the place of the deep pool; held next to
   the deep pool it improves the carbon of the chronosequences.
+- Carbon held by the clay, state `Cm` [kg C m^-3] (since 2026-12-20; off
+  by default, `f_min` = 0). Old soils hold their oldest carbon on their
+  minerals (Torn et al. 1997; Masiello et al. 2004), and that carbon forms
+  mostly from the microbial products of decomposition (Cotrufo et al.
+  2013). A share `f_min` of what the slow and deep pools decompose is
+  sorbed on the clay instead of leaving as CO2. The clay holds at most
+  `Q = q_min Cl` (0.05 kg C per kg clay, the order of the capacity of the
+  fine fraction, Hassink 1997), and what it takes displaces what it holds
+  in proportion to how full it is (Langmuir exchange). With `M` the
+  supply, `dCm/dt = M - (k_min + M / Q) Cm`, exact over the step with `M`
+  and `Q` of the step; the displaced carbon is respired. Its radiocarbon
+  takes that of the carbon decomposed (`Rm`, the biological share of what
+  `Rs` and `Rd` lose) and turns over at the same rate plus the radioactive
+  decay. `k_min` = 1e-5 yr-1 (mean residence 100 kyr). Where the supply is
+  large (the topsoil) the exchange renews the held carbon fast; where it
+  is small (the subsoil) the held carbon turns over at about `k_min` and
+  fills over tens of thousands of years: the pool tells an old soil from
+  a young one. In a 2 m column (`f_doc` = 0.02), `f_min` = 0.1 takes
+  Delta-14C at 1 m from -88 to -256 per mil after 10 kyr and to -698 after
+  100 kyr, where it is four fifths of the carbon; the surface changes by
+  less than 12 per mil. Fitted on the KSSL pedons and the ISRaD profiles in
+  section 6.3 item 13: with ages fixed at their prior, `f_min` 0.03-0.27
+  and `k_min` 2e-5-7e-5 yr-1, the bias of Delta-14C below 60 cm on soils
+  older than 100 kyr goes from +342 to +226 per mil.
+- Scale of the switches (since 2026-12-20). Parameters whose default of
+  0 switches a process off (`f_lit`, `kz`, `b_clay`, `f_doc`, `c_inh`,
+  `f_min`) are estimated on the log or logit scale, as the other positive
+  parameters. Before, they were kept at 0 or above by a clamp, with no
+  gradient below 0: a fit that crossed 0 stayed there (`f_doc` in 9 of the
+  10 `_ci14` fits, section 6.3 item 12). On the log scale the gradient
+  shrinks as the value nears 0 but the optimiser, which scales its steps,
+  can bring it back. An estimated parameter needs a start above 0
+  (`pg_fit()` and `pg_fit_dpl()` stop otherwise).
 
 ### 4.2 Bioturbation (v0)
 
@@ -218,6 +251,22 @@ creep (catena, opt-in). Value and chroma (`"colour"`) are computed from the
 state, not stepped.
 Bioturbation mixes every state variable, so it competes with illuviation:
 strong mixing erases textural contrast, as observed in the field.
+
+The order is a splitting: each process takes the whole step in turn. With
+long steps it flattens the carbon of the topsoil (found 2026-12-20,
+`dev/sci_radiocarbon_age.R` and a check of the step length). The carbon
+pools reach their balance with the input in each step, then bioturbation
+mixes that balance over the whole step, though the fast pool turns over in
+a few years and is barely mixed in reality. With the defaults (`D0` = 1e-4
+m2 yr-1) and 40 steps, the top 5 cm of a 10 kyr soil hold 30 % less fast
+carbon and 7 % less slow carbon than with steps of 5 years; at 30 kyr the
+slow carbon is 17 % lower there and 39 % higher at 35-40 cm than with
+steps of 25 years. The regional fits (`steps` = 40, steps of 250 yr at
+10 kyr and of 75 kyr at 3 Myr) carry this error, which their parameters
+partly absorb. The bomb
+radiocarbon, added in yearly steps without mixing (section 4.1), then
+meets a topsoil with too little carbon: on a few profiles older than 200
+kyr it gives a Delta-14C the atmosphere never had.
 
 ### 4.4.2 Simplifications (M2)
 
@@ -1973,44 +2022,118 @@ What it shows:
       0.679). A pool of a few thousand years on residuum is closer to the
       slow carbon of the soil than to carbon brought in with a sediment:
       held next to the deep pool, `Ci` fills what the two pools leave.
+13. **The switches on a log scale and the carbon held by the clay**
+    (2026-12-20; suffixes `_cj14`, `_cm14` and `_cm14k`; section 16 of
+    `design/m5-regional-results.md`). The answer to the first and third
+    Next of item 12: `_ci14` with `f_doc` and `c_inh` on the log scale of
+    section 4.1, so that the deep pool and the inherited carbon are fitted
+    together (`_cj14`); with the carbon held by the clay, `f_min`, `q_min`
+    and `k_min` shared and started from 0.1, 0.05 kg C kg-1 and 1e-5 yr-1
+    (`_cm14`); and `_cm14` with `k_inh` held at its default of 1e-4 yr-1
+    (`_cm14k`). Delta-14C over the 507 horizons of the ISRaD profiles,
+    RMSE and bias, per mil.
+
+    | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Delta-14C |
+    |---|---|---|---|---|---|
+    | known ages, `_cj14` | 0.832 | 0.612 | 0.709 | 1.038 | 201, +62 |
+    | + carbon held by the clay (`_cm14`) | 0.815 | 0.616 | 0.680 | 1.067 | 179, +62 |
+    | + `k_inh` held (`_cm14k`) | 0.807 | 0.615 | 0.688 | 1.063 | 181, +48 |
+    | latent ages, `_cj14` | 0.996 | 0.663 | 0.965 | 0.880 | 190, +50 |
+    | + `_cm14` | 0.916 | 0.670 | 0.794 | 0.769 | 141, -50 |
+    | + `_cm14k` | 0.932 | 0.675 | 0.730 | 0.946 | 151, -74 |
+    | random forest | 0.748 | 0.565 | 0.709 | 1.160 | |
+
+    - **On the log scale the deep pool stays.** `f_doc` is 0.004-0.015 in
+      all 30 fits (below 0 in 9 of the 10 `_ci14` fits), a quarter of its
+      value in `_cd14` (0.035-0.055): the inherited carbon takes the rest.
+      Against `_ci14`, SOC in time improves (0.792 to 0.709 with fixed
+      ages, 1.032 to 0.965 with latent ages) and so does the radiocarbon
+      (RMSE 217 to 201 and 195 to 190 per mil), but `_ci14d`, with the
+      deep pool of `_cd14` held, stays the best in time (0.632 and 0.597).
+      With latent ages `c_inh` grows to 8.6-27 kg C m-3 (median over the
+      pedons, up to 74 by parent material) and SOC in space worsens (0.887
+      to 0.996, too low in four of the five folds).
+    - **With fixed ages the clay holds the old carbon of old soils.**
+      `f_min` is 0.03-0.27, `q_min` 0.007-0.016 kg C per kg clay and
+      `k_min` 2.2e-5-6.7e-5 yr-1 (mean residence 15-45 kyr). Below 60 cm
+      the bias on the 21 dated profiles older than 100 kyr goes from +342
+      to +226 per mil (RMSE over all their horizons 288 to 257), on soils
+      of 30-100 kyr it does not move (+136 to +133). SOC improves in space and in time at once (0.832
+      to 0.815 and 0.709 to 0.680), the best process model in space with
+      `_cm14k` (0.807). The clay holds little carbon in the topsoil, where
+      the bomb is: putting the bomb carbon into it (`Rm`) changes the
+      fitted values in the third digit. Five topsoil horizons of profiles
+      200 kyr to 3 Myr old get +520 to +3040 per mil in one or two folds
+      (the splitting of section 4.4.1); without them the bias at 0-10 cm
+      is +26 (RMSE 86, against -11 and 80 with `_cj14`).
+    - **With latent ages the radiocarbon takes the age as its knob.** In
+      `_cm14` `c_inh` grows (median 14-23 kg C m-3, 78-246 on residuum)
+      and decays fast (`k_inh` 9e-4-1.7e-3 yr-1, mean residence 600-1100
+      yr), and the training ages fall to 0.43-0.59 of their prior (0.64-
+      0.84 with `_cj14`): a start of carbon that young soils keep and old
+      soils lose. The radiocarbon is the best of the report (RMSE 141,
+      160 on the dated profiles; 182 on those older than 100 kyr, against
+      283) but too old at every depth (bias -31 to -75 per mil). Holding
+      `k_inh` (`_cm14k`) keeps `c_inh` at 1.3-5.7 kg C m-3, and the ages
+      move the other way, to 1.24-1.63 of their prior, with the clay
+      carbon almost off (`f_min` 0.002-0.008, `k_min` 5e-7-2.4e-6 yr-1):
+      older soils make older carbon. The radiocarbon stays close (RMSE
+      151, bias -74), SOC moves from space to time (0.916 to 0.932, 0.794
+      to 0.730) and clay worsens in both (0.670 to 0.675, 0.769 to 0.946).
+      With fixed ages holding `k_inh` changes little (SOC 0.815 to 0.807
+      in space, 0.680 to 0.688 in time): `c_inh` is 0.1-9.3 kg C m-3 by
+      parent material in `_cm14k`, and the same in `_cm14` apart from
+      glacial till in fold 4 (18) and residuum in fold 5 (1915), the folds
+      where `k_inh` is fastest (2.6e-4 and 4e-4 yr-1).
+    - SOC bias in time (log; Cowlitz River, Honcut, Merced, Ventura):
+      with fixed ages `_cj14` -0.23, -0.58, -0.17, -0.61, `_cm14` -0.35,
+      -0.41, -0.20, -0.38; with latent ages `_cj14` -0.15, -0.70, +0.05,
+      -0.57, `_cm14` -0.22, -0.14, +0.05, -0.02, `_cm14k` -0.12, -0.26,
+      +0.24, -0.40.
 
 **Limits.**
-- Carbon in space stays behind the forest (0.82-0.83 against 0.75)
+- Carbon in space stays behind the forest (0.81-0.83 against 0.75)
   though in time the deep pool with the inherited carbon is ahead
   (0.60-0.63 against 0.71): what is left is the error between sites,
   which follows clay and parent material.
-- The subsoil carbon of old soils is too young: on the dated terraces
-  older than 100 kyr (21 profiles) the bias below 60 cm stays at +350 to
-  +390 per mil with or without the inherited carbon, which has decayed
-  there. Their old carbon is that of the soil, held by its minerals, and
-  no pool of the model turns over that slowly. On younger soils the
-  inherited carbon closes the gap, but fitted alone it takes the place of
-  the deep pool and the old soils of the chronosequences lose their
-  carbon (SOC in time 0.79-1.03); held next to the deep pool (`_ci14d`) it
-  closes less of the gap. The topsoil gets too old (bias -25 per mil at
-  0-10 cm with `_ci14`): `c_inh` is the same at every depth. The
-  radiocarbon holds the latent ages, so with it the carbon pools no
-  longer trade with the age.
+- The subsoil carbon of old soils is still too young: with fixed ages the
+  carbon held by the clay takes the bias below 60 cm on the dated terraces
+  older than 100 kyr (21 profiles) from +342 to +226 per mil, no further.
+  Its capacity follows the clay alone, while old soils hold their carbon
+  on short-range-order minerals and iron oxides (Torn et al. 1997). The
+  inherited carbon closes the gap on younger soils, but it is the same at
+  every depth (the topsoil gets too old, -25 per mil at 0-10 cm with
+  `_ci14`), and fitted alone it took the place of the deep pool.
+- With latent ages the radiocarbon takes the age as its knob: in `_cm14`
+  the soils become younger, with an inherited carbon that decays within a
+  thousand years, and with `k_inh` held (`_cm14k`) older, with the clay
+  carbon off. Neither the ages nor the slow pools of those fits can be
+  read on their own.
+- The carbon and the mixing of a step are split (section 4.4.1): with the
+  40 steps of the regional fits the topsoil carbon is too flat on old
+  soils, and on five topsoil horizons of profiles 200 kyr to 3 Myr old the
+  bomb radiocarbon gives +520 to +3040 per mil (`_cm14`, fixed ages).
 - Ages are measured on few pedons: the cosmogenic ages reach 27, all on
   glacial units, and map units date the deposit, not the surface.
 - Sodic soils: the seasonal water table of the soil survey and the
   salinity of the wells now place the capillary salts (the sodic horizons
   half as much too low), but the wet, saline soils that stay non-sodic get
   sodium too.
-- Shared parameters kept at 0 or above by a clamp (`kz`, `f_doc`) have no
-  gradient below 0: a fit that crosses 0 stays there (`f_doc` in 9 of the
-  10 `_ci14` fits).
 
 **Next.**
-- Mineral-associated carbon on old surfaces: a passive pool whose
-  capacity grows with the short-range-order minerals and iron oxides of
-  the soil (Torn et al. 1997, Masiello et al. 2004), fitted on the dated
-  terraces among the ISRaD profiles.
+- A step for carbon and mixing that does not split them, or sub-steps
+  where the carbon turns over faster than a step (section 4.4.1), with
+  the regional fits run again on it.
+- The capacity of the clay from the short-range-order minerals and iron
+  oxides of the soil (Torn et al. 1997, Masiello et al. 2004): the oxalate
+  and dithionite extracts of the KSSL horizons, and the iron of section
+  4.4.5.
+- The chronosequences in the training set, so that the fits see soils
+  older than 100 kyr with their carbon, and the ages of the radiocarbon
+  profiles held at their dates or their prior, so that the radiocarbon
+  does not move the latent ages.
 - Inherited carbon that changes with depth (the stratified carbon of
   floodplains, buried A horizons) instead of one value for the column.
-- The deep pool and the inherited carbon fitted together on soils of all
-  ages (the dated terraces of the ISRaD profiles and the chronosequences
-  in the training set), with `f_doc` on a scale that keeps a gradient.
 - The drainage and irrigation of the soil survey and the gypsum of the
   horizons, for the wet, saline soils that stay non-sodic.
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
@@ -2255,9 +2378,10 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   under a landform prior, spatial blocks (section 6.3). Done, with iron,
   pH, base saturation, sodium, capillary salts, a deep carbon pool,
   measured groundwater, dated surfaces, the seasonal water table of the
-  soil survey, subsoil radiocarbon and the carbon inherited from the
-  sediments (items 7-12). Next: the mineral carbon of old surfaces, the
-  drainage of the sodic soils.
+  soil survey, subsoil radiocarbon, the carbon inherited from the
+  sediments and the carbon held by the clay (items 7-13). Next: a step
+  that does not split carbon and mixing, the capacity of the clay from
+  its minerals, the drainage of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -2674,3 +2798,10 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   and iron oxides (section 6.3 item 7): no pH bias left in time, and iron
   predicted in time better than by a forest. The Honcut topsoil pH is
   explained by cultivation (`dev/sci_honcut_ap.R`).
+- 2026-12-20 — Parameters whose default of 0 turns a process off are
+  estimated on the log or logit scale, and a fit records the transform of
+  each parameter, so that fits saved before predict as they did (section
+  4.1). The carbon held by the clay improves the carbon in space and in
+  time with fixed ages and makes the subsoil of old soils older (section
+  6.3 item 13). The splitting of carbon and mixing (section 4.4.1) is left
+  for a change of its own, since it moves every regional fit.

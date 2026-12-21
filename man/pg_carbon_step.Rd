@@ -16,6 +16,7 @@ pg_carbon_step(
   Cd = NULL,
   doc = NULL,
   Ci = NULL,
+  Cm = NULL,
   R = NULL,
   f_atm = 1
 )
@@ -47,8 +48,11 @@ protection).}
 \item{Ci}{Optional state: the carbon inherited from the parent material,
 \verb{[B, N]} (kg C m-3).}
 
+\item{Cm}{Optional state: the carbon held by the clay, \verb{[B, N]} (kg C
+m-3); needs \code{clay}.}
+
 \item{R}{Optional radiocarbon of the pools: a list of \code{Rf}, \code{Rs} (and
-\code{Rd} with \code{Cd}, \code{Ri} with \code{Ci}), each pool times its fraction modern,
+\code{Rd} with \code{Cd}, \code{Ri} with \code{Ci}, \code{Rm} with \code{Cm}), each pool times its fraction modern,
 \verb{[B, N]} (kg C m-3). They take the same inputs, rates and transfers as the carbon and
 decay radioactively too (mean life 8267 yr); see \code{\link[=pg_radiocarbon]{pg_radiocarbon()}}.}
 
@@ -56,7 +60,7 @@ decay radioactively too (mean life 8267 yr); see \code{\link[=pg_radiocarbon]{pg
 atmosphere), a number or a \verb{[B, 1]} tensor.}
 }
 \value{
-A list with the new \code{Cf}, \code{Cs} (and \code{Cp}, \code{Cd}, \code{Ci} when given) and
+A list with the new \code{Cf}, \code{Cs} (and \code{Cp}, \code{Cd}, \code{Ci}, \code{Cm} when given) and
 \code{respired}, the carbon lost as CO2 during the step, \verb{[B, N]} (kg C m-3);
 with \code{Cd}, \code{doc_out}, the dissolved carbon leached below the column
 during the step, length \code{B} (kg C m-2); with \code{R}, the new \code{R}.
@@ -88,6 +92,15 @@ returned as \code{doc_out}.
 With \code{Ci} (the parameter \code{c_inh} above 0), the carbon inherited from the
 parent material: present from the start, it receives nothing and decays
 at \code{k_inh}, exactly (\verb{dCi/dt = -k_inh Ci}).
+
+With \code{Cm} (the parameter \code{f_min} above 0), the carbon held by the clay:
+the share \code{f_min} of what the slow and deep pools decompose (microbial
+products, instead of CO2) is sorbed on the clay, whose capacity is
+\verb{Q = q_min clay}, and displaces what the clay holds in proportion to how
+full it is (Langmuir exchange); held, it decays at \code{k_min}
+(\verb{dCm/dt = M - (k_min + M / Q) Cm}, with \code{M} the supply, exactly). It
+fills over tens of thousands of years and, where little is supplied
+(the subsoil), turns over at about \code{k_min}: the old carbon of old soils.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}

@@ -62,7 +62,9 @@
 #'   `weights`, covariate `centre` and `scale`), `shared` values,
 #'   parent-material factors, per-site parameter `estimates` (physical
 #'   scale), the profile ages (`age`; estimated with `fit_age`), the `loss`
-#'   trace and the settings needed by [pg_predict_dpl()].
+#'   trace and the settings needed by [pg_predict_dpl()], among them the
+#'   `transform` of each estimated parameter (a fit saved before it was
+#'   recorded is read with the transforms of its time).
 #' @references Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
 #'   calibration to parameter learning: harnessing the scaling effects of
 #'   big data in geoscientific modeling. Nature Communications 12, 5988.
@@ -183,6 +185,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
       site_sd = site_sd,
       centre = centre, scale = scale, start = lapply(start, function(x) x$item()),
       steps = steps, processes = processes, loss = trace,
+      transform = fit_transforms(c(learn, shared)),
       age = as.numeric(torch::as_array(torch::torch_exp(log_age)$detach()$cpu())), fit_age = fit_age
     ),
     class = "pg_dpl"
@@ -244,7 +247,9 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
   Xt <- dpl_tensor(sweep(sweep(X, 2, model$centre), 2, model$scale, "/"))
   net <- lapply(model$net[setdiff(names(model$net), "U")], dpl_tensor)
   start <- do.call(pg_params, c(model$start, list(B = 1L)))
-  params <- dpl_fix(dpl_params(net, start, model$learn, model$shared, Xt, seq_len(B), model$climate),
+  tr <- fit_transforms(c(model$learn, model$shared), model$transform, legacy = TRUE)
+  params <- dpl_fix(dpl_params(net, start, model$learn, model$shared, Xt, seq_len(B), model$climate,
+                               transform = tr),
                     fixed, B)
   state <- dpl_state(net, dpl_tensor(rep_len(initial_clay, B)), grid, B, dpl_iron(initial_iron, B))
   sim <- pg_simulate(params, grid, years = dpl_tensor(age), steps = model$steps,
@@ -280,6 +285,7 @@ dpl_tensor <- function(x) {
 
 dpl_init <- function(start, learn, shared, p, hidden, climate, initial, seed) {
   raw <- pg_unconstrain(start)
+  check_free_start(raw, c(learn, shared))
   get <- function(nms) {
     if (!length(nms)) return(dpl_tensor(numeric(0)))
     dpl_tensor(vapply(nms, function(nm) raw[[nm]][1]$item(), numeric(1)))
@@ -303,7 +309,7 @@ dpl_init <- function(start, learn, shared, p, hidden, climate, initial, seed) {
 
 # Unconstrained parameters per profile, then constrained. `U` (sites x
 # learn): site deviations, or NULL.
-dpl_params <- function(net, start, learn, shared, Xt, site, climate, U = NULL) {
+dpl_params <- function(net, start, learn, shared, Xt, site, climate, U = NULL, transform = NULL) {
   B <- length(site)
   raw <- lapply(pg_unconstrain(start), function(x) x$detach()[1]$expand(B))
   if (length(learn)) {
@@ -318,7 +324,7 @@ dpl_params <- function(net, start, learn, shared, Xt, site, climate, U = NULL) {
     for (k in seq_along(learn)) raw[[learn[k]]] <- eff[, k]
   }
   for (k in seq_along(shared)) raw[[shared[k]]] <- net$shared[k]$expand(B)
-  pg_constrain(raw)
+  constrain_as(raw, transform)
 }
 
 # Parameters known per profile replace the start values.

@@ -2,12 +2,13 @@
 .tau14 <- 8267
 
 # One step of the radiocarbon of the pools, `R` a list of `Rf`, `Rs` (and
-# `Rd`, `Ri`): carbon times its 14C ratio to the standard (fraction modern),
+# `Rd`, `Ri`, `Rm`): carbon times its 14C ratio to the standard (fraction modern),
 # kg C m-3. They follow the carbon pools (same inputs, rates and transfers)
 # and also decay radioactively; `I14` is the input times the fraction
 # modern of the atmosphere. What each pool passes on is its biological
-# decay only, the share k / (k + 1 / 8267) of what it loses.
-radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL) {
+# decay only, the share k / (k + 1 / 8267) of what it loses. `m`: the supply
+# and turnover of the carbon held by the clay (mineral_rates()), with `Rm`.
+radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL, m = NULL) {
   lam <- 1 / .tau14
   af <- kf + lam
   ef <- torch::torch_exp(-af * dt)
@@ -16,12 +17,21 @@ radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL) {
   a_s <- ks + lam
   es <- torch::torch_exp(-a_s * dt)
   out <- list(Rf = Rf, Rs = R$Rs * es + h * bio_f / dt / a_s * (1 - es))
+  bio_s <- ks / a_s * (R$Rs + h * bio_f - out$Rs)
   if (!is.null(R$Rd)) {
     f_doc <- torch::torch_minimum(p$f_doc$clamp(min = 0)$unsqueeze(2), 1 - h)
-    moved <- torch::torch_matmul(doc, (f_doc * bio_f)$unsqueeze(3))$squeeze(3)
-    ad <- p$k_doc$unsqueeze(2) + lam
+    moved <- torch::torch_matmul(doc, (f_doc * bio_f)$unsqueeze(3))$squeeze(3)[, seq_len(ncol(R$Rd))]
+    kd <- p$k_doc$unsqueeze(2)
+    ad <- kd + lam
     ed <- torch::torch_exp(-ad * dt)
-    out$Rd <- R$Rd * ed + moved[, seq_len(ncol(R$Rd))] / dt / ad * (1 - ed)
+    out$Rd <- R$Rd * ed + moved / dt / ad * (1 - ed)
+    bio_s <- bio_s + kd / ad * (R$Rd + moved - out$Rd)
+  }
+  # the clay takes the 14C of what the slow and deep pools decompose
+  if (!is.null(R$Rm)) {
+    am <- m$r + lam
+    em <- torch::torch_exp(-am * dt)
+    out$Rm <- R$Rm * em + p$f_min$unsqueeze(2) * bio_s / dt / am * (1 - em)
   }
   # inherited carbon: no input, biological and radioactive decay
   if (!is.null(R$Ri)) out$Ri <- R$Ri * torch::torch_exp(-(p$k_inh$unsqueeze(2) + lam) * dt)
@@ -89,8 +99,17 @@ radiocarbon_bomb <- function(state, p, input, depth, grid, forcing, doc = NULL) 
   zero <- torch::torch_zeros_like(state$Cf)
   d <- list(Rf = zero, Rs = zero)
   if (!is.null(state$Rd)) d$Rd <- zero
+  # the clay exchanges its carbon with what the slow and deep pools
+  # decompose in a year of the final state
+  m <- NULL
+  if (!is.null(state$Rm)) {
+    d$Rm <- zero
+    decomposed <- r$ks * state$Cs
+    if (!is.null(state$Cd)) decomposed <- decomposed + p$k_doc$unsqueeze(2) * state$Cd
+    m <- mineral_rates(p, decomposed, state$Cl, 1)
+  }
   for (k in seq_len(n)) {
-    d <- radiocarbon_pools(d, r$I * e[, k]$unsqueeze(2), r$kf, r$ks, r$h, 1, p, doc)
+    d <- radiocarbon_pools(d, r$I * e[, k]$unsqueeze(2), r$kf, r$ks, r$h, 1, p, doc, m)
   }
   for (v in names(d)) state[[v]] <- state[[v]] + d[[v]]
   state
@@ -130,6 +149,7 @@ pg_radiocarbon <- function(x) {
   R <- s$Rf + s$Rs
   if (!is.null(s$Rd)) R <- R + s$Rd
   if (!is.null(s$Ri)) R <- R + s$Ri
+  if (!is.null(s$Rm)) R <- R + s$Rm
   C <- soc_of(s)
   out <- (R / C$clamp(min = 1e-12) - 1) * 1000
   torch::torch_where(C > 1e-12, out, torch::torch_full_like(out, NaN))

@@ -1,6 +1,9 @@
 # Parameter table: name, transform to the physical scale, default, unit, meaning.
 # Positive quantities are stored as logs; fractions as logits; quantities of
-# either sign as they are ("identity"). Keeping the
+# either sign as they are ("identity"). A process switched off by a default
+# of 0 (f_doc, c_inh, f_min, ...) has its parameter on the log or logit scale
+# too: a fit started above 0 keeps a gradient as the value nears 0, where a
+# clamp at 0 would stop it. Keeping the
 # stored ("raw") values unconstrained lets gradient descent and, later, the
 # parameter network work without constraints.
 .pg_param_spec <- data.frame(
@@ -135,19 +138,22 @@
   list("zb_zr", "biocycling", "log", 1, "-", "e-folding depth of the uptake of bases by roots relative to zr, the depth of the water uptake"),
   list("e_rate", "erosion", "identity", 0, "m yr-1", "Erosion rate: lowering of the soil surface, the column moving up and parent material entering at the base"),
   list("adep", "leaching", "identity", 0, "molc m-2 yr-1", "Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them"),
-  list("f_lit", "carbon", "identity", 0, "-", "Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); kept within 0-1"),
-  list("kz", "carbon", "identity", 0, "m-1", "Decrease of the decay rates with depth: kf and ks times exp(-kz z); kept at 0 or above"),
-  list("b_clay", "carbon", "identity", 0, "-", "Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; kept at 0 or above"),
+  list("f_lit", "carbon", "logit", 0, "-", "Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); 0: none"),
+  list("kz", "carbon", "log", 0, "m-1", "Decrease of the decay rates with depth: kf and ks times exp(-kz z); 0: none"),
+  list("b_clay", "carbon", "log", 0, "-", "Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; 0: none"),
   list("q_cap", "capillary", "log", 1, "m yr-1", "Capillary rise from a water table at the surface; it falls as exp(-wt / z_cap) with the depth of the water table"),
   list("z_cap", "capillary", "log", 0.5, "m", "e-folding depth of the capillary rise with the depth of the water table"),
   list("c_gw", "capillary", "log", 20, "molc m-3", "Cations carried by the groundwater that rises (salts left where it is taken up or evaporates)"),
   list("f_gw", "capillary", "logit", 0.5, "-", "Share of sodium in the cations of the groundwater"),
-  list("f_doc", "carbon", "identity", 0, "-", "Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; kept within 0 and 1 - h"),
+  list("f_doc", "carbon", "log", 0, "-", "Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; at most 1 - h; 0: no deep pool"),
   list("lambda_doc", "carbon", "log", 0.3, "m", "Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc)"),
   list("k_doc", "carbon", "log", 1e-3, "yr-1", "Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr)"),
-  list("c_inh", "carbon", "identity", 0, "kg C m-3", "Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; kept at 0 or above"),
+  list("c_inh", "carbon", "log", 0, "kg C m-3", "Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; 0: none"),
   list("k_inh", "carbon", "log", 1e-4, "yr-1", "Decay rate of the inherited carbon Ci (mean residence 10 000 yr)"),
-  list("f14_inh", "carbon", "logit", 0.5, "-", "Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr)")
+  list("f14_inh", "carbon", "logit", 0.5, "-", "Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr)"),
+  list("f_min", "carbon", "logit", 0, "-", "Share of the carbon decomposed in the slow and deep pools that is sorbed on the clay as mineral-associated carbon, state Cm; 0: no mineral pool"),
+  list("q_min", "carbon", "log", 0.05, "kg C kg-1", "Capacity of the clay for mineral-associated carbon: what is sorbed displaces what is held as the clay fills up"),
+  list("k_min", "carbon", "log", 1e-5, "yr-1", "Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr)")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)
@@ -345,11 +351,33 @@ pg_unconstrain <- function(params) {
 
 #' @rdname pg_unconstrain
 #' @export
-pg_constrain <- function(raw) {
+pg_constrain <- function(raw) constrain_as(raw)
+
+# pg_constrain() with the transforms of some parameters replaced (a named
+# character vector), as for a fit made when they had other transforms.
+constrain_as <- function(raw, transform = NULL) {
   tr <- stats::setNames(.pg_param_spec$transform, .pg_param_spec$name)
+  if (length(transform)) tr[names(transform)] <- transform
   out <- lapply(names(raw), function(nm) {
     x <- raw[[nm]]
     switch(tr[[nm]], log = torch::torch_exp(x), logit = torch::torch_sigmoid(x), x)
   })
   structure(stats::setNames(out, names(raw)), class = "pg_params")
+}
+
+# The transforms of the estimated parameters `nms` of a fit. A fit records
+# them (`transform`); one made before they were recorded used these, which
+# were on the identity scale, kept within range by a clamp, until 2026-12-20.
+.pg_legacy_transform <- c(f_lit = "identity", kz = "identity", b_clay = "identity",
+                          f_doc = "identity", c_inh = "identity")
+
+fit_transforms <- function(nms, recorded = NULL, legacy = FALSE) {
+  if (!length(nms)) return(character(0))
+  if (!is.null(recorded)) return(recorded[nms])
+  tr <- stats::setNames(.pg_param_spec$transform, .pg_param_spec$name)[nms]
+  if (legacy) {
+    old <- intersect(nms, names(.pg_legacy_transform))
+    tr[old] <- .pg_legacy_transform[old]
+  }
+  tr
 }
