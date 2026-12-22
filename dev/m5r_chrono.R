@@ -16,45 +16,30 @@
 # rows of the others in dev/output/m5r_chrono.rds: the fits made before the
 # carbon and its mixing were one step (2026-12-21, design.md, section 4.4.1)
 # must be refitted, not predicted with today's step.
+# `_cm14xs` and `_cm14xt` are scored only by the fold that leaves the
+# chronosequence out (CHRONO_FOLD). The other variants with radiocarbon
+# (_cd14 and later) had soils of Cowlitz River and Merced in training
+# (dev/m5r_chrono_training.R): there their scores are not out of sample.
 # Writes dev/output/m5r_chrono.rds.
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(as.integer(Sys.getenv("PG_THREADS", "2")))
 source("dev/m5r_common.R")
 source("dev/m4_prepare.R")
 d <- readRDS("dev/output/m5r_data.rds")
-sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
+sites <- names(CHRONO_FOLD)
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
             "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh", "known_cm14xs", "linear_cm14xs", "known_cm14xt", "linear_cm14xt", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
 only <- Sys.getenv("PG_MODELS")
 if (nzchar(only)) models <- strsplit(only, ",")[[1]]
 elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
                     terra::ext(-128, -112, 31, 50))
 sea_km <- terra::distance(terra::ifel(is.na(elev), 1, NA)) / 1000
 
-# Soil-forming factors of a chronosequence, as for the KSSL pedons: climate
-# from the USGS profiles (MAT, MAP), precipitation seasonality from WorldClim
-# at their median position, their recorded elevation (else WorldClim's, as
-# for the KSSL pedons); all four are alluvial terraces,
-# well drained, with the median slope of the KSSL terraces.
-wc_dir <- "dev/output/worldclim/climate/wc2.1_10m"
-wc <- function(v, xy) terra::extract(terra::rast(file.path(wc_dir, sprintf("wc2.1_10m_%s.tif", v))), xy)[, 1]
-terrace_slope <- stats::median(d$pedons$slope[d$pedons$age_group == "terrace"])
-chrono_pedons <- function(ch) {
-  pr <- ch$profiles
-  xy <- matrix(c(stats::median(pr$lon, na.rm = TRUE), stats::median(pr$lat, na.rm = TRUE)), 1)
-  n <- length(ch$ages)
-  elev <- stats::median(pr$elevation, na.rm = TRUE)
-  if (!is.finite(elev)) elev <- wc("elev", xy)
-  data.frame(mat = ch$mat, map = ch$map, prec_seasonality = wc("bio_15", xy), elevation = elev,
-             slope = terrace_slope, drainage_class = 3, pm_group = "alluvial",
-             clay0 = ch$clay0)[rep(1, n), ]
-}
-
 rows <- list()
 for (s in sites) {
   ch <- prepare_chrono(s, max_depth = 200)
-  p <- chrono_pedons(ch)
+  p <- chrono_pedons(ch, d)
   obs <- ch$obs[, c("profile", "top", "bottom", "soc", "clay")]
   hz <- usgs1590_horizons[match(paste(ch$obs$profile_id, ch$obs$top),
                                 paste(usgs1590_horizons$profile_id, usgs1590_horizons$top)), ]
@@ -105,6 +90,8 @@ gw_fixed <- function(m) {
 for (m in models) for (k in 1:5) {
     f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
     if (!file.exists(f)) next
+    # these fits have the chronosequences of the other folds in training
+    if (grepl("_cm14x[st]$", m) && k != CHRONO_FOLD[[s]]) next
     fit <- readRDS(f)$fit
     na <- grepl("_chem(na|nal|cap|gw|wt)$", m)
     cap <- grepl("_chem(cap|gw|wt)$", m)

@@ -1,5 +1,9 @@
 # PedoGen (development version)
 
+* The latent ages example of the dPL article fits clay with the carbon and
+  frees the ages of the old soils only. The carbon alone does not inform an
+  age of 20 kyr, and the ages it seemed to recover came from the splitting
+  error of the carbon step (below).
 * `fit_age` of `pg_fit()` and `pg_fit_dpl()` takes one value per profile:
   the ages of the profiles set to `FALSE` stay at `age` exactly (dated
   profiles, or profiles whose ages one kind of observation should not

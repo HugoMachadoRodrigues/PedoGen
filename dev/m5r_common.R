@@ -40,6 +40,30 @@ subset_pedons <- function(d, i) {
   list(pedons = d$pedons[i, ], obs = obs[order(obs$profile, obs$top), ])
 }
 
+# The chronosequences that test the time, and the spatial fold of the KSSL
+# pedons around each: the fits of that fold leave it out when the
+# chronosequences are in the training set (`_cm14xs`, `_cm14xt`).
+CHRONO_FOLD <- c("Cowlitz River" = 1, "Honcut" = 1, "Merced" = 3, "Ventura" = 4)
+
+# Soil-forming factors of a chronosequence (prepare_chrono()), as for the KSSL
+# pedons `d`: climate from the USGS profiles (MAT, MAP), precipitation
+# seasonality from WorldClim at their median position, their recorded
+# elevation (else WorldClim's, as for the KSSL pedons); all four are alluvial
+# terraces, well drained, with the median slope of the KSSL terraces.
+chrono_pedons <- function(ch, d) {
+  wc <- function(v, xy) {
+    terra::extract(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", sprintf("wc2.1_10m_%s.tif", v))), xy)[, 1]
+  }
+  pr <- ch$profiles
+  xy <- matrix(c(stats::median(pr$lon, na.rm = TRUE), stats::median(pr$lat, na.rm = TRUE)), 1)
+  elev <- stats::median(pr$elevation, na.rm = TRUE)
+  if (!is.finite(elev)) elev <- wc("elev", xy)
+  data.frame(mat = ch$mat, map = ch$map, prec_seasonality = wc("bio_15", xy), elevation = elev,
+             slope = stats::median(d$pedons$slope[d$pedons$age_group == "terrace"]),
+             drainage_class = 3, pm_group = "alluvial",
+             clay0 = ch$clay0)[rep(1, length(ch$ages)), ]
+}
+
 # Log-scale error of predictions (as in M5): RMSLE and mean log bias.
 log_metrics <- function(obs, pred) {
   ok <- !is.na(obs) & !is.na(pred) & obs > 0 & pred > 0

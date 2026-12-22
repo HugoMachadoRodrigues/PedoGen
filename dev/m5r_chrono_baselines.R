@@ -18,18 +18,6 @@ source("dev/m4_prepare.R")
 set.seed(1)
 d <- readRDS("dev/output/m5r_data.rds")
 sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
-wc_dir <- "dev/output/worldclim/climate/wc2.1_10m"
-wc <- function(v, xy) terra::extract(terra::rast(file.path(wc_dir, sprintf("wc2.1_10m_%s.tif", v))), xy)[, 1]
-terrace_slope <- stats::median(d$pedons$slope[d$pedons$age_group == "terrace"])
-chrono_pedons <- function(ch) {
-  pr <- ch$profiles
-  xy <- matrix(c(stats::median(pr$lon, na.rm = TRUE), stats::median(pr$lat, na.rm = TRUE)), 1)
-  elev <- stats::median(pr$elevation, na.rm = TRUE)
-  if (!is.finite(elev)) elev <- wc("elev", xy)
-  data.frame(mat = ch$mat, map = ch$map, prec_seasonality = wc("bio_15", xy), elevation = elev,
-             slope = terrace_slope, drainage_class = 3, pm_group = "alluvial",
-             clay0 = ch$clay0)[rep(1, length(ch$ages)), ]
-}
 horizon_table <- function(obs, pedons, age) {
   p <- pedons[obs$profile, ]
   data.frame(mid = (obs$top + obs$bottom) / 2, factors(p), log_clay0 = log(p$clay0), log_age = log(age[obs$profile]))
@@ -37,7 +25,7 @@ horizon_table <- function(obs, pedons, age) {
 
 chrono <- lapply(stats::setNames(sites, sites), function(s) {
   ch <- prepare_chrono(s, max_depth = 200)
-  list(ch = ch, p = chrono_pedons(ch))
+  list(ch = ch, p = chrono_pedons(ch, d))
 })
 for (s in sites) {
   ch <- chrono[[s]]$ch

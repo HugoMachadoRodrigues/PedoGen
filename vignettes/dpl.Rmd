@@ -182,31 +182,42 @@ $$
 $$
 
 A profile known to a factor of two has `age_sd` = 0.7. The prior sets the
-time scale; the fitted ages are returned in `$age`. In the twin
-experiment, give the 20 kyr profiles a prior three times too old, and fit
-with the ages fixed at the prior and with latent ages:
+time scale; the fitted ages are returned in `$age`. `fit_age` takes one
+value per profile too: dated profiles are held at their date (`FALSE`) and
+the others estimated.
+
+Only what still changes at the age of the profile can tell it. Carbon is
+near equilibrium within a few thousand years, so the twin above says
+nothing about an age of 20 kyr; clay keeps accumulating. Add the clay of
+the horizons to the twin, hold the 2 kyr profiles at their date, give the
+20 kyr ones a prior three times too old, and learn the weathering rate `kw`
+as well, with the ages fixed at the prior and with latent ages:
 
 ```{r latent}
-prior <- ifelse(ages > 1e4, 3 * ages, ages)
+obs$clay <- h$clay * exp(rnorm(nrow(obs), 0, 0.05))
+old <- ages > 1e4
+prior <- ifelse(old, 3 * ages, ages)
 fit_prior <- function(fit_age) {
-  pg_fit_dpl(obs, g, age = prior, site = site, covariates = cov, learn = "ks",
+  pg_fit_dpl(obs, g, age = prior, site = site, covariates = cov, learn = c("ks", "kw"),
              shared = character(), fit_initial = character(), fit_age = fit_age, age_sd = 0.7,
              forcing = pg_forcing(temp = temps[site], B = B), steps = 20, sigma = 0.05,
              iter = 80, lr = 0.1)
 }
 m_fixed <- fit_prior(FALSE)
-m_latent <- fit_prior(TRUE)
-old <- ages > 1e4
-site_ks <- function(m) signif(m$estimates$ks[match(seq_len(S), m$estimates$site)], 3)
+m_latent <- fit_prior(old)
+site_kw <- function(m) signif(m$estimates$kw[match(seq_len(S), m$estimates$site)], 3)
 data.frame(temperature = temps, true_age = ages[old], prior = prior[old],
-           fitted_age = signif(m_latent$age[old], 3), true_ks = signif(true_ks(temps), 3),
-           ks_fixed_ages = site_ks(m_fixed), ks_latent_ages = site_ks(m_latent))
+           fitted_age = signif(m_latent$age[old], 3), true_kw = num(pg_params()$kw),
+           kw_fixed_ages = site_kw(m_fixed), kw_latent_ages = site_kw(m_latent))
 ```
 
-With latent ages the old profiles move back to 16-23 kyr and the learned
-`ks` is close to the truth at every temperature; with the ages fixed at
-the prior it is about 10 % too high. The final loss falls from
-`r iv(round(tail(m_fixed$loss, 1)))` to `r iv(round(tail(m_latent$loss, 1)))`.
+With latent ages the old profiles move back to about 20 kyr and `kw` is
+close to the truth at every temperature. With the ages fixed at the prior,
+`kw` takes a dependence on temperature that is not there: warmer sites
+weather faster, so three times too much time asks for a larger correction
+there. `ks`, which the carbon gives without the age, is the same in both.
+The final loss falls from `r iv(round(tail(m_fixed$loss, 1)))` to
+`r iv(round(tail(m_latent$loss, 1)))`.
 
 # A regional fit on KSSL pedons
 
