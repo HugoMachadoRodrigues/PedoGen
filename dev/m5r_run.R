@@ -97,6 +97,10 @@
 #            in _cm14 with latent ages c_inh rose to tens of kg C m-3 and
 #            decayed within about a thousand years, a start that the young
 #            soils keep and the old ones lose (2026-12-20)
+#            or _cm14x: _cm14 with sorption hysteresis (x_min shared,
+#            started from 0.5): the carbon meeting occupied sites of the
+#            clay is turned away instead of displacing what is held; the
+#            stocks do not depend on it, only the radiocarbon (2026-12-21)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -105,7 +109,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|dated|chemgw|chemwt)$", "", model)
 chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", model)
 dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", model)
 na <- grepl("_chem(na|nal|cap|gw|wt)$", model)
@@ -140,13 +144,13 @@ if (chem) {
 }
 if (grepl("_czs?$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
 START <- if (grepl("_czs$", model)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
-if (grepl("_c(d|d14|dz14|i14f?|j14|m14k?)$", model)) {
+if (grepl("_c(d|d14|dz14|i14f?|j14|m14[kx]?)$", model)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_doc", "lambda_doc", "k_doc")
   START <- pg_params(B = 1L, f_doc = 0.02)
 }
 # carbon of the parent material, its amount from the factors (the parent
 # material among them)
-if (grepl("_c(i14[fd]?|j14|m14k?)$", model)) {
+if (grepl("_c(i14[fd]?|j14|m14[kx]?)$", model)) {
   SETTINGS$learn <- c(SETTINGS$learn, "c_inh")
   SETTINGS$shared <- c(SETTINGS$shared, "k_inh", "f14_inh")
   if (grepl("f$", model)) {
@@ -157,10 +161,14 @@ if (grepl("_c(i14[fd]?|j14|m14k?)$", model)) {
 }
 # the carbon held by the clay: a share of what the slow and deep pools
 # decompose, up to the capacity of the clay, turning over in 100 kyr
-if (grepl("_cm14k?$", model)) {
+if (grepl("_cm14[kx]?$", model)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_min", "q_min", "k_min")
   if (grepl("k$", model)) SETTINGS$shared <- setdiff(SETTINGS$shared, "k_inh")
-  START <- pg_params(B = 1L, f_doc = 0.02, c_inh = 1, f_min = 0.1)
+  # sorption hysteresis: the share of the carbon meeting occupied sites
+  # that is turned away, identified by the radiocarbon alone
+  hysteresis <- grepl("x$", model)
+  if (hysteresis) SETTINGS$shared <- c(SETTINGS$shared, "x_min")
+  START <- pg_params(B = 1L, f_doc = 0.02, c_inh = 1, f_min = 0.1, x_min = if (hysteresis) 0.5 else 0)
 }
 # the deep pool of _cd14, held fixed: the KSSL pedons, 10-20 kyr old, do
 # not tell a pool that fills from one that drains
@@ -179,7 +187,7 @@ if (grepl("_cdz14$", model)) {
 }
 # radiocarbon: the ISRaD profiles join the training set; the pedons have no
 # Delta-14C and no year of sampling (no bomb carbon)
-cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14k?)$", model)
+cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14[kx]?)$", model)
 if (cd14) {
   PROCESSES <- c(PROCESSES, "radiocarbon")
   VARS <- c(VARS, "d14c")
