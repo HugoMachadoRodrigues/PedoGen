@@ -8,7 +8,7 @@ ev <- readRDS("dev/output/m5r_radiocarbon_eval.rds")
 RC <- readRDS("dev/output/m5r_radiocarbon.rds")
 MODELS <- c("known_cd14", "known_ci14", "known_ci14f", "known_ci14d", "known_cj14", "known_cm14",
             "known_cm14k", "linear_cd14", "linear_ci14", "linear_ci14f", "linear_ci14d", "linear_cj14",
-            "linear_cm14", "linear_cm14k", "known_cm14x", "linear_cm14x")
+            "linear_cm14", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh")
 p <- ev$pred[ev$pred$model %in% MODELS & is.finite(ev$pred$d14c), ]
 p$age <- RC$pedons$age_prior[p$profile]
 p$age_class <- cut(p$age, c(0, 5e3, 3e4, 1e5, Inf), labels = c("<5 kyr", "5-30", "30-100", ">100"))
@@ -37,7 +37,7 @@ pm_of <- function(e) {
 }
 for (m in c("known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d",
             "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k",
-            "linear_cm14k", "known_cm14x", "linear_cm14x")) for (k in 1:5) {
+            "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh")) for (k in 1:5) {
   f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
   if (!file.exists(f)) next
   o <- readRDS(f)
@@ -52,7 +52,7 @@ for (m in c("known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_c
 }
 cat("\nThe deep pool, the inherited carbon and the carbon held by the clay, fitted together\n")
 for (m in c("known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k",
-            "known_cm14x", "linear_cm14x")) for (k in 1:5) {
+            "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh")) for (k in 1:5) {
   f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
   if (!file.exists(f)) next
   e <- readRDS(f)$fit$estimates

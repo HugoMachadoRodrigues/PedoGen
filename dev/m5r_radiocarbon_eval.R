@@ -8,7 +8,8 @@
 # pedon, `_ci14d` with the deep pool held at its `_cd14` values), `_cj14`
 # (the deep pool and the inherited carbon fitted together on the log scale)
 # and `_cm14` (`_cj14` with the carbon held by the clay; `_cm14k` with
-# `k_inh` held at its default; `_cm14x` with sorption hysteresis).
+# `k_inh` held at its default; `_cm14x` with sorption hysteresis;
+# `_cm14h` and `_cm14xh` with the ages of the radiocarbon profiles held).
 # The fit on the stocks is run again with the radiocarbon process (the
 # atmosphere up to the year of sampling) at the ages of the profiles (dated,
 # else the parent-material prior); the others carry their own predictions
@@ -29,7 +30,7 @@ pars <- list()
 MODELS <- c("known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14",
             "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f",
             "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14",
-            "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x")
+            "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh")
 for (m in MODELS) for (k in 1:5) {
   f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
   if (!file.exists(f)) next

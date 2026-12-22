@@ -37,7 +37,8 @@ pg_fit(
 \item{age}{Profile ages (yr), length 1 or B: fixed values, or the prior
 median and the starting point when \code{fit_age = TRUE}.}
 
-\item{fit_age}{Estimate ages?}
+\item{fit_age}{Estimate ages? One value, or one per profile: \code{FALSE} holds
+the age of that profile at \code{age} exactly.}
 
 \item{age_sd}{Standard deviation of the log-age prior, length 1 or B. A
 tiny value for one profile acts as a dated profile.}
@@ -82,7 +83,8 @@ Maximum a posteriori estimation by gradient descent (Adam) through the
 whole simulation. Parameters listed in \code{fit} are estimated; those also
 listed in \code{local} get one value per profile, the others are shared by all
 profiles. Profile ages are fixed (\code{fit_age = FALSE}) or estimated, one per
-profile, around a log-normal prior.
+profile, around a log-normal prior; \code{fit_age} may also hold some ages
+(dated profiles) and estimate the others.
 }
 \details{
 Observation errors are Gaussian on the log scale with standard deviation

@@ -88,7 +88,8 @@ unconstrained scale), one value or one per \code{learn} parameter. \code{NULL}
 
 \item{processes}{Processes to simulate, see \code{\link[=pg_simulate]{pg_simulate()}}.}
 
-\item{fit_age}{Estimate the age of each profile (latent age)?}
+\item{fit_age}{Estimate the age of each profile (latent age)? One value,
+or one per profile: \code{FALSE} holds the age of that profile at \code{age}.}
 
 \item{age_sd}{Prior standard deviation of the log age, one value or one
 per profile (with \code{fit_age}).}
@@ -141,7 +142,10 @@ Latent age: with \code{fit_age = TRUE} the age of each profile is estimated
 with the rates, with a Gaussian prior on its logarithm centred on \code{age}
 (sd \code{age_sd}), as in \code{\link[=pg_fit]{pg_fit()}}. Rates and time trade off (design.md,
 section 6.1), so the prior sets the time scale: a profile whose age is
-known to a factor of two has \code{age_sd} = 0.7.
+known to a factor of two has \code{age_sd} = 0.7. With one value of \code{fit_age}
+per profile, the ages of the profiles set to \code{FALSE} (dated, or held at
+their prior so that one kind of observation does not move them) stay at
+\code{age} exactly, and the others are estimated.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}

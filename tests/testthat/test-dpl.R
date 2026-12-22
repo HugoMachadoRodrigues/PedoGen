@@ -118,6 +118,30 @@ test_that("a dPL with latent ages moves the ages within their prior", {
   expect_lt(max(abs(log(mt$age / prior))), 0.05)
   expect_gt(max(abs(log(m$age / prior))), 0.2)
   expect_error(do.call(pg_fit_dpl, c(args, list(age = prior, fit_age = TRUE, age_sd = c(1, 2)))), "age_sd")
+  # one switch per profile: the held ages stay at their prior exactly, the
+  # others move as before
+  held <- seq(3, d$B, 3)[-1]
+  mh <- do.call(pg_fit_dpl, c(args, list(age = prior, fit_age = !seq_len(d$B) %in% held, age_sd = 1)))
+  expect_identical(mh$age[held], prior[held])
+  expect_lt(mh$age[3], prior[3])
+  expect_error(do.call(pg_fit_dpl, c(args, list(age = prior, fit_age = c(TRUE, FALSE)))), "fit_age")
+})
+
+test_that("pg_fit holds the ages of the profiles set to FALSE", {
+  g <- pg_grid(1, 0.1)
+  truth <- pg_params(B = 3L, kw = 3e-4)
+  ages <- c(2e3, 1e4, 5e4)
+  sim <- pg_simulate(truth, g, years = ages, steps = 20,
+                     state = pg_initial_state(g, clay = 100, primary = 300, B = 3L))
+  obs <- data.frame(profile = 1:3, top = 0, bottom = 30)
+  obs$clay <- as.numeric(torch::as_array(pg_observe(sim, pg_obs_design(cbind(obs, clay = 1), g))$clay))
+  prior <- ages * c(3, 3, 3)
+  f <- pg_fit(obs, g, fit = character(), age = prior, fit_age = c(TRUE, FALSE, TRUE), age_sd = 1,
+              start = truth, steps = 20, sigma = 0.05, iter = 60, lr = 0.05)
+  expect_identical(f$estimates$age[2], prior[2])
+  expect_identical(f$age[2], prior[2])
+  expect_gt(abs(log(f$estimates$age[1] / prior[1])), 0.01)
+  expect_lt(f$estimates$age[3], prior[3])
 })
 
 
