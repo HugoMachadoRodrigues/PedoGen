@@ -105,6 +105,10 @@ full it is (Langmuir exchange); held, it decays at \code{k_min}
 (\verb{dCm/dt = M - (k_min + M / Q) Cm}, with \code{M} the supply, exactly). It
 fills over tens of thousands of years and, where little is supplied
 (the subsoil), turns over at about \code{k_min}: the old carbon of old soils.
+With \code{x_min} above 0, that share of the supply meeting occupied sites is
+turned away instead of displacing what is held (sorption hysteresis):
+the carbon is the same, but what is held leaves faster than by its decay
+only at \verb{(1 - x_min) M / Q}, and its radiocarbon is older.
 
 With \code{operator}, bioturbation mixes the pools while they decay: each layer
 also exchanges carbon with its neighbours, and the two are solved together

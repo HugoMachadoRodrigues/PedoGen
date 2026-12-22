@@ -1,5 +1,12 @@
 # PedoGen (development version)
 
+* Sorption hysteresis of the carbon held by the clay, off by default: with
+  `x_min` above 0, that share of the carbon meeting occupied sites of the
+  clay is turned away instead of displacing what the clay holds. The
+  carbon stocks do not depend on it; the held carbon gets older (`Rm`
+  with `"radiocarbon"`), as it turns over at `k_min` plus only the
+  exchange that is left. Its radiocarbon is exact over a step without
+  mixing.
 * The carbon pools decay and are mixed by bioturbation in one step, solved
   together (`pg_carbon_operator()`, argument `operator` of
   `pg_carbon_step()`), instead of one after the other. The carbon profile

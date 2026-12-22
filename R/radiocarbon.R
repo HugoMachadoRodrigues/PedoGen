@@ -27,8 +27,13 @@ radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL, m = NULL, op
     out$Rd <- d$x
     passed <- passed + d$passed
   }
-  # the clay takes the 14C of what the slow and deep pools decompose
-  if (!is.null(R$Rm)) out$Rm <- pool("Rm", m$r, p$f_min$unsqueeze(2) * passed / dt)$x
+  # the clay takes the 14C of what the slow and deep pools decompose, less
+  # what its occupied sites turn away (x_min)
+  if (!is.null(R$Rm)) {
+    source <- p$f_min$unsqueeze(2) * passed / dt
+    if (!is.null(m$x)) source <- source * (1 - m$x * m$occupied)
+    out$Rm <- pool("Rm", m$r14, source)$x
+  }
   # inherited carbon: no input, biological and radioactive decay
   if (!is.null(R$Ri)) out$Ri <- pool("Ri", p$k_inh$unsqueeze(2), torch::torch_zeros_like(R$Ri))$x
   out
@@ -118,6 +123,7 @@ radiocarbon_bomb <- function(state, p, input, depth, grid, forcing, doc = NULL, 
     decomposed <- r$ks * state$Cs
     if (!is.null(state$Cd)) decomposed <- decomposed + p$k_doc$unsqueeze(2) * state$Cd
     m <- mineral_rates(p, decomposed, state$Cl, 1)
+    if (!is.null(m$x)) m$occupied <- (state$Cm / m$capacity)$clamp(0, 1)
   }
   operator <- NULL
   if (mixed) {
@@ -125,7 +131,7 @@ radiocarbon_bomb <- function(state, p, input, depth, grid, forcing, doc = NULL, 
     operator <- pg_carbon_operator(p, grid, 1, depth, setdiff(names(d), "Rm"))
     invert <- function(k) pool_operator(k + 1 / .tau14, 1, operator$mixing, invert = TRUE)
     if (is.null(operator$pools$Rs)) operator$pools$Rs <- invert(r$ks)
-    if (!is.null(m)) operator$pools$Rm <- invert(m$r)
+    if (!is.null(m)) operator$pools$Rm <- invert(m$r14)
   }
   for (k in seq_len(n)) {
     d <- radiocarbon_pools(d, r$I * e[, k]$unsqueeze(2), r$kf, r$ks, r$h, 1, p, doc, m, operator)
