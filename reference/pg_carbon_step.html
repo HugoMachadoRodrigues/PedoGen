@@ -209,7 +209,11 @@ products, instead of CO2) is sorbed on the clay, whose capacity is
 full it is (Langmuir exchange); held, it decays at <code>k_min</code>
 (<code>dCm/dt = M - (k_min + M / Q) Cm</code>, with <code>M</code> the supply, exactly). It
 fills over tens of thousands of years and, where little is supplied
-(the subsoil), turns over at about <code>k_min</code>: the old carbon of old soils.</p>
+(the subsoil), turns over at about <code>k_min</code>: the old carbon of old soils.
+With <code>x_min</code> above 0, that share of the supply meeting occupied sites is
+turned away instead of displacing what is held (sorption hysteresis):
+the carbon is the same, but what is held leaves faster than by its decay
+only at <code>(1 - x_min) M / Q</code>, and its radiocarbon is older.</p>
 <p>With <code>operator</code>, bioturbation mixes the pools while they decay: each layer
 also exchanges carbon with its neighbours, and the two are solved together
 (<code><a href="pg_carbon_operator.html">pg_carbon_operator()</a></code>).</p>
