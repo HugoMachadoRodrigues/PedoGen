@@ -90,6 +90,10 @@ carbon_depth_factor <- function(p, grid) {
 #' (`dCm/dt = M - (k_min + M / Q) Cm`, with `M` the supply, exactly). It
 #' fills over tens of thousands of years and, where little is supplied
 #' (the subsoil), turns over at about `k_min`: the old carbon of old soils.
+#' With `x_min` above 0, that share of the supply meeting occupied sites is
+#' turned away instead of displacing what is held (sorption hysteresis):
+#' the carbon is the same, but what is held leaves faster than by its decay
+#' only at `(1 - x_min) M / Q`, and its radiocarbon is older.
 #'
 #' With `operator`, bioturbation mixes the pools while they decay: each layer
 #' also exchanges carbon with its neighbours, and the two are solved together
@@ -170,6 +174,7 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay =
     m <- mineral_rates(p, decomposed, clay, dt)
     held <- pool_step(Cm, m$supply, pool_operator_of("Cm", m$r, dt, operator))
     out$Cm <- held$x
+    if (!is.null(m$x)) m$occupied <- mineral_occupied(Cm, m, dt)
     # what the clay takes no longer leaves as CO2, what it loses does
     out$respired <- out$respired - (m$supply * dt - held$lost)
   }
@@ -273,11 +278,41 @@ pg_carbon_operator <- function(p, grid, dt, depth = NULL, pools = c("Cf", "Cs"))
 # Supply of the carbon held by the clay (the share f_min of what the slow
 # and deep pools decompose during the step, kg C m-3 yr-1) and its turnover
 # rate: its decay plus the share of the capacity the supply takes up each
-# year, which displaces as much of what is held (Langmuir exchange).
+# year, which displaces as much of what is held (Langmuir exchange). With
+# x_min (sorption hysteresis), that share of the supply meeting occupied
+# sites is turned away instead: the carbon is the same, but what is held is
+# displaced at `r14` = k_min + (1 - x_min) supply / capacity, the rate its
+# radiocarbon follows, and only the supply not turned away brings new
+# carbon (see mineral_occupied()).
 mineral_rates <- function(p, decomposed, clay, dt) {
   supply <- p$f_min$unsqueeze(2) * decomposed / dt
   capacity <- (p$q_min$unsqueeze(2) * clay)$clamp(min = 1e-12)
-  list(supply = supply, r = p$k_min$unsqueeze(2) + supply / capacity)
+  out <- list(supply = supply, capacity = capacity, r = p$k_min$unsqueeze(2) + supply / capacity)
+  out$r14 <- out$r
+  if (uses(p$x_min)) {
+    out$x <- p$x_min$clamp(0, 1)$unsqueeze(2)
+    out$r14 <- p$k_min$unsqueeze(2) + (1 - out$x) * supply / capacity
+  }
+  out
+}
+
+# Share of the capacity occupied during a step, as the radiocarbon of the
+# held carbon sees it: the supply that brings new carbon to the clay is
+# supply * (1 - x_min * occupied). Over the step the held carbon goes as
+# Cm(t) = C* + (Cm0 - C*) exp(-r t), with C* = supply / r, and its
+# radiocarbon decays at c = r14 + 1 / 8267: the share is that of Cm(t)
+# weighted by exp(-c (dt - t)), so that a constant source gives the exact
+# radiocarbon without mixing.
+mineral_occupied <- function(Cm, m, dt) {
+  a <- m$r * dt
+  b <- (m$r14 + 1 / .tau14) * dt
+  y <- (b - a)$abs()
+  small <- y < 1e-8
+  y_safe <- torch::torch_where(small, torch::torch_ones_like(y), y)
+  phi <- torch::torch_where(small, 1 - y / 2, -torch::torch_expm1(-y_safe) / y_safe)
+  w <- b * torch::torch_exp(-torch::torch_minimum(a, b)) * phi / (-torch::torch_expm1(-b))
+  steady <- m$supply / m$r
+  ((steady + (Cm - steady) * w) / m$capacity)$clamp(0, 1)
 }
 
 # Input and decay rates of the carbon pools in each layer, [B, N].

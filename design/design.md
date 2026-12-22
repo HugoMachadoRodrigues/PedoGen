@@ -184,9 +184,39 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   section 6.3 item 13: with ages fixed at their prior, `f_min` 0.03-0.27
   and `k_min` 2e-5-7e-5 yr-1, the bias of Delta-14C below 60 cm on soils
   older than 100 kyr goes from +342 to +226 per mil.
+- Sorption hysteresis of the held carbon, `x_min` (since 2026-12-21; off
+  by default, 0: full exchange). Organic matter sorbed on minerals is
+  desorbed far less than it was sorbed (Kaiser and Guggenberger 2000;
+  Mikutta et al. 2007). Of the supply `M`, the share `Cm / Q` meets
+  occupied sites; with `x_min` above 0 that share of it is turned away
+  (and respired) instead of displacing what the clay holds. The carbon
+  does not depend on `x_min`: what the clay gains, `M (1 - Cm / Q) -
+  k_min Cm`, is the same whether the carbon meeting occupied sites
+  displaces the held carbon or is turned away. Only the age of the held
+  carbon does. It is displaced at `(1 - x_min) M / Q`, so `Rm` turns over
+  at `k_min + (1 - x_min) M / Q` plus the radioactive decay and takes the
+  radiocarbon of `M (1 - x_min Cm / Q)`, the supply not turned away. Over
+  a step `Cm` follows its exact exponential, and the radiocarbon takes the
+  occupied share weighted as its own decay weighs the times of the step
+  (`mineral_occupied()`): the step is exact without mixing, to 1e-10
+  against the closed form for steps of 1 to 20 000 yr. In the bomb
+  decades the share is that of the final state. With `x_min` = 1 a full
+  clay keeps its carbon until it decays, at `k_min`. In a 2 m column of
+  100 kyr (`f_min` 0.1, `k_min` 4e-5 yr-1, `f_doc` 0.03) the held carbon
+  at 5 cm goes from -149 to -763 per mil, and Delta-14C of the soil from
+  -18 to -80 per mil at 5 cm, -138 to -287 at 45 cm and -451 to -520 at
+  95 cm. Why: fitted with full exchange (section 6.3 item 13), the clay of
+  the subsoil of the dated profiles older than 100 kyr is nearly full
+  (`Cm / Q` 0.73-0.99 at 40-100 cm, fold 1 of `known_cm14`), and the
+  exchange renews its carbon within centuries to a few thousand years
+  (Delta-14C of `Cm` -35 to -424 per mil), not at `k_min` (4.2e-5 yr-1,
+  24 kyr). The stocks cannot tell hysteresis from exchange; the
+  radiocarbon can: with fixed ages the regional fits take `x_min` to
+  0.74-0.99 and halve the bias below 60 cm on soils older than 100 kyr
+  (+213 to +102 per mil; section 6.3 item 15).
 - Scale of the switches (since 2026-12-20). Parameters whose default of
   0 switches a process off (`f_lit`, `kz`, `b_clay`, `f_doc`, `c_inh`,
-  `f_min`) are estimated on the log or logit scale, as the other positive
+  `f_min`, `x_min`) are estimated on the log or logit scale, as the other positive
   parameters. Before, they were kept at 0 or above by a clamp, with no
   gradient below 0: a fit that crossed 0 stayed there (`f_doc` in 9 of the
   10 `_ci14` fits, section 6.3 item 12). On the log scale the gradient
@@ -2220,24 +2250,90 @@ What it shows:
     - The M4 chronosequence fits and the M6 orders hold (section 4.4.1):
       RMSLE within 0.005 at each site, 24 of 25 published orders.
 
+15. **Sorption hysteresis of the clay** (2026-12-21; suffix `_cm14x`;
+    section 18 of `design/m5-regional-results.md`;
+    `dev/sci_mineral_exchange.R`). Why the subsoil carbon of old soils
+    stayed too young with the carbon held by the clay (item 13), and what
+    changes it.
+    - **The minerals.** Below 50 cm in the KSSL pedons, the oxalate Al +
+      Fe / 2 of 1381 horizons (453 pedons) takes the R2 of the log of the
+      organic carbon on the logs of clay and depth from 0.20 to 0.44
+      (coefficient 0.61), while the dithionite iron adds 0.02 over 3131
+      horizons and turns negative next to the oxalate. On the Merced
+      terraces, though, these minerals fall with age below 50 cm (3.0 mg
+      g-1 at 200 yr, 1.4 at 3-10 kyr, 0.5-0.9 beyond 40 kyr), where the
+      carbon is the oldest of the region: a capacity from them would hold
+      less carbon on the old terraces, not older carbon.
+    - **Where the young carbon is.** Under fold 1 of `known_cm14`, at
+      40-100 cm in the dated profiles older than 100 kyr, two thirds of
+      the carbon is in the slow pool (median share 0.67), mixed down by
+      bioturbation (Delta-14C -85 to +140 per mil), and the rest on a clay
+      that is nearly full (`Cm / Q` 0.73-0.99), its carbon renewed by the
+      exchange (-35 to -424 per mil).
+    - **More capacity, less mixing** (fold 1, without a refit): a capacity
+      three times larger with a third of the bioturbation takes Delta-14C
+      at 60-100 cm on these soils from -83 to -229 per mil (observed -293)
+      and the radiocarbon misfit from 2216 to 1377, but the carbon of the
+      KSSL training pedons rises by 0.26 in log at 0-30 cm and 0.23-0.39
+      below (misfit 47 158 to 58 067); a slow pool decaying twice as fast
+      brings the topsoil back, not the subsoil. The fits had come down
+      from a capacity of 0.05 kg C kg-1 to 0.007: the 10-20 kyr subsoils
+      of the KSSL pedons take no more held carbon.
+    - **Hysteresis** (fold 1, without a refit): `x_min` = 1 takes the bias
+      on soils older than 100 kyr from +218 to -4 per mil at 60-100 cm and
+      from +218 to +77 at 30-60 cm, with the stocks unchanged to the last
+      digit, but makes the soils younger than 30 kyr too old at 60-100 cm
+      (-111 to -216).
+    - **Refitted** (`_cm14x`: `_cm14` with `x_min` shared, started from
+      0.5). RMSLE; Delta-14C over the 507 horizons of the ISRaD profiles
+      and its bias below 60 cm by soil age, per mil.
+
+    | Model | Space: SOC | Time: SOC | Delta-14C RMSE | Bias | > 100 kyr, below 60 cm | < 30 kyr, below 60 cm |
+    |---|---|---|---|---|---|---|
+    | known ages, `_cm14` | 0.820 | 0.677 | 167 | +58 | +213 | -48 |
+    | + hysteresis (`_cm14x`) | 0.821 | 0.680 | 139 | +4 | +102 | -89 |
+    | latent ages, `_cm14` | 0.924 | 0.792 | 126 | -33 | -90 | -12 |
+    | + hysteresis (`_cm14x`) | 0.923 | 0.792 | 126 | -31 | -89 | -6 |
+
+    - With fixed ages the fits choose the hysteresis: `x_min` 0.97-0.99 in
+      four folds and 0.74 in the fifth, `k_min` 3.6e-5-1.1e-4 yr-1 (mean
+      residence 9-28 kyr). The bias of the old soils halves below 60 cm
+      (RMSE 282 to 201) and falls from +176 to +99 at 30-60 cm, and the
+      RMSE of the 40 dated profiles from 194 to 146. The loss falls by
+      610-970 in four folds; in fold 3 it rises by 230, where `f_min`
+      stays low (0.02; 0.013 with `_cm14`), another optimum. The carbon
+      and the clay in space and in time move by 0.003 at most.
+    - The young soils pay: below 60 cm on soils younger than 30 kyr the
+      bias goes from -48 to -89 per mil, at 30-60 cm from -3 to -51 and at
+      0-30 cm from 0 to -28. Their clay fills within thousands of years
+      and, with hysteresis, holds carbon as old as the soil, next to an
+      inherited carbon already old.
+    - With latent ages the fits turn the hysteresis off (`x_min`
+      0.015-0.019) and nothing moves (RMSE 126): they keep the old subsoil
+      carbon with a clay pool of mean residence 50-280 kyr (`k_min`
+      3.6e-6-2.1e-5 yr-1) and younger soils (median 0.44-0.62 of the
+      prior). The ages remain the knob of the radiocarbon.
+
 **Limits.**
 - Carbon in space stays behind the forest (0.81-0.83 against 0.75)
   though in time the deep pool with the inherited carbon is ahead
   (0.60-0.63 against 0.71): what is left is the error between sites,
   which follows clay and parent material.
-- The subsoil carbon of old soils is still too young: with fixed ages the
-  carbon held by the clay takes the bias below 60 cm on the dated terraces
-  older than 100 kyr (21 profiles) from +342 to +226 per mil, no further.
-  Its capacity follows the clay alone, while old soils hold their carbon
-  on short-range-order minerals and iron oxides (Torn et al. 1997). The
-  inherited carbon closes the gap on younger soils, but it is the same at
-  every depth (the topsoil gets too old, -25 per mil at 0-10 cm with
-  `_ci14`), and fitted alone it took the place of the deep pool.
+- The subsoil carbon of old soils is still too young, by half as much:
+  with fixed ages and sorption hysteresis the bias below 60 cm on the
+  dated terraces older than 100 kyr (21 profiles) is +102 per mil (+342
+  with the deep pool alone, +213 with the clay exchanging its carbon),
+  and the soils younger than 30 kyr are now too old there (-89). The
+  capacity follows the clay alone: the short-range-order minerals explain
+  the amount of the subsoil carbon of the KSSL pedons, not its age. The
+  inherited carbon is the same at every depth (the topsoil gets too old,
+  -25 per mil at 0-10 cm with `_ci14`), and fitted alone it took the
+  place of the deep pool.
 - With latent ages the radiocarbon takes the age as its knob: in `_cm14`
   the soils become younger, with an inherited carbon that decays within a
   thousand years, and with `k_inh` held (`_cm14k`) older, with the clay
-  carbon off. Neither the ages nor the slow pools of those fits can be
-  read on their own.
+  carbon off; with hysteresis (`_cm14x`) they turn it off. Neither the
+  ages nor the slow pools of those fits can be read on their own.
 - The other processes of a step are still split (section 4.4.1): the
   clay of 100 kyr soils changes with the number of steps through the
   illuviation, and with it the carbon the clay holds (16 % at 100 kyr
@@ -2250,14 +2346,15 @@ What it shows:
   sodium too.
 
 **Next.**
-- The capacity of the clay from the short-range-order minerals and iron
-  oxides of the soil (Torn et al. 1997, Masiello et al. 2004): the oxalate
-  and dithionite extracts of the KSSL horizons, and the iron of section
-  4.4.5.
 - The chronosequences in the training set, so that the fits see soils
   older than 100 kyr with their carbon, and the ages of the radiocarbon
   profiles held at their dates or their prior, so that the radiocarbon
-  does not move the latent ages.
+  does not move the latent ages (with them, the hysteresis may hold in
+  the latent-age fits too).
+- The capacity of the clay from the short-range-order minerals (the
+  oxalate extracts of 453 KSSL pedons) for the amount of the subsoil
+  carbon, now that its age comes from the hysteresis; a capacity that
+  fills more slowly on young soils, whose subsoils became too old.
 - Inherited carbon that changes with depth (the stratified carbon of
   floodplains, buried A horizons) instead of one value for the column.
 - The drainage and irrigation of the soil survey and the gypsum of the
@@ -2506,8 +2603,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   measured groundwater, dated surfaces, the seasonal water table of the
   soil survey, subsoil radiocarbon, the carbon inherited from the
   sediments, the carbon held by the clay and the carbon decayed and mixed
-  in one step (items 7-14). Next: the capacity of the clay from its
-  minerals, the drainage of the sodic soils.
+  in one step, and the sorption hysteresis of the clay (items 7-15).
+  Next: the ages of the dated profiles held during the fits, the
+  drainage of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -2942,3 +3040,13 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   carbon with fixed ages does not move, and the latent ages, which had
   fitted the error of the split, move to their prior (section 6.3 item
   14).
+- 2026-12-21 — Sorption hysteresis of the carbon held by the clay
+  (`x_min`, section 4.1), chosen over a capacity from the short-range-order
+  minerals. The oxalate extracts of the KSSL subsoils explain the amount
+  of carbon far better than clay, but on the Merced terraces these
+  minerals fall with age while the subsoil carbon grows older, and a
+  larger capacity of any kind filled the subsoils of the 10-20 kyr
+  pedons with carbon. The radiocarbon of the subsoils of old soils said
+  instead that the held carbon was renewed too fast, which hysteresis
+  changes without changing the stocks (section 6.3 item 15). Off by
+  default; with fixed ages the fits choose it.

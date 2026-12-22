@@ -152,8 +152,9 @@
   list("k_inh", "carbon", "log", 1e-4, "yr-1", "Decay rate of the inherited carbon Ci (mean residence 10 000 yr)"),
   list("f14_inh", "carbon", "logit", 0.5, "-", "Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr)"),
   list("f_min", "carbon", "logit", 0, "-", "Share of the carbon decomposed in the slow and deep pools that is sorbed on the clay as mineral-associated carbon, state Cm; 0: no mineral pool"),
-  list("q_min", "carbon", "log", 0.05, "kg C kg-1", "Capacity of the clay for mineral-associated carbon: what is sorbed displaces what is held as the clay fills up"),
-  list("k_min", "carbon", "log", 1e-5, "yr-1", "Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr)")
+  list("q_min", "carbon", "log", 0.05, "kg C kg-1", "Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away"),
+  list("k_min", "carbon", "log", 1e-5, "yr-1", "Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr)"),
+  list("x_min", "carbon", "logit", 0, "-", "Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)

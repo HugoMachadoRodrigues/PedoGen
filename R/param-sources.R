@@ -95,7 +95,8 @@
     "f14_inh",
     "f_min",
     "q_min",
-    "k_min"
+    "k_min",
+    "x_min"
   ),
   basis = c(
     "order of magnitude",
@@ -190,7 +191,8 @@
     "order of magnitude",
     "off",
     "order of magnitude",
-    "order of magnitude"
+    "order of magnitude",
+    "off"
   ),
   source = c(
     "No source given in the documentation. Not fitted in M4.",
@@ -285,7 +287,8 @@
     "Eroded soil carbon mixes topsoil and subsoil carbon, of Delta-14C from about -100 to -500 per mil (Trumbore 2000); 0.5, -500 per mil, is the old end (design.md 4.1). The regional fits take 0.3 to 0.98, about the same for each parent material (design.md 6.3 item 12).",
     "Default 0 (no carbon held by the clay). Mineral-associated organic matter forms mostly from the microbial products of decomposition (Cotrufo et al. 2013, Global Change Biology 19:988-995), and old soils hold their oldest carbon on their minerals (Torn et al. 1997, Nature 389:170-173; Masiello et al. 2004, Global Biogeochemical Cycles 18:GB4023); 0.1 is a start, fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 13. The regional fits take 0.03 to 0.27 with ages fixed at their prior and 0.002 to 0.07 with latent ages.",
     "The fine fraction of soils holds at most about 0.037 kg C per kg of particles below 20 micrometres above a base of 4 g C per kg soil (Hassink 1997, Plant and Soil 191:77-87); 0.05 kg C per kg clay, about 1 % carbon at 300 kg m-3 of clay, is of that order (design.md 4.1). The regional fits take 0.007 to 0.016 with fixed ages and 0.016 to 0.039 with latent ages (design.md 6.3 item 13).",
-    "Below 60 cm, the soils of the region older than 100 kyr hold carbon of Delta-14C -220 to -640 per mil (10th to 90th percentile of 90 horizons of the ISRaD profiles, design.md 6.3 item 12), a mean age of 2000 to 8500 yr for the mixture of all pools; 1e-5 yr-1, a mean residence of 100 000 yr, is slower than any other pool, as the old end of that mixture needs (design.md 4.1). The regional fits take 2.2e-5 to 6.7e-5 yr-1 with fixed ages and 4.9e-7 to 2.1e-5 with latent ages (design.md 6.3 item 13)."
+    "Below 60 cm, the soils of the region older than 100 kyr hold carbon of Delta-14C -220 to -640 per mil (10th to 90th percentile of 90 horizons of the ISRaD profiles, design.md 6.3 item 12), a mean age of 2000 to 8500 yr for the mixture of all pools; 1e-5 yr-1, a mean residence of 100 000 yr, is slower than any other pool, as the old end of that mixture needs (design.md 4.1). The regional fits take 2.2e-5 to 6.7e-5 yr-1 with fixed ages and 4.9e-7 to 2.1e-5 with latent ages (design.md 6.3 item 13).",
+    "Default 0 (full exchange, the model of design.md 6.3 item 13). Organic matter sorbed on minerals is desorbed far less than it was sorbed (Kaiser and Guggenberger 2000, Organic Geochemistry 31:711-725; Mikutta et al. 2007, Geochimica et Cosmochimica Acta 71:2569-2590), so carbon that meets occupied sites is mostly turned away rather than exchanged. The stocks do not depend on it, only the radiocarbon of the held carbon; fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 15: 0.74 to 0.99 with ages fixed at their prior, 0.015 to 0.019 with latent ages."
   ),
   valid_for = c(
     "Not assessed",
@@ -380,7 +383,8 @@
     "soils on sediments (inherited carbon, with c_inh)",
     "old soils (carbon held by the clay, off by default)",
     "old soils (carbon held by the clay, with f_min)",
-    "old soils (carbon held by the clay, with f_min)"
+    "old soils (carbon held by the clay, with f_min)",
+    "old soils (carbon held by the clay, off by default)"
   ),
   stringsAsFactors = FALSE
 )

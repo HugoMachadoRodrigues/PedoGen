@@ -84,3 +84,83 @@ test_that("the bomb carbon reaches the carbon held by the clay", {
   expect_gt(gain[1], 0)
   expect_gt(gain[1] / num(before$Cm[1, 1]), gain[g$n] / num(before$Cm[1, g$n]))
 })
+
+test_that("sorption hysteresis keeps the stocks and ages the held carbon", {
+  skip_if_no_torch()
+  g <- pg_grid(2, 0.1)
+  pr <- c("carbon", "weathering", "bioturbation", "radiocarbon")
+  run <- function(x) {
+    pg_simulate(pg_params(kf = 0.1, ks = 0.002, f_doc = 0.03, k_doc = 1e-3, f_min = 0.1, k_min = 4e-5, x_min = x),
+                g, years = 1e5, steps = 40, forcing = pg_forcing(year = 2000), processes = pr)
+  }
+  exchange <- run(0)
+  turned <- run(0.9)
+  # the carbon does not depend on it
+  for (v in c("Cf", "Cs", "Cd", "Cm")) {
+    expect_equal(num(turned$state[[v]]), num(exchange$state[[v]]), tolerance = 1e-12, info = v)
+  }
+  expect_equal(num(turned$respired), num(exchange$respired), tolerance = 1e-12)
+  # what is held is older in every layer, and so is the soil
+  expect_true(all(num(turned$state$Rm / turned$state$Cm) < num(exchange$state$Rm / exchange$state$Cm)))
+  expect_true(all(num(pg_radiocarbon(turned)) <= num(pg_radiocarbon(exchange)) + 1e-9))
+  # all turned away: the held carbon of the subsoil, full, turns over at
+  # about k_min, its steady fraction modern k_min / (k_min + 1 / 8267) of
+  # what it is supplied
+  all_away <- run(1)
+  f_m <- num(all_away$state$Rm / all_away$state$Cm)
+  expect_lt(f_m[g$n - 1], 0.4)
+  expect_gt(f_m[g$n - 1], 4e-5 / (4e-5 + 1 / 8267) * 0.8)
+})
+
+test_that("with hysteresis the radiocarbon of the held carbon is exact over a step", {
+  skip_if_no_torch()
+  p <- pg_params(f_min = 0.2, q_min = 0.01, k_min = 3e-5, x_min = 0.7)
+  row <- function(v) new_tensor(v, dtype = torch::torch_float64())$reshape(c(1, length(v)))
+  decomposed <- c(0.5, 0.05)
+  clay <- c(200, 300)
+  Cm0 <- c(0.3, 2.5)
+  R0 <- 0.8 * Cm0
+  f_in <- 0.95
+  for (dt in c(1, 50, 2000, 2e4)) {
+    m <- PedoGen:::mineral_rates(p, row(decomposed * dt), row(clay), dt)
+    m$occupied <- PedoGen:::mineral_occupied(row(Cm0), m, dt)
+    source <- m$supply * f_in * (1 - m$x * m$occupied)
+    step <- PedoGen:::pool_step(row(R0), source, PedoGen:::pool_operator(m$r14 + 1 / 8267, dt))$x
+    # dR/dt = f_in S (1 - x Cm(t) / Q) - c R, Cm(t) = C* + (Cm0 - C*) exp(-r t)
+    S <- 0.2 * decomposed
+    Q <- 0.01 * clay
+    r <- 3e-5 + S / Q
+    k <- 3e-5 + 0.3 * S / Q + 1 / 8267
+    steady <- S / r
+    a <- f_in * S
+    b <- f_in * S * 0.7 / Q
+    P <- (a - b * steady) / k
+    gap <- (exp(-r * dt) - exp(-k * dt)) / (k - r)
+    exact <- R0 * exp(-k * dt) + P * (1 - exp(-k * dt)) - b * (Cm0 - steady) * gap
+    expect_equal(num(step), exact, tolerance = 1e-10, info = dt)
+  }
+})
+
+test_that("sorption hysteresis is differentiable and slows the bomb carbon of the clay", {
+  skip_if_no_torch()
+  g <- pg_grid(1, 0.1)
+  q <- pg_params(f_doc = 0.03, f_min = 0.1, q_min = 0.05, k_min = 2e-5, x_min = 0.5)
+  q$x_min$requires_grad_(TRUE)
+  s <- pg_simulate(q, g, years = 3e4, steps = 20, forcing = pg_forcing(year = 2000),
+                   processes = c("carbon", "weathering", "bioturbation", "radiocarbon"))
+  obs <- data.frame(profile = 1, top = c(0, 50), bottom = c(10, 80), soc = c(20, 5), d14c = c(30, -300))
+  pg_observe(s, pg_obs_design(obs, g))$d14c$sum()$backward()
+  gr <- as.numeric(q$x_min$grad)
+  expect_true(is.finite(gr) && gr < 0)
+  pr <- c("carbon", "bioturbation", "radiocarbon")
+  gain <- function(x) {
+    run <- function(...) {
+      pg_simulate(pg_params(f_min = 0.2, q_min = 0.01, x_min = x), g, years = 2000, steps = 40,
+                  forcing = pg_forcing(...), processes = pr)$state
+    }
+    before <- run()
+    num(run(year = 2000)$Rm - before$Rm) / num(before$Cm)
+  }
+  expect_true(all(gain(0.9) < gain(0)))
+  expect_true(all(gain(0.9) > 0))
+})
