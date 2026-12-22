@@ -158,7 +158,8 @@ assemble_raw <- function(fixed, free, B) {
 #' whole simulation. Parameters listed in `fit` are estimated; those also
 #' listed in `local` get one value per profile, the others are shared by all
 #' profiles. Profile ages are fixed (`fit_age = FALSE`) or estimated, one per
-#' profile, around a log-normal prior.
+#' profile, around a log-normal prior; `fit_age` may also hold some ages
+#' (dated profiles) and estimate the others.
 #'
 #' Observation errors are Gaussian on the log scale with standard deviation
 #' `sigma` (per variable), so `0.1` means about 10 % error. Parameter priors
@@ -171,7 +172,8 @@ assemble_raw <- function(fixed, free, B) {
 #' @param local Subset of `fit` estimated separately for each profile.
 #' @param age Profile ages (yr), length 1 or B: fixed values, or the prior
 #'   median and the starting point when `fit_age = TRUE`.
-#' @param fit_age Estimate ages?
+#' @param fit_age Estimate ages? One value, or one per profile: `FALSE` holds
+#'   the age of that profile at `age` exactly.
 #' @param age_sd Standard deviation of the log-age prior, length 1 or B. A
 #'   tiny value for one profile acts as a dated profile.
 #' @param start Starting (and prior centre) parameters, a `pg_params` list
@@ -234,8 +236,9 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
 
   log_age0 <- torch::torch_log(new_tensor(rep_len(age, B)))
   age_sd <- new_tensor(rep_len(age_sd, B))
+  latent <- age_mask(fit_age, B)
   log_age <- log_age0$clone()
-  if (fit_age) log_age$requires_grad_(TRUE)
+  if (latent$any) log_age$requires_grad_(TRUE)
 
   if (!all(fit_initial %in% c("clay", "primary"))) {
     stop("`fit_initial` must be among \"clay\" and \"primary\".", call. = FALSE)
@@ -253,14 +256,15 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
     list(Cf = zero, Cs = zero, P = col("primary"), Cl = col("clay"))
   }
 
-  opt_params <- c(free, if (fit_age) list(log_age), log_init[fit_initial])
+  opt_params <- c(free, if (latent$any) list(log_age), log_init[fit_initial])
   if (!length(opt_params)) iter <- 1L # nothing to estimate: evaluate the loss once
   opt <- if (length(opt_params)) torch::optim_adam(opt_params, lr = lr)
   trace <- numeric(iter)
   for (i in seq_len(iter)) {
     if (!is.null(opt)) opt$zero_grad()
     params <- pg_constrain(assemble_raw(raw_start, free, B))
-    sim <- pg_simulate(params, grid, years = torch::torch_exp(log_age), steps = steps,
+    la <- latent$log_age(log_age, log_age0)
+    sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps,
                        forcing = forcing, state = make_state(), processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
     loss <- 0.5 * (r^2)$sum()
@@ -270,7 +274,7 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
     for (nm in names(free)) {
       loss <- loss + 0.5 * (((free[[nm]] - prior_centre[[nm]]) / prior_sd)^2)$sum()
     }
-    if (fit_age) loss <- loss + 0.5 * (((log_age - log_age0) / age_sd)^2)$sum()
+    if (latent$any) loss <- loss + 0.5 * (((la - log_age0) / age_sd)^2)$sum()
     if (!is.null(opt)) {
       loss$backward()
       opt$step()
@@ -284,7 +288,8 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
   })
   est <- data.frame(row.names = seq_len(B))
   for (nm in fit) est[[nm]] <- final[[nm]]
-  age_hat <- as.numeric(torch::as_array(torch::torch_exp(log_age)$detach()$cpu()))
+  age_hat <- as.numeric(torch::as_array(torch::torch_exp(latent$log_age(log_age, log_age0))$detach()$cpu()))
+  age_hat[!latent$mask] <- rep_len(age, B)[!latent$mask]
   est$age <- age_hat
   init_hat <- lapply(log_init, function(x) {
     rep_len(as.numeric(torch::as_array(torch::torch_exp(x)$detach()$cpu())), B)
@@ -429,4 +434,21 @@ pg_time_symmetry <- function(names) {
   rate <- c("I_tot", "kf", "ks", "D0", "kw", "kd")
   v <- ifelse(names %in% rate, 1, ifelse(grepl("^log_age", names), -1, 0))
   stats::setNames(v / sqrt(sum(v^2)), names)
+}
+
+# Which profile ages are latent: `fit_age` is one value or one per profile.
+# log_age() gives the log ages of the simulation: the estimated ones where
+# latent, exactly the prior elsewhere (no gradient reaches those).
+age_mask <- function(fit_age, B) {
+  if (!is.logical(fit_age) || anyNA(fit_age) || !length(fit_age) %in% c(1L, B)) {
+    stop("`fit_age` must be TRUE or FALSE, one value or one per profile.", call. = FALSE)
+  }
+  mask <- rep_len(fit_age, B)
+  held <- new_tensor(as.numeric(!mask)) > 0.5
+  list(
+    any = any(mask), mask = mask,
+    log_age = function(log_age, log_age0) {
+      if (all(mask) || !any(mask)) log_age else torch::torch_where(held, log_age0, log_age)
+    }
+  )
 }

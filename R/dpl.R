@@ -28,7 +28,10 @@
 #' with the rates, with a Gaussian prior on its logarithm centred on `age`
 #' (sd `age_sd`), as in [pg_fit()]. Rates and time trade off (design.md,
 #' section 6.1), so the prior sets the time scale: a profile whose age is
-#' known to a factor of two has `age_sd` = 0.7.
+#' known to a factor of two has `age_sd` = 0.7. With one value of `fit_age`
+#' per profile, the ages of the profiles set to `FALSE` (dated, or held at
+#' their prior so that one kind of observation does not move them) stay at
+#' `age` exactly, and the others are estimated.
 #'
 #' @param obs Observed horizons of all sites, see [pg_obs_design()];
 #'   `profile` runs from 1 to B over all sites.
@@ -49,7 +52,8 @@
 #' @param site_sd Prior standard deviation of the site deviations (on the
 #'   unconstrained scale), one value or one per `learn` parameter. `NULL`
 #'   (default) fits no site deviations.
-#' @param fit_age Estimate the age of each profile (latent age)?
+#' @param fit_age Estimate the age of each profile (latent age)? One value,
+#'   or one per profile: `FALSE` holds the age of that profile at `age`.
 #' @param age_sd Prior standard deviation of the log age, one value or one
 #'   per profile (with `fit_age`).
 #' @param seed Seed for the initial weights of a hidden layer.
@@ -132,6 +136,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   site_idx <- as.integer(site)
   log_age0 <- torch::torch_log(dpl_tensor(age))
   age_sd_t <- dpl_tensor(rep_len(age_sd, B))
+  latent <- age_mask(fit_age, B)
   log_age <- log_age0$clone()
   clay_obs <- dpl_tensor(rep_len(initial$clay, B))
   iron0 <- dpl_iron(initial$iron, B)
@@ -140,7 +145,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     if (climate) net[intersect(c("W", "W1", "b1", "W2"), names(net))],
     net[paste0("log_", fit_initial)],
     net["U"],
-    if (fit_age) list(log_age = log_age)
+    if (latent$any) list(log_age = log_age)
   )
   free <- free[!vapply(free, function(x) is.null(x) || x$numel() == 0, logical(1))]
   for (x in free) x$requires_grad_(TRUE)
@@ -152,11 +157,12 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     U <- dpl_centre(net$U)
     params <- dpl_fix(dpl_params(net, start, learn, shared, Xt, site_idx, climate, U), fixed, B)
     state <- dpl_state(net, clay_obs, grid, B, iron0)
-    sim <- pg_simulate(params, grid, years = torch::torch_exp(log_age), steps = steps, forcing = forcing,
+    la <- latent$log_age(log_age, log_age0)
+    sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps, forcing = forcing,
                        state = state, processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
     loss <- 0.5 * (r^2)$sum()
-    if (fit_age) loss <- loss + 0.5 * (((log_age - log_age0) / age_sd_t)^2)$sum()
+    if (latent$any) loss <- loss + 0.5 * (((la - log_age0) / age_sd_t)^2)$sum()
     for (nm in c("intercept", "shared", "log_clay", "log_primary")) {
       if (!is.null(net[[nm]]) && net[[nm]]$numel() > 0) {
         loss <- loss + 0.5 * (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum()
@@ -179,6 +185,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 
   if (!is.null(net$U)) net$U <- dpl_centre(net$U)$detach()
   values <- lapply(net, function(x) torch::as_array(x$detach()$cpu()))
+  age_hat <- as.numeric(torch::as_array(torch::torch_exp(latent$log_age(log_age, log_age0))$detach()$cpu()))
+  age_hat[!latent$mask] <- age[!latent$mask]
   model <- structure(
     list(
       net = values, learn = learn, shared = shared, hidden = hidden, climate = climate,
@@ -186,7 +194,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
       centre = centre, scale = scale, start = lapply(start, function(x) x$item()),
       steps = steps, processes = processes, loss = trace,
       transform = fit_transforms(c(learn, shared)),
-      age = as.numeric(torch::as_array(torch::torch_exp(log_age)$detach()$cpu())), fit_age = fit_age
+      age = age_hat, fit_age = fit_age
     ),
     class = "pg_dpl"
   )

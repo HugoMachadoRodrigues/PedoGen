@@ -1,5 +1,10 @@
 # PedoGen (development version)
 
+* `fit_age` of `pg_fit()` and `pg_fit_dpl()` takes one value per profile:
+  the ages of the profiles set to `FALSE` stay at `age` exactly (dated
+  profiles, or profiles whose ages one kind of observation should not
+  move), and the others are estimated. A tight `age_sd` held them only to
+  the size of an optimiser step.
 * Sorption hysteresis of the carbon held by the clay, off by default: with
   `x_min` above 0, that share of the carbon meeting occupied sites of the
   clay is turned away instead of displacing what the clay holds. The
