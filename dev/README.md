@@ -72,6 +72,9 @@ independent and can go in parallel.
      profiles of the region with their soil-forming factors, for `_cd14`,
      `_cdz14`, `_ci14`, `_ci14f`, `_ci14d`, `_cj14`, `_cm14`, `_cm14k`,
      `_cm14x`, `_cm14h` and `_cm14xh`;
+   - `m5r_chrono_training.R` (after `m5r_radiocarbon.R`): the USGS
+     chronosequences as training profiles, and the radiocarbon profiles
+     that lie on them or repeat others, for `_cm14xs` and `_cm14xt`;
    - `m5r_run.R <fold> <model>` for folds 1 to 5 and each model of its
      header (about 7-10 min per fit with `_cz` and `_cl`; 15-25 min with
      `_czs`, `_clf`, `_geo`, `_dated`, `_cd`, `_chem`, `_chemdep`,
@@ -79,7 +82,8 @@ independent and can go in parallel.
      `_cd14` and `_cdz14`; about 1 h with `_chemcap`, `_chemgw` and
      `_chemwt`; 1.5 h with `_full`, `_ci14`, `_ci14f` and `_ci14d`; about
      3 h with `_cj14`, `_cm14` and `_cm14k`, 20 fits at a time; about
-     70 min with `_cm14x`, `_cm14h` and `_cm14xh`, 10 at a time);
+     70 min with `_cm14x`, `_cm14h` and `_cm14xh`, 10 at a time; 75 to
+     95 min with `_cm14xs` and `_cm14xt`, 10 at a time on a busy machine);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
@@ -87,14 +91,16 @@ independent and can go in parallel.
      `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_dated`,
      `_cl`, `_clf`, `_cd`, `_cd14`, `_cdz14`, `_ci14`, `_ci14f`,
      `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`, `_cm14h`, `_cm14xh`,
+     `_cm14xs`, `_cm14xt`,
      `_chemna`, `_chemnal`,
      `_chemcap`, `_chemgw` and `_chemwt` against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
    - `m5r_radiocarbon_eval.R` (after the `_cd`, `_cd14`, `_cdz14`,
      `_ci14`, `_ci14f`, `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`,
-     `_cm14h` and `_cm14xh` fits): the Delta-14C of the ISRaD profiles by depth, the fitted deep pool, the
-     inherited carbon and the carbon held by the clay.
+     `_cm14h`, `_cm14xh`, `_cm14xs` and `_cm14xt` fits): the Delta-14C of
+     the ISRaD profiles by depth, the fitted deep pool, the inherited
+     carbon and the carbon held by the clay.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the
      predictions of the held-out pedons averaged over their age prior
      (Gauss-Hermite, 7 nodes) instead of taken at its median.
@@ -130,6 +136,12 @@ independent and can go in parallel.
      `m5r_chrono.R` and `m5r_radiocarbon_eval.R`): the `_cm14h` and
      `_cm14xh` fits, which hold the ages of the radiocarbon profiles,
      against those with all ages latent and with fixed ages.
+   - `sci_chrono_training.R` (after `m5r_compare.R`, `m5r_chrono.R`,
+     `m5r_chrono_baselines.R` and `m5r_radiocarbon_eval.R`): the
+     `_cm14xt` fits, with the chronosequences in training, against
+     `_cm14xs`, each chronosequence scored by the fold that leaves it out.
+     The other variants with radiocarbon had soils of Cowlitz River and
+     Merced in training.
    - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
      fits): the sodium error by water table and groundwater salinity.
 
@@ -139,8 +151,8 @@ independent and can go in parallel.
    others keep the rates and the predictions of the step before, and
    `m5r_chrono.R` predicts again with the step of the package, so give it
    the refitted models only: `PG_MODELS=known,linear,known_cd14,...`. The
-   `_cm14x`, `_cm14h` and `_cm14xh` fits (2026-12-21) were made with the
-   same step.
+   `_cm14x`, `_cm14h` and `_cm14xh` fits (2026-12-21) and the `_cm14xs`
+   and `_cm14xt` ones (2026-12-22) were made with the same step.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);
