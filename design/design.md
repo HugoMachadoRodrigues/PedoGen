@@ -2314,6 +2314,44 @@ What it shows:
       3.6e-6-2.1e-5 yr-1) and younger soils (median 0.44-0.62 of the
       prior). The ages remain the knob of the radiocarbon.
 
+16. **The ages of the radiocarbon profiles held** (2026-12-21; suffixes
+    `_cm14h`, `_cm14xh`; section 19 of `design/m5-regional-results.md`;
+    `dev/sci_held_ages.R`). With latent ages the 76 undated ISRaD profiles
+    (prior sd 1.5 in log) took ages of their own from their Delta-14C,
+    0.27-0.64 of their prior, and even the 40 dated ones (sd 0.1) moved to
+    0.80-1.0 of their date. `fit_age` now takes one value per profile
+    (`pg_fit()`, `pg_fit_dpl()`): the radiocarbon profiles are
+    held exactly, at their date or at the median of their prior, and the
+    KSSL pedons stay latent. RMSLE; Delta-14C RMSE over the 507 horizons,
+    on the dated and undated profiles, per mil; median fitted / prior age
+    of the KSSL training pedons.
+
+    | Model | Space: SOC | Time: SOC | Time: clay | Delta-14C | Dated | Undated | KSSL ages |
+    |---|---|---|---|---|---|---|---|
+    | latent ages, `_cm14` | 0.924 | 0.792 | 0.765 | 126 | 141 | 103 | 0.40-0.58 |
+    | latent ages, `_cm14x` | 0.923 | 0.792 | 0.765 | 126 | 140 | 102 | 0.41-0.62 |
+    | profiles held, `_cm14h` | 0.896 | 0.759 | 0.815 | 134 | 141 | 123 | 0.37-0.56 |
+    | profiles held, `_cm14xh` | 0.898 | 0.758 | 0.813 | 134 | 141 | 123 | 0.38-0.57 |
+    | fixed ages, `_cm14x` | 0.821 | 0.680 | 1.061 | 139 | 146 | 128 | 1 |
+
+    - The radiocarbon was not what moved the ages of the KSSL pedons: held,
+      they fall as far (0.37-0.57 of the prior; 0.28-0.48 for priors of
+      20 kyr or more). The clay pool moves them (1.4-1.6 with `_cj14`,
+      without it): with latent ages the fits choose a capacity two to five
+      times larger than with fixed ages (`q_min` 0.020-0.032 kg C kg-1
+      against 0.006-0.015) fed by less carbon (`f_min` 0.03-0.06), and
+      make the older pedons younger so that their clay does not fill.
+    - The hysteresis stays off (`x_min` 0.016-0.019): the exchange of a
+      large clay fed slowly is slow already (`k_min` 1.0e-5-2.3e-5 yr-1).
+    - The undated profiles lose the ages that fitted them (Delta-14C RMSE
+      103 to 123, their carbon 0.695 to 0.777); the dated ones do not move
+      (141). Below 60 cm the soils older than 100 kyr are a little less too
+      old (-90 to -77 per mil with hysteresis) and those younger than 30
+      kyr more (-12 to -52).
+    - The carbon of the KSSL pedons improves in space (0.924 to 0.896) and
+      in time (0.792 to 0.759; Merced 1.079 to 0.997), the clay in time
+      gets worse (0.765 to 0.815; Cowlitz River 1.055 to 1.130).
+
 **Limits.**
 - Carbon in space stays behind the forest (0.81-0.83 against 0.75)
   though in time the deep pool with the inherited carbon is ahead
@@ -2329,11 +2367,12 @@ What it shows:
   inherited carbon is the same at every depth (the topsoil gets too old,
   -25 per mil at 0-10 cm with `_ci14`), and fitted alone it took the
   place of the deep pool.
-- With latent ages the radiocarbon takes the age as its knob: in `_cm14`
-  the soils become younger, with an inherited carbon that decays within a
-  thousand years, and with `k_inh` held (`_cm14k`) older, with the clay
-  carbon off; with hysteresis (`_cm14x`) they turn it off. Neither the
-  ages nor the slow pools of those fits can be read on their own.
+- With latent ages the time scale of the carbon is not anchored: the
+  ages of the KSSL pedons follow the carbon model (1.4-1.6 of their prior
+  without the clay pool, 0.4-0.6 with it) whether or not the radiocarbon
+  profiles move (item 16), and with them the capacity of the clay (two to
+  five times that of the fixed-age fits) and the hysteresis (off). Neither
+  the ages nor the slow pools of those fits can be read on their own.
 - The other processes of a step are still split (section 4.4.1): the
   clay of 100 kyr soils changes with the number of steps through the
   illuviation, and with it the carbon the clay holds (16 % at 100 kyr
@@ -2346,11 +2385,11 @@ What it shows:
   sodium too.
 
 **Next.**
-- The chronosequences in the training set, so that the fits see soils
-  older than 100 kyr with their carbon, and the ages of the radiocarbon
-  profiles held at their dates or their prior, so that the radiocarbon
-  does not move the latent ages (with them, the hysteresis may hold in
-  the latent-age fits too).
+- The chronosequences in the training set, their ages held at their
+  dates (`fit_age` per profile, item 16), so that the latent-age fits see
+  soils older than 100 kyr with their carbon and the capacity of the clay
+  is set by time, not by the ages of the KSSL pedons; one site out at a
+  time, so that each still tests the time.
 - The capacity of the clay from the short-range-order minerals (the
   oxalate extracts of 453 KSSL pedons) for the amount of the subsoil
   carbon, now that its age comes from the hysteresis; a capacity that
@@ -2603,9 +2642,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   measured groundwater, dated surfaces, the seasonal water table of the
   soil survey, subsoil radiocarbon, the carbon inherited from the
   sediments, the carbon held by the clay and the carbon decayed and mixed
-  in one step, and the sorption hysteresis of the clay (items 7-15).
-  Next: the ages of the dated profiles held during the fits, the
-  drainage of the sodic soils.
+  in one step, the sorption hysteresis of the clay, and the ages of the
+  radiocarbon profiles held (items 7-16). Next: the chronosequences in
+  the training set with their dated ages, the drainage of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -3050,3 +3089,10 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   instead that the held carbon was renewed too fast, which hysteresis
   changes without changing the stocks (section 6.3 item 15). Off by
   default; with fixed ages the fits choose it.
+- 2026-12-21 — `fit_age` takes one value per profile, and the regional
+  fits can hold the ages of the radiocarbon profiles (section 6.3 item
+  16). A tight age prior held an age only to the size of an Adam step
+  (the dated profiles, sd 0.1, moved by up to 20 %). Held, the
+  radiocarbon profiles show that it was the clay pool, not the
+  radiocarbon, that moved the ages of the KSSL pedons, so the next anchor
+  of the time scale is the dated chronosequences in the training set.

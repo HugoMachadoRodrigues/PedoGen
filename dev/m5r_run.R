@@ -101,6 +101,10 @@
 #            started from 0.5): the carbon meeting occupied sites of the
 #            clay is turned away instead of displacing what is held; the
 #            stocks do not depend on it, only the radiocarbon (2026-12-21)
+#            or _cm14h, _cm14xh: _cm14 and _cm14x with the ages of the
+#            radiocarbon profiles held (the dated ones at their date, the
+#            others at the median of their prior), the ages of the KSSL
+#            pedons latent: the radiocarbon moves no age (2026-12-21)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -109,7 +113,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|dated|chemgw|chemwt)$", "", model)
 chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", model)
 dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", model)
 na <- grepl("_chem(na|nal|cap|gw|wt)$", model)
@@ -144,13 +148,13 @@ if (chem) {
 }
 if (grepl("_czs?$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
 START <- if (grepl("_czs$", model)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
-if (grepl("_c(d|d14|dz14|i14f?|j14|m14[kx]?)$", model)) {
+if (grepl("_c(d|d14|dz14|i14f?|j14|m14[kx]?h?)$", model)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_doc", "lambda_doc", "k_doc")
   START <- pg_params(B = 1L, f_doc = 0.02)
 }
 # carbon of the parent material, its amount from the factors (the parent
 # material among them)
-if (grepl("_c(i14[fd]?|j14|m14[kx]?)$", model)) {
+if (grepl("_c(i14[fd]?|j14|m14[kx]?h?)$", model)) {
   SETTINGS$learn <- c(SETTINGS$learn, "c_inh")
   SETTINGS$shared <- c(SETTINGS$shared, "k_inh", "f14_inh")
   if (grepl("f$", model)) {
@@ -161,12 +165,12 @@ if (grepl("_c(i14[fd]?|j14|m14[kx]?)$", model)) {
 }
 # the carbon held by the clay: a share of what the slow and deep pools
 # decompose, up to the capacity of the clay, turning over in 100 kyr
-if (grepl("_cm14[kx]?$", model)) {
+if (grepl("_cm14[kx]?h?$", model)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_min", "q_min", "k_min")
-  if (grepl("k$", model)) SETTINGS$shared <- setdiff(SETTINGS$shared, "k_inh")
+  if (grepl("_cm14kh?$", model)) SETTINGS$shared <- setdiff(SETTINGS$shared, "k_inh")
   # sorption hysteresis: the share of the carbon meeting occupied sites
   # that is turned away, identified by the radiocarbon alone
-  hysteresis <- grepl("x$", model)
+  hysteresis <- grepl("_cm14xh?$", model)
   if (hysteresis) SETTINGS$shared <- c(SETTINGS$shared, "x_min")
   START <- pg_params(B = 1L, f_doc = 0.02, c_inh = 1, f_min = 0.1, x_min = if (hysteresis) 0.5 else 0)
 }
@@ -187,7 +191,7 @@ if (grepl("_cdz14$", model)) {
 }
 # radiocarbon: the ISRaD profiles join the training set; the pedons have no
 # Delta-14C and no year of sampling (no bomb carbon)
-cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14[kx]?)$", model)
+cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14[kx]?h?)$", model)
 if (cd14) {
   PROCESSES <- c(PROCESSES, "radiocarbon")
   VARS <- c(VARS, "d14c")
@@ -310,6 +314,10 @@ if (cd14) {
   age_prior <- tr$pedons$age_prior
   age_sd <- tr$pedons$age_sd_log
 }
+# latent ages: none with known ages; with _cm14h and _cm14xh only those of
+# the KSSL pedons, the radiocarbon profiles held at their date or prior
+fit_age <- !grepl("known", model)
+if (fit_age && grepl("_cm14[kx]?h$", model)) fit_age <- seq_len(nrow(tr$pedons)) <= n0
 
 t0 <- Sys.time()
 fit <- pg_fit_dpl(
@@ -322,7 +330,7 @@ fit <- pg_fit_dpl(
   fit_initial = c("clay", "primary"),
   forcing = forcing_of(tr$pedons), steps = SETTINGS$steps, sigma = SIGMA, processes = PROCESSES,
   weight_sd = SETTINGS$weight_sd, iter = SETTINGS$iter, lr = SETTINGS$lr,
-  fit_age = !grepl("known", model), age_sd = age_sd, fixed = fixed_of(tr$pedons), verbose = TRUE
+  fit_age = fit_age, age_sd = age_sd, fixed = fixed_of(tr$pedons), verbose = TRUE
 )
 message(fold, " / ", model, ": fit ", format(Sys.time() - t0))
 out <- list(fold = fold, model = model, settings = SETTINGS, fit = fit,
