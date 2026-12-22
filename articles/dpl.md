@@ -24,8 +24,8 @@ The unconstrained value \\(u_k\\) of each learned parameter is a
 function of standardised site covariates \\(x\\) (for example mean
 annual temperature and log precipitation):
 
-\\\[u_k(\mathrm{site}) = u\_{k,0} + g_k(x\_\mathrm{site};\\,w) +
-\delta_k(\mathrm{site}),\\\]
+\\\[ u_k(\mathrm{site}) = u\_{k,0} + g_k(x\_\mathrm{site};\\,w) +
+\delta_k(\mathrm{site}), \\\]
 
 where \\(g\\) is linear (`hidden = 0`, interpretable slopes) or a
 one-hidden-layer tanh network (`hidden > 0`), and the optional site
@@ -68,14 +68,14 @@ not know; each site has two profiles, 2 and 20 kyr old.
 `                forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``temp ``=`` ``temps``[``site``]``, B ``=`` ``B``)``, steps ``=`` ``20``, sigma ``=`` ``0.05``,`\
 `                iter ``=`` ``80``, lr ``=`` ``0.1``)`\
 `m`\
-`#> <pg_dpl> linear; learned: ks; shared: ; final loss 76.54`\
+`#> <pg_dpl> linear; learned: ks; shared: ; final loss 76.57`\
 `#>   site temp          ks`\
-`#> 1    1    2 0.001460053`\
-`#> 2    2    7 0.001971416`\
-`#> 3    3   12 0.002661876`\
-`#> 4    4   17 0.003594161`\
-`#> 5    5   22 0.004852964`\
-`#> 6    6   26 0.006170705`
+`#> 1    1    2 0.001460882`\
+`#> 2    2    7 0.001972294`\
+`#> 3    3   12 0.002662738`\
+`#> 4    4   17 0.003594885`\
+`#> 5    5   22 0.004853351`\
+`#> 6    6   26 0.006170595`
 
 The global-physics baseline (`climate = FALSE`) fits one `ks` for all
 sites:
@@ -177,42 +177,53 @@ the ages are not dated, `pg_fit_dpl(fit_age = TRUE)` estimates the age
 \\(t_b\\) of each profile with the rates, under a Gaussian prior on its
 logarithm, centred on `age` with sd `age_sd`:
 
-\\\[\mathcal{L} = \mathcal{L}\_\mathrm{obs} +
+\\\[ \mathcal{L} = \mathcal{L}\_\mathrm{obs} +
 \mathcal{L}\_\mathrm{prior}(w) + \sum_b \frac{\left(\ln t_b - \ln
-t\_{b,0}\right)^2}{2\\,\sigma\_{t,b}^2} .\\\]
+t\_{b,0}\right)^2}{2\\,\sigma\_{t,b}^2} . \\\]
 
 A profile known to a factor of two has `age_sd` = 0.7. The prior sets
-the time scale; the fitted ages are returned in `$age`. In the twin
-experiment, give the 20 kyr profiles a prior three times too old, and
-fit with the ages fixed at the prior and with latent ages:
+the time scale; the fitted ages are returned in `$age`. `fit_age` takes
+one value per profile too: dated profiles are held at their date
+(`FALSE`) and the others estimated.
+
+Only what still changes at the age of the profile can tell it. Carbon is
+near equilibrium within a few thousand years, so the twin above says
+nothing about an age of 20 kyr; clay keeps accumulating. Add the clay of
+the horizons to the twin, hold the 2 kyr profiles at their date, give
+the 20 kyr ones a prior three times too old, and learn the weathering
+rate `kw` as well, with the ages fixed at the prior and with latent
+ages:
 
 \
-`prior`` ``<-`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``ages`` ``>`` ``1e4``, ``3`` ``*`` ``ages``, ``ages``)`\
+`obs``$``clay`` ``<-`` ``h``$``clay`` ``*`` `[`exp`](https://rdrr.io/r/base/Log.html)`(`[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(`[`nrow`](https://rdrr.io/r/base/nrow.html)`(``obs``)``, ``0``, ``0.05``)``)`\
+`old`` ``<-`` ``ages`` ``>`` ``1e4`\
+`prior`` ``<-`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``old``, ``3`` ``*`` ``ages``, ``ages``)`\
 `fit_prior`` ``<-`` ``function``(``fit_age``)`` ``{`\
-`  `[`pg_fit_dpl`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)`(``obs``, ``g``, age ``=`` ``prior``, site ``=`` ``site``, covariates ``=`` ``cov``, learn ``=`` ``"ks"``,`\
+`  `[`pg_fit_dpl`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)`(``obs``, ``g``, age ``=`` ``prior``, site ``=`` ``site``, covariates ``=`` ``cov``, learn ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"ks"``, ``"kw"``)``,`\
 `             shared ``=`` `[`character`](https://rdrr.io/r/base/character.html)`(``)``, fit_initial ``=`` `[`character`](https://rdrr.io/r/base/character.html)`(``)``, fit_age ``=`` ``fit_age``, age_sd ``=`` ``0.7``,`\
 `             forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``temp ``=`` ``temps``[``site``]``, B ``=`` ``B``)``, steps ``=`` ``20``, sigma ``=`` ``0.05``,`\
 `             iter ``=`` ``80``, lr ``=`` ``0.1``)`\
 `}`\
 `m_fixed`` ``<-`` ``fit_prior``(``FALSE``)`\
-`m_latent`` ``<-`` ``fit_prior``(``TRUE``)`\
-`old`` ``<-`` ``ages`` ``>`` ``1e4`\
-`site_ks`` ``<-`` ``function``(``m``)`` `[`signif`](https://rdrr.io/r/base/Round.html)`(``m``$``estimates``$``ks``[`[`match`](https://rdrr.io/r/base/match.html)`(`[`seq_len`](https://rdrr.io/r/base/seq.html)`(``S``)``, ``m``$``estimates``$``site``)``]``, ``3``)`\
+`m_latent`` ``<-`` ``fit_prior``(``old``)`\
+`site_kw`` ``<-`` ``function``(``m``)`` `[`signif`](https://rdrr.io/r/base/Round.html)`(``m``$``estimates``$``kw``[`[`match`](https://rdrr.io/r/base/match.html)`(`[`seq_len`](https://rdrr.io/r/base/seq.html)`(``S``)``, ``m``$``estimates``$``site``)``]``, ``3``)`\
 [`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``temperature ``=`` ``temps``, true_age ``=`` ``ages``[``old``]``, prior ``=`` ``prior``[``old``]``,`\
-`           fitted_age ``=`` `[`signif`](https://rdrr.io/r/base/Round.html)`(``m_latent``$``age``[``old``]``, ``3``)``, true_ks ``=`` `[`signif`](https://rdrr.io/r/base/Round.html)`(``true_ks``(``temps``)``, ``3``)``,`\
-`           ks_fixed_ages ``=`` ``site_ks``(``m_fixed``)``, ks_latent_ages ``=`` ``site_ks``(``m_latent``)``)`\
-`#>   temperature true_age prior fitted_age true_ks ks_fixed_ages ks_latent_ages`\
-`#> 1           2    20000 60000      17300 0.00146       0.00161        0.00143`\
-`#> 2           7    20000 60000      16500 0.00197       0.00218        0.00194`\
-`#> 3          12    20000 60000      17600 0.00266       0.00295        0.00263`\
-`#> 4          17    20000 60000      20300 0.00359       0.00399        0.00357`\
-`#> 5          22    20000 60000      17800 0.00485       0.00540        0.00485`\
-`#> 6          26    20000 60000      22700 0.00616       0.00688        0.00619`
+`           fitted_age ``=`` `[`signif`](https://rdrr.io/r/base/Round.html)`(``m_latent``$``age``[``old``]``, ``3``)``, true_kw ``=`` ``num``(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)``$``kw``)``,`\
+`           kw_fixed_ages ``=`` ``site_kw``(``m_fixed``)``, kw_latent_ages ``=`` ``site_kw``(``m_latent``)``)`\
+`#>   temperature true_age prior fitted_age true_kw kw_fixed_ages kw_latent_ages`\
+`#> 1           2    20000 60000      20500   2e-05      2.49e-05       2.16e-05`\
+`#> 2           7    20000 60000      21500   2e-05      2.20e-05       2.11e-05`\
+`#> 3          12    20000 60000      18300   2e-05      1.94e-05       2.06e-05`\
+`#> 4          17    20000 60000      18600   2e-05      1.71e-05       2.01e-05`\
+`#> 5          22    20000 60000      20700   2e-05      1.51e-05       1.96e-05`\
+`#> 6          26    20000 60000      20200   2e-05      1.36e-05       1.93e-05`
 
-With latent ages the old profiles move back to 16-23 kyr and the learned
-`ks` is close to the truth at every temperature; with the ages fixed at
-the prior it is about 10 % too high. The final loss falls from 1198 to
-75.
+With latent ages the old profiles move back to about 20 kyr and `kw` is
+close to the truth at every temperature. With the ages fixed at the
+prior, `kw` takes a dependence on temperature that is not there: warmer
+sites weather faster, so three times too much time asks for a larger
+correction there. `ks`, which the carbon gives without the age, is the
+same in both. The final loss falls from 708 to 144.
 
 ## A regional fit on KSSL pedons
 

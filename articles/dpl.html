@@ -122,8 +122,10 @@ material.</p>
 each learned parameter is a function of standardised site covariates
 <span class="math inline">\(x\)</span> (for example mean annual
 temperature and log precipitation):</p>
-<p><span class="math display">\[u_k(\mathrm{site}) = u_{k,0} +
-g_k(x_\mathrm{site};\,w) + \delta_k(\mathrm{site}),\]</span></p>
+<p><span class="math display">\[
+u_k(\mathrm{site}) = u_{k,0} + g_k(x_\mathrm{site};\,w) +
+\delta_k(\mathrm{site}),
+\]</span></p>
 <p>where <span class="math inline">\(g\)</span> is linear
 (<code>hidden = 0</code>, interpretable slopes) or a one-hidden-layer
 tanh network (<code>hidden &gt; 0</code>), and the optional site
@@ -165,14 +167,14 @@ not know; each site has two profiles, 2 and 20 kyr old.</p>
 <span>                forcing <span class="op">=</span> <span class="fu"><a href="../reference/pg_forcing.html">pg_forcing</a></span><span class="op">(</span>temp <span class="op">=</span> <span class="va">temps</span><span class="op">[</span><span class="va">site</span><span class="op">]</span>, B <span class="op">=</span> <span class="va">B</span><span class="op">)</span>, steps <span class="op">=</span> <span class="fl">20</span>, sigma <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>                iter <span class="op">=</span> <span class="fl">80</span>, lr <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="va">m</span></span>
-<span><span class="co">#&gt; &lt;pg_dpl&gt; linear; learned: ks; shared: ; final loss 76.54</span></span>
+<span><span class="co">#&gt; &lt;pg_dpl&gt; linear; learned: ks; shared: ; final loss 76.57</span></span>
 <span><span class="co">#&gt;   site temp          ks</span></span>
-<span><span class="co">#&gt; 1    1    2 0.001460053</span></span>
-<span><span class="co">#&gt; 2    2    7 0.001971416</span></span>
-<span><span class="co">#&gt; 3    3   12 0.002661876</span></span>
-<span><span class="co">#&gt; 4    4   17 0.003594161</span></span>
-<span><span class="co">#&gt; 5    5   22 0.004852964</span></span>
-<span><span class="co">#&gt; 6    6   26 0.006170705</span></span></code></pre></div>
+<span><span class="co">#&gt; 1    1    2 0.001460882</span></span>
+<span><span class="co">#&gt; 2    2    7 0.001972294</span></span>
+<span><span class="co">#&gt; 3    3   12 0.002662738</span></span>
+<span><span class="co">#&gt; 4    4   17 0.003594885</span></span>
+<span><span class="co">#&gt; 5    5   22 0.004853351</span></span>
+<span><span class="co">#&gt; 6    6   26 0.006170595</span></span></code></pre></div>
 <p>The global-physics baseline (<code>climate = FALSE</code>) fits one
 <code>ks</code> for all sites:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -362,41 +364,52 @@ as old with half the rates looks much the same. Where the ages are not
 dated, <code>pg_fit_dpl(fit_age = TRUE)</code> estimates the age <span class="math inline">\(t_b\)</span> of each profile with the rates, under
 a Gaussian prior on its logarithm, centred on <code>age</code> with sd
 <code>age_sd</code>:</p>
-<p><span class="math display">\[\mathcal{L} = \mathcal{L}_\mathrm{obs} +
-\mathcal{L}_\mathrm{prior}(w) +
-\sum_b \frac{\left(\ln t_b - \ln t_{b,0}\right)^2}{2\,\sigma_{t,b}^2}
-.\]</span></p>
+<p><span class="math display">\[
+\mathcal{L} = \mathcal{L}_\mathrm{obs} + \mathcal{L}_\mathrm{prior}(w) +
+\sum_b \frac{\left(\ln t_b - \ln t_{b,0}\right)^2}{2\,\sigma_{t,b}^2} .
+\]</span></p>
 <p>A profile known to a factor of two has <code>age_sd</code> = 0.7. The
 prior sets the time scale; the fitted ages are returned in
-<code>$age</code>. In the twin experiment, give the 20 kyr profiles a
-prior three times too old, and fit with the ages fixed at the prior and
-with latent ages:</p>
+<code>$age</code>. <code>fit_age</code> takes one value per profile too:
+dated profiles are held at their date (<code>FALSE</code>) and the
+others estimated.</p>
+<p>Only what still changes at the age of the profile can tell it. Carbon
+is near equilibrium within a few thousand years, so the twin above says
+nothing about an age of 20 kyr; clay keeps accumulating. Add the clay of
+the horizons to the twin, hold the 2 kyr profiles at their date, give
+the 20 kyr ones a prior three times too old, and learn the weathering
+rate <code>kw</code> as well, with the ages fixed at the prior and with
+latent ages:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">ages</span> <span class="op">&gt;</span> <span class="fl">1e4</span>, <span class="fl">3</span> <span class="op">*</span> <span class="va">ages</span>, <span class="va">ages</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">obs</span><span class="op">$</span><span class="va">clay</span> <span class="op">&lt;-</span> <span class="va">h</span><span class="op">$</span><span class="va">clay</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">obs</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">old</span> <span class="op">&lt;-</span> <span class="va">ages</span> <span class="op">&gt;</span> <span class="fl">1e4</span></span>
+<span><span class="va">prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">old</span>, <span class="fl">3</span> <span class="op">*</span> <span class="va">ages</span>, <span class="va">ages</span><span class="op">)</span></span>
 <span><span class="va">fit_prior</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit_age</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/pg_fit_dpl.html">pg_fit_dpl</a></span><span class="op">(</span><span class="va">obs</span>, <span class="va">g</span>, age <span class="op">=</span> <span class="va">prior</span>, site <span class="op">=</span> <span class="va">site</span>, covariates <span class="op">=</span> <span class="va">cov</span>, learn <span class="op">=</span> <span class="st">"ks"</span>,</span>
+<span>  <span class="fu"><a href="../reference/pg_fit_dpl.html">pg_fit_dpl</a></span><span class="op">(</span><span class="va">obs</span>, <span class="va">g</span>, age <span class="op">=</span> <span class="va">prior</span>, site <span class="op">=</span> <span class="va">site</span>, covariates <span class="op">=</span> <span class="va">cov</span>, learn <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ks"</span>, <span class="st">"kw"</span><span class="op">)</span>,</span>
 <span>             shared <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>, fit_initial <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>, fit_age <span class="op">=</span> <span class="va">fit_age</span>, age_sd <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>             forcing <span class="op">=</span> <span class="fu"><a href="../reference/pg_forcing.html">pg_forcing</a></span><span class="op">(</span>temp <span class="op">=</span> <span class="va">temps</span><span class="op">[</span><span class="va">site</span><span class="op">]</span>, B <span class="op">=</span> <span class="va">B</span><span class="op">)</span>, steps <span class="op">=</span> <span class="fl">20</span>, sigma <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>             iter <span class="op">=</span> <span class="fl">80</span>, lr <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">m_fixed</span> <span class="op">&lt;-</span> <span class="fu">fit_prior</span><span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">m_latent</span> <span class="op">&lt;-</span> <span class="fu">fit_prior</span><span class="op">(</span><span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">old</span> <span class="op">&lt;-</span> <span class="va">ages</span> <span class="op">&gt;</span> <span class="fl">1e4</span></span>
-<span><span class="va">site_ks</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">ks</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, <span class="va">m</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">site</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">m_latent</span> <span class="op">&lt;-</span> <span class="fu">fit_prior</span><span class="op">(</span><span class="va">old</span><span class="op">)</span></span>
+<span><span class="va">site_kw</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">kw</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, <span class="va">m</span><span class="op">$</span><span class="va">estimates</span><span class="op">$</span><span class="va">site</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>temperature <span class="op">=</span> <span class="va">temps</span>, true_age <span class="op">=</span> <span class="va">ages</span><span class="op">[</span><span class="va">old</span><span class="op">]</span>, prior <span class="op">=</span> <span class="va">prior</span><span class="op">[</span><span class="va">old</span><span class="op">]</span>,</span>
-<span>           fitted_age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">m_latent</span><span class="op">$</span><span class="va">age</span><span class="op">[</span><span class="va">old</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span>, true_ks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu">true_ks</span><span class="op">(</span><span class="va">temps</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
-<span>           ks_fixed_ages <span class="op">=</span> <span class="fu">site_ks</span><span class="op">(</span><span class="va">m_fixed</span><span class="op">)</span>, ks_latent_ages <span class="op">=</span> <span class="fu">site_ks</span><span class="op">(</span><span class="va">m_latent</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   temperature true_age prior fitted_age true_ks ks_fixed_ages ks_latent_ages</span></span>
-<span><span class="co">#&gt; 1           2    20000 60000      17300 0.00146       0.00161        0.00143</span></span>
-<span><span class="co">#&gt; 2           7    20000 60000      16500 0.00197       0.00218        0.00194</span></span>
-<span><span class="co">#&gt; 3          12    20000 60000      17600 0.00266       0.00295        0.00263</span></span>
-<span><span class="co">#&gt; 4          17    20000 60000      20300 0.00359       0.00399        0.00357</span></span>
-<span><span class="co">#&gt; 5          22    20000 60000      17800 0.00485       0.00540        0.00485</span></span>
-<span><span class="co">#&gt; 6          26    20000 60000      22700 0.00616       0.00688        0.00619</span></span></code></pre></div>
-<p>With latent ages the old profiles move back to 16-23 kyr and the
-learned <code>ks</code> is close to the truth at every temperature; with
-the ages fixed at the prior it is about 10 % too high. The final loss
-falls from 1198 to 75.</p>
+<span>           fitted_age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">m_latent</span><span class="op">$</span><span class="va">age</span><span class="op">[</span><span class="va">old</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span>, true_kw <span class="op">=</span> <span class="fu">num</span><span class="op">(</span><span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">kw</span><span class="op">)</span>,</span>
+<span>           kw_fixed_ages <span class="op">=</span> <span class="fu">site_kw</span><span class="op">(</span><span class="va">m_fixed</span><span class="op">)</span>, kw_latent_ages <span class="op">=</span> <span class="fu">site_kw</span><span class="op">(</span><span class="va">m_latent</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   temperature true_age prior fitted_age true_kw kw_fixed_ages kw_latent_ages</span></span>
+<span><span class="co">#&gt; 1           2    20000 60000      20500   2e-05      2.49e-05       2.16e-05</span></span>
+<span><span class="co">#&gt; 2           7    20000 60000      21500   2e-05      2.20e-05       2.11e-05</span></span>
+<span><span class="co">#&gt; 3          12    20000 60000      18300   2e-05      1.94e-05       2.06e-05</span></span>
+<span><span class="co">#&gt; 4          17    20000 60000      18600   2e-05      1.71e-05       2.01e-05</span></span>
+<span><span class="co">#&gt; 5          22    20000 60000      20700   2e-05      1.51e-05       1.96e-05</span></span>
+<span><span class="co">#&gt; 6          26    20000 60000      20200   2e-05      1.36e-05       1.93e-05</span></span></code></pre></div>
+<p>With latent ages the old profiles move back to about 20 kyr and
+<code>kw</code> is close to the truth at every temperature. With the
+ages fixed at the prior, <code>kw</code> takes a dependence on
+temperature that is not there: warmer sites weather faster, so three
+times too much time asks for a larger correction there. <code>ks</code>,
+which the carbon gives without the age, is the same in both. The final
+loss falls from 708 to 144.</p>
 </div>
 <div class="section level2">
 <h2 id="a-regional-fit-on-kssl-pedons">A regional fit on KSSL pedons<a class="anchor" aria-label="anchor" href="#a-regional-fit-on-kssl-pedons"></a>
