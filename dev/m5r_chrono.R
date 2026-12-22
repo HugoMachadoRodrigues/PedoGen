@@ -29,7 +29,7 @@ d <- readRDS("dev/output/m5r_data.rds")
 sites <- names(CHRONO_FOLD)
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
             "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh", "known_cm14xs", "linear_cm14xs", "known_cm14xt", "linear_cm14xt", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh", "known_cm14xs", "linear_cm14xs", "known_cm14xt", "linear_cm14xt", "linear_cm14xsg", "linear_cm14xtg", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
 only <- Sys.getenv("PG_MODELS")
 if (nzchar(only)) models <- strsplit(only, ",")[[1]]
 elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
@@ -91,7 +91,7 @@ for (m in models) for (k in 1:5) {
     f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
     if (!file.exists(f)) next
     # these fits have the chronosequences of the other folds in training
-    if (grepl("_cm14x[st]$", m) && k != CHRONO_FOLD[[s]]) next
+    if (grepl("_cm14x[st]g?$", m) && k != CHRONO_FOLD[[s]]) next
     fit <- readRDS(f)$fit
     na <- grepl("_chem(na|nal|cap|gw|wt)$", m)
     cap <- grepl("_chem(cap|gw|wt)$", m)

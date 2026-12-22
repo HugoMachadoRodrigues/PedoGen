@@ -113,6 +113,12 @@
 #            chronosequences to the training set. The dated profiles
 #            (radiocarbon and chronosequences) are held at their date, the
 #            others and the KSSL pedons latent (2026-12-22)
+#            or _cm14xsg, _cm14xtg: _cm14xs and _cm14xt with the latent ages
+#            tied by the group that gave the prior (landform, else parent
+#            material): one shift per group instead of one age per profile.
+#            The held-out pedons are predicted at the shifted age of their
+#            group; `pred_prior` keeps the prediction at the prior median
+#            (2026-12-22)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -121,7 +127,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|dated|chemgw|chemwt)$", "", model)
 chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", model)
 dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", model)
 na <- grepl("_chem(na|nal|cap|gw|wt)$", model)
@@ -156,13 +162,13 @@ if (chem) {
 }
 if (grepl("_czs?$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
 START <- if (grepl("_czs$", model)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
-if (grepl("_c(d|d14|dz14|i14f?|j14|m14[kx]?[hst]?)$", model)) {
+if (grepl("_c(d|d14|dz14|i14f?|j14|m14[kx]?([hst]|[st]g)?)$", model)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_doc", "lambda_doc", "k_doc")
   START <- pg_params(B = 1L, f_doc = 0.02)
 }
 # carbon of the parent material, its amount from the factors (the parent
 # material among them)
-if (grepl("_c(i14[fd]?|j14|m14[kx]?[hst]?)$", model)) {
+if (grepl("_c(i14[fd]?|j14|m14[kx]?([hst]|[st]g)?)$", model)) {
   SETTINGS$learn <- c(SETTINGS$learn, "c_inh")
   SETTINGS$shared <- c(SETTINGS$shared, "k_inh", "f14_inh")
   if (grepl("f$", model)) {
@@ -173,12 +179,12 @@ if (grepl("_c(i14[fd]?|j14|m14[kx]?[hst]?)$", model)) {
 }
 # the carbon held by the clay: a share of what the slow and deep pools
 # decompose, up to the capacity of the clay, turning over in 100 kyr
-if (grepl("_cm14[kx]?[hst]?$", model)) {
+if (grepl("_cm14[kx]?([hst]|[st]g)?$", model)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_min", "q_min", "k_min")
   if (grepl("_cm14kh?$", model)) SETTINGS$shared <- setdiff(SETTINGS$shared, "k_inh")
   # sorption hysteresis: the share of the carbon meeting occupied sites
   # that is turned away, identified by the radiocarbon alone
-  hysteresis <- grepl("_cm14x[hst]?$", model)
+  hysteresis <- grepl("_cm14x([hst]|[st]g)?$", model)
   if (hysteresis) SETTINGS$shared <- c(SETTINGS$shared, "x_min")
   START <- pg_params(B = 1L, f_doc = 0.02, c_inh = 1, f_min = 0.1, x_min = if (hysteresis) 0.5 else 0)
 }
@@ -199,7 +205,7 @@ if (grepl("_cdz14$", model)) {
 }
 # radiocarbon: the ISRaD profiles join the training set; the pedons have no
 # Delta-14C and no year of sampling (no bomb carbon)
-cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14[kx]?[hst]?)$", model)
+cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14[kx]?([hst]|[st]g)?)$", model)
 if (cd14) {
   PROCESSES <- c(PROCESSES, "radiocarbon")
   VARS <- c(VARS, "d14c")
@@ -208,7 +214,7 @@ if (cd14) {
   RC$use <- rep(TRUE, nrow(RC$pedons))
   # the chronosequences and the radiocarbon profiles on their soils: those of
   # the held-out fold leave the training set
-  dated_held <- grepl("_cm14x[st]$", model)
+  dated_held <- grepl("_cm14x[st]g?$", model)
   if (dated_held) {
     CT <- readRDS("dev/output/m5r_chrono_training.rds")
     RC <- CT$radiocarbon
@@ -322,7 +328,9 @@ age_sd <- if (base_model == "flat") rep(FLAT_SD, nrow(tr$pedons)) else tr$pedons
 if (cd14) {
   n0 <- nrow(tr$pedons)
   cols <- c("pedon_key", "lat", "lon", "mat", "map", "prec_seasonality", "elevation", "slope",
-            "drainage_class", "pm_group", "age_prior", "age_sd_log", "clay0")
+            "drainage_class", "pm_group", "age_group", "age_prior", "age_sd_log", "clay0")
+  # an undated radiocarbon profile has the prior of its parent material
+  RC$pedons$age_group <- paste0("pm: ", RC$pedons$pm_group)
   tr$pedons$year <- NA_real_
   tr$obs$d14c <- NA_real_
   # adds the profiles `use` of a source to the training set, numbered after
@@ -334,10 +342,11 @@ if (cd14) {
          obs = rbind(tr$obs[, c("profile", "top", "bottom", VARS)], obs[, c("profile", "top", "bottom", VARS)]))
   }
   ro <- RC$obs
-  if (grepl("_cm14xt$", model)) ro$soc[ro$twice] <- ro$clay[ro$twice] <- NA # a pit in both sources enters once
+  if (grepl("_cm14xtg?$", model)) ro$soc[ro$twice] <- ro$clay[ro$twice] <- NA # a pit in both sources enters once
   tr <- join(tr, RC$pedons, ro, RC$use)
-  if (grepl("_cm14xt$", model)) {
+  if (grepl("_cm14xtg?$", model)) {
     CT$pedons$year <- NA_real_
+    CT$pedons$age_group <- NA_character_ # dated, all held
     CT$obs$d14c <- NA_real_
     co <- CT$obs[!CT$obs$twice, ]
     tr <- join(tr, CT$pedons, co, seq_len(nrow(CT$pedons)) %in% co$profile & !CT$pedons$chrono %in% out_sites)
@@ -354,6 +363,8 @@ if (fit_age[1] && cd14 && dated_held) {
   fit_age <- !dated
 }
 
+tied <- grepl("_cm14x[st]g$", model)
+
 t0 <- Sys.time()
 fit <- pg_fit_dpl(
   start = START,
@@ -365,27 +376,39 @@ fit <- pg_fit_dpl(
   fit_initial = c("clay", "primary"),
   forcing = forcing_of(tr$pedons), steps = SETTINGS$steps, sigma = SIGMA, processes = PROCESSES,
   weight_sd = SETTINGS$weight_sd, iter = SETTINGS$iter, lr = SETTINGS$lr,
-  fit_age = fit_age, age_sd = age_sd, fixed = fixed_of(tr$pedons), verbose = TRUE
+  fit_age = fit_age, age_sd = age_sd, age_group = if (tied) tr$pedons$age_group, fixed = fixed_of(tr$pedons), verbose = TRUE
 )
 message(fold, " / ", model, ": fit ", format(Sys.time() - t0))
 out <- list(fold = fold, model = model, settings = SETTINGS, fit = fit,
             train = tr$pedons$pedon_key, age_prior = age_prior)
+# with tied ages, the factor on the prior age of each group (1 for a group
+# without a latent profile in training)
+age_factor <- function(group) {
+  if (!tied) return(1)
+  f <- fit$age_factor[group]
+  ifelse(is.na(f), 1, f)
+}
 if (length(test_i)) {
   te <- subset_pedons(d, test_i)
   # a new pedon has no observed age: it is predicted at the median of its
-  # prior (the landform or parent-material group)
+  # prior (the landform or parent-material group), times the factor of the
+  # group with tied ages
   te_age <- if (base_model == "flat") rep(FLAT_AGE, nrow(te$pedons)) else te$pedons$age_prior
-  out$pred <- pg_predict_dpl(fit, te$obs, GRID, age = te_age, covariates = covariates_of(te$pedons),
-                             initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons),
-                             vars = setdiff(VARS, "d14c"),
-                             fixed = fixed_of(te$pedons),
-                             initial_iron = if (fe) te$pedons$iron0)
+  predict_test <- function(age) {
+    pg_predict_dpl(fit, te$obs, GRID, age = age, covariates = covariates_of(te$pedons),
+                   initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons),
+                   vars = setdiff(VARS, "d14c"), fixed = fixed_of(te$pedons),
+                   initial_iron = if (fe) te$pedons$iron0)
+  }
+  out$pred <- predict_test(te_age * age_factor(te$pedons$age_group))
+  if (tied) out$pred_prior <- predict_test(te_age)
   out$test <- te$pedons$pedon_key
 }
 if (cd14) {
   # the radiocarbon profiles, at their fitted ages (those out of the training
   # set at their date or prior)
   rc_age <- RC$pedons$age_prior
+  if (tied) rc_age <- rc_age * ifelse(RC$pedons$dated, 1, age_factor(RC$pedons$age_group))
   if (!grepl("known", model)) rc_age[RC$use] <- fit$age[n0 + seq_len(sum(RC$use))]
   out$n_kssl <- n0
   out$radiocarbon_used <- RC$use

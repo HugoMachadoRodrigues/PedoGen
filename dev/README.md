@@ -83,7 +83,8 @@ independent and can go in parallel.
      `_chemwt`; 1.5 h with `_full`, `_ci14`, `_ci14f` and `_ci14d`; about
      3 h with `_cj14`, `_cm14` and `_cm14k`, 20 fits at a time; about
      70 min with `_cm14x`, `_cm14h` and `_cm14xh`, 10 at a time; 75 to
-     95 min with `_cm14xs` and `_cm14xt`, 10 at a time on a busy machine);
+     100 min with `_cm14xs`, `_cm14xt`, `_cm14xsg` and `_cm14xtg`, 10 at
+     a time);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
@@ -91,14 +92,15 @@ independent and can go in parallel.
      `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_dated`,
      `_cl`, `_clf`, `_cd`, `_cd14`, `_cdz14`, `_ci14`, `_ci14f`,
      `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`, `_cm14h`, `_cm14xh`,
-     `_cm14xs`, `_cm14xt`,
+     `_cm14xs`, `_cm14xt`, `_cm14xsg`, `_cm14xtg`,
      `_chemna`, `_chemnal`,
      `_chemcap`, `_chemgw` and `_chemwt` against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
    - `m5r_radiocarbon_eval.R` (after the `_cd`, `_cd14`, `_cdz14`,
      `_ci14`, `_ci14f`, `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`,
-     `_cm14h`, `_cm14xh`, `_cm14xs` and `_cm14xt` fits): the Delta-14C of
+     `_cm14h`, `_cm14xh`, `_cm14xs`, `_cm14xt`, `_cm14xsg` and
+     `_cm14xtg` fits): the Delta-14C of
      the ISRaD profiles by depth, the fitted deep pool, the inherited
      carbon and the carbon held by the clay.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the
@@ -142,6 +144,15 @@ independent and can go in parallel.
      `_cm14xs`, each chronosequence scored by the fold that leaves it out.
      The other variants with radiocarbon had soils of Cowlitz River and
      Merced in training.
+   - `sci_tied_ages.R <part>`: the latent ages tied by landform. `twin
+     <seed>`: synthetic soils with a prior three times too old, with one
+     age per profile and with one shift for the group; `shift <model>`:
+     the held-out pedons of a fit with one age per pedon predicted at the
+     mean shift of their group, without a refit; `compare` (after `shift`
+     for `linear_cm14xs` and `linear_cm14xt`, `m5r_compare.R`,
+     `m5r_chrono.R` and `m5r_radiocarbon_eval.R`): the `_cm14xsg` and
+     `_cm14xtg` fits against those with one age per pedon and with fixed
+     ages.
    - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
      fits): the sodium error by water table and groundwater salinity.
 
@@ -151,8 +162,9 @@ independent and can go in parallel.
    others keep the rates and the predictions of the step before, and
    `m5r_chrono.R` predicts again with the step of the package, so give it
    the refitted models only: `PG_MODELS=known,linear,known_cd14,...`. The
-   `_cm14x`, `_cm14h` and `_cm14xh` fits (2026-12-21) and the `_cm14xs`
-   and `_cm14xt` ones (2026-12-22) were made with the same step.
+   `_cm14x`, `_cm14h` and `_cm14xh` fits (2026-12-21) and the `_cm14xs`,
+   `_cm14xt`, `_cm14xsg` and `_cm14xtg` ones (2026-12-22) were made with
+   the same step.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);

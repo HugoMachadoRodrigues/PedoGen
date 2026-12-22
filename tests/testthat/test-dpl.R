@@ -127,6 +127,35 @@ test_that("a dPL with latent ages moves the ages within their prior", {
   expect_error(do.call(pg_fit_dpl, c(args, list(age = prior, fit_age = c(TRUE, FALSE)))), "fit_age")
 })
 
+test_that("latent ages tied by group share one shift", {
+  d <- dpl_twin()
+  old <- seq(3, d$B, 3)
+  # the prior of the old group is wrong by a factor of 3, the young profiles
+  # are dated
+  prior <- d$ages * rep(c(1, 1, 3), 3)
+  group <- ifelse(seq_len(d$B) %in% old, "old", NA)
+  args <- list(obs = d$obs, grid = d$g, site = d$site, covariates = d$cov, age = prior,
+               learn = "kw", shared = character(), fit_initial = character(),
+               initial = list(clay = 80, primary = 350),
+               forcing = pg_forcing(temp = 10, B = d$B), steps = 20, sigma = 0.05,
+               iter = 150, lr = 0.05, fit_age = seq_len(d$B) %in% old, age_sd = 1)
+  m <- do.call(pg_fit_dpl, c(args, list(age_group = group)))
+  expect_named(m$age_factor, "old")
+  expect_equal(m$age[old], prior[old] * m$age_factor[["old"]], tolerance = 1e-6)
+  expect_identical(m$age[-old], prior[-old])
+  expect_lt(m$age_factor[["old"]], 0.6)
+  # one profile per group is one age per profile
+  one <- do.call(pg_fit_dpl, c(utils::modifyList(args, list(iter = 20)), list(age_group = seq_len(d$B))))
+  free <- do.call(pg_fit_dpl, utils::modifyList(args, list(iter = 20)))
+  expect_null(free$age_factor)
+  expect_equal(one$age, free$age, tolerance = 1e-6)
+  expect_equal(one$loss, free$loss, tolerance = 1e-6)
+  expect_error(do.call(pg_fit_dpl, c(args, list(age_group = "old"))), "age_group")
+  expect_error(do.call(pg_fit_dpl, c(args, list(age_group = rep(NA, d$B)))), "age_group")
+  expect_error(do.call(pg_fit_dpl, c(utils::modifyList(args, list(age_sd = seq_len(d$B))),
+                                     list(age_group = group))), "age_sd")
+})
+
 test_that("pg_fit holds the ages of the profiles set to FALSE", {
   g <- pg_grid(1, 0.1)
   truth <- pg_params(B = 3L, kw = 3e-4)
