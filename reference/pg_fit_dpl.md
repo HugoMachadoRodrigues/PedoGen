@@ -148,7 +148,8 @@ pg_fit_dpl(
 
 - fit_age:
 
-  Estimate the age of each profile (latent age)?
+  Estimate the age of each profile (latent age)? One value, or one per
+  profile: `FALSE` holds the age of that profile at `age`.
 
 - age_sd:
 
@@ -204,7 +205,10 @@ with the rates, with a Gaussian prior on its logarithm centred on `age`
 [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md).
 Rates and time trade off (design.md, section 6.1), so the prior sets the
 time scale: a profile whose age is known to a factor of two has `age_sd`
-= 0.7.
+= 0.7. With one value of `fit_age` per profile, the ages of the profiles
+set to `FALSE` (dated, or held at their prior so that one kind of
+observation does not move them) stay at `age` exactly, and the others
+are estimated.
 
 ## References
 
@@ -228,8 +232,8 @@ m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = data.frame(temp = c
                 learn = "ks", forcing = pg_forcing(temp = c(20, 5), B = 2), steps = 20,
                 iter = 10, verbose = FALSE)
 m
-#> <pg_dpl> linear; learned: ks; shared: lambda, zb, phi; final loss 223.2
+#> <pg_dpl> linear; learned: ks; shared: lambda, zb, phi; final loss 227
 #>   site temp          ks    lambda        zb phi
-#> 1    1   20 0.003939590 0.1739883 0.1998752   3
-#> 2    2    5 0.001982629 0.1739883 0.1998752   3
+#> 1    1   20 0.003939172 0.1746843 0.2035064   3
+#> 2    2    5 0.001982476 0.1746843 0.2035064   3
 ```

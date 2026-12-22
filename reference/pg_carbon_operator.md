@@ -66,9 +66,8 @@ p <- pg_params()
 input <- pg_carbon_input_profile(p$lambda, g)
 s <- pg_initial_state(g)
 op <- pg_carbon_operator(p, g, dt = 250)
-#> Error in pg_carbon_operator(p, g, dt = 250): could not find function "pg_carbon_operator"
 step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 250, operator = op)
-#> Error in pg_carbon_step(s$Cf, s$Cs, p, input, dt = 250, operator = op): unused argument (operator = op)
 as.numeric(step$Cs)
-#> Error in step$Cs: object of type 'closure' is not subsettable
+#>  [1] 27.98165087 20.31646012 11.50234275  5.59808465  2.63900133  1.28451747
+#>  [7]  0.64350757  0.32672645  0.16684694  0.08551621
 ```

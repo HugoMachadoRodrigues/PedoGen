@@ -4,7 +4,8 @@ Maximum a posteriori estimation by gradient descent (Adam) through the
 whole simulation. Parameters listed in `fit` are estimated; those also
 listed in `local` get one value per profile, the others are shared by
 all profiles. Profile ages are fixed (`fit_age = FALSE`) or estimated,
-one per profile, around a log-normal prior.
+one per profile, around a log-normal prior; `fit_age` may also hold some
+ages (dated profiles) and estimate the others.
 
 ## Usage
 
@@ -58,7 +59,8 @@ pg_fit(
 
 - fit_age:
 
-  Estimate ages?
+  Estimate ages? One value, or one per profile: `FALSE` holds the age of
+  that profile at `age` exactly.
 
 - age_sd:
 
@@ -131,7 +133,7 @@ and `initial`, the fitted model inputs ready for
 Observation errors are Gaussian on the log scale with standard deviation
 `sigma` (per variable), so `0.1` means about 10 % error. Parameter
 priors are Gaussian on the unconstrained scale, centred on `start`, with
-standard deviation `prior_sd` (2 is weak: a factor of `exp(2)` ~ 7).
+standard deviation `prior_sd` (2 is weak: a factor of `exp(2)` \~ 7).
 
 ## Examples
 
@@ -146,8 +148,8 @@ obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$b
 fit <- pg_fit(obs, g, fit = c("kf", "ks"), age = c(500, 5000), steps = 20, iter = 15,
               lr = 0.1, verbose = FALSE)
 fit
-#> <pg_fit> 2 parameter(s), final loss 3.024
-#>          kf          ks  age
-#> 1 0.3983879 0.003164125  500
-#> 2 0.3983879 0.003164125 5000
+#> <pg_fit> 2 parameter(s), final loss 3.167
+#>          kf         ks  age
+#> 1 0.3973165 0.00316774  500
+#> 2 0.3973165 0.00316774 5000
 ```

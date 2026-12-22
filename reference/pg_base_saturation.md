@@ -34,5 +34,5 @@ g <- pg_grid(1, 0.1)
 sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.6),
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 round(as.numeric(pg_base_saturation(sim)), 2)
-#>  [1] 0.02 0.03 0.04 0.06 0.08 0.09 0.10 0.11 0.12 0.13
+#>  [1] 0.02 0.03 0.05 0.06 0.08 0.09 0.10 0.11 0.12 0.13
 ```

@@ -36,8 +36,7 @@ A `[B, N + 1, N]` tensor.
 ``` r
 g <- pg_grid(1, 0.1)
 M <- pg_doc_operator(torch::torch_tensor(0.3, dtype = torch::torch_float64()), g)
-#> Error in pg_doc_operator(torch::torch_tensor(0.3, dtype = torch::torch_float64()),     g): could not find function "pg_doc_operator"
 # each source layer: sorbed below plus leached out sum to one
 as.numeric(M[1, , 1]$sum())
-#> Error: object 'M' not found
+#> [1] 0.9620705
 ```

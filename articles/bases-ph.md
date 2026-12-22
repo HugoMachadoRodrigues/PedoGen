@@ -29,9 +29,9 @@ sodium accumulate instead.
 
 The cation exchange capacity follows the clay and the organic carbon:
 
-\\\[\mathrm{CEC} = 0.01\left\[a\_\mathrm{clay}\\,(C_l - K_c - G_b) +
+\\\[ \mathrm{CEC} = 0.01\left\[a\_\mathrm{clay}\\,(C_l - K_c - G_b) +
 a\_\mathrm{kaol} K_c + a\_\mathrm{gib} G_b + a\_\mathrm{om}\\,(C_f +
-C_s)\right\] \quad \[\mathrm{mol_c\\,m^{-3}}\],\\\]
+C_s)\right\] \quad \[\mathrm{mol_c\\,m^{-3}}\], \\\]
 
 with the activities \\(a\\) in cmolc kg⁻¹ (defaults: 2:1 clay 40,
 kaolinite 8, gibbsite 1, organic carbon 300). The exchangeable bases
@@ -48,16 +48,16 @@ per layer:
 `           cec ``=`` ``num``(`[`pg_cec`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_cec.md)`(``sim``)``)``, bases ``=`` ``num``(``sim``$``state``$``Bx``)``,`\
 `           bs_pct ``=`` ``100`` ``*`` ``num``(`[`pg_base_saturation`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_base_saturation.md)`(``sim``)``)``, ph ``=`` ``num``(`[`pg_ph`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_ph.md)`(``sim``)``)``)`\
 `#>    depth_cm       cec    bases   bs_pct       ph`\
-`#> 1         5 159.03833 16.99150 10.68390 5.088900`\
-`#> 2        15 134.40237 17.12231 12.73959 5.132169`\
-`#> 3        25 100.24577 16.88404 16.84265 5.203255`\
-`#> 4        35  73.42234 16.57698 22.57757 5.282405`\
-`#> 5        45  61.58629 17.41966 28.28496 5.347973`\
-`#> 6        55  61.82902 20.34611 32.90706 5.395306`\
-`#> 7        65  67.67460 24.94888 36.86594 5.433181`\
-`#> 8        75  73.08248 29.65247 40.57398 5.467136`\
-`#> 9        85  74.10076 32.68931 44.11468 5.498643`\
-`#> 10       95  71.65618 33.99480 47.44155 5.527758`
+`#> 1         5 167.26264 17.57930 10.51000 5.084914`\
+`#> 2        15 134.83817 18.15194 13.46202 5.145952`\
+`#> 3        25  96.55886 17.76465 18.39775 5.226531`\
+`#> 4        35  70.22829 16.89930 24.06339 5.300453`\
+`#> 5        45  60.24466 17.44272 28.95314 5.355075`\
+`#> 6        55  61.48218 20.36255 33.11943 5.397391`\
+`#> 7        65  67.60376 24.98885 36.96370 5.434092`\
+`#> 8        75  73.06745 29.69791 40.64452 5.467771`\
+`#> 9        85  74.09718 32.73117 44.17330 5.499159`\
+`#> 10       95  71.65497 34.03574 47.49949 5.528263`
 
 ## Leaching
 
@@ -67,9 +67,9 @@ dissolved (default 2, a feldspar-rich rock). The percolating water
 base saturation, \\(c_b\\) at full saturation; what leaves a layer
 enters the one below and is adsorbed there:
 
-\\\[F_i = q\\,c_b\\,\mathrm{BS}\_i, \qquad \frac{dB\_{x,i}}{dt} =
+\\\[ F_i = q\\,c_b\\,\mathrm{BS}\_i, \qquad \frac{dB\_{x,i}}{dt} =
 y_b\\,w_i + \frac{F\_{i-1} - F_i}{\Delta z}, \qquad F_0 =
-b\_\mathrm{dep},\\\]
+b\_\mathrm{dep}, \\\]
 
 where \\(w_i\\) is the primary-mineral mass weathered and
 \\(b\_\mathrm{dep}\\) the atmospheric deposition of bases (dust, sea
@@ -77,7 +77,7 @@ salt; molc m⁻² yr⁻¹). A depletion front moves down with time. Where
 weathering no longer supplies bases, the base saturation tends to the
 floor that deposition holds:
 
-\\\[\mathrm{BS} \to \frac{b\_\mathrm{dep}}{q\\,c_b}.\\\]
+\\\[ \mathrm{BS} \to \frac{b\_\mathrm{dep}}{q\\,c_b}. \\\]
 
 \
 `g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``2``, ``0.05``)`\
@@ -136,10 +136,10 @@ multiplies the annual precipitation by the concentration of the rain;
 the sea salts (Na, Mg) fall with the distance \\(d\\) to the open coast,
 and Ca and K are a regional background:
 
-\\\[c(d) = c\_\mathrm{inland} + c\_\mathrm{coast}\\,e^{-d/L}, \qquad
+\\\[ c(d) = c\_\mathrm{inland} + c\_\mathrm{coast}\\,e^{-d/L}, \qquad
 c\_\mathrm{Na} = 1.74 + 36.7\\,e^{-d/71}, \quad c\_\mathrm{Mg} = 0.63 +
 7.6\\,e^{-d/71}, \quad c\_\mathrm{Ca} = 1.81, \quad c\_\mathrm{K} = 0.51
-\quad \[\mathrm{\mu eq\\,L^{-1}}\],\\\]
+\quad \[\mathrm{\mu eq\\,L^{-1}}\], \\\]
 
 fitted on the volume-weighted means of 17 NADP/NTN stations of Oregon,
 Washington and California, 36 to 520 km from the Pacific; leaving one
@@ -191,9 +191,9 @@ clay-rich Bt, where the measured base saturation is lowest; `fw` stays
 Roots take up exchangeable bases and litter returns them to the surface.
 Uptake falls with depth over \\(z_r\\):
 
-\\\[k_i = k_b\\,e^{-z_i/z_r}, \qquad
+\\\[ k_i = k_b\\,e^{-z_i/z_r}, \qquad
 \frac{dB\_{x,i}}{dt}\Big\|\_\mathrm{bio} = -k_i B\_{x,i} + w_i \sum_j
-k_j B\_{x,j}\\,\Delta z,\\\]
+k_j B\_{x,j}\\,\Delta z, \\\]
 
 with \\(w_1 = 1/\Delta z\\) and \\(w_i = 0\\) below: biocycling pumps
 bases upward. Uptake is proportional to \\(B_x\\), so a depleted subsoil
@@ -227,11 +227,11 @@ are solved together, backward Euler, with saturation inside the step. A
 layer that would hold more than its CEC stays at it and passes the
 excess \\(e_i \ge 0\\) to the layer below:
 
-\\\[A\\,x + e_i - e\_{i-1} = r, \qquad x \le \mathrm{CEC}, \qquad e \ge
-0, \qquad e\\,(\mathrm{CEC} - x) = 0,\\\]
+\\\[ A\\,x + e_i - e\_{i-1} = r, \qquad x \le \mathrm{CEC}, \qquad e \ge
+0, \qquad e\\,(\mathrm{CEC} - x) = 0, \\\]
 
-\\\[A = I + \Delta t\left(L\_\mathrm{leach} + \mathrm{diag}(k) -
-w\\,(k\\,\Delta z)^\top\right).\\\]
+\\\[ A = I + \Delta t\left(L\_\mathrm{leach} + \mathrm{diag}(k) -
+w\\,(k\\,\Delta z)^\top\right). \\\]
 
 \\(A\\) is an M-matrix, so the solution stays non-negative and conserves
 bases. This linear complementarity problem is solved by active set, in
@@ -273,10 +273,10 @@ from the exchange complex, so they are differentiable in the parameters.
 uses a relation of the Henderson-Hasselbalch form for a weak-acid
 exchanger,
 
-\\\[\mathrm{pH} = \mathrm{pH}\_{50} +
+\\\[ \mathrm{pH} = \mathrm{pH}\_{50} +
 \mathrm{pH}\_\mathrm{om}\\,f\_\mathrm{om} +
 s\\,\log\_{10}\frac{\mathrm{BS}}{1 - \mathrm{BS}}, \qquad \mathrm{BS}
-\le 99.5\\,\\%, \quad 3.5 \le \mathrm{pH} \le 7.5,\\\]
+\le 99.5\\,\\%, \quad 3.5 \le \mathrm{pH} \le 7.5, \\\]
 
 with \\(\mathrm{pH}\_{50}\\) = 5.55 and \\(s\\) = 0.50 calibrated on 198
 non-calcareous horizons of four USGS chronosequences.
@@ -297,9 +297,9 @@ CaCO₃); exchangeable sodium pulls it toward `ph_na` = 10, with weight
 splits the exchangeable acidity between Al and H: Al3+ hydrolyses and
 leaves the exchange complex as the pH rises above about 5.5,
 
-\\\[\mathrm{Al} = \frac{\mathrm{CEC} - B_x}{1 +
+\\\[ \mathrm{Al} = \frac{\mathrm{CEC} - B_x}{1 +
 \exp\left\[(\mathrm{pH} - \mathrm{pH}\_\mathrm{Al})/0.25\right\]},
-\qquad \mathrm{pH}\_\mathrm{Al} = 5 .\\\]
+\qquad \mathrm{pH}\_\mathrm{Al} = 5 . \\\]
 
 Both functions take a state and parameters, so they can be evaluated on
 a constructed exchange complex:
@@ -345,8 +345,8 @@ CEC move down with the water, which carries at most the calcite
 solubility \\(c\_\mathrm{cal}\\) (3 molc m⁻³) times its flux. The flux
 falls with depth as roots take the water up:
 
-\\\[w(z) = q + \mathrm{E}\\!\left\[(mP - q)^+\\, e^{-z/(m
-z_r)}\right\],\\\]
+\\\[ w(z) = q + \mathrm{E}\\!\left\[(mP - q)^+\\, e^{-z/(m
+z_r)}\right\], \\\]
 
 with \\(P\\) the precipitation and \\(m\\) the precipitation of a year
 relative to the mean (lognormal, coefficient of variation `prec_cv`): a
@@ -354,9 +354,9 @@ wet year wets the soil deeper. In each layer the exchange complex, its
 calcite and what arrives from above fill the CEC; the rest goes down, at
 most \\(\mathrm{cap}\_i = c\_\mathrm{cal}\\,w_i\\,\Delta t/\Delta z\\):
 
-\\\[c_i = \min\\!\left(\mathrm{cap}\_i,\\ \max\\!\left(0,\\ c\_{i-1} +
+\\\[ c_i = \min\\!\left(\mathrm{cap}\_i,\\ \max\\!\left(0,\\ c\_{i-1} +
 x_i + C\_{c,i} - \mathrm{CEC}\_i\right)\right), \qquad C\_{c,i}
-\leftarrow r_i - c_i .\\\]
+\leftarrow r_i - c_i . \\\]
 
 The surface is washed of calcite, which accumulates where the water
 stops: a calcic horizon. Sodium, released by weathering (`f_na` of the
@@ -371,9 +371,9 @@ s\\,\mathrm{ESP}/(1 + (s - 1)\\,\mathrm{ESP})\\) of its cations. With
 c_i\\,s'/\mathrm{CEC}\_i\\), the sodium leaving the layer is the exact
 solution over the step,
 
-\\\[\frac{dN_i}{dt} = m\_{i-1} - \frac{c_i\\,s'}{\mathrm{CEC}\_i}\\,N_i
+\\\[ \frac{dN_i}{dt} = m\_{i-1} - \frac{c_i\\,s'}{\mathrm{CEC}\_i}\\,N_i
 \quad\Rightarrow\quad m_i = \left(1 - \frac{1 - e^{-k_i}}{k_i}\right)
-m\_{i-1} + \left(1 - e^{-k_i}\right) N_i ,\\\]
+m\_{i-1} + \left(1 - e^{-k_i}\right) N_i , \\\]
 
 at most \\(c\_\mathrm{na}\\) (1 molc m⁻³) times the water flux: sodium
 salts are soluble and do not take the room of calcite. Its steady state,
@@ -385,9 +385,9 @@ leaching concentration \\(c_b\\), which carries \\(C\_\mathrm{ref} =
 w\\,c_b\\,\Delta t/\Delta z\\) in the step; water that also carries the
 excess is more concentrated, and
 
-\\\[s = \max\\!\left(1,\\
+\\\[ s = \max\\!\left(1,\\
 s\_\mathrm{na}\left(\frac{C\_\mathrm{ref}}{C\_\mathrm{ref} +
-c_i}\right)^{g\_\mathrm{na}}\right), \qquad g\_\mathrm{na} = 0.5 .\\\]
+c_i}\right)^{g\_\mathrm{na}}\right), \qquad g\_\mathrm{na} = 0.5 . \\\]
 
 On the Merced chronosequence (granitic alluvium, 300 mm of rain) these
 keep 6.8 % exchangeable sodium in the non-sodic horizons, against 4.6 %
@@ -442,8 +442,8 @@ longer the constant \\(c\_\mathrm{cal}\\) but follows the soil CO2 and
 the temperature. In an open calcite-CO2-water system, calcium rises with
 the cube root of the CO2 pressure and falls with warming:
 
-\\\[c(z) = c\_\mathrm{cal}\\,e^{-0.015\\,(T -
-10)}\left(\frac{p\_\mathrm{CO_2}(z)}{0.01}\right)^{1/3},\\\]
+\\\[ c(z) = c\_\mathrm{cal}\\,e^{-0.015\\,(T -
+10)}\left(\frac{p\_\mathrm{CO_2}(z)}{0.01}\right)^{1/3}, \\\]
 
 so \\(c\_\mathrm{cal}\\) becomes the solubility at 1 % CO2 and 10 °C
 ([`pg_calcite_solubility()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_solubility.md)).
@@ -453,9 +453,9 @@ carbon input \\(I\\) of each layer. It diffuses to the atmosphere (0.042
 % CO2) with coefficient \\(D\\) (`d_co2`), with no flux at the base. At
 steady state,
 
-\\\[-D\\,\frac{d^2 C}{dz^2} = R_h(z) + f\_\mathrm{root}\\,I(z), \qquad
+\\\[ -D\\,\frac{d^2 C}{dz^2} = R_h(z) + f\_\mathrm{root}\\,I(z), \qquad
 C(0) = C\_\mathrm{atm}, \quad
-\left.\frac{dC}{dz}\right\|\_{\mathrm{base}} = 0,\\\]
+\left.\frac{dC}{dz}\right\|\_{\mathrm{base}} = 0, \\\]
 
 solved layer by layer with cumulative sums and turned into a partial
 pressure with the ideal gas law

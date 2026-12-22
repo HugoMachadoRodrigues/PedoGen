@@ -59,9 +59,9 @@ The model works in kg m⁻³ of fine earth.
 converts mass percentages with the bulk density and the coarse
 fragments:
 
-\\\[x\\ \[\mathrm{kg\\,m^{-3}}\] = \frac{x\\ \[\\%\]}{100}\cdot
+\\\[ x\\ \[\mathrm{kg\\,m^{-3}}\] = \frac{x\\ \[\\%\]}{100}\cdot
 \mathrm{BD}\\ \[\mathrm{g\\,cm^{-3}}\]\cdot 1000 \cdot \left(1 -
-\frac{\mathrm{coarse}\\ \[\\%\]}{100}\right).\\\]
+\frac{\mathrm{coarse}\\ \[\\%\]}{100}\right). \\\]
 
 Missing bulk densities are filled with the profile median, then the
 chronosequence median, and flagged.
@@ -93,9 +93,9 @@ Observed horizons have arbitrary depths; the model has fixed layers. The
 simulated value of a horizon is the mean of the layers it overlaps,
 weighted by the overlap:
 
-\\\[\hat x_h = \sum_i W\_{hi}\\, x_i, \qquad W\_{hi} =
-\frac{\left\|\[t_h, b_h\] \cap \[z\_{i-1}, z_i\]\right\|}{b_h - t_h}
-.\\\]
+\\\[ \hat x_h = \sum_i W\_{hi}\\, x_i, \qquad W\_{hi} =
+\frac{\left\|\[t_h, b_h\] \cap \[z\_{i-1}, z_i\]\right\|}{b_h - t_h} .
+\\\]
 
 This respects the measurement support, like the equal-area spline, and
 is linear, so it is differentiable and cheap.
@@ -135,7 +135,7 @@ applies them to a simulation:
 `sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)``, ``g``, years ``=`` ``2e4``, steps ``=`` ``50``)`\
 [`lapply`](https://rdrr.io/r/base/lapply.html)`(`[`pg_observe`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md)`(``sim``, ``d``)``, ``num``)`\
 `#> $soc`\
-`#> [1] 37.558713 14.141870  1.164607`\
+`#> [1] 40.890361 12.634235  1.084072`\
 `#> `\
 `#> $clay`\
 `#> [1]  78.11520  99.34606 163.16779`
@@ -148,9 +148,9 @@ The loss is the squared error of the log observations, with an
 observation error \\(\sigma\\), plus Gaussian priors on the
 unconstrained parameters:
 
-\\\[\mathcal{L}(u) = \sum\_{h,v} \frac{\left(\ln y\_{hv} - \ln \hat
+\\\[ \mathcal{L}(u) = \sum\_{h,v} \frac{\left(\ln y\_{hv} - \ln \hat
 y\_{hv}(u)\right)^2}{2\sigma^2} + \sum_k \frac{(u_k -
-u\_{k,0})^2}{2\\,\sigma\_\mathrm{prior}^2}.\\\]
+u\_{k,0})^2}{2\\,\sigma\_\mathrm{prior}^2}. \\\]
 
 Parameters in `fit` are shared by all profiles; those in `local` are one
 per profile (with `fit_age = TRUE`, so is the age). `fit_initial` adds
@@ -205,10 +205,10 @@ simulates new horizons with the fitted parameters, at any age:
 \
 `new`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``profile ``=`` ``1``, top ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``30``, ``60``)``, bottom ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``30``, ``60``, ``100``)``, soc ``=`` ``NA``, clay ``=`` ``NA``)`\
 [`pg_predict_fit`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_fit.md)`(``fit``, ``new``, ``g``, age ``=`` ``5e4``)`\
-`#>   profile top bottom soc clay  pred_soc pred_clay`\
-`#> 1       1   0     30  NA   NA 36.326574  112.4854`\
-`#> 2       1  30     60  NA   NA 14.957566  149.4489`\
-`#> 3       1  60    100  NA   NA  1.165438  262.8714`
+`#>   profile top bottom soc clay   pred_soc pred_clay`\
+`#> 1       1   0     30  NA   NA 43.6526208  112.4854`\
+`#> 2       1  30     60  NA   NA  8.2495314  149.4489`\
+`#> 3       1  60    100  NA   NA  0.6991621  262.8714`
 
 ## Real data: the Ventura chronosequence
 

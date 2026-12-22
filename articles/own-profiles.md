@@ -122,13 +122,13 @@ units, gets 0.03.
 `              sigma ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``soc ``=`` ``0.15``, clay ``=`` ``0.15``, ph ``=`` ``0.03``, bs ``=`` ``0.3``)``,`\
 `              iter ``=`` ``150``, lr ``=`` ``0.05``)`\
 `fit`\
-`#> <pg_fit> 4 parameter(s), final loss 725.2`\
+`#> <pg_fit> 4 parameter(s), final loss 712.9`\
 `#>            ks           kw           kd          cb    age initial_clay`\
-`#> 1 0.003614921 5.793664e-06 1.699184e-05 0.006981701    250      91.0492`\
-`#> 2 0.003614921 5.793664e-06 1.699184e-05 0.006981701  14000      91.0492`\
-`#> 3 0.003614921 5.793664e-06 1.699184e-05 0.006981701  60000      91.0492`\
-`#> 4 0.003614921 5.793664e-06 1.699184e-05 0.006981701 225000      91.0492`\
-`#> 5 0.003614921 5.793664e-06 1.699184e-05 0.006981701 500000      91.0492`
+`#> 1 0.003424293 5.776323e-06 1.632022e-05 0.006994299    250     90.92638`\
+`#> 2 0.003424293 5.776323e-06 1.632022e-05 0.006994299  14000     90.92638`\
+`#> 3 0.003424293 5.776323e-06 1.632022e-05 0.006994299  60000     90.92638`\
+`#> 4 0.003424293 5.776323e-06 1.632022e-05 0.006994299 225000     90.92638`\
+`#> 5 0.003424293 5.776323e-06 1.632022e-05 0.006994299 500000     90.92638`
 
 \
 [`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``fit``$``loss``, type ``=`` ``"l"``, log ``=`` ``"y"``, xlab ``=`` ``"Iteration"``, ylab ``=`` ``"Negative log posterior"``,`\
@@ -175,7 +175,7 @@ the profile. Grey: one to one.
 \
 `fit``$``estimates``[``1``, `[`c`](https://rdrr.io/r/base/c.html)`(``"ks"``, ``"kw"``, ``"kd"``, ``"cb"``, ``"initial_clay"``)``]`\
 `#>            ks           kw           kd          cb initial_clay`\
-`#> 1 0.003614921 5.793664e-06 1.699184e-05 0.006981701      91.0492`
+`#> 1 0.003424293 5.776323e-06 1.632022e-05 0.006994299     90.92638`
 
 ## 5. A profile with no age
 
@@ -196,7 +196,7 @@ treated as undated, with a prior of 20 kyr give or take a factor of e²
 `                  iter ``=`` ``150``, lr ``=`` ``0.05``)`\
 [`c`](https://rdrr.io/r/base/c.html)`(``estimated_kyr ``=`` `[`round`](https://rdrr.io/r/base/Round.html)`(``age_fit``$``age`` ``/`` ``1000``, ``1``)``, dated_kyr ``=`` ``sites``$``age``[``3``]`` ``/`` ``1000``)`\
 `#> estimated_kyr     dated_kyr `\
-`#>          96.4          60.0`
+`#>         106.2          60.0`
 
 The estimate rests on what changes with age in the fitted model: clay
 accumulates and bases leave; carbon reaches equilibrium within centuries
@@ -244,11 +244,11 @@ later.
 `                        state ``=`` `[`pg_initial_state`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)`(``g``, clay ``=`` ``clay0``, primary ``=`` ``primary0``)``)`\
 [`summary`](https://rdrr.io/r/base/summary.html)`(``cf``)`\
 `#>   profile      use age  soc_top soc_total soc_top_change    bs_top   ph_top`\
-`#> 1       1   native 350 8.086048  9.510140       18.76296 29.941471 5.381291`\
-`#> 2       1 cropland 350 5.061958  6.240235      -25.65305  8.606745 5.034153`\
+`#> 1       1   native 350 8.288107  9.749981       19.48277 29.415942 5.375682`\
+`#> 2       1 cropland 350 5.207525  6.422565      -24.92743  8.636885 5.034991`\
 `#>   bs_top_change ph_top_change soc_top_vs_ref bs_top_vs_ref ph_top_vs_ref`\
-`#> 1     -3.766839   -0.04037628        0.00000       0.00000     0.0000000`\
-`#> 2    -25.101565   -0.38751411      -37.39887     -21.33473    -0.3471378`
+`#> 1     -3.857357   -0.04164974        0.00000       0.00000     0.0000000`\
+`#> 2    -24.636414   -0.38234094      -37.16871     -20.77906    -0.3406912`
 
 ## 7. Classification
 

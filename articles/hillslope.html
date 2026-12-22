@@ -143,11 +143,13 @@ them, all conservative and differentiable.</p>
 percolation <span class="math inline">\(q_b\)</span> over its length
 plus what it receives from upslope, leaves as interflow to its receiver;
 the rest percolates. The share rises with the gradient:</p>
-<p><span class="math display">\[f_b = f_\mathrm{lat}\,\frac{S_b}{S_b +
-0.1} .\]</span></p>
+<p><span class="math display">\[
+f_b = f_\mathrm{lat}\,\frac{S_b}{S_b + 0.1} .
+\]</span></p>
 <p>The lateral flow per unit contour (m² yr⁻¹) is then</p>
-<p><span class="math display">\[Q = \mathrm{diag}(f)\left(q \circ L +
-R\,Q\right),\]</span></p>
+<p><span class="math display">\[
+Q = \mathrm{diag}(f)\left(q \circ L + R\,Q\right),
+\]</span></p>
 <p>one lower-triangular solve because receivers lie further down
 (<code><a href="../reference/pg_catena_water.html">pg_catena_water()</a></code>). The percolation of each profile
 becomes <span class="math inline">\((q_b L_b + (RQ)_b)(1 -
@@ -172,8 +174,9 @@ of the slope, which receives more than the 250 mm of its own rain.</p>
 <p>Interflow carries exchangeable bases at the concentration <span class="math inline">\(c_b\)</span> of the soil water (the biocycling
 parameter <code>cb</code>), from layers weighted by <span class="math inline">\(\ell(z) = e^{-z/z_\mathrm{lat}}\)</span>
 (normalised over the column). A layer loses bases at the rate</p>
-<p><span class="math display">\[a(z) =
-\frac{Q\,c_b\,\ell(z)}{L\,\mathrm{CEC}(z)}\]</span></p>
+<p><span class="math display">\[
+a(z) = \frac{Q\,c_b\,\ell(z)}{L\,\mathrm{CEC}(z)}
+\]</span></p>
 <p>and the same layer of its receiver gains them. The step is backward
 Euler in each layer, solved over the chain as one batch of triangular
 systems; sodium moves <code>s_na</code> times faster. The foot of the
@@ -223,8 +226,8 @@ under the toeslope, so the redox and colour processes of
 <span><span class="co">#&gt; 1    summit            238             16            0            60</span></span>
 <span><span class="co">#&gt; 2  shoulder            215            107            0            65</span></span>
 <span><span class="co">#&gt; 3 backslope            234             82            0            62</span></span>
-<span><span class="co">#&gt; 4 footslope            267              0          123            55</span></span>
-<span><span class="co">#&gt; 5  toeslope            282              0           66            53</span></span>
+<span><span class="co">#&gt; 4 footslope            267              0          123            56</span></span>
+<span><span class="co">#&gt; 5  toeslope            282              0           66            54</span></span>
 <span><span class="co">#&gt;   bases_alone_molc_m2</span></span>
 <span><span class="co">#&gt; 1                  58</span></span>
 <span><span class="co">#&gt; 2                  58</span></span>

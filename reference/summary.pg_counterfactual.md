@@ -66,6 +66,6 @@ cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
                         steps = 50, dt = 5)
 summary(cf)[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref")]
 #>        use  soc_top soc_top_change soc_top_vs_ref
-#> 1   native 25.01027      0.1459051        0.00000
-#> 2 cropland 17.44271    -30.1560548      -30.25781
+#> 1   native 25.02707      0.1409187        0.00000
+#> 2 cropland 17.45805    -30.1450521      -30.24335
 ```

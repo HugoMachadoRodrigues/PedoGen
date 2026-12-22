@@ -42,7 +42,7 @@ et al. 2020, Earth System Science Data 12, 61-76).
 
 ``` r
 pg_atm14c(c(1900, 1963.5, 2000, 2020))
-#> Error in pg_atm14c(c(1900, 1963.5, 2000, 2020)): could not find function "pg_atm14c"
+#> [1]  -2.900000 718.300000  91.200000   1.603802
 pg_atm14c(1963.5, c("NH", "tropics", "SH"))
-#> Error in pg_atm14c(1963.5, c("NH", "tropics", "SH")): could not find function "pg_atm14c"
+#> [1] 718.3 474.3 330.6
 ```

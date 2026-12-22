@@ -305,10 +305,11 @@ water that percolates below the root zone (m yr⁻¹).
 <code><a href="../reference/pg_percolation.html">pg_percolation()</a></code> estimates percolation (m yr⁻¹) from
 precipitation <code>P</code> (mm) and temperature <code>T</code> with
 Turc’s actual evapotranspiration:</p>
-<p><span class="math display">\[\mathrm{AET} = \frac{P}{\sqrt{0.9 + P^2
-/ L^2}}, \qquad
+<p><span class="math display">\[
+\mathrm{AET} = \frac{P}{\sqrt{0.9 + P^2 / L^2}}, \qquad
 L = 300 + 25\,T + 0.05\,T^3, \qquad q = P - \mathrm{AET} \quad
-(\mathrm{mm}).\]</span></p>
+(\mathrm{mm}).
+\]</span></p>
 <p>With <code>cv &gt; 0</code> the precipitation of a year varies around
 its mean (lognormal), and the mean percolation is integrated over that
 spread: wet years percolate far more than dry years compensate.</p>
@@ -384,7 +385,7 @@ in centimetres, the convention of <code>aqp</code> (with
 <td align="left">p004</td>
 <td align="right">0</td>
 <td align="right">5</td>
-<td align="right">2.39</td>
+<td align="right">3.32</td>
 <td align="right">0.97</td>
 <td align="right">3e+05</td>
 </tr>
@@ -393,7 +394,7 @@ in centimetres, the convention of <code>aqp</code> (with
 <td align="left">p004</td>
 <td align="right">5</td>
 <td align="right">10</td>
-<td align="right">2.33</td>
+<td align="right">3.06</td>
 <td align="right">0.97</td>
 <td align="right">3e+05</td>
 </tr>
@@ -402,7 +403,7 @@ in centimetres, the convention of <code>aqp</code> (with
 <td align="left">p004</td>
 <td align="right">10</td>
 <td align="right">15</td>
-<td align="right">2.22</td>
+<td align="right">2.66</td>
 <td align="right">0.99</td>
 <td align="right">3e+05</td>
 </tr>
@@ -411,7 +412,7 @@ in centimetres, the convention of <code>aqp</code> (with
 <td align="left">p004</td>
 <td align="right">15</td>
 <td align="right">20</td>
-<td align="right">2.05</td>
+<td align="right">2.18</td>
 <td align="right">1.02</td>
 <td align="right">3e+05</td>
 </tr>
@@ -420,7 +421,7 @@ in centimetres, the convention of <code>aqp</code> (with
 <td align="left">p004</td>
 <td align="right">20</td>
 <td align="right">25</td>
-<td align="right">1.83</td>
+<td align="right">1.69</td>
 <td align="right">1.06</td>
 <td align="right">3e+05</td>
 </tr>
@@ -429,7 +430,7 @@ in centimetres, the convention of <code>aqp</code> (with
 <td align="left">p004</td>
 <td align="right">25</td>
 <td align="right">30</td>
-<td align="right">1.57</td>
+<td align="right">1.24</td>
 <td align="right">1.12</td>
 <td align="right">3e+05</td>
 </tr>

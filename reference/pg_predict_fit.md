@@ -65,6 +65,6 @@ fit <- pg_fit(obs, g, fit = "ks", age = c(500, 5000), steps = 20, iter = 10, ver
 new <- data.frame(profile = 1, top = c(0, 20), bottom = c(20, 50), soc = NA)
 pg_predict_fit(fit, new, g, age = 2000, vars = "soc")
 #>   profile top bottom soc pred_soc
-#> 1       1   0     20  NA 54.84731
-#> 2       1  20     50  NA 19.24319
+#> 1       1   0     20  NA 55.63863
+#> 2       1  20     50  NA 18.71197
 ```

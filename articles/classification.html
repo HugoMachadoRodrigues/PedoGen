@@ -125,8 +125,10 @@ one-dimensional segmentation. With <span class="math inline">\(y_i\)</span> the 
 organic carbon of layer <span class="math inline">\(i\)</span>, it
 chooses the boundaries <span class="math inline">\(0 = b_0 &lt; b_1 &lt;
 \dots &lt; b_k = N\)</span> that minimise</p>
-<p><span class="math display">\[\sum_{j=1}^{k}\ \sum_{i =
-b_{j-1}+1}^{b_j} \left\lVert y_i - \bar y_j \right\rVert^2,\]</span></p>
+<p><span class="math display">\[
+\sum_{j=1}^{k}\ \sum_{i = b_{j-1}+1}^{b_j} \left\lVert y_i - \bar y_j
+\right\rVert^2,
+\]</span></p>
 <p>by dynamic programming (exact, <span class="math inline">\(O(kN^2)\)</span>). Each horizon takes the mean of
 its layers, so stocks are conserved.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -164,16 +166,16 @@ Figure 1. Clay of a 100 kyr profile (thin line) and its horizons for k =
 <tr class="odd">
 <td align="right">1</td>
 <td align="right">0</td>
-<td align="right">45</td>
-<td align="right">3.84</td>
-<td align="right">1.74</td>
+<td align="right">40</td>
+<td align="right">3.69</td>
+<td align="right">1.95</td>
 </tr>
 <tr class="even">
 <td align="right">2</td>
-<td align="right">45</td>
+<td align="right">40</td>
 <td align="right">65</td>
-<td align="right">7.17</td>
-<td align="right">0.26</td>
+<td align="right">6.74</td>
+<td align="right">0.22</td>
 </tr>
 <tr class="odd">
 <td align="right">3</td>

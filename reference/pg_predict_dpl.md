@@ -96,6 +96,6 @@ new <- data.frame(profile = 1, top = c(0, 20), bottom = c(20, 50), soc = NA)
 pg_predict_dpl(m, new, g, age = 2000, covariates = data.frame(temp = 12),
                initial_clay = 100, forcing = pg_forcing(temp = 12), vars = "soc")
 #>   profile top bottom soc pred_soc
-#> 1       1   0     20  NA 48.82913
-#> 2       1  20     50  NA 20.52897
+#> 1       1   0     20  NA 49.48138
+#> 2       1  20     50  NA 20.13457
 ```

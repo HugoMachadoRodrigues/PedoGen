@@ -147,11 +147,10 @@ during the run; the pools whose rate follows the clay (the slow pool with
 <span class="r-in"><span><span class="va">input</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_carbon_input_profile.html">pg_carbon_input_profile</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">lambda</span>, <span class="va">g</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_initial_state.html">pg_initial_state</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu">pg_carbon_operator</span><span class="op">(</span><span class="va">p</span>, <span class="va">g</span>, dt <span class="op">=</span> <span class="fl">250</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pg_carbon_operator(p, g, dt = 250):</span> could not find function "pg_carbon_operator"</span>
 <span class="r-in"><span><span class="va">step</span> <span class="op">&lt;-</span> <span class="fu"><a href="pg_carbon_step.html">pg_carbon_step</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">Cf</span>, <span class="va">s</span><span class="op">$</span><span class="va">Cs</span>, <span class="va">p</span>, <span class="va">input</span>, dt <span class="op">=</span> <span class="fl">250</span>, operator <span class="op">=</span> <span class="va">op</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pg_carbon_step(s$Cf, s$Cs, p, input, dt = 250, operator = op):</span> unused argument (operator = op)</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">step</span><span class="op">$</span><span class="va">Cs</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in step$Cs:</span> object of type 'closure' is not subsettable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] 27.98165087 20.31646012 11.50234275  5.59808465  2.63900133  1.28451747</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7]  0.64350757  0.32672645  0.16684694  0.08551621</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

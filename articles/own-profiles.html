@@ -220,13 +220,13 @@ which varies little in log units, gets 0.03.</p>
 <span>              sigma <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>soc <span class="op">=</span> <span class="fl">0.15</span>, clay <span class="op">=</span> <span class="fl">0.15</span>, ph <span class="op">=</span> <span class="fl">0.03</span>, bs <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>,</span>
 <span>              iter <span class="op">=</span> <span class="fl">150</span>, lr <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
-<span><span class="co">#&gt; &lt;pg_fit&gt; 4 parameter(s), final loss 725.2</span></span>
+<span><span class="co">#&gt; &lt;pg_fit&gt; 4 parameter(s), final loss 712.9</span></span>
 <span><span class="co">#&gt;            ks           kw           kd          cb    age initial_clay</span></span>
-<span><span class="co">#&gt; 1 0.003614921 5.793664e-06 1.699184e-05 0.006981701    250      91.0492</span></span>
-<span><span class="co">#&gt; 2 0.003614921 5.793664e-06 1.699184e-05 0.006981701  14000      91.0492</span></span>
-<span><span class="co">#&gt; 3 0.003614921 5.793664e-06 1.699184e-05 0.006981701  60000      91.0492</span></span>
-<span><span class="co">#&gt; 4 0.003614921 5.793664e-06 1.699184e-05 0.006981701 225000      91.0492</span></span>
-<span><span class="co">#&gt; 5 0.003614921 5.793664e-06 1.699184e-05 0.006981701 500000      91.0492</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 0.003424293 5.776323e-06 1.632022e-05 0.006994299    250     90.92638</span></span>
+<span><span class="co">#&gt; 2 0.003424293 5.776323e-06 1.632022e-05 0.006994299  14000     90.92638</span></span>
+<span><span class="co">#&gt; 3 0.003424293 5.776323e-06 1.632022e-05 0.006994299  60000     90.92638</span></span>
+<span><span class="co">#&gt; 4 0.003424293 5.776323e-06 1.632022e-05 0.006994299 225000     90.92638</span></span>
+<span><span class="co">#&gt; 5 0.003424293 5.776323e-06 1.632022e-05 0.006994299 500000     90.92638</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">loss</span>, type <span class="op">=</span> <span class="st">"l"</span>, log <span class="op">=</span> <span class="st">"y"</span>, xlab <span class="op">=</span> <span class="st">"Iteration"</span>, ylab <span class="op">=</span> <span class="st">"Negative log posterior"</span>,</span>
 <span>     col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
@@ -268,7 +268,7 @@ the profile. Grey: one to one.
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">estimates</span><span class="op">[</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ks"</span>, <span class="st">"kw"</span>, <span class="st">"kd"</span>, <span class="st">"cb"</span>, <span class="st">"initial_clay"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;            ks           kw           kd          cb initial_clay</span></span>
-<span><span class="co">#&gt; 1 0.003614921 5.793664e-06 1.699184e-05 0.006981701      91.0492</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 0.003424293 5.776323e-06 1.632022e-05 0.006994299     90.92638</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="a-profile-with-no-age">5. A profile with no age<a class="anchor" aria-label="anchor" href="#a-profile-with-no-age"></a>
@@ -289,7 +289,7 @@ treated as undated, with a prior of 20 kyr give or take a factor of e²
 <span>                  iter <span class="op">=</span> <span class="fl">150</span>, lr <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>estimated_kyr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">age_fit</span><span class="op">$</span><span class="va">age</span> <span class="op">/</span> <span class="fl">1000</span>, <span class="fl">1</span><span class="op">)</span>, dated_kyr <span class="op">=</span> <span class="va">sites</span><span class="op">$</span><span class="va">age</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span> <span class="op">/</span> <span class="fl">1000</span><span class="op">)</span></span>
 <span><span class="co">#&gt; estimated_kyr     dated_kyr </span></span>
-<span><span class="co">#&gt;          96.4          60.0</span></span></code></pre></div>
+<span><span class="co">#&gt;         106.2          60.0</span></span></code></pre></div>
 <p>The estimate rests on what changes with age in the fitted model: clay
 accumulates and bases leave; carbon reaches equilibrium within centuries
 and says little. Its uncertainty is large, and it is the reason the
@@ -333,11 +333,11 @@ later.
 <span>                        state <span class="op">=</span> <span class="fu"><a href="../reference/pg_initial_state.html">pg_initial_state</a></span><span class="op">(</span><span class="va">g</span>, clay <span class="op">=</span> <span class="va">clay0</span>, primary <span class="op">=</span> <span class="va">primary0</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">cf</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   profile      use age  soc_top soc_total soc_top_change    bs_top   ph_top</span></span>
-<span><span class="co">#&gt; 1       1   native 350 8.086048  9.510140       18.76296 29.941471 5.381291</span></span>
-<span><span class="co">#&gt; 2       1 cropland 350 5.061958  6.240235      -25.65305  8.606745 5.034153</span></span>
+<span><span class="co">#&gt; 1       1   native 350 8.288107  9.749981       19.48277 29.415942 5.375682</span></span>
+<span><span class="co">#&gt; 2       1 cropland 350 5.207525  6.422565      -24.92743  8.636885 5.034991</span></span>
 <span><span class="co">#&gt;   bs_top_change ph_top_change soc_top_vs_ref bs_top_vs_ref ph_top_vs_ref</span></span>
-<span><span class="co">#&gt; 1     -3.766839   -0.04037628        0.00000       0.00000     0.0000000</span></span>
-<span><span class="co">#&gt; 2    -25.101565   -0.38751411      -37.39887     -21.33473    -0.3471378</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     -3.857357   -0.04164974        0.00000       0.00000     0.0000000</span></span>
+<span><span class="co">#&gt; 2    -24.636414   -0.38234094      -37.16871     -20.77906    -0.3406912</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="classification">7. Classification<a class="anchor" aria-label="anchor" href="#classification"></a>

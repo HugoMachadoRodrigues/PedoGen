@@ -122,9 +122,9 @@ Database (Lawrence et al. 2020, Earth System Science Data 12, 61-76).</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">pg_atm14c</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1900</span>, <span class="fl">1963.5</span>, <span class="fl">2000</span>, <span class="fl">2020</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pg_atm14c(c(1900, 1963.5, 2000, 2020)):</span> could not find function "pg_atm14c"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  -2.900000 718.300000  91.200000   1.603802</span>
 <span class="r-in"><span><span class="fu">pg_atm14c</span><span class="op">(</span><span class="fl">1963.5</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"NH"</span>, <span class="st">"tropics"</span>, <span class="st">"SH"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pg_atm14c(1963.5, c("NH", "tropics", "SH")):</span> could not find function "pg_atm14c"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 718.3 474.3 330.6</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -38,10 +38,8 @@ A `[B, N]` tensor of Delta-14C (per mil); `NA` where there is no carbon.
 ``` r
 g <- pg_grid(1, 0.1)
 p <- pg_params(f_doc = 0.04, k_doc = 0.002)
-#> Error: Unknown parameter(s): f_doc, k_doc
 sim <- pg_simulate(p, g, years = 1e4, steps = 50, forcing = pg_forcing(year = 2000),
                    processes = c("carbon", "bioturbation", "radiocarbon"))
-#> Error: `processes` must be among carbon, weathering, iron_oxides, kaolinisation, gibbsite, illuviation, biocycling, leaching, carbonates, sodium, bioturbation, tillage, erosion, colour, redox, decalcification, catena.
 round(as.numeric(pg_radiocarbon(sim)))
-#> Error in pg_radiocarbon(sim): could not find function "pg_radiocarbon"
+#>  [1]  23   7  -5 -13 -18 -22 -25 -27 -29 -30
 ```

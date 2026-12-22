@@ -40,5 +40,5 @@ g <- pg_grid(1, 0.1)
 sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcing(perc = 0.6),
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 round(as.numeric(pg_ph(sim)), 2)
-#>  [1] 4.75 4.80 4.88 4.95 5.01 5.04 5.07 5.10 5.12 5.14
+#>  [1] 4.74 4.83 4.91 4.97 5.01 5.05 5.07 5.10 5.12 5.14
 ```

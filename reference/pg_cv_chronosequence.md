@@ -67,8 +67,8 @@ obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$b
 pg_cv_chronosequence(obs, ages, g, vars = "soc", fit = "ks", steps = 30, iter = 10,
                      verbose = FALSE)
 #>   profile  age var  n rmsle_model rmsle_chronofunction
-#> 1       1  500 soc 10  0.01419600           0.13595347
-#> 2       2 2000 soc 10  0.02134608           0.06797674
-#> 3       3 8000 soc 10  0.02134421           0.13595347
+#> 1       1  500 soc 10  0.01422519           0.15943477
+#> 2       2 2000 soc 10  0.02163242           0.07971738
+#> 3       3 8000 soc 10  0.02172423           0.15943477
 # }
 ```

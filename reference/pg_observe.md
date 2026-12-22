@@ -44,9 +44,9 @@ obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30
 pg_observe(sim, pg_obs_design(obs, g))
 #> $soc
 #> torch_tensor
-#>  38.6739
-#>   9.2609
-#>  32.5036
+#>  38.8144
+#>   9.1911
+#>  33.0687
 #> [ CPUDoubleType{3} ]
 #> 
 #> $clay

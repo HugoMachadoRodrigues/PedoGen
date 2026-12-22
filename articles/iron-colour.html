@@ -128,11 +128,14 @@ ilmenite) <span class="math inline">\(F_p\)</span>, and the iron of
 fast-weathering ones (volcanic glass, olivine, pyroxene) <span class="math inline">\(F_g\)</span>. Both turn into oxides in proportion
 to the weathering rate <span class="math inline">\(k_w\)</span> of the
 bulk primary minerals, exactly over a step:</p>
-<p><span class="math display">\[F_p^{n+1} =
-F_p^n\,e^{-r_\mathrm{fe}\,k_w\,\Delta t}, \qquad
-F_g^{n+1} = F_g^n\,e^{-r_\mathrm{fg}\,k_w\,\Delta t},\]</span></p>
-<p><span class="math display">\[\frac{dF_o}{dt} = y_\mathrm{fe}\,k_w P +
-r_\mathrm{fe}\,k_w F_p + r_\mathrm{fg}\,k_w F_g .\]</span></p>
+<p><span class="math display">\[
+F_p^{n+1} = F_p^n\,e^{-r_\mathrm{fe}\,k_w\,\Delta t}, \qquad
+F_g^{n+1} = F_g^n\,e^{-r_\mathrm{fg}\,k_w\,\Delta t},
+\]</span></p>
+<p><span class="math display">\[
+\frac{dF_o}{dt} = y_\mathrm{fe}\,k_w P + r_\mathrm{fe}\,k_w F_p +
+r_\mathrm{fg}\,k_w F_g .
+\]</span></p>
 <p>Iron oxides coat clay, so illuviation carries them, but they also
 coat silt and sand and cement aggregates: only a share <span class="math inline">\(f_\mathrm{mo}\)</span> (default 0.35) moves with
 the mobilised clay. Bioturbation mixes all three pools.
@@ -148,10 +151,11 @@ percolation <span class="math inline">\(q\)</span> is logistic, and it
 ripens with the soil age <span class="math inline">\(t\)</span>, because
 hematite forms slowly from ferrihydrite and at the expense of
 goethite:</p>
-<p><span class="math display">\[f_\mathrm{hm} = \frac{1 -
-e^{-t/\tau_\mathrm{hm}}}{1 + \exp\!\left[-\left(\dfrac{T -
-T_\mathrm{hm}}{3} - h_q \ln\dfrac{q}{q_\mathrm{ref}}\right)\right]}
-.\]</span></p>
+<p><span class="math display">\[
+f_\mathrm{hm} = \frac{1 - e^{-t/\tau_\mathrm{hm}}}{1 +
+\exp\!\left[-\left(\dfrac{T - T_\mathrm{hm}}{3} - h_q
+\ln\dfrac{q}{q_\mathrm{ref}}\right)\right]} .
+\]</span></p>
 <p>The defaults, calibrated on the observed hue and dithionite Fe of the
 USGS chronosequences, are <span class="math inline">\(T_\mathrm{hm}\)</span> = 14 °C, <span class="math inline">\(\tau_\mathrm{hm}\)</span> = 300 kyr and <span class="math inline">\(h_q\)</span> = 0 (these western US sites do not
 support a dryness effect: their warm sites are also their dry ones).</p>
@@ -371,12 +375,15 @@ chroma are computed from the simulated organic carbon <span class="math inline">
 <span class="math inline">\(Fe\)</span> (% Fe₂O₃). Organic matter
 darkens a soil and masks the colour of its oxides; the oxides darken it
 a little and give it its chroma, hematite more than goethite:</p>
-<p><span class="math display">\[V = v_\mathrm{dark} + (v_\mathrm{light}
-- v_\mathrm{dark})\,e^{-OC/oc_v}\,e^{-Fe/fe_v},\]</span></p>
-<p><span class="math display">\[C = c_\mathrm{dark} +
-\left[c_\mathrm{grey} + c_\mathrm{fe}\left(1 - e^{-Fe/fe_c}\right)(1 +
-a_\mathrm{red}\,\rho) - c_\mathrm{dark}\right] e^{-OC/oc_c}
-.\]</span></p>
+<p><span class="math display">\[
+V = v_\mathrm{dark} + (v_\mathrm{light} -
+v_\mathrm{dark})\,e^{-OC/oc_v}\,e^{-Fe/fe_v},
+\]</span></p>
+<p><span class="math display">\[
+C = c_\mathrm{dark} + \left[c_\mathrm{grey} + c_\mathrm{fe}\left(1 -
+e^{-Fe/fe_c}\right)(1 + a_\mathrm{red}\,\rho) - c_\mathrm{dark}\right]
+e^{-OC/oc_c} .
+\]</span></p>
 <p>The form of the oxides <span class="math inline">\(\rho\)</span> (0
 at 10YR, 1 at 10R) comes from the redness <span class="math inline">\(R\)</span> of the hue relation, <span class="math inline">\(\rho = \min(1, \max(0, \ln(R/0.3) /
 \ln(5/0.3)))\)</span>. A matrix with neither oxides nor organic matter
@@ -430,14 +437,16 @@ iron and turns grey, the redoximorphic features of hydric soils.</p>
 <code>pg_forcing(wt = , wt_amp = )</code> gives its mean depth <span class="math inline">\(z_w\)</span> and the half-range <span class="math inline">\(a\)</span> of its yearly oscillation (m). A layer
 at depth <span class="math inline">\(z\)</span> is saturated for the
 share of the year</p>
-<p><span class="math display">\[s(z) = \frac{1}{2} +
-\frac{1}{\pi}\,\arcsin\!\left(\min\!\left(1, \max\!\left(-1, \frac{z -
-z_w}{a}\right)\right)\right)\]</span></p>
+<p><span class="math display">\[
+s(z) = \frac{1}{2} + \frac{1}{\pi}\,\arcsin\!\left(\min\!\left(1,
+\max\!\left(-1, \frac{z - z_w}{a}\right)\right)\right)
+\]</span></p>
 <p>(<code><a href="../reference/pg_saturation.html">pg_saturation()</a></code>); a perched water table stands on a
 slowly permeable layer at <code>wt_base</code>, below which <span class="math inline">\(s = 0\)</span>. In the saturated part of the year
 the oxides are reduced at the rate</p>
-<p><span class="math display">\[r = k_\mathrm{red}\,A(T)\,s\,\frac{I}{I
-+ oc_\mathrm{red}},\]</span></p>
+<p><span class="math display">\[
+r = k_\mathrm{red}\,A(T)\,s\,\frac{I}{I + oc_\mathrm{red}},
+\]</span></p>
 <p>with <span class="math inline">\(A(T)\)</span> the Arrhenius factor
 of weathering and <span class="math inline">\(I\)</span> the carbon
 input of the layer (kg C m⁻³ yr⁻¹). Fe(II) moves down with the
@@ -448,9 +457,11 @@ s)\)</span>) and leaves with flowing groundwater (<span class="math inline">\(k_
 It lives days to months, so within a step its transport is at steady
 state: a source <span class="math inline">\(M\)</span> gives <span class="math inline">\(K c = M\)</span>, with <span class="math inline">\(K\)</span> the tridiagonal transport-reaction
 operator. The oxides then follow a linear system,</p>
-<p><span class="math display">\[\frac{dF_o}{dt} = Q\,F_o, \qquad
+<p><span class="math display">\[
+\frac{dF_o}{dt} = Q\,F_o, \qquad
 Q = \left(\mathrm{diag}\!\left(k_\mathrm{ox}(1 - s)\right) K^{-1} -
-I\right) \mathrm{diag}(r),\]</span></p>
+I\right) \mathrm{diag}(r),
+\]</span></p>
 <p>integrated exactly over a step, <span class="math inline">\(F_o(t +
 \Delta t) = e^{Q \Delta t}
 F_o(t)\)</span> (<code><a href="../reference/pg_redox_operator.html">pg_redox_operator()</a></code>). <span class="math inline">\(Q\)</span> has non-negative entries off the

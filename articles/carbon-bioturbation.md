@@ -19,10 +19,10 @@ Roots and litter put carbon into the soil at a rate that falls
 exponentially with depth. Layer `i`, spanning \\(\[z\_{i-1}, z_i\]\\),
 receives
 
-\\\[I_i = \frac{I\_\mathrm{tot}}{\Delta z}\\,
+\\\[ I_i = \frac{I\_\mathrm{tot}}{\Delta z}\\,
 \frac{e^{-z\_{i-1}/\lambda} - e^{-z_i/\lambda}}{\sum_j
 \left(e^{-z\_{j-1}/\lambda} - e^{-z_j/\lambda}\right)} \qquad
-\[\mathrm{kg\\,C\\,m^{-3}\\,yr^{-1}}\],\\\]
+\[\mathrm{kg\\,C\\,m^{-3}\\,yr^{-1}}\], \\\]
 
 the exponential profile integrated exactly over the layer and normalised
 over the column, so that the column receives exactly
@@ -59,19 +59,19 @@ Organic carbon is a fast pool \\(C_f\\) (litter, young organic matter)
 and a slow pool \\(C_s\\) (humus). A share \\(h\\) of the fast carbon
 that decays becomes slow carbon; the rest is respired:
 
-\\\[\frac{dC_f}{dt} = I(z) - k_f C_f, \qquad \frac{dC_s}{dt} = h\\,k_f
-C_f - k_s C_s .\\\]
+\\\[ \frac{dC_f}{dt} = I(z) - k_f C_f, \qquad \frac{dC_s}{dt} = h\\,k_f
+C_f - k_s C_s . \\\]
 
 Over a step of length \\(\Delta t\\) both pools are integrated exactly
 for a constant input, so the step may be much longer than the turnover
 time of the fast pool:
 
-\\\[C_f^{n+1} = C_f^n e^{-k_f \Delta t} + \frac{I}{k_f}\left(1 - e^{-k_f
-\Delta t}\right), \qquad S = \frac{h}{\Delta t}\left(C_f^n + I\Delta t -
-C_f^{n+1}\right),\\\]
+\\\[ C_f^{n+1} = C_f^n e^{-k_f \Delta t} + \frac{I}{k_f}\left(1 -
+e^{-k_f \Delta t}\right), \qquad S = \frac{h}{\Delta t}\left(C_f^n +
+I\Delta t - C_f^{n+1}\right), \\\]
 
-\\\[C_s^{n+1} = C_s^n e^{-k_s \Delta t} + \frac{S}{k_s}\left(1 - e^{-k_s
-\Delta t}\right).\\\]
+\\\[ C_s^{n+1} = C_s^n e^{-k_s \Delta t} + \frac{S}{k_s}\left(1 -
+e^{-k_s \Delta t}\right). \\\]
 
 \\(S\\) is the mean humification flux of the step, which keeps the
 carbon budget exact: input = change in stock + respiration.
@@ -96,16 +96,16 @@ applies one step to a batch:
 Without anything else, every layer tends to \\(C_f^\* = I/k_f\\) and
 \\(C_s^\* = h I / k_s\\), and the column to the stock
 
-\\\[C^\*\_\mathrm{tot} = I\_\mathrm{tot}\left(\frac{1}{k_f} +
-\frac{h}{k_s}\right).\\\]
+\\\[ C^\*\_\mathrm{tot} = I\_\mathrm{tot}\left(\frac{1}{k_f} +
+\frac{h}{k_s}\right). \\\]
 
 Mixing does not change this total: it moves carbon without creating or
 destroying it, and decay is the same at every depth. Starting from no
 carbon, the column total follows
 
-\\\[C_f(t) = \frac{I\_\mathrm{tot}}{k_f}\left(1 - e^{-k_f t}\right),
+\\\[ C_f(t) = \frac{I\_\mathrm{tot}}{k_f}\left(1 - e^{-k_f t}\right),
 \qquad C_s(t) = h I\_\mathrm{tot}\left\[\frac{1 - e^{-k_s t}}{k_s} -
-\frac{e^{-k_f t} - e^{-k_s t}}{k_s - k_f}\right\].\\\]
+\frac{e^{-k_f t} - e^{-k_s t}}{k_s - k_f}\right\]. \\\]
 
 The simulation reproduces it, even with steps of 50 years, a hundred
 times the turnover time of the fast pool:
@@ -158,17 +158,18 @@ see
 Earthworms, ants, termites and roots mix the soil. The model treats
 mixing as diffusion of every state variable, strongest near the surface:
 
-\\\[\frac{\partial C}{\partial t} = \frac{\partial}{\partial
+\\\[ \frac{\partial C}{\partial t} = \frac{\partial}{\partial
 z}\left(D(z)\\,\frac{\partial C}{\partial z}\right), \qquad D(z) =
-D_0\\, e^{-z/z_b},\\\]
+D_0\\, e^{-z/z_b}, \\\]
 
 with no flux through the surface or the base of the column. On the grid,
 the flux between layers \\(i\\) and \\(i+1\\) is
 \\(D\_{i+1/2}(C\_{i+1} - C_i)/\Delta z\\); with \\(k\_{i+1/2} =
 D\_{i+1/2}\Delta t/\Delta z^2\\), one backward-Euler step solves
 
-\\\[-k\_{i-1/2}\\, C\_{i-1}^{n+1} + \left(1 + k\_{i-1/2} +
-k\_{i+1/2}\right) C_i^{n+1} - k\_{i+1/2}\\, C\_{i+1}^{n+1} = C_i^n .\\\]
+\\\[ -k\_{i-1/2}\\, C\_{i-1}^{n+1} + \left(1 + k\_{i-1/2} +
+k\_{i+1/2}\right) C_i^{n+1} - k\_{i+1/2}\\, C\_{i+1}^{n+1} = C_i^n .
+\\\]
 
 The matrix \\(A\\) of this system does not change in time, so
 [`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)
@@ -265,8 +266,8 @@ each layer decays exactly. For a pool with the decay rate \\(k_i\\) and
 the source \\(s_i\\), and with \\(M\\) the exchange between layers (\\(M
 C\\) is what each layer loses to its neighbours),
 
-\\\[(e_i + k_i)\\, C_i^{n+1} + (M C^{n+1})\_i = e_i\\, C_i^n + s_i,
-\qquad e_i = \frac{k_i}{e^{k_i \Delta t} - 1} .\\\]
+\\\[ (e_i + k_i)\\, C_i^{n+1} + (M C^{n+1})\_i = e_i\\, C_i^n + s_i,
+\qquad e_i = \frac{k_i}{e^{k_i \Delta t} - 1} . \\\]
 
 Without mixing this is the exact step above; at steady state it does not
 depend on \\(\Delta t\\).
@@ -326,11 +327,24 @@ textural B horizon, as observed under intense faunal activity
 
 | name | default | unit | description |
 |:---|---:|:---|:---|
-| I_tot | 0.3000 | kg C m-2 yr-1 | Total carbon input to the column |
-| lambda | 0.1500 | m | e-folding depth of the carbon input profile |
-| kf | 0.5000 | yr-1 | Decay rate of the fast SOC pool |
-| ks | 0.0040 | yr-1 | Decay rate of the slow SOC pool |
-| h | 0.1500 | \- | Fraction of decayed fast carbon transferred to the slow pool |
-| D0 | 0.0001 | m2 yr-1 | Bioturbation diffusivity at the surface |
-| zb | 0.1500 | m | e-folding depth of bioturbation |
-| f_ag | 0.3500 | \- | Share of the slow carbon occluded in aggregates (particulate carbon; a part of the slow pool, exposed by the plough) |
+| I_tot | 0.30000 | kg C m-2 yr-1 | Total carbon input to the column |
+| lambda | 0.15000 | m | e-folding depth of the carbon input profile |
+| kf | 0.50000 | yr-1 | Decay rate of the fast SOC pool |
+| ks | 0.00400 | yr-1 | Decay rate of the slow SOC pool |
+| h | 0.15000 | \- | Fraction of decayed fast carbon transferred to the slow pool |
+| D0 | 0.00010 | m2 yr-1 | Bioturbation diffusivity at the surface |
+| zb | 0.15000 | m | e-folding depth of bioturbation |
+| f_ag | 0.35000 | \- | Share of the slow carbon occluded in aggregates (particulate carbon; a part of the slow pool, exposed by the plough) |
+| f_lit | 0.00000 | \- | Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); 0: none |
+| kz | 0.00000 | m-1 | Decrease of the decay rates with depth: kf and ks times exp(-kz z); 0: none |
+| b_clay | 0.00000 | \- | Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; 0: none |
+| f_doc | 0.00000 | \- | Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; at most 1 - h; 0: no deep pool |
+| lambda_doc | 0.30000 | m | Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc) |
+| k_doc | 0.00100 | yr-1 | Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr) |
+| c_inh | 0.00000 | kg C m-3 | Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; 0: none |
+| k_inh | 0.00010 | yr-1 | Decay rate of the inherited carbon Ci (mean residence 10 000 yr) |
+| f14_inh | 0.50000 | \- | Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr) |
+| f_min | 0.00000 | \- | Share of the carbon decomposed in the slow and deep pools that is sorbed on the clay as mineral-associated carbon, state Cm; 0: no mineral pool |
+| q_min | 0.05000 | kg C kg-1 | Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away |
+| k_min | 0.00001 | yr-1 | Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr) |
+| x_min | 0.00000 | \- | Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay |

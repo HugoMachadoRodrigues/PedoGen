@@ -22,12 +22,12 @@ minerals) dissolve at a first-order rate that depends on temperature and
 depth. A share \\(y\\) of the weathered mass becomes clay; the rest
 leaves in solution:
 
-\\\[\frac{dP}{dt} = -k_w(z, T)\\,P, \qquad
-\frac{dC_l}{dt}\Big\|\_\mathrm{w} = y\\,k_w(z, T)\\,P,\\\]
+\\\[ \frac{dP}{dt} = -k_w(z, T)\\,P, \qquad
+\frac{dC_l}{dt}\Big\|\_\mathrm{w} = y\\,k_w(z, T)\\,P, \\\]
 
-\\\[k_w(z, T) = k_w\\,\exp\\!\left\[-\frac{E_a}{R}\left(\frac{1}{T} -
+\\\[ k_w(z, T) = k_w\\,\exp\\!\left\[-\frac{E_a}{R}\left(\frac{1}{T} -
 \frac{1}{T\_\mathrm{ref}}\right)\right\] e^{-z/z_w}, \qquad
-T\_\mathrm{ref} = 283.15\\ \mathrm{K}.\\\]
+T\_\mathrm{ref} = 283.15\\ \mathrm{K}. \\\]
 
 The Arrhenius factor uses the mean annual temperature; \\(e^{-z/z_w}\\)
 stands for the water and acidity that fall off with depth. Over a step
@@ -119,14 +119,15 @@ Luvisols and Argissolos. In each step:
     through it (\\(\phi\\), the filter coefficient, m⁻¹). With \\(s =
     1 - r\\) and \\(F_0 = 0\\):
 
-\\\[F_i = s\\,(F\_{i-1} + M_i), \qquad D_i = F\_{i-1} + M_i - F_i .\\\]
+\\\[ F_i = s\\,(F\_{i-1} + M_i), \qquad D_i = F\_{i-1} + M_i - F_i .
+\\\]
 
 \\(F_i\\) is the flux leaving layer \\(i\\), \\(D_i\\) the clay
 deposited in it, and \\(F_N\\) leaves the column. Because \\(\phi\\) is
 constant, the recursion is a fixed lower-triangular map \\(F = T M\\)
 with
 
-\\\[T\_{ij} = s^{\\,i - j + 1}, \quad j \le i,\\\]
+\\\[ T\_{ij} = s^{\\,i - j + 1}, \quad j \le i, \\\]
 
 built once per simulation by
 [`pg_illuviation_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_illuviation_operator.md).
@@ -256,8 +257,8 @@ weathering dissolved and what illuviation carried below the column:
 [`c`](https://rdrr.io/r/base/c.html)`(``initial ``=`` ``m0``, now ``=`` ``num``(`[`pg_mineral_mass`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_mineral_mass.md)`(``sim``)``)``,`\
 `  dissolved ``=`` ``num``(``sim``$``dissolved``)``, clay_leached ``=`` ``num``(``sim``$``leached``)``,`\
 `  closure ``=`` ``m0`` ``-`` ``num``(`[`pg_mineral_mass`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_mineral_mass.md)`(``sim``)``)`` ``-`` ``num``(``sim``$``dissolved``)`` ``-`` ``num``(``sim``$``leached``)``)`\
-`#>      initial          now    dissolved clay_leached      closure `\
-`#> 8.000000e+02 5.887232e+02 2.030814e+02 8.195306e+00 4.204637e-12`
+`#>       initial           now     dissolved  clay_leached       closure `\
+`#>  8.000000e+02  5.887232e+02  2.030814e+02  8.195306e+00 -3.552714e-13`
 
 ## Kaolinite and gibbsite
 
@@ -266,13 +267,14 @@ follow it. Kaolinisation turns 2:1 clay (smectite, vermiculite, illite)
 into kaolinite \\(K_c\\); desilication turns kaolinite into gibbsite
 \\(G_b\\):
 
-\\\[\frac{d(C_l - K_c - G_b)}{dt} = -r_k\\,(C_l - K_c - G_b), \qquad
+\\\[ \frac{d(C_l - K_c - G_b)}{dt} = -r_k\\,(C_l - K_c - G_b), \qquad
 \frac{dK_c}{dt}\Big\|\_\mathrm{gib} = -r_g K_c, \quad \frac{dG_b}{dt} =
-0.604\\,r_g K_c,\\\]
+0.604\\,r_g K_c, \\\]
 
-\\\[r\_{k,g} =
+\\\[ r\_{k,g} =
 k\_{k,gb}\\,\exp\\!\left\[-\frac{E_a}{R}\left(\frac{1}{T} -
-\frac{1}{T\_\mathrm{ref}}\right)\right\]\frac{q}{q\_\mathrm{ref}}\\,e^{-z/z_w}.\\\]
+\frac{1}{T\_\mathrm{ref}}\right)\right\]\frac{q}{q\_\mathrm{ref}}\\,e^{-z/z_w}.
+\\\]
 
 Both share the temperature and depth dependence of weathering and grow
 with percolation, the flux that removes the silica. Gibbsite keeps 60.4
@@ -280,8 +282,8 @@ with percolation, the flux that removes the silica. Gibbsite keeps 60.4
 2 SiO₂). The Ki of the clay, its molar SiO₂/Al₂O₃ ratio, follows from
 the three minerals (2:1 clay about 4, kaolinite 2, gibbsite 0):
 
-\\\[K_i = \frac{8\\,S + 7.75\\,K_c}{2\\,S + 3.875\\,K_c + 6.41\\,G_b},
-\qquad S = C_l - K_c - G_b\\\]
+\\\[ K_i = \frac{8\\,S + 7.75\\,K_c}{2\\,S + 3.875\\,K_c + 6.41\\,G_b},
+\qquad S = C_l - K_c - G_b \\\]
 
 (mol kg⁻¹ of SiO₂ and Al₂O₃ in each mineral). Classification keys use
 it: latosolic B horizons of the SiBCS need Ki below 2.2, and some

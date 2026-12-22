@@ -121,11 +121,11 @@ the transform used to fit it, its default and unit.</p>
 <table class="table">
 <colgroup>
 <col width="3%">
-<col width="6%">
-<col width="4%">
+<col width="5%">
 <col width="3%">
-<col width="6%">
-<col width="74%">
+<col width="3%">
+<col width="4%">
+<col width="79%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">name</th>
@@ -811,6 +811,166 @@ moving up and parent material entering at the base</td>
 nitrate of the rain) that leave with the percolating water and carry
 bases out with them</td>
 </tr>
+<tr class="even">
+<td align="left">f_lit</td>
+<td align="left">carbon</td>
+<td align="left">logit</td>
+<td align="right">0.00e+00</td>
+<td align="left">-</td>
+<td align="left">Share of the carbon input that enters the surface layer
+as aboveground litter (the rest follows the roots, e-folding depth
+lambda); 0: none</td>
+</tr>
+<tr class="odd">
+<td align="left">kz</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">0.00e+00</td>
+<td align="left">m-1</td>
+<td align="left">Decrease of the decay rates with depth: kf and ks times
+exp(-kz z); 0: none</td>
+</tr>
+<tr class="even">
+<td align="left">b_clay</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">0.00e+00</td>
+<td align="left">-</td>
+<td align="left">Mineral protection: the slow decay rate ks times (clay
+/ 200 kg m-3)^-b_clay in each layer; 0: none</td>
+</tr>
+<tr class="odd">
+<td align="left">q_cap</td>
+<td align="left">capillary</td>
+<td align="left">log</td>
+<td align="right">1.00e+00</td>
+<td align="left">m yr-1</td>
+<td align="left">Capillary rise from a water table at the surface; it
+falls as exp(-wt / z_cap) with the depth of the water table</td>
+</tr>
+<tr class="even">
+<td align="left">z_cap</td>
+<td align="left">capillary</td>
+<td align="left">log</td>
+<td align="right">5.00e-01</td>
+<td align="left">m</td>
+<td align="left">e-folding depth of the capillary rise with the depth of
+the water table</td>
+</tr>
+<tr class="odd">
+<td align="left">c_gw</td>
+<td align="left">capillary</td>
+<td align="left">log</td>
+<td align="right">2.00e+01</td>
+<td align="left">molc m-3</td>
+<td align="left">Cations carried by the groundwater that rises (salts
+left where it is taken up or evaporates)</td>
+</tr>
+<tr class="even">
+<td align="left">f_gw</td>
+<td align="left">capillary</td>
+<td align="left">logit</td>
+<td align="right">5.00e-01</td>
+<td align="left">-</td>
+<td align="left">Share of sodium in the cations of the groundwater</td>
+</tr>
+<tr class="odd">
+<td align="left">f_doc</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">0.00e+00</td>
+<td align="left">-</td>
+<td align="left">Share of the decay of the fast pool leached as
+dissolved organic carbon and sorbed deeper, in the deep pool Cd; at most
+1 - h; 0: no deep pool</td>
+</tr>
+<tr class="even">
+<td align="left">lambda_doc</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">3.00e-01</td>
+<td align="left">m</td>
+<td align="left">Distance over which the dissolved organic carbon is
+sorbed as it moves down: the share left falls as exp(-distance /
+lambda_doc)</td>
+</tr>
+<tr class="odd">
+<td align="left">k_doc</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">1.00e-03</td>
+<td align="left">yr-1</td>
+<td align="left">Decay rate of the deep pool Cd of sorbed dissolved
+carbon (mean residence 1000 yr)</td>
+</tr>
+<tr class="even">
+<td align="left">c_inh</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">0.00e+00</td>
+<td align="left">kg C m-3</td>
+<td align="left">Organic carbon inherited from the parent material
+(sediment): in every layer at the start and in the parent material that
+enters the column, state Ci; 0: none</td>
+</tr>
+<tr class="odd">
+<td align="left">k_inh</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">1.00e-04</td>
+<td align="left">yr-1</td>
+<td align="left">Decay rate of the inherited carbon Ci (mean residence
+10 000 yr)</td>
+</tr>
+<tr class="even">
+<td align="left">f14_inh</td>
+<td align="left">carbon</td>
+<td align="left">logit</td>
+<td align="right">5.00e-01</td>
+<td align="left">-</td>
+<td align="left">Fraction modern of the inherited carbon when the
+sediment was deposited (0.5: a radiocarbon age of 5700 yr)</td>
+</tr>
+<tr class="odd">
+<td align="left">f_min</td>
+<td align="left">carbon</td>
+<td align="left">logit</td>
+<td align="right">0.00e+00</td>
+<td align="left">-</td>
+<td align="left">Share of the carbon decomposed in the slow and deep
+pools that is sorbed on the clay as mineral-associated carbon, state Cm;
+0: no mineral pool</td>
+</tr>
+<tr class="even">
+<td align="left">q_min</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">5.00e-02</td>
+<td align="left">kg C kg-1</td>
+<td align="left">Capacity of the clay for mineral-associated carbon: the
+share of the supply that meets occupied sites displaces what is held or,
+with x_min, is turned away</td>
+</tr>
+<tr class="odd">
+<td align="left">k_min</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">1.00e-05</td>
+<td align="left">yr-1</td>
+<td align="left">Decay rate of the mineral-associated carbon Cm (mean
+residence 100 000 yr)</td>
+</tr>
+<tr class="even">
+<td align="left">x_min</td>
+<td align="left">carbon</td>
+<td align="left">logit</td>
+<td align="right">0.00e+00</td>
+<td align="left">-</td>
+<td align="left">Share of the carbon meeting occupied sites of the clay
+that is turned away instead of displacing what is held (sorption
+hysteresis): the same stocks, older held carbon; 0: full exchange; 1:
+what is held leaves only by its decay</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -868,11 +1028,11 @@ set.</li>
 </tr>
 <tr class="odd">
 <td align="left">off</td>
-<td align="right">11</td>
+<td align="right">18</td>
 </tr>
 <tr class="even">
 <td align="left">order of magnitude</td>
-<td align="right">32</td>
+<td align="right">42</td>
 </tr>
 </tbody>
 </table>
@@ -899,8 +1059,8 @@ illuviation, biocycling) have no published equivalent.</p>
 <col width="2%">
 <col width="1%">
 <col width="2%">
-<col width="79%">
-<col width="12%">
+<col width="80%">
+<col width="11%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Parameter</th>
@@ -1804,6 +1964,219 @@ Montgomery 2007).</td>
 rejected (design.md 4.5; NEWS.md).</td>
 <td align="left">any soil (option off)</td>
 </tr>
+<tr class="even">
+<td align="left">f_lit</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (all input with the roots). Fitted on the
+KSSL pedons of California, Oregon and Washington (design.md 6.3 item 8);
+aboveground litter is a third to a half of the input of forests and
+grasslands.</td>
+<td align="left">any soil (option off)</td>
+</tr>
+<tr class="odd">
+<td align="left">kz</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (decay the same at all depths). Vertically
+resolved carbon models use an e-folding depth of decomposition of 0.5 m,
+kz = 2 m-1 (Koven et al. 2013, Biogeosciences 10:7109-7131); fitted on
+the KSSL pedons in design.md 6.3 item 8.</td>
+<td align="left">any soil (option off)</td>
+</tr>
+<tr class="even">
+<td align="left">b_clay</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (decay independent of texture). Stable carbon
+rises with clay (Hassink 1997, Plant Soil 191:77-87; the texture terms
+of Century and RothC); fitted on the KSSL pedons in design.md 6.3 item
+8.</td>
+<td align="left">any soil (option off)</td>
+</tr>
+<tr class="odd">
+<td align="left">q_cap</td>
+<td align="left">capillary</td>
+<td align="right">1.00e+00</td>
+<td align="left">order of magnitude</td>
+<td align="left">Evaporation from a water table falls steeply with its
+depth, from the evaporative demand near the surface to a few mm per year
+below 2-3 m (Gardner 1958, Soil Science 85:228-232); 1 m yr-1 is near
+the demand of a dry climate (design.md 4.9).</td>
+<td align="left">soils over a shallow water table (process capillary,
+off by default)</td>
+</tr>
+<tr class="even">
+<td align="left">z_cap</td>
+<td align="left">capillary</td>
+<td align="right">5.00e-01</td>
+<td align="left">order of magnitude</td>
+<td align="left">With q_cap: 0.14 m yr-1 from a water table at 1 m, 0.02
+at 2 m, the order of steady evaporation from loams (Gardner 1958);
+fitted on the KSSL pedons in design.md 6.3 item 9.</td>
+<td align="left">soils over a shallow water table (process capillary,
+off by default)</td>
+</tr>
+<tr class="odd">
+<td align="left">c_gw</td>
+<td align="left">capillary</td>
+<td align="right">2.00e+01</td>
+<td align="left">order of magnitude</td>
+<td align="left">20 molc m-3 is about 2 dS m-1, a slightly saline
+shallow groundwater; valley-floor groundwater of the San Joaquin Valley
+reaches several times more (design.md 4.9).</td>
+<td align="left">soils over a shallow water table (process capillary,
+off by default)</td>
+</tr>
+<tr class="even">
+<td align="left">f_gw</td>
+<td align="left">capillary</td>
+<td align="right">5.00e-01</td>
+<td align="left">order of magnitude</td>
+<td align="left">Half the cations sodium, as in saline-sodic groundwater
+of arid basins; fitted on the KSSL pedons in design.md 6.3 item 9.</td>
+<td align="left">soils over a shallow water table (process capillary,
+off by default)</td>
+</tr>
+<tr class="odd">
+<td align="left">f_doc</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (no deep pool). Dissolved organic carbon
+leaving the forest floor is of the order of 10-40 g C m-2 yr-1, a few to
+15 % of the litter input (Michalzik et al. 2001, Biogeochemistry
+52:173-205; Kalbitz et al. 2000, Soil Science 165:277-304); fitted on
+the KSSL pedons in design.md 6.3 item 10.</td>
+<td align="left">all soils (deep carbon, off by default)</td>
+</tr>
+<tr class="even">
+<td align="left">lambda_doc</td>
+<td align="left">carbon</td>
+<td align="right">3.00e-01</td>
+<td align="left">order of magnitude</td>
+<td align="left">Most dissolved organic carbon is sorbed by the mineral
+subsoil within decimetres to a metre below the forest floor (Kaiser and
+Kalbitz 2012, Soil Biology and Biochemistry 52:29-32); 0.3 m is in that
+range (design.md 4.1).</td>
+<td align="left">all soils (deep carbon, with f_doc)</td>
+</tr>
+<tr class="odd">
+<td align="left">k_doc</td>
+<td align="left">carbon</td>
+<td align="right">1.00e-03</td>
+<td align="left">order of magnitude</td>
+<td align="left">Subsoil carbon has radiocarbon ages of thousands of
+years (Trumbore 2000, Ecological Applications 10:399-411; Rumpel and
+Koegel-Knabner 2011, Plant and Soil 338:143-158); 1e-3 yr-1, a mean
+residence of 1000 yr, keeps the deep pool of the order of the slow pool
+when f_doc is a few per cent (design.md 4.1).</td>
+<td align="left">all soils (deep carbon, with f_doc)</td>
+</tr>
+<tr class="even">
+<td align="left">c_inh</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (no inherited carbon). Alluvial and eolian
+sediments carry the carbon of the soils they were eroded from, and
+buried and alluvial subsoils hold carbon thousands of years old
+(Trumbore 2000, Ecological Applications 10:399-411; Chaopricha and
+Marin-Spiotta 2014, Soil Biology and Biochemistry 69:251-264); fitted on
+the KSSL pedons and the ISRaD profiles in design.md 6.3 item 12.</td>
+<td align="left">soils on sediments: alluvium, loess, outwash (inherited
+carbon, off by default)</td>
+</tr>
+<tr class="odd">
+<td align="left">k_inh</td>
+<td align="left">carbon</td>
+<td align="right">1.00e-04</td>
+<td align="left">order of magnitude</td>
+<td align="left">Carbon that survived erosion, transport and deposition
+is the stable part of the carbon of the soils upstream; 1e-4 yr-1, a
+mean residence of 10 000 yr, between the slow pool and the inert organic
+matter of RothC, which does not decay (Falloon et al. 1998, Soil Biology
+and Biochemistry 30:1207-1211) (design.md 4.1). The regional fits take
+1.4e-5 to 5.6e-5 yr-1, and 6.6e-5 to 4.3e-4 next to the deep pool
+(design.md 6.3 item 12).</td>
+<td align="left">soils on sediments (inherited carbon, with c_inh)</td>
+</tr>
+<tr class="even">
+<td align="left">f14_inh</td>
+<td align="left">carbon</td>
+<td align="right">5.00e-01</td>
+<td align="left">order of magnitude</td>
+<td align="left">Eroded soil carbon mixes topsoil and subsoil carbon, of
+Delta-14C from about -100 to -500 per mil (Trumbore 2000); 0.5, -500 per
+mil, is the old end (design.md 4.1). The regional fits take 0.3 to 0.98,
+about the same for each parent material (design.md 6.3 item 12).</td>
+<td align="left">soils on sediments (inherited carbon, with c_inh)</td>
+</tr>
+<tr class="odd">
+<td align="left">f_min</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (no carbon held by the clay).
+Mineral-associated organic matter forms mostly from the microbial
+products of decomposition (Cotrufo et al. 2013, Global Change Biology
+19:988-995), and old soils hold their oldest carbon on their minerals
+(Torn et al. 1997, Nature 389:170-173; Masiello et al. 2004, Global
+Biogeochemical Cycles 18:GB4023); 0.1 is a start, fitted on the KSSL
+pedons and the ISRaD profiles in design.md 6.3 item 13. The regional
+fits take 0.03 to 0.27 with ages fixed at their prior and 0.002 to 0.07
+with latent ages.</td>
+<td align="left">old soils (carbon held by the clay, off by
+default)</td>
+</tr>
+<tr class="even">
+<td align="left">q_min</td>
+<td align="left">carbon</td>
+<td align="right">5.00e-02</td>
+<td align="left">order of magnitude</td>
+<td align="left">The fine fraction of soils holds at most about 0.037 kg
+C per kg of particles below 20 micrometres above a base of 4 g C per kg
+soil (Hassink 1997, Plant and Soil 191:77-87); 0.05 kg C per kg clay,
+about 1 % carbon at 300 kg m-3 of clay, is of that order (design.md
+4.1). The regional fits take 0.007 to 0.016 with fixed ages and 0.016 to
+0.039 with latent ages (design.md 6.3 item 13).</td>
+<td align="left">old soils (carbon held by the clay, with f_min)</td>
+</tr>
+<tr class="odd">
+<td align="left">k_min</td>
+<td align="left">carbon</td>
+<td align="right">1.00e-05</td>
+<td align="left">order of magnitude</td>
+<td align="left">Below 60 cm, the soils of the region older than 100 kyr
+hold carbon of Delta-14C -220 to -640 per mil (10th to 90th percentile
+of 90 horizons of the ISRaD profiles, design.md 6.3 item 12), a mean age
+of 2000 to 8500 yr for the mixture of all pools; 1e-5 yr-1, a mean
+residence of 100 000 yr, is slower than any other pool, as the old end
+of that mixture needs (design.md 4.1). The regional fits take 2.2e-5 to
+6.7e-5 yr-1 with fixed ages and 4.9e-7 to 2.1e-5 with latent ages
+(design.md 6.3 item 13).</td>
+<td align="left">old soils (carbon held by the clay, with f_min)</td>
+</tr>
+<tr class="even">
+<td align="left">x_min</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (full exchange, the model of design.md 6.3
+item 13). Organic matter sorbed on minerals is desorbed far less than it
+was sorbed (Kaiser and Guggenberger 2000, Organic Geochemistry
+31:711-725; Mikutta et al. 2007, Geochimica et Cosmochimica Acta
+71:2569-2590), so carbon that meets occupied sites is mostly turned away
+rather than exchanged. The stocks do not depend on it, only the
+radiocarbon of the held carbon; fitted on the KSSL pedons and the ISRaD
+profiles in design.md 6.3 item 15: 0.74 to 0.99 with ages fixed at their
+prior, 0.015 to 0.019 with latent ages.</td>
+<td align="left">old soils (carbon held by the clay, off by
+default)</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1959,11 +2332,12 @@ higher up, closer to the eluvial horizon.</p>
 the unconstrained parameters (and optionally the log ages), the Fisher
 information <span class="math inline">\(J^\top J/\sigma^2\)</span>, its
 eigen-decomposition, the collinearity index of Brun et al. (2001),</p>
-<p><span class="math display">\[\gamma =
-\frac{1}{\sqrt{\lambda_\mathrm{min}\left(\tilde J^\top \tilde
+<p><span class="math display">\[
+\gamma = \frac{1}{\sqrt{\lambda_\mathrm{min}\left(\tilde J^\top \tilde
 J\right)}},
 \qquad \tilde J_{\cdot k} = \frac{J_{\cdot k}}{\lVert J_{\cdot k}
-\rVert},\]</span></p>
+\rVert},
+\]</span></p>
 <p>and the posterior standard deviations and correlations under a
 Gaussian prior. A collinearity index above 10-15 means the parameters
 cannot all be told apart.</p>
@@ -2009,11 +2383,13 @@ decay <code>kf</code> and <code>ks</code>, bioturbation <code>D0</code>,
 weathering <code>kw</code>, mobilisation <code>kd</code>) enters the
 model only as a product with time. Scaling all of them by <span class="math inline">\(c\)</span> and the age by <span class="math inline">\(1/c\)</span> leaves every profile unchanged,
 exactly, also in the discrete scheme, because each step depends on <span class="math inline">\(k\,\Delta t\)</span> only:</p>
-<p><span class="math display">\[\left(\ln I_\mathrm{tot}, \ln k_f, \ln
-k_s, \ln D_0, \ln k_w, \ln k_d,\ \ln t\right)
+<p><span class="math display">\[
+\left(\ln I_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln k_d,\
+\ln t\right)
 \ \to\
 \left(\ln I_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln k_d,\
-\ln t\right) + \epsilon\,(1, 1, 1, 1, 1, 1, -1).\]</span></p>
+\ln t\right) + \epsilon\,(1, 1, 1, 1, 1, 1, -1).
+\]</span></p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"I_tot"</span>, <span class="st">"kf"</span>, <span class="st">"ks"</span>, <span class="st">"D0"</span>, <span class="st">"kw"</span>, <span class="st">"kd"</span><span class="op">)</span></span>
 <span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -2025,7 +2401,7 @@ k_s, \ln D_0, \ln k_w, \ln k_d,\ \ln t\right)
 <span><span class="va">h2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_as_horizons.html">pg_as_horizons</a></span><span class="op">(</span><span class="va">s2</span>, spc <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>max_difference_soc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">h1</span><span class="op">$</span><span class="va">soc</span> <span class="op">-</span> <span class="va">h2</span><span class="op">$</span><span class="va">soc</span><span class="op">)</span><span class="op">)</span>, max_difference_clay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">h1</span><span class="op">$</span><span class="va">clay</span> <span class="op">-</span> <span class="va">h2</span><span class="op">$</span><span class="va">clay</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  max_difference_soc max_difference_clay </span></span>
-<span><span class="co">#&gt;        7.105427e-15        1.534772e-12</span></span></code></pre></div>
+<span><span class="co">#&gt;        2.131628e-14        8.384404e-13</span></span></code></pre></div>
 <p>The fast profile at 10 kyr is the slow profile at 30 kyr, to
 rounding. In parameter space this is a null direction of the Fisher
 information, which <code><a href="../reference/pg_time_symmetry.html">pg_time_symmetry()</a></code> returns as a unit
@@ -2046,7 +2422,7 @@ eigenvalue is that direction:</p>
 <span><span class="co">#&gt; time_symmetry        -0.333     -0.333</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cosine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">v</span> <span class="op">*</span> <span class="va">sym</span><span class="op">)</span><span class="op">)</span>, smallest_eigenvalue <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">s_u</span><span class="op">$</span><span class="va">eigen</span><span class="op">$</span><span class="va">values</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;              cosine smallest_eigenvalue </span></span>
-<span><span class="co">#&gt;        1.000000e+00       -1.799753e-12</span></span></code></pre></div>
+<span><span class="co">#&gt;        1.000000e+00        4.939295e-13</span></span></code></pre></div>
 <p>From profiles alone the absolute time scale is not identifiable. One
 anchor fixes it: a known age (chronosequences, dated surfaces), one
 known rate (carbon input from net primary production), or a clock in the
@@ -2059,8 +2435,8 @@ the null direction disappears:</p>
 <span>           smallest_eigenvalue <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">s_u</span><span class="op">$</span><span class="va">eigen</span><span class="op">$</span><span class="va">values</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">s_k</span><span class="op">$</span><span class="va">eigen</span><span class="op">$</span><span class="va">values</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
 <span>           collinearity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">s_u</span><span class="op">$</span><span class="va">collinearity</span>, <span class="va">s_k</span><span class="op">$</span><span class="va">collinearity</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           case smallest_eigenvalue collinearity</span></span>
-<span><span class="co">#&gt; 1 ages unknown           -1.80e-12     6.03e+07</span></span>
-<span><span class="co">#&gt; 2   ages known            6.71e-03     8.96e+01</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 ages unknown            4.94e-13     6.71e+07</span></span>
+<span><span class="co">#&gt; 2   ages known            2.48e-02     5.26e+01</span></span></code></pre></div>
 <p>Posterior standard deviations with the ages known, relative to the
 prior (1: the profiles say nothing):</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
@@ -2079,14 +2455,14 @@ prior (1: the profiles say nothing):</p>
 </tr></thead>
 <tbody><tr class="odd">
 <td align="right">0.15</td>
-<td align="right">0.98</td>
+<td align="right">0.95</td>
+<td align="right">0.13</td>
 <td align="right">0.14</td>
-<td align="right">0.09</td>
 <td align="right">0.04</td>
-<td align="right">0.08</td>
+<td align="right">0.09</td>
 <td align="right">0</td>
 <td align="right">0.03</td>
-<td align="right">0.06</td>
+<td align="right">0.07</td>
 </tr></tbody>
 </table>
 <p><code>kf</code> stays at its prior, as the sensitivity profiles

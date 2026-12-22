@@ -104,8 +104,8 @@ step. Each layer takes the share \\(s_i \in \[0, 1\]\\) of its thickness
 that lies above \\(z\_\mathrm{till}\\) from the mean of the ploughed
 layer and keeps the rest:
 
-\\\[x_i' = (1 - s_i)\\,x_i + s_i\\,\frac{\sum_j s_j x_j}{\sum_j
-s_j}.\\\]
+\\\[ x_i' = (1 - s_i)\\,x_i + s_i\\,\frac{\sum_j s_j x_j}{\sum_j s_j}.
+\\\]
 
 The columns of the operator sum to one, so mass is conserved; it is
 piecewise linear in \\(z\_\mathrm{till}\\), hence differentiable, and
@@ -149,9 +149,9 @@ they held decays like fresh residues: in the share \\(s_i\\) of a layer
 above \\(z\_\mathrm{till}\\) it moves to the fast pool at the rate
 \\(k\_\mathrm{ag}\\),
 
-\\\[\frac{dC\_{p,i}}{dt} = f\_\mathrm{ag}\\,S_i - k_s C\_{p,i} -
+\\\[ \frac{dC\_{p,i}}{dt} = f\_\mathrm{ag}\\,S_i - k_s C\_{p,i} -
 k\_\mathrm{ag}\\,s_i\\,C\_{p,i}, \qquad \frac{dC\_{f,i}}{dt} = I_i - k_f
-C\_{f,i} + k\_\mathrm{ag}\\,s_i\\,C\_{p,i},\\\]
+C\_{f,i} + k\_\mathrm{ag}\\,s_i\\,C\_{p,i}, \\\]
 
 with \\(S_i = h\\,k_f C\_{f,i}\\) the transfer to the slow pool,
 integrated exactly over the step
@@ -201,9 +201,9 @@ The harvest removes \\(h\_\mathrm{exp}\\) molc m⁻² yr⁻¹ of Ca, Mg and K
 from the root zone, shared among the layers as the uptake of the roots
 and at most the exchangeable bases other than sodium of each layer:
 
-\\\[\frac{dB\_{x,i}}{dt}\Big\|\_\mathrm{harvest} =
+\\\[ \frac{dB\_{x,i}}{dt}\Big\|\_\mathrm{harvest} =
 -\frac{h\_\mathrm{exp}}{\Delta z}\\, \frac{e^{-z_i/z_r}}{\sum_j
-e^{-z_j/z_r}} ,\\\]
+e^{-z_j/z_r}} , \\\]
 
 recorded in the budget `bases_exported`. The cropland value, 0.19, is
 the Ca + Mg + K of 10 t ha⁻¹ of maize grain; wheat at 6 t ha⁻¹ takes
@@ -229,8 +229,8 @@ but only as far as water drains: at most the percolation \\(q\\) times
 the nitrate concentration of the drainage of fertilised maize, 15.2 mg N
 L⁻¹ (\\(c\_{\mathrm{NO_3}}\\) = 1.09 molc m⁻³; Tan et al. 2002),
 
-\\\[F_i = \mathrm{BS}\_i\\,\big(q\\,c_b + a\_\mathrm{dep} +
-\min(n\_\mathrm{NO_3},\\; q\\,c\_{\mathrm{NO_3}})\big) .\\\]
+\\\[ F_i = \mathrm{BS}\_i\\,\big(q\\,c_b + a\_\mathrm{dep} +
+\min(n\_\mathrm{NO_3},\\; q\\,c\_{\mathrm{NO_3}})\big) . \\\]
 
 Where little water drains, little nitrate leaves: at 5 mm a year 0.005
 molc m⁻² instead of 0.41.
@@ -242,8 +242,8 @@ measured from the surface, the column moves up: in a step every layer
 takes the share \\(f = e\\,\Delta t/\Delta z\\) of the layer below, the
 top of the surface layer leaves and parent material enters at the base,
 
-\\\[x_i' = (1 - f)\\,x_i + f\\,x\_{i+1}, \qquad x\_{N+1} =
-x\_\mathrm{parent} ,\\\]
+\\\[ x_i' = (1 - f)\\,x_i + f\\,x\_{i+1}, \qquad x\_{N+1} =
+x\_\mathrm{parent} , \\\]
 
 which conserves what it moves (budgets `soil_eroded` and
 `carbon_eroded`). Conventionally tilled fields erode at a median 1.54 mm
@@ -341,10 +341,10 @@ its difference from the native fork:
 
 | Land use | C 0-30 cm (kg/m2) | Change (%) | vs native (%) | BS 0-30 cm (%) | vs native | pH | vs native |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| native | 13.15 | 0.25 | 0.00 | 8.36 | 0.00 | 5.04 | 0.00 |
-| cropland | 8.30 | -36.76 | -36.91 | 4.87 | -3.48 | 4.90 | -0.14 |
-| pasture | 12.18 | -7.19 | -7.41 | 8.70 | 0.34 | 5.05 | 0.01 |
-| limed | 8.30 | -36.76 | -36.91 | 13.85 | 5.50 | 5.15 | 0.11 |
+| native | 13.21 | 0.00 | 0.00 | 8.75 | 0.00 | 5.05 | 0.00 |
+| cropland | 8.33 | -36.92 | -36.92 | 5.04 | -3.71 | 4.90 | -0.15 |
+| pasture | 12.24 | -7.38 | -7.38 | 9.10 | 0.36 | 5.06 | 0.01 |
+| limed | 8.33 | -36.92 | -36.92 | 14.01 | 5.26 | 5.15 | 0.10 |
 
 \
 [`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``cf``$``sim``, vars ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"soc_pct"``, ``"bs_pct"``, ``"ph_h2o"``)``, labels ``=`` `[`names`](https://rdrr.io/r/base/names.html)`(``uses``)``, col ``=`` ``pal``[``1``:``4``]``,`\
@@ -363,9 +363,9 @@ what is left evenly over the plough layer. The harvest takes 0.19 molc
 m⁻² of bases a year from the root zone, the potassium fertiliser returns
 0.12 and the nitrate takes bases out with the water, and the base
 saturation of the topsoil under cropland differs from the native one by
--3.5 points and its pH by -0.14. Liming adds bases directly: with 0.05
-molc m⁻² yr⁻¹ the pH of the plough layer changes by 0.11 instead of
--0.14.
+-3.7 points and its pH by -0.15. Liming adds bases directly: with 0.05
+molc m⁻² yr⁻¹ the pH of the plough layer changes by 0.1 instead of
+-0.15.
 
 ## Within the published ranges
 

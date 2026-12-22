@@ -35,5 +35,5 @@ Water-table depth (m), one per class.
 
 ``` r
 pg_drainage_water_table(1:7)
-#> Error in pg_drainage_water_table(1:7): could not find function "pg_drainage_water_table"
+#> [1] 6.0 5.0 4.0 1.5 1.0 0.5 0.2
 ```

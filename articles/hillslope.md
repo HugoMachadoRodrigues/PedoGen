@@ -50,11 +50,11 @@ percolation \\(q_b\\) over its length plus what it receives from
 upslope, leaves as interflow to its receiver; the rest percolates. The
 share rises with the gradient:
 
-\\\[f_b = f\_\mathrm{lat}\\,\frac{S_b}{S_b + 0.1} .\\\]
+\\\[ f_b = f\_\mathrm{lat}\\,\frac{S_b}{S_b + 0.1} . \\\]
 
 The lateral flow per unit contour (m² yr⁻¹) is then
 
-\\\[Q = \mathrm{diag}(f)\left(q \circ L + R\\,Q\right),\\\]
+\\\[ Q = \mathrm{diag}(f)\left(q \circ L + R\\,Q\right), \\\]
 
 one lower-triangular solve because receivers lie further down
 ([`pg_catena_water()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_catena_water.md)).
@@ -82,7 +82,7 @@ the soil water (the biocycling parameter `cb`), from layers weighted by
 \\(\ell(z) = e^{-z/z\_\mathrm{lat}}\\) (normalised over the column). A
 layer loses bases at the rate
 
-\\\[a(z) = \frac{Q\\,c_b\\,\ell(z)}{L\\,\mathrm{CEC}(z)}\\\]
+\\\[ a(z) = \frac{Q\\,c_b\\,\ell(z)}{L\\,\mathrm{CEC}(z)} \\\]
 
 and the same layer of its receiver gains them. The step is backward
 Euler in each layer, solved over the chain as one batch of triangular
@@ -133,8 +133,8 @@ gley the foot of the slope.
 `#> 1    summit            238             16            0            60`\
 `#> 2  shoulder            215            107            0            65`\
 `#> 3 backslope            234             82            0            62`\
-`#> 4 footslope            267              0          123            55`\
-`#> 5  toeslope            282              0           66            53`\
+`#> 4 footslope            267              0          123            56`\
+`#> 5  toeslope            282              0           66            54`\
 `#>   bases_alone_molc_m2`\
 `#> 1                  58`\
 `#> 2                  58`\

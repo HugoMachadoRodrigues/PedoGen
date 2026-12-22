@@ -39,9 +39,9 @@ sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50,
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 pg_cec(sim)[1, 1:4]
 #> torch_tensor
-#>  167.2693
-#>  137.3806
-#>   99.6905
-#>   72.2240
+#>  169.6464
+#>  137.1860
+#>   98.6640
+#>   71.4569
 #> [ CPUDoubleType{4} ]
 ```

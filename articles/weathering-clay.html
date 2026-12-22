@@ -120,12 +120,15 @@
 ferromagnesian minerals) dissolve at a first-order rate that depends on
 temperature and depth. A share <span class="math inline">\(y\)</span> of
 the weathered mass becomes clay; the rest leaves in solution:</p>
-<p><span class="math display">\[\frac{dP}{dt} = -k_w(z, T)\,P, \qquad
-\frac{dC_l}{dt}\Big|_\mathrm{w} = y\,k_w(z, T)\,P,\]</span></p>
-<p><span class="math display">\[k_w(z, T) =
-k_w\,\exp\!\left[-\frac{E_a}{R}\left(\frac{1}{T} -
+<p><span class="math display">\[
+\frac{dP}{dt} = -k_w(z, T)\,P, \qquad
+\frac{dC_l}{dt}\Big|_\mathrm{w} = y\,k_w(z, T)\,P,
+\]</span></p>
+<p><span class="math display">\[
+k_w(z, T) = k_w\,\exp\!\left[-\frac{E_a}{R}\left(\frac{1}{T} -
 \frac{1}{T_\mathrm{ref}}\right)\right] e^{-z/z_w},
-\qquad T_\mathrm{ref} = 283.15\ \mathrm{K}.\]</span></p>
+\qquad T_\mathrm{ref} = 283.15\ \mathrm{K}.
+\]</span></p>
 <p>The Arrhenius factor uses the mean annual temperature; <span class="math inline">\(e^{-z/z_w}\)</span> stands for the water and
 acidity that fall off with depth. Over a step the decay is exact, <span class="math inline">\(P^{n+1} = P^n e^{-k_w\Delta t}\)</span>, so long
 steps are safe. <code><a href="../reference/pg_weathering_rate.html">pg_weathering_rate()</a></code> returns <span class="math inline">\(k_w(z, T)\)</span> for every layer:</p>
@@ -229,14 +232,16 @@ layer. Each layer retains a share <span class="math inline">\(r = 1 -
 e^{-\phi\Delta z}\)</span> of what passes through it (<span class="math inline">\(\phi\)</span>, the filter coefficient, m⁻¹). With
 <span class="math inline">\(s = 1 - r\)</span> and <span class="math inline">\(F_0 = 0\)</span>:</li>
 </ol>
-<p><span class="math display">\[F_i = s\,(F_{i-1} + M_i), \qquad D_i =
-F_{i-1} + M_i - F_i .\]</span></p>
+<p><span class="math display">\[
+F_i = s\,(F_{i-1} + M_i), \qquad D_i = F_{i-1} + M_i - F_i .
+\]</span></p>
 <p><span class="math inline">\(F_i\)</span> is the flux leaving layer
 <span class="math inline">\(i\)</span>, <span class="math inline">\(D_i\)</span> the clay deposited in it, and <span class="math inline">\(F_N\)</span> leaves the column. Because <span class="math inline">\(\phi\)</span> is constant, the recursion is a
 fixed lower-triangular map <span class="math inline">\(F = T M\)</span>
 with</p>
-<p><span class="math display">\[T_{ij} = s^{\,i - j + 1}, \quad j \le
-i,\]</span></p>
+<p><span class="math display">\[
+T_{ij} = s^{\,i - j + 1}, \quad j \le i,
+\]</span></p>
 <p>built once per simulation by <code><a href="../reference/pg_illuviation_operator.html">pg_illuviation_operator()</a></code>.
 A step is then a batched matrix product: exact and mass-conserving,
 <span class="math inline">\(\sum_i D_i + F_N = \sum_i M_i\)</span>.</p>
@@ -349,8 +354,8 @@ illuviation carried below the column:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>initial <span class="op">=</span> <span class="va">m0</span>, now <span class="op">=</span> <span class="fu">num</span><span class="op">(</span><span class="fu"><a href="../reference/pg_mineral_mass.html">pg_mineral_mass</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  dissolved <span class="op">=</span> <span class="fu">num</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">dissolved</span><span class="op">)</span>, clay_leached <span class="op">=</span> <span class="fu">num</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">leached</span><span class="op">)</span>,</span>
 <span>  closure <span class="op">=</span> <span class="va">m0</span> <span class="op">-</span> <span class="fu">num</span><span class="op">(</span><span class="fu"><a href="../reference/pg_mineral_mass.html">pg_mineral_mass</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span><span class="op">)</span> <span class="op">-</span> <span class="fu">num</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">dissolved</span><span class="op">)</span> <span class="op">-</span> <span class="fu">num</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">leached</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      initial          now    dissolved clay_leached      closure </span></span>
-<span><span class="co">#&gt; 8.000000e+02 5.887232e+02 2.030814e+02 8.195306e+00 4.204637e-12</span></span></code></pre></div>
+<span><span class="co">#&gt;       initial           now     dissolved  clay_leached       closure </span></span>
+<span><span class="co">#&gt;  8.000000e+02  5.887232e+02  2.030814e+02  8.195306e+00 -3.552714e-13</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -360,22 +365,25 @@ illuviation carried below the column:</p>
 processes follow it. Kaolinisation turns 2:1 clay (smectite,
 vermiculite, illite) into kaolinite <span class="math inline">\(K_c\)</span>; desilication turns kaolinite into
 gibbsite <span class="math inline">\(G_b\)</span>:</p>
-<p><span class="math display">\[\frac{d(C_l - K_c - G_b)}{dt} =
--r_k\,(C_l - K_c - G_b), \qquad
+<p><span class="math display">\[
+\frac{d(C_l - K_c - G_b)}{dt} = -r_k\,(C_l - K_c - G_b), \qquad
 \frac{dK_c}{dt}\Big|_\mathrm{gib} = -r_g K_c, \quad
-\frac{dG_b}{dt} = 0.604\,r_g K_c,\]</span></p>
-<p><span class="math display">\[r_{k,g} =
-k_{k,gb}\,\exp\!\left[-\frac{E_a}{R}\left(\frac{1}{T} -
-\frac{1}{T_\mathrm{ref}}\right)\right]\frac{q}{q_\mathrm{ref}}\,e^{-z/z_w}.\]</span></p>
+\frac{dG_b}{dt} = 0.604\,r_g K_c,
+\]</span></p>
+<p><span class="math display">\[
+r_{k,g} = k_{k,gb}\,\exp\!\left[-\frac{E_a}{R}\left(\frac{1}{T} -
+\frac{1}{T_\mathrm{ref}}\right)\right]\frac{q}{q_\mathrm{ref}}\,e^{-z/z_w}.
+\]</span></p>
 <p>Both share the temperature and depth dependence of weathering and
 grow with percolation, the flux that removes the silica. Gibbsite keeps
 60.4 % of the mass of the kaolinite it replaces (Al₂Si₂O₅(OH)₄ → 2
 Al(OH)₃ + 2 SiO₂). The Ki of the clay, its molar SiO₂/Al₂O₃ ratio,
 follows from the three minerals (2:1 clay about 4, kaolinite 2, gibbsite
 0):</p>
-<p><span class="math display">\[K_i = \frac{8\,S + 7.75\,K_c}{2\,S +
-3.875\,K_c + 6.41\,G_b},
-\qquad S = C_l - K_c - G_b\]</span></p>
+<p><span class="math display">\[
+K_i = \frac{8\,S + 7.75\,K_c}{2\,S + 3.875\,K_c + 6.41\,G_b},
+\qquad S = C_l - K_c - G_b
+\]</span></p>
 <p>(mol kg⁻¹ of SiO₂ and Al₂O₃ in each mineral). Classification keys use
 it: latosolic B horizons of the SiBCS need Ki below 2.2, and some
 ferralic keys of the WRB below 1.7.</p>

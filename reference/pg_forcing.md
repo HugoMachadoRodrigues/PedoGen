@@ -142,5 +142,7 @@ pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
 #> [1] "pg_forcing"
 # month by month: at 0.2 m in winter, 2.5 m in summer
 pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))$wt
-#> Error in pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5,     2.5, 1.5, 0.6, 0.3)): unused argument (wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))
+#> torch_tensor
+#>  1.3500
+#> [ CPUDoubleType{1} ]
 ```

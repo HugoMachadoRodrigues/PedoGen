@@ -29,8 +29,8 @@ cuts each profile into `k` contiguous horizons of at least
 \\(i\\), it chooses the boundaries \\(0 = b_0 \< b_1 \< \dots \< b_k =
 N\\) that minimise
 
-\\\[\sum\_{j=1}^{k}\\ \sum\_{i = b\_{j-1}+1}^{b_j} \left\lVert y_i -
-\bar y_j \right\rVert^2,\\\]
+\\\[ \sum\_{j=1}^{k}\\ \sum\_{i = b\_{j-1}+1}^{b_j} \left\lVert y_i -
+\bar y_j \right\rVert^2, \\\]
 
 by dynamic programming (exact, \\(O(kN^2)\\)). Each horizon takes the
 mean of its layers, so stocks are conserved.
@@ -62,8 +62,8 @@ Figure 1. Clay of a 100 kyr profile (thin line) and its horizons for k =
 
 | horizon | top | bottom | clay_pct | soc_pct |
 |--------:|----:|-------:|---------:|--------:|
-|       1 |   0 |     45 |     3.84 |    1.74 |
-|       2 |  45 |     65 |     7.17 |    0.26 |
+|       1 |   0 |     40 |     3.69 |    1.95 |
+|       2 |  40 |     65 |     6.74 |    0.22 |
 |       3 |  65 |     90 |    14.84 |    0.04 |
 |       4 |  90 |    145 |    23.35 |    0.00 |
 |       5 | 145 |    200 |    15.44 |    0.00 |

@@ -104,9 +104,9 @@ obs <- data.frame(profile = rep(1:2, each = 3), top = rep(c(0, 20, 50), 2),
 s <- pg_sensitivity(pg_params(B = 2), obs, g, which = c("kf", "ks", "I_tot"),
                     age = c(1e3, 1e4), steps = 30)
 s
-#> <pg_sensitivity> 5 unknowns, collinearity index 81.8
-#> Smallest eigenvalue of the Fisher information: 0.00108 
+#> <pg_sensitivity> 5 unknowns, collinearity index 106
+#> Smallest eigenvalue of the Fisher information: 0.000817 
 #> Posterior sd (unconstrained scale):
 #>         kf         ks      I_tot log_age[1] log_age[2] 
-#>     30.200      1.320      2.730      1.270      0.423 
+#>     34.700      1.880      3.530      1.450      0.436 
 ```

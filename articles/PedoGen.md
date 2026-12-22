@@ -104,9 +104,9 @@ water that percolates below the root zone (m yr⁻¹).
 estimates percolation (m yr⁻¹) from precipitation `P` (mm) and
 temperature `T` with Turc’s actual evapotranspiration:
 
-\\\[\mathrm{AET} = \frac{P}{\sqrt{0.9 + P^2 / L^2}}, \qquad L = 300 +
-25\\,T + 0.05\\,T^3, \qquad q = P - \mathrm{AET} \quad
-(\mathrm{mm}).\\\]
+\\\[ \mathrm{AET} = \frac{P}{\sqrt{0.9 + P^2 / L^2}}, \qquad L = 300 +
+25\\,T + 0.05\\,T^3, \qquad q = P - \mathrm{AET} \quad (\mathrm{mm}).
+\\\]
 
 With `cv > 0` the precipitation of a year varies around its mean
 (lognormal), and the mean percolation is integrated over that spread:
@@ -177,12 +177,12 @@ of `aqp` (with `spc = TRUE` it returns a `SoilProfileCollection`):
 
 |     | id   | top | bottom | soc_pct | clay_pct |   age |
 |:----|:-----|----:|-------:|--------:|---------:|------:|
-| 121 | p004 |   0 |      5 |    2.39 |     0.97 | 3e+05 |
-| 122 | p004 |   5 |     10 |    2.33 |     0.97 | 3e+05 |
-| 123 | p004 |  10 |     15 |    2.22 |     0.99 | 3e+05 |
-| 124 | p004 |  15 |     20 |    2.05 |     1.02 | 3e+05 |
-| 125 | p004 |  20 |     25 |    1.83 |     1.06 | 3e+05 |
-| 126 | p004 |  25 |     30 |    1.57 |     1.12 | 3e+05 |
+| 121 | p004 |   0 |      5 |    3.32 |     0.97 | 3e+05 |
+| 122 | p004 |   5 |     10 |    3.06 |     0.97 | 3e+05 |
+| 123 | p004 |  10 |     15 |    2.66 |     0.99 | 3e+05 |
+| 124 | p004 |  15 |     20 |    2.18 |     1.02 | 3e+05 |
+| 125 | p004 |  20 |     25 |    1.69 |     1.06 | 3e+05 |
+| 126 | p004 |  25 |     30 |    1.24 |     1.12 | 3e+05 |
 
 Summaries of the whole profile are tensors with one value per profile:
 

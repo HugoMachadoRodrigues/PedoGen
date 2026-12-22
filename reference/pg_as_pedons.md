@@ -88,7 +88,7 @@ peds[[1]]
 #> 
 #> Site: id=p001
 #> Horizons (4):
-#> 1) - 0-40 cm clay=4.2 silt=30.0 sand=65.8 CEC=NA pH=NA OC=1.9
+#> 1) - 0-40 cm clay=4.2 silt=30.0 sand=65.8 CEC=NA pH=NA OC=2.0
 #> 2) - 40-65 cm clay=8.2 silt=30.0 sand=61.8 CEC=NA pH=NA OC=0.2
 #> 3) - 65-110 cm clay=13.6 silt=30.0 sand=56.4 CEC=NA pH=NA OC=0.0
 #> 4) - 110-150 cm clay=11.5 silt=30.0 sand=58.5 CEC=NA pH=NA OC=0.0

@@ -246,9 +246,11 @@ chronosequences.</p>
 <p>The model works in kg m⁻³ of fine earth. <code><a href="../reference/pg_harmonize.html">pg_harmonize()</a></code>
 converts mass percentages with the bulk density and the coarse
 fragments:</p>
-<p><span class="math display">\[x\ [\mathrm{kg\,m^{-3}}] = \frac{x\
-[\%]}{100}\cdot \mathrm{BD}\ [\mathrm{g\,cm^{-3}}]\cdot 1000 \cdot
-\left(1 - \frac{\mathrm{coarse}\ [\%]}{100}\right).\]</span></p>
+<p><span class="math display">\[
+x\ [\mathrm{kg\,m^{-3}}] = \frac{x\ [\%]}{100}\cdot \mathrm{BD}\
+[\mathrm{g\,cm^{-3}}]\cdot 1000 \cdot \left(1 - \frac{\mathrm{coarse}\
+[\%]}{100}\right).
+\]</span></p>
 <p>Missing bulk densities are filled with the profile median, then the
 chronosequence median, and flagged.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -369,9 +371,10 @@ chronosequence median, and flagged.</p>
 <p>Observed horizons have arbitrary depths; the model has fixed layers.
 The simulated value of a horizon is the mean of the layers it overlaps,
 weighted by the overlap:</p>
-<p><span class="math display">\[\hat x_h = \sum_i W_{hi}\, x_i, \qquad
-W_{hi} = \frac{\left|[t_h, b_h] \cap [z_{i-1}, z_i]\right|}{b_h - t_h}
-.\]</span></p>
+<p><span class="math display">\[
+\hat x_h = \sum_i W_{hi}\, x_i, \qquad
+W_{hi} = \frac{\left|[t_h, b_h] \cap [z_{i-1}, z_i]\right|}{b_h - t_h} .
+\]</span></p>
 <p>This respects the measurement support, like the equal-area spline,
 and is linear, so it is differentiable and cheap.
 <code><a href="../reference/pg_horizon_weights.html">pg_horizon_weights()</a></code> builds <span class="math inline">\(W\)</span>:</p>
@@ -402,7 +405,7 @@ values once; <code><a href="../reference/pg_observe.html">pg_observe()</a></code
 <span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_simulate.html">pg_simulate</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">g</span>, years <span class="op">=</span> <span class="fl">2e4</span>, steps <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_observe.html">pg_observe</a></span><span class="op">(</span><span class="va">sim</span>, <span class="va">d</span><span class="op">)</span>, <span class="va">num</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $soc</span></span>
-<span><span class="co">#&gt; [1] 37.558713 14.141870  1.164607</span></span>
+<span><span class="co">#&gt; [1] 40.890361 12.634235  1.084072</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $clay</span></span>
 <span><span class="co">#&gt; [1]  78.11520  99.34606 163.16779</span></span></code></pre></div>
@@ -414,10 +417,11 @@ values once; <code><a href="../reference/pg_observe.html">pg_observe()</a></code
 gradient descent (Adam). The loss is the squared error of the log
 observations, with an observation error <span class="math inline">\(\sigma\)</span>, plus Gaussian priors on the
 unconstrained parameters:</p>
-<p><span class="math display">\[\mathcal{L}(u) = \sum_{h,v}
-\frac{\left(\ln y_{hv} - \ln \hat y_{hv}(u)\right)^2}{2\sigma^2}
-+ \sum_k \frac{(u_k -
-u_{k,0})^2}{2\,\sigma_\mathrm{prior}^2}.\]</span></p>
+<p><span class="math display">\[
+\mathcal{L}(u) = \sum_{h,v} \frac{\left(\ln y_{hv} - \ln \hat
+y_{hv}(u)\right)^2}{2\sigma^2}
++ \sum_k \frac{(u_k - u_{k,0})^2}{2\,\sigma_\mathrm{prior}^2}.
+\]</span></p>
 <p>Parameters in <code>fit</code> are shared by all profiles; those in
 <code>local</code> are one per profile (with
 <code>fit_age = TRUE</code>, so is the age). <code>fit_initial</code>
@@ -487,10 +491,10 @@ new horizons with the fitted parameters, at any age:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>profile <span class="op">=</span> <span class="fl">1</span>, top <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, <span class="fl">60</span><span class="op">)</span>, bottom <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">100</span><span class="op">)</span>, soc <span class="op">=</span> <span class="cn">NA</span>, clay <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pg_predict_fit.html">pg_predict_fit</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">new</span>, <span class="va">g</span>, age <span class="op">=</span> <span class="fl">5e4</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   profile top bottom soc clay  pred_soc pred_clay</span></span>
-<span><span class="co">#&gt; 1       1   0     30  NA   NA 36.326574  112.4854</span></span>
-<span><span class="co">#&gt; 2       1  30     60  NA   NA 14.957566  149.4489</span></span>
-<span><span class="co">#&gt; 3       1  60    100  NA   NA  1.165438  262.8714</span></span></code></pre></div>
+<span><span class="co">#&gt;   profile top bottom soc clay   pred_soc pred_clay</span></span>
+<span><span class="co">#&gt; 1       1   0     30  NA   NA 43.6526208  112.4854</span></span>
+<span><span class="co">#&gt; 2       1  30     60  NA   NA  8.2495314  149.4489</span></span>
+<span><span class="co">#&gt; 3       1  60    100  NA   NA  0.6991621  262.8714</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="real-data-the-ventura-chronosequence">Real data: the Ventura chronosequence<a class="anchor" aria-label="anchor" href="#real-data-the-ventura-chronosequence"></a>

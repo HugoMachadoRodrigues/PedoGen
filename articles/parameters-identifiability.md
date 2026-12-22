@@ -103,6 +103,23 @@ its default and unit.
 | zb_zr | biocycling | log | 1.00e+00 | \- | e-folding depth of the uptake of bases by roots relative to zr, the depth of the water uptake |
 | e_rate | erosion | identity | 0.00e+00 | m yr-1 | Erosion rate: lowering of the soil surface, the column moving up and parent material entering at the base |
 | adep | leaching | identity | 0.00e+00 | molc m-2 yr-1 | Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them |
+| f_lit | carbon | logit | 0.00e+00 | \- | Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); 0: none |
+| kz | carbon | log | 0.00e+00 | m-1 | Decrease of the decay rates with depth: kf and ks times exp(-kz z); 0: none |
+| b_clay | carbon | log | 0.00e+00 | \- | Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; 0: none |
+| q_cap | capillary | log | 1.00e+00 | m yr-1 | Capillary rise from a water table at the surface; it falls as exp(-wt / z_cap) with the depth of the water table |
+| z_cap | capillary | log | 5.00e-01 | m | e-folding depth of the capillary rise with the depth of the water table |
+| c_gw | capillary | log | 2.00e+01 | molc m-3 | Cations carried by the groundwater that rises (salts left where it is taken up or evaporates) |
+| f_gw | capillary | logit | 5.00e-01 | \- | Share of sodium in the cations of the groundwater |
+| f_doc | carbon | log | 0.00e+00 | \- | Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; at most 1 - h; 0: no deep pool |
+| lambda_doc | carbon | log | 3.00e-01 | m | Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc) |
+| k_doc | carbon | log | 1.00e-03 | yr-1 | Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr) |
+| c_inh | carbon | log | 0.00e+00 | kg C m-3 | Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; 0: none |
+| k_inh | carbon | log | 1.00e-04 | yr-1 | Decay rate of the inherited carbon Ci (mean residence 10 000 yr) |
+| f14_inh | carbon | logit | 5.00e-01 | \- | Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr) |
+| f_min | carbon | logit | 0.00e+00 | \- | Share of the carbon decomposed in the slow and deep pools that is sorbed on the clay as mineral-associated carbon, state Cm; 0: no mineral pool |
+| q_min | carbon | log | 5.00e-02 | kg C kg-1 | Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away |
+| k_min | carbon | log | 1.00e-05 | yr-1 | Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr) |
+| x_min | carbon | logit | 0.00e+00 | \- | Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay |
 
 ## Where the defaults come from
 
@@ -132,8 +149,8 @@ comes from and for which soils it is appropriate:
 | fitted at one site |          2 |
 | literature         |         13 |
 | measured           |         17 |
-| off                |         11 |
-| order of magnitude |         32 |
+| off                |         18 |
+| order of magnitude |         42 |
 
 Most defaults are orders of magnitude: they make a plausible soil, and
 the rates that matter for a site are fitted (vignettes *Fitting rates to
@@ -232,6 +249,23 @@ equivalent.
 | zb_zr | biocycling | 1.00e+00 | off | Default 1: bases taken up at the depth of the water uptake. Deeper uptake fixes the Honcut pH but saturates the 3 Myr Merced topsoil (design.md 4.5, 4.6; dev/sci_roots.R). | any soil (neutral setting); larger where roots are known to take up bases deep |
 | e_rate | erosion | 0.00e+00 | off | Default 0 (no erosion). Land-use settings: tilled fields median 1.54 mm yr-1, conservation agriculture 0.082 (R/landuse.R; Montgomery 2007). | any soil (option off) |
 | adep | leaching | 0.00e+00 | off | Default 0; tested as a fix of the Honcut pH bias and rejected (design.md 4.5; NEWS.md). | any soil (option off) |
+| f_lit | carbon | 0.00e+00 | off | Default 0 (all input with the roots). Fitted on the KSSL pedons of California, Oregon and Washington (design.md 6.3 item 8); aboveground litter is a third to a half of the input of forests and grasslands. | any soil (option off) |
+| kz | carbon | 0.00e+00 | off | Default 0 (decay the same at all depths). Vertically resolved carbon models use an e-folding depth of decomposition of 0.5 m, kz = 2 m-1 (Koven et al. 2013, Biogeosciences 10:7109-7131); fitted on the KSSL pedons in design.md 6.3 item 8. | any soil (option off) |
+| b_clay | carbon | 0.00e+00 | off | Default 0 (decay independent of texture). Stable carbon rises with clay (Hassink 1997, Plant Soil 191:77-87; the texture terms of Century and RothC); fitted on the KSSL pedons in design.md 6.3 item 8. | any soil (option off) |
+| q_cap | capillary | 1.00e+00 | order of magnitude | Evaporation from a water table falls steeply with its depth, from the evaporative demand near the surface to a few mm per year below 2-3 m (Gardner 1958, Soil Science 85:228-232); 1 m yr-1 is near the demand of a dry climate (design.md 4.9). | soils over a shallow water table (process capillary, off by default) |
+| z_cap | capillary | 5.00e-01 | order of magnitude | With q_cap: 0.14 m yr-1 from a water table at 1 m, 0.02 at 2 m, the order of steady evaporation from loams (Gardner 1958); fitted on the KSSL pedons in design.md 6.3 item 9. | soils over a shallow water table (process capillary, off by default) |
+| c_gw | capillary | 2.00e+01 | order of magnitude | 20 molc m-3 is about 2 dS m-1, a slightly saline shallow groundwater; valley-floor groundwater of the San Joaquin Valley reaches several times more (design.md 4.9). | soils over a shallow water table (process capillary, off by default) |
+| f_gw | capillary | 5.00e-01 | order of magnitude | Half the cations sodium, as in saline-sodic groundwater of arid basins; fitted on the KSSL pedons in design.md 6.3 item 9. | soils over a shallow water table (process capillary, off by default) |
+| f_doc | carbon | 0.00e+00 | off | Default 0 (no deep pool). Dissolved organic carbon leaving the forest floor is of the order of 10-40 g C m-2 yr-1, a few to 15 % of the litter input (Michalzik et al. 2001, Biogeochemistry 52:173-205; Kalbitz et al. 2000, Soil Science 165:277-304); fitted on the KSSL pedons in design.md 6.3 item 10. | all soils (deep carbon, off by default) |
+| lambda_doc | carbon | 3.00e-01 | order of magnitude | Most dissolved organic carbon is sorbed by the mineral subsoil within decimetres to a metre below the forest floor (Kaiser and Kalbitz 2012, Soil Biology and Biochemistry 52:29-32); 0.3 m is in that range (design.md 4.1). | all soils (deep carbon, with f_doc) |
+| k_doc | carbon | 1.00e-03 | order of magnitude | Subsoil carbon has radiocarbon ages of thousands of years (Trumbore 2000, Ecological Applications 10:399-411; Rumpel and Koegel-Knabner 2011, Plant and Soil 338:143-158); 1e-3 yr-1, a mean residence of 1000 yr, keeps the deep pool of the order of the slow pool when f_doc is a few per cent (design.md 4.1). | all soils (deep carbon, with f_doc) |
+| c_inh | carbon | 0.00e+00 | off | Default 0 (no inherited carbon). Alluvial and eolian sediments carry the carbon of the soils they were eroded from, and buried and alluvial subsoils hold carbon thousands of years old (Trumbore 2000, Ecological Applications 10:399-411; Chaopricha and Marin-Spiotta 2014, Soil Biology and Biochemistry 69:251-264); fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 12. | soils on sediments: alluvium, loess, outwash (inherited carbon, off by default) |
+| k_inh | carbon | 1.00e-04 | order of magnitude | Carbon that survived erosion, transport and deposition is the stable part of the carbon of the soils upstream; 1e-4 yr-1, a mean residence of 10 000 yr, between the slow pool and the inert organic matter of RothC, which does not decay (Falloon et al. 1998, Soil Biology and Biochemistry 30:1207-1211) (design.md 4.1). The regional fits take 1.4e-5 to 5.6e-5 yr-1, and 6.6e-5 to 4.3e-4 next to the deep pool (design.md 6.3 item 12). | soils on sediments (inherited carbon, with c_inh) |
+| f14_inh | carbon | 5.00e-01 | order of magnitude | Eroded soil carbon mixes topsoil and subsoil carbon, of Delta-14C from about -100 to -500 per mil (Trumbore 2000); 0.5, -500 per mil, is the old end (design.md 4.1). The regional fits take 0.3 to 0.98, about the same for each parent material (design.md 6.3 item 12). | soils on sediments (inherited carbon, with c_inh) |
+| f_min | carbon | 0.00e+00 | off | Default 0 (no carbon held by the clay). Mineral-associated organic matter forms mostly from the microbial products of decomposition (Cotrufo et al. 2013, Global Change Biology 19:988-995), and old soils hold their oldest carbon on their minerals (Torn et al. 1997, Nature 389:170-173; Masiello et al. 2004, Global Biogeochemical Cycles 18:GB4023); 0.1 is a start, fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 13. The regional fits take 0.03 to 0.27 with ages fixed at their prior and 0.002 to 0.07 with latent ages. | old soils (carbon held by the clay, off by default) |
+| q_min | carbon | 5.00e-02 | order of magnitude | The fine fraction of soils holds at most about 0.037 kg C per kg of particles below 20 micrometres above a base of 4 g C per kg soil (Hassink 1997, Plant and Soil 191:77-87); 0.05 kg C per kg clay, about 1 % carbon at 300 kg m-3 of clay, is of that order (design.md 4.1). The regional fits take 0.007 to 0.016 with fixed ages and 0.016 to 0.039 with latent ages (design.md 6.3 item 13). | old soils (carbon held by the clay, with f_min) |
+| k_min | carbon | 1.00e-05 | order of magnitude | Below 60 cm, the soils of the region older than 100 kyr hold carbon of Delta-14C -220 to -640 per mil (10th to 90th percentile of 90 horizons of the ISRaD profiles, design.md 6.3 item 12), a mean age of 2000 to 8500 yr for the mixture of all pools; 1e-5 yr-1, a mean residence of 100 000 yr, is slower than any other pool, as the old end of that mixture needs (design.md 4.1). The regional fits take 2.2e-5 to 6.7e-5 yr-1 with fixed ages and 4.9e-7 to 2.1e-5 with latent ages (design.md 6.3 item 13). | old soils (carbon held by the clay, with f_min) |
+| x_min | carbon | 0.00e+00 | off | Default 0 (full exchange, the model of design.md 6.3 item 13). Organic matter sorbed on minerals is desorbed far less than it was sorbed (Kaiser and Guggenberger 2000, Organic Geochemistry 31:711-725; Mikutta et al. 2007, Geochimica et Cosmochimica Acta 71:2569-2590), so carbon that meets occupied sites is mostly turned away rather than exchanged. The stocks do not depend on it, only the radiocarbon of the held carbon; fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 15: 0.74 to 0.99 with ages fixed at their prior, 0.015 to 0.019 with latent ages. | old soils (carbon held by the clay, off by default) |
 
 ## Two scales
 
@@ -311,9 +345,9 @@ the unconstrained parameters (and optionally the log ages), the Fisher
 information \\(J^\top J/\sigma^2\\), its eigen-decomposition, the
 collinearity index of Brun et al. (2001),
 
-\\\[\gamma = \frac{1}{\sqrt{\lambda\_\mathrm{min}\left(\tilde J^\top
+\\\[ \gamma = \frac{1}{\sqrt{\lambda\_\mathrm{min}\left(\tilde J^\top
 \tilde J\right)}}, \qquad \tilde J\_{\cdot k} = \frac{J\_{\cdot
-k}}{\lVert J\_{\cdot k} \rVert},\\\]
+k}}{\lVert J\_{\cdot k} \rVert}, \\\]
 
 and the posterior standard deviations and correlations under a Gaussian
 prior. A collinearity index above 10-15 means the parameters cannot all
@@ -365,10 +399,10 @@ the age by \\(1/c\\) leaves every profile unchanged, exactly, also in
 the discrete scheme, because each step depends on \\(k\\,\Delta t\\)
 only:
 
-\\\[\left(\ln I\_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln
+\\\[ \left(\ln I\_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln
 k_d,\\ \ln t\right) \\ \to\\ \left(\ln I\_\mathrm{tot}, \ln k_f, \ln
 k_s, \ln D_0, \ln k_w, \ln k_d,\\ \ln t\right) + \epsilon\\,(1, 1, 1, 1,
-1, 1, -1).\\\]
+1, 1, -1). \\\]
 
 \
 `rates`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"I_tot"``, ``"kf"``, ``"ks"``, ``"D0"``, ``"kw"``, ``"kd"``)`\
@@ -381,7 +415,7 @@ k_s, \ln D_0, \ln k_w, \ln k_d,\\ \ln t\right) + \epsilon\\,(1, 1, 1, 1,
 `h2`` ``<-`` `[`pg_as_horizons`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)`(``s2``, spc ``=`` ``FALSE``)`\
 [`c`](https://rdrr.io/r/base/c.html)`(``max_difference_soc ``=`` `[`max`](https://rdrr.io/r/base/Extremes.html)`(`[`abs`](https://rdrr.io/r/base/MathFun.html)`(``h1``$``soc`` ``-`` ``h2``$``soc``)``)``, max_difference_clay ``=`` `[`max`](https://rdrr.io/r/base/Extremes.html)`(`[`abs`](https://rdrr.io/r/base/MathFun.html)`(``h1``$``clay`` ``-`` ``h2``$``clay``)``)``)`\
 `#>  max_difference_soc max_difference_clay `\
-`#>        7.105427e-15        1.534772e-12`
+`#>        2.131628e-14        8.384404e-13`
 
 The fast profile at 10 kyr is the slow profile at 30 kyr, to rounding.
 In parameter space this is a null direction of the Fisher information,
@@ -405,7 +439,7 @@ smallest eigenvalue is that direction:
 `#> time_symmetry        -0.333     -0.333`\
 [`c`](https://rdrr.io/r/base/c.html)`(``cosine ``=`` `[`abs`](https://rdrr.io/r/base/MathFun.html)`(`[`sum`](https://rdrr.io/r/base/sum.html)`(``v`` ``*`` ``sym``)``)``, smallest_eigenvalue ``=`` `[`min`](https://rdrr.io/r/base/Extremes.html)`(``s_u``$``eigen``$``values``)``)`\
 `#>              cosine smallest_eigenvalue `\
-`#>        1.000000e+00       -1.799753e-12`
+`#>        1.000000e+00        4.939295e-13`
 
 From profiles alone the absolute time scale is not identifiable. One
 anchor fixes it: a known age (chronosequences, dated surfaces), one
@@ -420,8 +454,8 @@ the null direction disappears:
 `           smallest_eigenvalue ``=`` `[`signif`](https://rdrr.io/r/base/Round.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(`[`min`](https://rdrr.io/r/base/Extremes.html)`(``s_u``$``eigen``$``values``)``, `[`min`](https://rdrr.io/r/base/Extremes.html)`(``s_k``$``eigen``$``values``)``)``, ``3``)``,`\
 `           collinearity ``=`` `[`signif`](https://rdrr.io/r/base/Round.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``s_u``$``collinearity``, ``s_k``$``collinearity``)``, ``3``)``)`\
 `#>           case smallest_eigenvalue collinearity`\
-`#> 1 ages unknown           -1.80e-12     6.03e+07`\
-`#> 2   ages known            6.71e-03     8.96e+01`
+`#> 1 ages unknown            4.94e-13     6.71e+07`\
+`#> 2   ages known            2.48e-02     5.26e+01`
 
 Posterior standard deviations with the ages known, relative to the prior
 (1: the profiles say nothing):
@@ -431,7 +465,7 @@ Posterior standard deviations with the ages known, relative to the prior
 
 | I_tot |   kf |   ks |   D0 |   kw |   kd | lambda |   zb |  phi |
 |------:|-----:|-----:|-----:|-----:|-----:|-------:|-----:|-----:|
-|  0.15 | 0.98 | 0.14 | 0.09 | 0.04 | 0.08 |      0 | 0.03 | 0.06 |
+|  0.15 | 0.95 | 0.13 | 0.14 | 0.04 | 0.09 |      0 | 0.03 | 0.07 |
 
 `kf` stays at its prior, as the sensitivity profiles predicted; the
 other rates are informed once the three ages are known. This is why the

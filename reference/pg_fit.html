@@ -9,11 +9,13 @@
 whole simulation. Parameters listed in fit are estimated; those also
 listed in local get one value per profile, the others are shared by all
 profiles. Profile ages are fixed (fit_age = FALSE) or estimated, one per
-profile, around a log-normal prior."><meta property="og:description" content="Maximum a posteriori estimation by gradient descent (Adam) through the
+profile, around a log-normal prior; fit_age may also hold some ages
+(dated profiles) and estimate the others."><meta property="og:description" content="Maximum a posteriori estimation by gradient descent (Adam) through the
 whole simulation. Parameters listed in fit are estimated; those also
 listed in local get one value per profile, the others are shared by all
 profiles. Profile ages are fixed (fit_age = FALSE) or estimated, one per
-profile, around a log-normal prior."><meta property="og:image" content="https://hugomachadorodrigues.github.io/PedoGen/reference/figures/logo.png"><meta property="og:image:alt" content="PedoGen package logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@Hugo_MRodrigues"><meta name="twitter:site" content="@Hugo_MRodrigues"><meta name="darkreader-lock"></head><body>
+profile, around a log-normal prior; fit_age may also hold some ages
+(dated profiles) and estimate the others."><meta property="og:image" content="https://hugomachadorodrigues.github.io/PedoGen/reference/figures/logo.png"><meta property="og:image:alt" content="PedoGen package logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@Hugo_MRodrigues"><meta name="twitter:site" content="@Hugo_MRodrigues"><meta name="darkreader-lock"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -78,7 +80,8 @@ profile, around a log-normal prior."><meta property="og:image" content="https://
 whole simulation. Parameters listed in <code>fit</code> are estimated; those also
 listed in <code>local</code> get one value per profile, the others are shared by all
 profiles. Profile ages are fixed (<code>fit_age = FALSE</code>) or estimated, one per
-profile, around a log-normal prior.</p>
+profile, around a log-normal prior; <code>fit_age</code> may also hold some ages
+(dated profiles) and estimate the others.</p>
     </div>
 
     <div class="section level2">
@@ -131,7 +134,8 @@ median and the starting point when <code>fit_age = TRUE</code>.</p></dd>
 
 
 <dt id="arg-fit-age">fit_age<a class="anchor" aria-label="anchor" href="#arg-fit-age"></a></dt>
-<dd><p>Estimate ages?</p></dd>
+<dd><p>Estimate ages? One value, or one per profile: <code>FALSE</code> holds
+the age of that profile at <code>age</code> exactly.</p></dd>
 
 
 <dt id="arg-age-sd">age_sd<a class="anchor" aria-label="anchor" href="#arg-age-sd"></a></dt>
@@ -215,10 +219,10 @@ deviation <code>prior_sd</code> (2 is weak: a factor of <code>exp(2)</code> ~ 7)
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">pg_fit</span><span class="op">(</span><span class="va">obs</span>, <span class="va">g</span>, fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kf"</span>, <span class="st">"ks"</span><span class="op">)</span>, age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">5000</span><span class="op">)</span>, steps <span class="op">=</span> <span class="fl">20</span>, iter <span class="op">=</span> <span class="fl">15</span>,</span></span>
 <span class="r-in"><span>              lr <span class="op">=</span> <span class="fl">0.1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;pg_fit&gt; 2 parameter(s), final loss 3.024</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          kf          ks  age</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.3983879 0.003164125  500</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.3983879 0.003164125 5000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;pg_fit&gt; 2 parameter(s), final loss 3.167</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          kf         ks  age</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.3973165 0.00316774  500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.3973165 0.00316774 5000</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -56,12 +56,10 @@ g <- pg_grid(2, 0.25)
 # water table at 0.5, 1 and 3 m
 f <- pg_forcing(wt = c(0.5, 1, 3), B = 3)
 x <- pg_capillary_input(pg_params(B = 3), f, g, dt = 100)
-#> Error in pg_capillary_input(pg_params(B = 3), f, g, dt = 100): could not find function "pg_capillary_input"
 round(as.numeric(x$total$sum(dim = 2)) * 0.25, 2) # molc m-2 per 100 yr
-#> Error: object 'x' not found
+#> [1] 735.76 270.67   4.96
 # at 0.3 m from January to April, at 3 m the rest of the year
 s <- pg_forcing(wt_months = rep(c(0.3, 3), c(4, 8)))
-#> Error in pg_forcing(wt_months = rep(c(0.3, 3), c(4, 8))): unused argument (wt_months = rep(c(0.3, 3), c(4, 8)))
 round(as.numeric(pg_capillary_input(pg_params(), s, g, dt = 100)$total$sum()) * 0.25, 2)
-#> Error in pg_capillary_input(pg_params(), s, g, dt = 100): could not find function "pg_capillary_input"
+#> [1] 369.18
 ```
