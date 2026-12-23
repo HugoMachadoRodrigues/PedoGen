@@ -156,6 +156,48 @@ test_that("latent ages tied by group share one shift", {
                                      list(age_group = group))), "age_sd")
 })
 
+test_that("the initial clay of the profiles set to TRUE is estimated", {
+  g <- pg_grid(1, 0.1)
+  # an old soil keeps no horizon with the clay of its parent material
+  ages <- c(2000, 100000, 30000, 1000)
+  start <- c(60, 60, 200, 100)
+  f <- pg_forcing(temp = 10, B = 4)
+  p <- pg_params(kw = 5e-5, B = 4)
+  state <- pg_initial_state(g, clay = 100, primary = 300, B = 4)
+  state$Cl <- dpl_tensor(matrix(start, 4, g$n))
+  sim <- pg_simulate(p, g, years = ages, steps = 20, forcing = f, state = state)
+  h <- pg_as_horizons(sim, spc = FALSE)
+  obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom, clay = h$clay)
+  deepest <- obs[obs$bottom == 100, ]
+  expect_gt(deepest$clay[2], 1.5 * start[2])
+  cov <- data.frame(temp = c(8, 9, 11, 12))
+  fit <- function(iter = 150, ...) {
+    pg_fit_dpl(obs, g, age = ages, site = 1:4, covariates = cov, learn = character(), shared = "kw",
+               start = pg_params(kw = 5e-5), initial = list(clay = c(100, 100, 100, 100), primary = 300),
+               fit_initial = "clay", forcing = f, steps = 20, iter = iter, ...)
+  }
+  m <- fit(fit_clay = c(TRUE, TRUE, TRUE, FALSE))
+  expect_equal(m$clay0[1:3], start[1:3], tolerance = 0.1)
+  expect_identical(m$clay0[4], 100) # held: no factor, no covariates
+  expect_length(m$net$W_clay, 1)
+
+  # new profiles: from the deepest horizon after its own weathering, and from
+  # the covariates without one
+  new <- pg_parent_clay(m, deepest[deepest$profile != 4, ], g, age = ages, covariates = cov, forcing = f)
+  expect_equal(new[1:3], start[1:3], tolerance = 0.15)
+  z <- (cov$temp[4] - m$centre) / m$scale
+  expect_equal(new[4], 100 * unname(m$initial$clay_factor * exp(m$net$W_clay * z)), tolerance = 1e-6)
+  # the clay given is the clay the profile starts from
+  q <- pg_predict_dpl(m, obs, g, age = ages, covariates = cov, initial_clay = m$clay0, forcing = f, vars = "clay")
+  expect_lt(sqrt(mean((log(q$pred_clay) - log(obs$clay))^2)), 0.05)
+
+  m0 <- fit(iter = 2)
+  expect_null(m0$clay0)
+  expect_error(pg_parent_clay(m0, deepest, g, age = ages, covariates = cov, forcing = f), "no latent parent")
+  expect_error(fit(iter = 2, fit_clay = c(TRUE, FALSE)), "one per profile")
+  expect_error(fit(iter = 2, fit_clay = TRUE, clay_sd = 0), "clay_sd")
+})
+
 test_that("pg_fit holds the ages of the profiles set to FALSE", {
   g <- pg_grid(1, 0.1)
   truth <- pg_params(B = 3L, kw = 3e-4)

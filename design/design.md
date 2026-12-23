@@ -2486,14 +2486,112 @@ What it shows:
       whether its prior is 2 or 200 kyr: the terraces at 12 kyr, the marine
       terraces at 5 kyr. They are the ages at which the model, with
       rates that also fit the dated soils, gives the clay of those pedons.
-      Why it is so little (inherited clay, erosion and burial, or priors
-      too old) is not tested.
+      The main cause is the clay they start from (item 19).
     - **Small groups run away.** The prior counts once, the data once per
       horizon: the one lake-plain pedon goes to 2-14 yr, and the flood
       plains reach 12.8 times their prior in one fold without the
       chronosequences (1.8-2.7 with them).
 
+19. **Why the old landforms look young** (2026-12-22;
+    `dev/sci_group_ages.R`; section 22 of `design/m5-regional-results.md`).
+    No new fits: the `linear_cm14xtg` fits of item 18 at their fitted
+    rates.
+    - **The start of the clay is the main cause.** A KSSL pedon starts from
+      the clay of its own deepest horizon, a chronosequence from that of
+      its youngest soil. In the dated soils the clay of the deepest horizon
+      rises with age at all four sites (slope of the logs 0.14-0.63), so in
+      an old soil it is no parent material: at Merced, beyond 200 kyr, the
+      median gain of clay is 352 kg m-3 from the youngest soil and -36 from
+      the own deepest horizon.
+    - **Twin.** Synthetic KSSL pedons made by the fitted model at the prior
+      ages. With the start known the ages of the groups come back from 2 to
+      200 kyr, also when ages and rates scatter between the pedons of a
+      group. With the own deepest horizon as the start, terraces of 50 kyr
+      come out at 13 kyr, marine terraces of 120 kyr at 4 kyr and hillslopes
+      of 20 kyr at 10 kyr; the KSSL pedons give 9, 3 and 11 kyr.
+    - **The priors are not refuted.** Over the landforms the contrast of the
+      clay (richest over surface horizon) of the KSSL pedons rises with the
+      prior age as in the dated soils (slope 0.12, 95 % interval 0.08 to
+      0.16; dated soils 0.10-0.16). The amount of clay does not (-0.01,
+      -0.06 to 0.03; dated soils 0.12-0.39), nor does the dithionite iron.
+    - **Not repaired without a refit.** With the start solved for each age,
+      so that the simulated deepest horizon has the observed clay, the
+      groups stay at 4-15 kyr and the order of the dated soils improves
+      only at Merced. The shape of the profile alone gives 1-9 kyr. The
+      rates were learned with the start of the pedons, and the fitted
+      primary minerals give at most 150-190 kg m-3 of clay, where the
+      oldest dated soils gained 190-610.
+    - **Not explained:** the flood plains (2 kyr) come out at 10 kyr, at 2
+      kyr in the twin; and why the amount of clay does not rise with the
+      landform. The sediments of the landforms differ in texture, and
+      erosion was not tested.
+
+20. **The clay of the parent material estimated** (2026-12-22; suffixes
+    `_cm14xtc`, `_cm14xtgc`; section 23 of
+    `design/m5-regional-results.md`; `dev/sci_group_ages.R`). `fit_clay` of
+    `pg_fit_dpl()` makes the initial clay of a profile an unknown: log c0 =
+    log(`initial$clay`) + a + x W + e, with a factor of the region a, the
+    soil-forming factors x and a deviation of the profile e ~ N(0,
+    `clay_sd`^2). Profiles whose parent material is known keep it. A new
+    profile starts from the most probable value given its covariates and
+    the horizons it is given (`pg_parent_clay()`).
+    - **Synthetic region** (60 undated soils on landforms of 5, 30 and 120
+      kyr, eight dated ones, four seeds). With each soil started from its
+      deepest horizon the fitted ages are 1.15-1.49, 4.4-5.2 and 2.3-2.6
+      times the truth; with the start estimated 0.86-1.07, 0.88-1.04 and
+      0.80-2.03. The error of the old rule was towards older ages here and
+      towards younger ones in the twin of item 19: its sign depends on the
+      rates.
+    - **The fits.** `_cm14xt` and `_cm14xtg` (items 17 and 18), with the
+      start of the KSSL and radiocarbon profiles estimated and the
+      chronosequences at the clay of their youngest soil. The held-out
+      pedons start from what their deepest horizon implies.
+
+    | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Delta-14C RMSE |
+    |---|---|---|---|---|---|
+    | known ages, `_cm14xt` | 0.814 | 0.623 | 0.657 | 0.948 | 135 |
+    | + start estimated (`_cm14xtc`) | 0.852 | 0.696 | 0.687 | 0.971 | 117 |
+    | one shift per group, `_cm14xtg` | 0.810 | 0.601 | 0.650 | 0.770 | 126 |
+    | + start estimated (`_cm14xtgc`) | 0.859 | 0.664 | 0.720 | 0.788 | 114 |
+    | random forest (KSSL only) | 0.748 | 0.565 | 0.634 | 1.153 | |
+
+    - **The ages move the right way, not all the way.** Hillslopes go from
+      7 to 20 kyr (prior 20), terraces from 12 to 17 (50), fan remnants
+      from 6 to 25 (100), plateaus from 9 to 32 (200). Over the nine
+      landforms with nine pedons or more the rank correlation with the
+      prior is higher in all five folds (0.07-0.68 to 0.45-0.93). Marine
+      terraces stay at 6 kyr (120), and groups of 11 to 21 pedons spread
+      by a factor of 9 to 23 over the folds.
+    - **Weathering slows down by a factor of 4 to 12** (`kw` 5.8e-5 to
+      9.7e-5 down to 5.7e-6 to 1.5e-5 yr-1 with latent ages), with more
+      primary minerals (304-375 to 376-868 kg m-3). With fixed ages the
+      fall is larger (6.9e-5 to 3.1e-4 down to 1.6e-6 to 5.8e-6).
+    - **The prediction gets worse in space** (clay +0.063, SOC +0.049, clay
+      in all five folds) **and not better in time** (clay +0.018, 95 %
+      interval over the profiles -0.075 to 0.125; SOC +0.070, -0.002 to
+      0.141). The clay improves at Honcut and Ventura and is level at
+      Merced; it gets worse at Cowlitz River (1.24 to 1.52), whose soils
+      older than 50 kyr gained 370-610 kg m-3 of clay from almost none.
+    - **Part of the loss is in the start of the new pedons.** The fit
+      informs the start of its pedons with all their horizons, a new one
+      has its deepest horizon alone, and followed it too closely (`sigma`
+      0.15). Of five values, 0.5 predicts the clay of the training pedons
+      best from their deepest horizon: with it the held-out clay is at 0.636 and the
+      SOC at 0.841, still behind the old rule.
+    - **Reading.** The deviation of a pedon has a sd of about 1 in log and
+      the factors explain about a fifth of its variance. With one horizon
+      to tell it, the estimated start probably costs the prediction more
+      than the bias of the old rule, which is learned and used in the same
+      way. For predictions `_cm14xtg` stays the
+      reference; the start is estimated where the ages and the weathering
+      are the question.
+
 **Limits.**
+- The KSSL pedons start from the clay of their own deepest horizon, which in
+  an old soil has already gained clay (item 19). Estimating the start
+  (item 20) makes the old landforms older and the weathering several times
+  slower, but predicts new pedons worse: no fit does well in both. The
+  rates and ages of every fit without it carry the bias of the start.
 - The scores in time of the variants with radiocarbon (items 11 to 16)
   at Cowlitz River and Merced had soils of these sites in training (item
   17). Only the fixed-age `_cm14x` was shown to lose nothing without them.
@@ -2540,11 +2638,11 @@ What it shows:
   sodium too.
 
 **Next.**
-- Why the old landforms come out at 4-12 kyr with the ages tied (item
-  18): the clay inherited from the parent material, erosion and burial
-  that keep the soils of old surfaces young, or the priors. And a shift
-  of each landform drawn from one shift of the region, so that groups of a
-  few pedons are held by the others.
+- A better witness of the parent material than one deep horizon (item 20):
+  the sand-to-silt ratio, which the movement of clay leaves alone, or the texture of
+  the C horizons where they were reached.
+- A shift of the age of each landform drawn from one shift of the region,
+  so that groups of a few pedons are held by the others.
 - The capacity of the clay from the short-range-order minerals (the
   oxalate extracts of 453 KSSL pedons) for the amount of the subsoil
   carbon, now that its age comes from the hysteresis; a capacity that
@@ -2799,8 +2897,10 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   sediments, the carbon held by the clay and the carbon decayed and mixed
   in one step, the sorption hysteresis of the clay, the ages of the
   radiocarbon profiles held, the chronosequences in the training set and
-  the latent ages tied by landform (items 7-18). Next: why the old
-  landforms look young, the drainage of the sodic soils.
+  the latent ages tied by landform (items 7-18); why the old landforms
+  look young (item 19) and the clay of the parent material estimated
+  (item 20). Next: a better witness of the parent material, the drainage
+  of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -3269,3 +3369,16 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   in time 0.992 to 0.770) and the same fit is the best process model for
   clay in space (0.601). The group ages are ages of the model, not dates.
   `age_group` is `NULL` by default: one age per profile, as before.
+- 2026-12-22 — The old landforms look young mainly because each KSSL pedon
+  starts from the clay of its own deepest horizon (section 6.3 item 19):
+  in the dated soils that horizon gains clay with age, and in a twin the
+  rule alone turns 50-120 kyr into 4-13 kyr. The landform priors stay: the
+  contrast of the clay follows them as it follows the known ages. The start
+  is not changed yet, because no correction at the fitted rates repaired
+  the ages: it has to be estimated with the rates.
+- 2026-12-22 — The clay of the parent material can be estimated with the
+  rates (`fit_clay` of `pg_fit_dpl()`, `pg_parent_clay()`), off by default
+  (section 6.3 item 20). On the region it makes the old landforms older and
+  weathering 4 to 12 times slower, but predicts new pedons worse in space
+  (clay 0.601 to 0.664) and no better in time. `linear_cm14xtg` stays the
+  reference for predictions.

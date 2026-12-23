@@ -436,14 +436,20 @@ pg_time_symmetry <- function(names) {
   stats::setNames(v / sqrt(sum(v^2)), names)
 }
 
+# A switch with one value for all profiles or one per profile, as one per
+# profile.
+profile_mask <- function(x, B, name) {
+  if (!is.logical(x) || anyNA(x) || !length(x) %in% c(1L, B)) {
+    stop("`", name, "` must be TRUE or FALSE, one value or one per profile.", call. = FALSE)
+  }
+  rep_len(x, B)
+}
+
 # Which profile ages are latent: `fit_age` is one value or one per profile.
 # log_age() gives the log ages of the simulation: the estimated ones where
 # latent, exactly the prior elsewhere (no gradient reaches those).
 age_mask <- function(fit_age, B) {
-  if (!is.logical(fit_age) || anyNA(fit_age) || !length(fit_age) %in% c(1L, B)) {
-    stop("`fit_age` must be TRUE or FALSE, one value or one per profile.", call. = FALSE)
-  }
-  mask <- rep_len(fit_age, B)
+  mask <- profile_mask(fit_age, B, "fit_age")
   held <- new_tensor(as.numeric(!mask)) > 0.5
   list(
     any = any(mask), mask = mask,

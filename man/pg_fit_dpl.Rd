@@ -29,6 +29,8 @@ pg_fit_dpl(
   fit_age = FALSE,
   age_sd = 1,
   age_group = NULL,
+  fit_clay = FALSE,
+  clay_sd = 1,
   seed = 1L,
   fixed = NULL,
   verbose = FALSE
@@ -100,6 +102,14 @@ the group: the same for all latent profiles of a group.}
 one shift. \code{NULL} (default) estimates one age per profile. Groups of
 the profiles with \code{fit_age = FALSE} are not used and may be \code{NA}.}
 
+\item{fit_clay}{Estimate the initial clay of each profile (latent parent
+material)? One value, or one per profile: \code{FALSE} starts that profile
+from \code{initial$clay}. \code{FALSE} for all (default) uses \code{initial$clay} times
+the global factor.}
+
+\item{clay_sd}{Prior standard deviation of the log initial clay of a
+profile around the value given by the covariates (with \code{fit_clay}).}
+
 \item{seed}{Seed for the initial weights of a hidden layer.}
 
 \item{fixed}{Parameters known for each profile, neither learned nor
@@ -115,7 +125,8 @@ A list of class \code{pg_dpl} with the fitted function (\code{intercept},
 parent-material factors, per-site parameter \code{estimates} (physical
 scale), the profile ages (\code{age}; estimated with \code{fit_age}), with
 \code{age_group} the factor on the prior ages of each group (\code{age_factor},
-named), the \code{loss} trace and the settings needed by \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}, among them the
+named), with \code{fit_clay} the initial clay of each profile (\code{clay0}, kg
+m-3), the \code{loss} trace and the settings needed by \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}, among them the
 \code{transform} of each estimated parameter (a fit saved before it was
 recorded is read with the transforms of its time).
 }
@@ -144,6 +155,19 @@ Parent material: the initial clay of each profile is \code{initial$clay}
 (e.g. measured in a young profile of its site) times a global factor;
 the initial primary-mineral content is global. Both are estimated when
 listed in \code{fit_initial}.
+
+Latent parent material: the deepest horizon of an old soil has gained clay
+of its own, so it is no measure of the clay the soil started from, and a
+soil that starts from it looks young. With \code{fit_clay = TRUE} the initial
+clay of each profile is estimated with the rates: its logarithm is that
+of \code{initial$clay} times the global factor, plus a linear function of the
+covariates (weights with prior sd \code{weight_sd}), plus a deviation of the
+profile with prior sd \code{clay_sd}. The horizons of the profile inform it
+through the simulation, after their own weathering. With one value of
+\code{fit_clay} per profile, those set to \code{FALSE} (the soils of a
+chronosequence, whose youngest member shows the parent material) start
+from \code{initial$clay} exactly. A new profile is predicted from the clay
+that \code{\link[=pg_parent_clay]{pg_parent_clay()}} estimates for it.
 
 Latent age: with \code{fit_age = TRUE} the age of each profile is estimated
 with the rates, with a Gaussian prior on its logarithm centred on \code{age}

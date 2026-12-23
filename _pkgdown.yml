@@ -138,6 +138,7 @@ reference:
   contents:
   - pg_fit_dpl
   - pg_predict_dpl
+  - pg_parent_clay
 - title: Classification and taxonomic trajectories
   contents:
   - pg_horizonate

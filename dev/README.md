@@ -84,7 +84,7 @@ independent and can go in parallel.
      3 h with `_cj14`, `_cm14` and `_cm14k`, 20 fits at a time; about
      70 min with `_cm14x`, `_cm14h` and `_cm14xh`, 10 at a time; 75 to
      100 min with `_cm14xs`, `_cm14xt`, `_cm14xsg` and `_cm14xtg`, 10 at
-     a time);
+     a time; about 1 h with `_cm14xtc` and `_cm14xtgc`, 5 at a time);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
@@ -92,15 +92,15 @@ independent and can go in parallel.
      `_chemph`, `_chemfe`, `_cz`, `_czs`, `_full`, `_geo`, `_dated`,
      `_cl`, `_clf`, `_cd`, `_cd14`, `_cdz14`, `_ci14`, `_ci14f`,
      `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`, `_cm14h`, `_cm14xh`,
-     `_cm14xs`, `_cm14xt`, `_cm14xsg`, `_cm14xtg`,
-     `_chemna`, `_chemnal`,
+     `_cm14xs`, `_cm14xt`, `_cm14xsg`, `_cm14xtg`, `_cm14xtc`,
+     `_cm14xtgc`, `_chemna`, `_chemnal`,
      `_chemcap`, `_chemgw` and `_chemwt` against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
    - `m5r_radiocarbon_eval.R` (after the `_cd`, `_cd14`, `_cdz14`,
      `_ci14`, `_ci14f`, `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`,
-     `_cm14h`, `_cm14xh`, `_cm14xs`, `_cm14xt`, `_cm14xsg` and
-     `_cm14xtg` fits): the Delta-14C of
+     `_cm14h`, `_cm14xh`, `_cm14xs`, `_cm14xt`, `_cm14xsg`,
+     `_cm14xtg`, `_cm14xtc` and `_cm14xtgc` fits): the Delta-14C of
      the ISRaD profiles by depth, the fitted deep pool, the inherited
      carbon and the carbon held by the clay.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the
@@ -153,6 +153,22 @@ independent and can go in parallel.
      `m5r_chrono.R` and `m5r_radiocarbon_eval.R`): the `_cm14xsg` and
      `_cm14xtg` fits against those with one age per pedon and with fixed
      ages.
+   - `sci_group_ages.R <part>` (after the `linear_cm14xtg` fits): why the
+     old landforms look young, without new fits. `data` and `trend`: the
+     clay of the KSSL pedons and of the dated soils against age and
+     against the clay they start from; `scan <fold> <model>`, then `ages
+     <model>` and `shape <model>`: the ages at the fitted rates;
+     `response <fold> <model>`: the clay of the model against age; `twin
+     <fold> <model>`, then `twin_table <model>`: synthetic pedons of known
+     age; `matched <fold> <model>`, then `matched_ages <model>`: the start
+     solved for each age. The parts by fold take 1 to 2 minutes each, five
+     at a time on one thread each. `start <seed>`: a synthetic region with
+     the start of the clay taken from the deepest horizon, estimated or
+     known. `refit` (after `m5r_run.R` for `linear_cm14xtgc` and
+     `known_cm14xtc`, `m5r_chrono.R` and `m5r_radiocarbon_eval.R`): the
+     regional fits with the start estimated against those before. `trust
+     <fold> <model>`, then `trust_table`: how closely the start of a new
+     pedon should follow its deepest horizon.
    - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
      fits): the sodium error by water table and groundwater salinity.
 
@@ -163,7 +179,7 @@ independent and can go in parallel.
    `m5r_chrono.R` predicts again with the step of the package, so give it
    the refitted models only: `PG_MODELS=known,linear,known_cd14,...`. The
    `_cm14x`, `_cm14h` and `_cm14xh` fits (2026-12-21) and the `_cm14xs`,
-   `_cm14xt`, `_cm14xsg` and `_cm14xtg` ones (2026-12-22) were made with
+   `_cm14xt`, `_cm14xsg`, `_cm14xtg`, `_cm14xtc` and `_cm14xtgc` ones (2026-12-22) were made with
    the same step.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on

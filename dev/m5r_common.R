@@ -40,6 +40,14 @@ subset_pedons <- function(d, i) {
   list(pedons = d$pedons[i, ], obs = obs[order(obs$profile, obs$top), ])
 }
 
+# The deepest horizon with clay of each profile: what informs the clay of its
+# parent material (pg_parent_clay()).
+deepest_clay <- function(obs) {
+  o <- obs[!is.na(obs$clay) & obs$clay > 0, c("profile", "top", "bottom", "clay")]
+  o <- o[order(o$profile, -o$top), ]
+  o[!duplicated(o$profile), ]
+}
+
 # The chronosequences that test the time, and the spatial fold of the KSSL
 # pedons around each: the fits of that fold leave it out when the
 # chronosequences are in the training set (`_cm14xs`, `_cm14xt`).
