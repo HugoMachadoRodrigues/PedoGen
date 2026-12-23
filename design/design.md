@@ -2711,6 +2711,25 @@ What it shows:
       Honcut). The old landforms do not get older.
     - **Decision.** The rates of `_cm14xtg` stay. A new pedon with silt and
       sand measured starts by layer, with b = 0.4.
+27. **What the carbon model does not know** (2026-12-23; section 30 of
+    `design/m5-regional-results.md`; `dev/sci_carbon_error.R`; no new
+    fits). Why the SOC in space stays behind the forest (0.810 against
+    0.748).
+    - **The error is that of the pedon, and the forest shares it**: 62 %
+      of the squared error is between pedons, and the mean error of a
+      pedon has a correlation of 0.89 in the two models.
+    - **Not the minerals.** The oxalate Al + Fe / 2 takes 0.005 off the
+      error (-0.028 to 0.016); its value in the deepest horizon, the
+      dithionite extracts and the P retention take off nothing.
+    - **Not the shape of the response.** A forest on the factors of the
+      model, trained on its error in the other folds, does not correct it
+      (0.799 to 0.795).
+    - **About 30 % is local**: pedons less than 1 km apart already differ
+      by a semivariance of 0.11-0.13, against 0.39-0.42 beyond 100 km.
+    - **Walkley-Black finds less carbon in the subsoil** than dry
+      combustion (same horizons: 10 % less at 60-100 cm and 17 % below,
+      medians), a bias of two thirds of the data that does not limit the
+      score: on one basis R2 does not rise.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -2762,6 +2781,9 @@ What it shows:
   clay of 100 kyr soils changes with the number of steps through the
   illuviation, and with it the carbon the clay holds (16 % at 100 kyr
   between 40 steps and steps of a few decades).
+- The SOC of two thirds of the KSSL horizons is by Walkley-Black, 10 to
+  17 % low below 60 cm against dry combustion, and about 30 % of the
+  variance of its error is between pedons less than 1 km apart (item 27).
 - Ages are measured on few pedons: the cosmogenic ages reach 27, all on
   glacial units, and map units date the deposit, not the surface.
 - Sodic soils: the seasonal water table of the soil survey and the
@@ -2778,10 +2800,11 @@ What it shows:
   at Honcut.
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
-- The capacity of the clay from the short-range-order minerals (the
-  oxalate extracts of 453 KSSL pedons) for the amount of the subsoil
-  carbon, now that its age comes from the hysteresis; a capacity that
-  fills more slowly on young soils, whose subsoils became too old.
+- Why the SOC of two of the five regions (folds 3 and 5) is predicted
+  worse than by the forest, when no factor or extract explains it (item
+  27).
+- A capacity of the clay that fills more slowly on young soils, whose
+  subsoils became too old.
 - Inherited carbon that changes with depth (the stratified carbon of
   floodplains, buried A horizons) instead of one value for the column.
 - What tells the sodic soils from their neighbours under the same rain
@@ -3553,3 +3576,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   item 26): held-out clay 0.601 to 0.562 at the rates already fitted. The
   rates learned with this start are not taken: they add nothing in space
   and lose in time (0.770 to 0.828).
+- 2026-12-23 — No capacity of the clay from the short-range-order minerals
+  (section 6.3 item 27): they follow the amount of the subsoil carbon but
+  not the error of the model (-0.005, -0.028 to 0.016). The carbon data
+  keep both methods as measured; on one basis the models rank no better.

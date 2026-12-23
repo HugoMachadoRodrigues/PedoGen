@@ -60,6 +60,33 @@ texture_change <- function(d, tex = readRDS("dev/output/m5r_texture.rds")) {
   }, 0)
 }
 
+# Row of the KSSL snapshot `h` (horizons with clay) of each horizon of `o`
+# (`pedon_key`, `top`, `bottom`, `clay_total`). The depths of m5r_data.rds
+# start at the mineral soil (the litter above is taken off) and stop at 200
+# cm: the offset of a pedon is the one shift that puts all its horizons on
+# those of the snapshot.
+snapshot_rows <- function(o, h) {
+  own <- split(seq_len(nrow(h)), h$pedon_key)
+  out <- rep(NA_integer_, nrow(o))
+  for (w in split(seq_len(nrow(o)), o$pedon_key)) {
+    x <- o[w, ]
+    r <- own[[as.character(x$pedon_key[1])]]
+    z <- h[r, c("hzn_top", "hzn_bot", "clay_total")]
+    at <- function(off) {
+      vapply(seq_len(nrow(x)), function(i) {
+        j <- which(z$hzn_top == x$top[i] + off & pmin(z$hzn_bot - off, 200) == x$bottom[i] & z$clay_total == x$clay_total[i])
+        if (length(j)) j[1] else NA_integer_
+      }, 1L)
+    }
+    for (off in unique(z$hzn_top[z$clay_total == x$clay_total[1]] - x$top[1])) {
+      j <- at(off)
+      if (!anyNA(j)) break
+    }
+    out[w] <- r[j]
+  }
+  out
+}
+
 # Log silt-to-sand ratio (% of the fine earth), and the landforms whose soils
 # have gained little clay.
 log_silt_sand <- function(silt, sand) log(pmax(silt, 0.5) / pmax(sand, 0.5))

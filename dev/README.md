@@ -200,6 +200,10 @@ independent and can go in parallel.
      silt-to-sand ratio. `slope`, then `predict <fold> <model>`, the folds
      in parallel (one to two minutes each), and `table <model>`; `refit`
      after the `linear_cm14xtgr` fits and `predict` for them.
+   - `sci_carbon_error.R <part>` (after `m5r_baselines.R` and the
+     `linear_cm14xtg` fits): what the error of the held-out carbon follows.
+     `data`, then `error`, `causes`, `method` and `response`, in parallel
+     (under a minute each).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,
