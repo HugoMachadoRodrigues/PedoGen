@@ -57,9 +57,11 @@ row per site (S rows). Columns are standardised internally.}
 
 \item{climate}{Use covariates? \code{FALSE} gives the global-physics baseline.}
 
-\item{initial}{Parent material: \code{clay} (length 1 or B) and \code{primary}
-(length 1), kg m-3, and optionally \code{iron} (length 1 or B), the iron
-oxides inherited from it (as Fe, kg m-3; not fitted).}
+\item{initial}{Parent material: \code{clay} (length 1 or B; or, for a layered
+sediment, a matrix with one row per profile and one column per layer of
+\code{grid}, not with \code{fit_clay}) and \code{primary} (length 1), kg m-3, and
+optionally \code{iron} (length 1 or B), the iron oxides inherited from it
+(as Fe, kg m-3; not fitted).}
 
 \item{fit_initial}{Parent-material quantities to estimate (\code{"clay"},
 \code{"primary"}), shared by all profiles (one parent material per fit), with

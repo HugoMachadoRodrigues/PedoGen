@@ -279,3 +279,32 @@ test_that("a fit made before the log scale of kz predicts as it did", {
   expect_equal(predict3(old), predict3(m), tolerance = 1e-10)
   expect_false(isTRUE(all.equal(predict3(old), predict3(utils::modifyList(old, list(transform = m$transform))))))
 })
+
+test_that("the parent material can change with depth", {
+  g <- pg_grid(1, 0.1)
+  layers <- rbind(rep(c(60, 180), each = 5), rep(c(200, 90), each = 5))
+  f <- pg_forcing(temp = 10, B = 2)
+  sim <- pg_simulate(pg_params(kw = 1e-4, B = 2), g, years = c(2000, 8000), steps = 20, forcing = f,
+                     state = utils::modifyList(pg_initial_state(g, clay = 100, primary = 300, B = 2),
+                                               list(Cl = dpl_tensor(layers))))
+  hz <- data.frame(top = c(0, 20, 50, 80), bottom = c(20, 50, 80, 100))
+  obs <- do.call(rbind, lapply(1:2, function(b) cbind(profile = b, hz)))
+  obs$clay <- as.numeric(torch::as_array(pg_observe(sim, pg_obs_design(cbind(obs, clay = 1), g))$clay))
+  fit <- function(clay, ...) {
+    pg_fit_dpl(obs, g, age = c(2000, 8000), site = 1:2, covariates = data.frame(x = 1:2), learn = character(),
+               shared = "kw", climate = FALSE, fit_initial = character(), initial = list(clay = clay, primary = 300),
+               forcing = f, steps = 20, iter = 150, ...)
+  }
+  m <- fit(layers)
+  expect_equal(m$estimates$kw[1], 1e-4, tolerance = 0.02)
+  predict <- function(clay) {
+    pg_predict_dpl(m, obs, g, age = c(2000, 8000), covariates = data.frame(x = 1:2), initial_clay = clay,
+                   forcing = f, vars = "clay")$pred_clay
+  }
+  expect_equal(predict(layers), obs$clay, tolerance = 0.01)
+  # one value for the column, as a vector or repeated over the layers
+  expect_equal(predict(c(60, 200)), predict(matrix(c(60, 200), 2, g$n)), tolerance = 1e-12)
+  expect_error(predict(layers[, -1]), "one column per layer")
+  expect_error(predict(-layers), "non-negative")
+  expect_error(fit(layers, fit_clay = TRUE), "cannot be combined")
+})

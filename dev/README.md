@@ -195,6 +195,11 @@ independent and can go in parallel.
      fits. `errors` measures the errors of the inputs; then `predict`,
      `scatter` and `shrink <fold> <model>`, the folds in parallel (a few
      minutes each), and `table`, `scatter_table` and `shrink_table`.
+   - `sci_layered_parent.R <part>` (after `sci_parent_texture.R data` and
+     the `linear_cm14xtg` fits): the clay each layer starts from by its
+     silt-to-sand ratio. `slope`, then `predict <fold> <model>`, the folds
+     in parallel (one to two minutes each), and `table <model>`; `refit`
+     after the `linear_cm14xtgr` fits and `predict` for them.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

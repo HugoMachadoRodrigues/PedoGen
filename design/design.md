@@ -2694,16 +2694,36 @@ What it shows:
     - **Decision.** The ESP of a new pedon is read as this average, not at
       single values. No new variant.
 
+26. **A parent material that changes with depth** (2026-12-23; section 29
+    of `design/m5-regional-results.md`; `dev/sci_layered_parent.R`,
+    `_cm14xtgr`). Each layer starts from the clay of the deepest horizon
+    times exp(b (r - r_deep)), r the log silt-to-sand ratio of the horizon
+    at its depth. `initial$clay` of `pg_fit_dpl()` and `initial_clay` of
+    `pg_predict_dpl()` take a matrix, one column per layer.
+    - **The slope is one of the sediment:** 0.41 within the profiles, the
+      same on young landforms (0.40) and on uniform and layered profiles.
+    - **New pedons are predicted better at the same rates:** clay 0.601 to
+      0.562, and 0.730 to 0.634 in the most layered third, with b at the
+      slope of the data. That is level with the forest that does not know
+      the ratio (0.565); given the ratio, the forest has 0.470.
+    - **The rates learned with this start add nothing in space** (-0.003,
+      -0.018 to 0.016) and lose in time (clay 0.770 to 0.828, mostly at
+      Honcut). The old landforms do not get older.
+    - **Decision.** The rates of `_cm14xtg` stay. A new pedon with silt and
+      sand measured starts by layer, with b = 0.4.
+
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
   an old soil has already gained clay (item 19). Estimating the start
   (item 20) makes the old landforms older and the weathering several times
   slower, but predicts new pedons worse: no fit does well in both. The
   rates and ages of every fit without it carry the bias of the start.
-- One parent material for the whole column: the clay of layered profiles,
-  by the change of their silt-to-sand ratio, is predicted worst by every
+- One parent material for the whole column where silt and sand are not
+  measured: the clay of layered profiles is then predicted worst by every
   model (item 21), whatever the profiles the rates are learned on
-  (item 22).
+  (item 22). Where they are, the start by layer takes away most of the
+  difference (item 26), but the primary minerals still start from one
+  value.
 - The scores in time of the variants with radiocarbon (items 11 to 16)
   at Cowlitz River and Merced had soils of these sites in training (item
   17). Only the fixed-age `_cm14x` was shown to lose nothing without them.
@@ -2753,9 +2773,9 @@ What it shows:
   class the model hardly tells the sodic soils from the others (item 25).
 
 **Next.**
-- A parent material that changes with depth for the layered profiles
-  (items 21 to 23): the deepest horizon, its silt-to-sand ratio and the C
-  horizon were all tried as one start for the whole column.
+- Primary minerals that change with the sediment too, as the clay now
+  does (item 26), and why the rates learned with the start by layer lose
+  at Honcut.
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
 - The capacity of the clay from the short-range-order minerals (the
@@ -3018,8 +3038,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   (item 20); the silt-to-sand ratio as its witness (item 21) and the
   rates learned on uniform profiles (item 22); the C horizon (item 23);
   drainage and gypsum of the sodic soils (item 24); the sodium averaged
-  over the uncertainty of its inputs (item 25). Next: what tells the sodic
-  soils from their neighbours under the same rain.
+  over the uncertainty of its inputs (item 25); a parent material that
+  changes with depth (item 26). Next: what tells the sodic soils from
+  their neighbours under the same rain.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -3526,3 +3547,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   values (section 6.3 item 25): 1.35 to 1.23 and 1.41 to 1.27, level with
   the mean of the other folds. The rates do not change. The groundwater,
   the least known input, hardly matters; the rain and the age do.
+- 2026-12-23 — The clay of the parent material can change with depth
+  (`initial$clay` and `initial_clay` by layer), and a pedon with silt and
+  sand measured starts by layer from its silt-to-sand ratio (section 6.3
+  item 26): held-out clay 0.601 to 0.562 at the rates already fitted. The
+  rates learned with this start are not taken: they add nothing in space
+  and lose in time (0.770 to 0.828).
