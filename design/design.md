@@ -2426,6 +2426,73 @@ What it shows:
       hysteresis (`x_min` 0.74, 0.34 in the control); with the
       chronosequences it joins the others (0.96-0.99 in all five).
 
+18. **Latent ages tied by landform** (2026-12-22; suffixes `_cm14xsg`,
+    `_cm14xtg`; section 21 of `design/m5-regional-results.md`;
+    `dev/sci_tied_ages.R`). The dated chronosequences did not set the time
+    scale while each KSSL pedon had an age of its own (item 17).
+    `age_group` of `pg_fit_dpl()` gives the latent profiles of a group one
+    shift s_g of the log age, log t_b = log t_b0 + s_g, with s_g ~ N(0,
+    `age_sd`^2) counted once per group; the ages within a group keep the
+    ratios of their priors. The factors exp(s_g) are returned
+    (`age_factor`), because the rates were learned at the shifted ages and
+    a new pedon has to be predicted there.
+    - **Twin** (40 undated soils around 20 kyr with a prior of 60 kyr, six
+      dated soils, errors the model does not explain; four seeds). With one
+      age per profile `kw` comes out at 1.22-1.95 times the truth and the
+      ages scatter by 0.82-1.15 in log; with one shift `kw` is at
+      0.74-1.05, the age of the group at 18.6-24.9 kyr (truth 19.4-23.7)
+      and the scatter at 0.42-0.56, that of the true ages.
+    - **The fits.** `_cm14xs` and `_cm14xt` (item 17) with the KSSL pedons
+      and the undated radiocarbon profiles tied by the group that gives
+      them their prior (landform, else parent material).
+
+    | Model | Space: SOC | Space: clay | Time: SOC | Time: clay | Delta-14C RMSE |
+    |---|---|---|---|---|---|
+    | known ages, `_cm14xs` | 0.819 | 0.616 | 0.665 | 1.055 | 140 |
+    | + chronosequences (`_cm14xt`) | 0.814 | 0.623 | 0.657 | 0.948 | 135 |
+    | one age per pedon, `_cm14xs` | 0.918 | 0.699 | 0.800 | 0.899 | 133 |
+    | + chronosequences (`_cm14xt`) | 0.899 | 0.705 | 0.799 | 0.903 | 126 |
+    | one shift per group, `_cm14xsg` | 0.808 | 0.601 | 0.688 | 0.992 | 134 |
+    | + chronosequences (`_cm14xtg`) | 0.810 | 0.601 | 0.650 | 0.770 | 126 |
+    | random forest (KSSL only) | 0.748 | 0.565 | 0.634 | 1.153 | |
+
+    - **Tied, the dated soils anchor the rates.** The chronosequences now
+      improve the clay in time at all four sites, 0.992 to 0.770
+      (difference -0.222, 95 % interval over the profiles -0.268 to
+      -0.167; 48 of 61 profiles), twice the gain with fixed ages, and the
+      carbon by 0.038 (0.016 to 0.060). The weathering rate `kw` spans
+      5.8e-5 to 9.7e-5 over the folds (1.2e-4 to 4.5e-4 without them).
+      Without dated soils the tie does not help the clay in time: 0.992
+      against 0.899 with one age per pedon.
+    - **One model for space and time.** `linear_cm14xtg` is the best or
+      level with the best of these process models in both, where the fits
+      before did well in one of them (decision log, 2026-12-15). In space
+      its clay error is below that of the fixed ages in all five folds; the
+      forest stays ahead (0.748 and 0.565). In time it is level with the
+      forest for carbon (0.650 against 0.634) and ahead of it for clay.
+    - **Part of the old loss in space was in the prediction.** The fits
+      with one age per pedon learn their rates at about 0.4 of the prior
+      ages, and the held-out pedons were predicted at the prior itself. At
+      the mean shift of their group, without a refit, the clay goes from
+      0.699 to 0.642 and 0.705 to 0.645; the carbon gets worse (0.918 to
+      0.953, 0.899 to 0.910). The scores in space of all latent-age fits
+      before this item carry that inconsistency.
+    - **The clay pool behaves as with fixed ages**: hysteresis on (`x_min`
+      0.94-0.99, 0.02-0.03 with one age per pedon) and a capacity of
+      0.006-0.014 kg C kg-1 (0.021-0.036). Subsoils of Merced left out are
+      less too old (-142 to -189 per mil against -244 to -319).
+    - **The group ages are not dates.** With the chronosequences the median
+      factors put every group with more than one pedon at 4 to 12 kyr,
+      whether its prior is 2 or 200 kyr: the terraces at 12 kyr, the marine
+      terraces at 5 kyr. They are the ages at which the model, with
+      rates that also fit the dated soils, gives the clay of those pedons.
+      Why it is so little (inherited clay, erosion and burial, or priors
+      too old) is not tested.
+    - **Small groups run away.** The prior counts once, the data once per
+      horizon: the one lake-plain pedon goes to 2-14 yr, and the flood
+      plains reach 12.8 times their prior in one fold without the
+      chronosequences (1.8-2.7 with them).
+
 **Limits.**
 - The scores in time of the variants with radiocarbon (items 11 to 16)
   at Cowlitz River and Merced had soils of these sites in training (item
@@ -2434,8 +2501,9 @@ What it shows:
   In time the deep pool with the inherited carbon was ahead (0.60-0.63
   against 0.71, not out of sample at two of the four sites); scored
   strictly, the fixed-age fits with the clay pool are level with it at
-  best (0.66 against 0.63). What is left in space is the error between
-  sites, which follows clay and parent material.
+  best (0.66 against 0.63; 0.65 with latent ages tied by landform, item
+  18). What is left in space is the error between sites, which follows
+  clay and parent material.
 - The subsoil carbon of old soils is still too young, by half as much:
   with fixed ages and sorption hysteresis the bias below 60 cm on the
   dated terraces older than 100 kyr (21 profiles) is +102 per mil (+342
@@ -2446,14 +2514,20 @@ What it shows:
   inherited carbon is the same at every depth (the topsoil gets too old,
   -25 per mil at 0-10 cm with `_ci14`), and fitted alone it took the
   place of the deep pool.
-- With latent ages the time scale of the carbon is not anchored: the
-  ages of the KSSL pedons follow the carbon model (1.4-1.6 of their prior
-  without the clay pool, 0.4-0.6 with it) whether or not the radiocarbon
-  profiles move (item 16), and with them the capacity of the clay (two to
-  five times that of the fixed-age fits) and the hysteresis (off). The
-  dated chronosequences in training do not change it (item 17). Neither
-  the ages nor the slow pools of those fits can be read on their own, and
-  their subsoil radiocarbon does not hold on soils left out.
+- With one latent age per pedon the time scale of the carbon is not
+  anchored: the ages of the KSSL pedons follow the carbon model (1.4-1.6
+  of their prior without the clay pool, 0.4-0.6 with it) whether or not
+  the radiocarbon profiles move (item 16), and with them the capacity of
+  the clay (two to five times that of the fixed-age fits) and the
+  hysteresis (off). The dated chronosequences in training do not change
+  it (item 17). Neither the ages nor the slow pools of those fits can be
+  read on their own, and their subsoil radiocarbon does not hold on
+  soils left out. Tied by landform and with the dated soils in training
+  (item 18) the rates are anchored, but the ages of the groups fall at
+  4-12 kyr whatever the landform and are not dates, and groups of a few
+  pedons are not held. Four chronosequences are few: the intervals cover
+  their profiles, not the choice of the sites, and each fit is of one
+  seed.
 - The other processes of a step are still split (section 4.4.1): the
   clay of 100 kyr soils changes with the number of steps through the
   illuviation, and with it the carbon the clay holds (16 % at 100 kyr
@@ -2466,12 +2540,11 @@ What it shows:
   sodium too.
 
 **Next.**
-- The time scale of the latent-age fits: the dated chronosequences in
-  training did not set it (item 17), because each KSSL pedon keeps an age
-  of its own. Either tie those ages together (one shift of the landform
-  priors for the region, or per landform, instead of one age per pedon),
-  or hold the carbon parameters of the clay at the values of the
-  fixed-age fits.
+- Why the old landforms come out at 4-12 kyr with the ages tied (item
+  18): the clay inherited from the parent material, erosion and burial
+  that keep the soils of old surfaces young, or the priors. And a shift
+  of each landform drawn from one shift of the region, so that groups of a
+  few pedons are held by the others.
 - The capacity of the clay from the short-range-order minerals (the
   oxalate extracts of 453 KSSL pedons) for the amount of the subsoil
   carbon, now that its age comes from the hysteresis; a capacity that
@@ -2725,9 +2798,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   soil survey, subsoil radiocarbon, the carbon inherited from the
   sediments, the carbon held by the clay and the carbon decayed and mixed
   in one step, the sorption hysteresis of the clay, the ages of the
-  radiocarbon profiles held, and the chronosequences in the training set
-  (items 7-17). Next: latent ages tied by landform, the drainage of the
-  sodic soils.
+  radiocarbon profiles held, the chronosequences in the training set and
+  the latent ages tied by landform (items 7-18). Next: why the old
+  landforms look young, the drainage of the sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -3188,3 +3261,11 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   training set with it (`_cm14xs`, the control). With fixed ages the
   chronosequences improve the clay in time (1.055 to 0.948); with latent
   ages they do not set the time scale.
+- 2026-12-22 — The latent ages of a regional fit are tied by landform:
+  `age_group` of `pg_fit_dpl()`, one shift of the log age per group, and
+  new pedons are predicted at the shifted age (section 6.3 item 18). With
+  one age per pedon the ages took what the model does not explain, and the
+  chronosequences in training could not set the rates. Tied, they do (clay
+  in time 0.992 to 0.770) and the same fit is the best process model for
+  clay in space (0.601). The group ages are ages of the model, not dates.
+  `age_group` is `NULL` by default: one age per profile, as before.

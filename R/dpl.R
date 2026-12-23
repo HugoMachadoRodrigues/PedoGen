@@ -33,6 +33,15 @@
 #' their prior so that one kind of observation does not move them) stay at
 #' `age` exactly, and the others are estimated.
 #'
+#' Ages tied by group: with many undated profiles, an age for each can fit
+#' what the model gets wrong in that profile, and the dated profiles do not
+#' hold them. With `age_group` (e.g. the landform that gave the prior), the
+#' latent ages of a group move together: the log age of a profile is that of
+#' `age` plus the shift of its group, whose prior is centred on 0 with sd
+#' `age_sd`. The ratios of the ages within a group stay those of `age`. A
+#' new profile of the group is predicted at its prior age times the
+#' `age_factor` of the group.
+#'
 #' @param obs Observed horizons of all sites, see [pg_obs_design()];
 #'   `profile` runs from 1 to B over all sites.
 #' @param grid A [pg_grid()].
@@ -55,7 +64,11 @@
 #' @param fit_age Estimate the age of each profile (latent age)? One value,
 #'   or one per profile: `FALSE` holds the age of that profile at `age`.
 #' @param age_sd Prior standard deviation of the log age, one value or one
-#'   per profile (with `fit_age`).
+#'   per profile (with `fit_age`). With `age_group`, that of the shift of
+#'   the group: the same for all latent profiles of a group.
+#' @param age_group Group of each profile (length B) whose latent ages share
+#'   one shift. `NULL` (default) estimates one age per profile. Groups of
+#'   the profiles with `fit_age = FALSE` are not used and may be `NA`.
 #' @param seed Seed for the initial weights of a hidden layer.
 #' @param fixed Parameters known for each profile, neither learned nor
 #'   shared: a named list of values on the physical scale, one value or one
@@ -65,8 +78,9 @@
 #' @return A list of class `pg_dpl` with the fitted function (`intercept`,
 #'   `weights`, covariate `centre` and `scale`), `shared` values,
 #'   parent-material factors, per-site parameter `estimates` (physical
-#'   scale), the profile ages (`age`; estimated with `fit_age`), the `loss`
-#'   trace and the settings needed by [pg_predict_dpl()], among them the
+#'   scale), the profile ages (`age`; estimated with `fit_age`), with
+#'   `age_group` the factor on the prior ages of each group (`age_factor`,
+#'   named), the `loss` trace and the settings needed by [pg_predict_dpl()], among them the
 #'   `transform` of each estimated parameter (a fit saved before it was
 #'   recorded is read with the transforms of its time).
 #' @references Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
@@ -96,7 +110,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
                        forcing = NULL, start = NULL, steps = 50, sigma = 0.1,
                        prior_sd = 2, weight_sd = 1, site_sd = NULL, iter = 300, lr = 0.05,
                        processes = c("carbon", "weathering", "illuviation", "bioturbation"),
-                       fit_age = FALSE, age_sd = 1, seed = 1L, fixed = NULL, verbose = FALSE) {
+                       fit_age = FALSE, age_sd = 1, age_group = NULL, seed = 1L, fixed = NULL,
+                       verbose = FALSE) {
   design <- pg_obs_design(obs, grid)
   B <- design$n_profiles
   dpl_check_fixed(fixed, learn, shared, B)
@@ -135,9 +150,14 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   Xt <- dpl_tensor(sweep(sweep(X, 2, centre), 2, scale, "/"))
   site_idx <- as.integer(site)
   log_age0 <- torch::torch_log(dpl_tensor(age))
-  age_sd_t <- dpl_tensor(rep_len(age_sd, B))
   latent <- age_mask(fit_age, B)
-  log_age <- log_age0$clone()
+  tie <- if (latent$any) dpl_age_tie(age_group, latent$mask, rep_len(age_sd, B))
+  age_sd_t <- dpl_tensor(if (is.null(tie)) rep_len(age_sd, B) else tie$sd)
+  # the estimated log ages, or the shift of each group
+  log_age <- if (is.null(tie)) log_age0$clone() else dpl_tensor(numeric(length(tie$sd)))
+  log_ages <- function() {
+    latent$log_age(if (is.null(tie)) log_age else log_age0 + log_age$index_select(1, tie$index), log_age0)
+  }
   clay_obs <- dpl_tensor(rep_len(initial$clay, B))
   iron0 <- dpl_iron(initial$iron, B)
   free <- c(
@@ -157,12 +177,15 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     U <- dpl_centre(net$U)
     params <- dpl_fix(dpl_params(net, start, learn, shared, Xt, site_idx, climate, U), fixed, B)
     state <- dpl_state(net, clay_obs, grid, B, iron0)
-    la <- latent$log_age(log_age, log_age0)
+    la <- log_ages()
     sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps, forcing = forcing,
                        state = state, processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
     loss <- 0.5 * (r^2)$sum()
-    if (latent$any) loss <- loss + 0.5 * (((la - log_age0) / age_sd_t)^2)$sum()
+    if (latent$any) {
+      shift <- if (is.null(tie)) la - log_age0 else log_age
+      loss <- loss + 0.5 * ((shift / age_sd_t)^2)$sum()
+    }
     for (nm in c("intercept", "shared", "log_clay", "log_primary")) {
       if (!is.null(net[[nm]]) && net[[nm]]$numel() > 0) {
         loss <- loss + 0.5 * (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum()
@@ -185,7 +208,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 
   if (!is.null(net$U)) net$U <- dpl_centre(net$U)$detach()
   values <- lapply(net, function(x) torch::as_array(x$detach()$cpu()))
-  age_hat <- as.numeric(torch::as_array(torch::torch_exp(latent$log_age(log_age, log_age0))$detach()$cpu()))
+  age_hat <- as.numeric(torch::as_array(torch::torch_exp(log_ages())$detach()$cpu()))
   age_hat[!latent$mask] <- age[!latent$mask]
   model <- structure(
     list(
@@ -198,6 +221,9 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     ),
     class = "pg_dpl"
   )
+  if (!is.null(tie)) {
+    model$age_factor <- stats::setNames(exp(as.numeric(torch::as_array(log_age$detach()$cpu()))), tie$groups)
+  }
   site_params <- dpl_params(net, start, learn, shared, Xt, seq_len(S), climate, net$U)
   est <- data.frame(site = seq_len(S), X, check.names = FALSE)
   for (nm in c(learn, shared)) est[[nm]] <- as.numeric(torch::as_array(site_params[[nm]]$detach()))
@@ -414,4 +440,23 @@ chronofunction_pooled_predict <- function(train, ages_train, cov_train, test, ag
     names(nd) <- names(d)[-1]
     exp(stats::predict(f, newdata = nd))
   }, numeric(1))
+}
+
+# Latent ages tied by group: the groups of the latent profiles, the group of
+# each profile (index_select() position; 1 for the held ones, which do not
+# read it) and the prior sd of the shift of each group. NULL without groups.
+dpl_age_tie <- function(age_group, mask, age_sd) {
+  if (is.null(age_group)) return(NULL)
+  if (length(age_group) != length(mask) || anyNA(age_group[mask])) {
+    stop("`age_group` must have one value per profile, not NA where the age is estimated.", call. = FALSE)
+  }
+  age_group <- as.character(age_group)
+  groups <- sort(unique(age_group[mask]))
+  sds <- lapply(groups, function(g) unique(age_sd[mask & age_group == g]))
+  if (any(lengths(sds) > 1L)) {
+    stop("`age_sd` must be the same for all latent profiles of an `age_group`.", call. = FALSE)
+  }
+  index <- match(age_group, groups)
+  index[!mask] <- 1L
+  list(groups = groups, index = torch::torch_tensor(index, dtype = torch::torch_long())$clone(), sd = unlist(sds))
 }

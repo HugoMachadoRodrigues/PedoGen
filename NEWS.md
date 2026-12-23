@@ -1,5 +1,10 @@
 # PedoGen (development version)
 
+* `age_group` of `pg_fit_dpl()` ties the latent ages of the profiles of a
+  group (e.g. a landform): one shift of the log age per group, with the
+  prior sd `age_sd`, instead of one age per profile. The factor on the
+  prior age of each group is returned as `age_factor`, to predict new
+  profiles at the ages the rates were learned with.
 * The latent ages example of the dPL article fits clay with the carbon and
   frees the ages of the old soils only. The carbon alone does not inform an
   age of 20 kyr, and the ages it seemed to recover came from the splitting

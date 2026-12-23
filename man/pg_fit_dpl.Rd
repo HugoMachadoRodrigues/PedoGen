@@ -28,6 +28,7 @@ pg_fit_dpl(
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
   fit_age = FALSE,
   age_sd = 1,
+  age_group = NULL,
   seed = 1L,
   fixed = NULL,
   verbose = FALSE
@@ -92,7 +93,12 @@ unconstrained scale), one value or one per \code{learn} parameter. \code{NULL}
 or one per profile: \code{FALSE} holds the age of that profile at \code{age}.}
 
 \item{age_sd}{Prior standard deviation of the log age, one value or one
-per profile (with \code{fit_age}).}
+per profile (with \code{fit_age}). With \code{age_group}, that of the shift of
+the group: the same for all latent profiles of a group.}
+
+\item{age_group}{Group of each profile (length B) whose latent ages share
+one shift. \code{NULL} (default) estimates one age per profile. Groups of
+the profiles with \code{fit_age = FALSE} are not used and may be \code{NA}.}
 
 \item{seed}{Seed for the initial weights of a hidden layer.}
 
@@ -107,8 +113,9 @@ and the distance to the coast, \code{\link[=pg_deposition]{pg_deposition()}}).}
 A list of class \code{pg_dpl} with the fitted function (\code{intercept},
 \code{weights}, covariate \code{centre} and \code{scale}), \code{shared} values,
 parent-material factors, per-site parameter \code{estimates} (physical
-scale), the profile ages (\code{age}; estimated with \code{fit_age}), the \code{loss}
-trace and the settings needed by \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}, among them the
+scale), the profile ages (\code{age}; estimated with \code{fit_age}), with
+\code{age_group} the factor on the prior ages of each group (\code{age_factor},
+named), the \code{loss} trace and the settings needed by \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}, among them the
 \code{transform} of each estimated parameter (a fit saved before it was
 recorded is read with the transforms of its time).
 }
@@ -146,6 +153,15 @@ known to a factor of two has \code{age_sd} = 0.7. With one value of \code{fit_ag
 per profile, the ages of the profiles set to \code{FALSE} (dated, or held at
 their prior so that one kind of observation does not move them) stay at
 \code{age} exactly, and the others are estimated.
+
+Ages tied by group: with many undated profiles, an age for each can fit
+what the model gets wrong in that profile, and the dated profiles do not
+hold them. With \code{age_group} (e.g. the landform that gave the prior), the
+latent ages of a group move together: the log age of a profile is that of
+\code{age} plus the shift of its group, whose prior is centred on 0 with sd
+\code{age_sd}. The ratios of the ages within a group stay those of \code{age}. A
+new profile of the group is predicted at its prior age times the
+\code{age_factor} of the group.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
