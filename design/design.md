@@ -2638,6 +2638,44 @@ What it shows:
       reference. The gain of the layered set in time is not taken: it
       loses in space, and each set was fitted once.
 
+23. **The C horizon as a witness of the parent material** (2026-12-23;
+    section 26 of `design/m5-regional-results.md`;
+    `dev/sci_parent_texture.R`; no new fits). About half of the KSSL
+    pedons end in a C horizon, the others in a B or BC, which may have
+    gained clay.
+    - **It does not tell the start.** In the dated soils older than 50 kyr
+      the deepest C at any depth misses the known start by 1.9 in log,
+      their deepest horizon by 2.4. The KSSL pedons that end in a C show
+      no gain of clay with the age of their landform either (slope -0.01,
+      -0.08 to 0.05; 0.23 in the dated soils).
+    - **The end of the profile follows the age.** Of the dated soils
+      younger than 5 kyr 14 of 17 end in a C, of those older than 200 kyr
+      1 of 20. Within a landform the pedons that end in a B have more clay
+      at equal factors and silt-to-sand ratio, and come out older at the
+      fitted rates. One age per group and end of the profile predicts the
+      held-out pedons no better (clay 0.631 to 0.632, SOC 0.806 to 0.807).
+    - **The error is not where the start is a B.** Clay 0.55 in the pedons
+      that end in a B or BC, 0.64 in a C, 0.83 in a C of another material
+      than the surface.
+    - **Decision.** No regional fit on the pedons that end in a C, nor
+      with ages by the end of the profile.
+
+24. **Drainage, gypsum and the sodic soils** (2026-12-23; section 27 of
+    `design/m5-regional-results.md`; `dev/sci_esp_drainage.R`; no new
+    fits). What tells the wet, saline soils that stay non-sodic, which get
+    sodium from the seasonal water table (item 11)?
+    - **They are few:** 11 pedons, with 4 % of the squared error of the
+      ESP. Neither the gypsum, nor the drainage class, nor the wet months
+      tell them from the 26 sodic ones.
+    - **The simulated ESP is spread too wide.** Its sd is that of the
+      measured one, but the two correlate at 0.41-0.48 in log. Its RMSLE
+      (1.35-1.45) is above that of the mean of the other folds (1.27); on
+      a line learned on the other folds it is 1.12-1.17. The seasonal
+      water table scored worse because it widens the spread, not because
+      it ranks the horizons worse.
+    - **Decision.** No variant with drainage or gypsum. Irrigation was not
+      tested.
+
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
   an old soil has already gained clay (item 19). Estimating the start
@@ -2691,12 +2729,14 @@ What it shows:
 - Sodic soils: the seasonal water table of the soil survey and the
   salinity of the wells now place the capillary salts (the sodic horizons
   half as much too low), but the wet, saline soils that stay non-sodic get
-  sodium too.
+  sodium too. The simulated ESP ranks the horizons (correlation 0.41-0.48
+  in log) but is spread too wide: its error is larger than that of the
+  mean (item 24).
 
 **Next.**
-- The texture of the C horizons where they were reached, as a witness of
-  the parent material; and a parent material that changes with depth for
-  the layered profiles (items 21 and 22).
+- A parent material that changes with depth for the layered profiles
+  (items 21 to 23): the deepest horizon, its silt-to-sand ratio and the C
+  horizon were all tried as one start for the whole column.
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
 - The capacity of the clay from the short-range-order minerals (the
@@ -2705,8 +2745,9 @@ What it shows:
   fills more slowly on young soils, whose subsoils became too old.
 - Inherited carbon that changes with depth (the stratified carbon of
   floodplains, buried A horizons) instead of one value for the column.
-- The drainage and irrigation of the soil survey and the gypsum of the
-  horizons, for the wet, saline soils that stay non-sodic.
+- The ESP of a pedon averaged over the uncertainty of its water table, of
+  the salinity of its wells and of its rain, which enter as single values
+  (item 24).
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
   which no machine-readable compilation of the region holds yet.
 
@@ -2956,8 +2997,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   the latent ages tied by landform (items 7-18); why the old landforms
   look young (item 19) and the clay of the parent material estimated
   (item 20); the silt-to-sand ratio as its witness (item 21) and the
-  rates learned on uniform profiles (item 22). Next: the drainage of the
-  sodic soils.
+  rates learned on uniform profiles (item 22); the C horizon (item 23);
+  drainage and gypsum of the sodic soils (item 24). Next: the uncertainty
+  of the water table and salts in the ESP.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -3450,3 +3492,12 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   The uniform ones predict the clay worse in space (0.601 to 0.634) and in
   time (0.770 to 0.851); the most layered, fitted as a control, give 0.617
   and 0.728. The error on layered profiles is not one of the rates.
+- 2026-12-23 — The start of the clay stays the deepest horizon, whatever its
+  type (section 6.3 item 23). The C horizons of the old dated soils are far
+  from the known start too, and ages split by the end of the profile (C, or
+  B and BC) predict new pedons no better (clay 0.631 to 0.632).
+- 2026-12-23 — No sodium variant with drainage or gypsum (section 6.3 item
+  24): neither tells the wet, saline soils that stay non-sodic, 11 pedons
+  with 4 % of the squared error, from the sodic ones. The simulated ESP is
+  spread too wide for how well it ranks the horizons, and its error is
+  larger than that of the mean.

@@ -180,8 +180,15 @@ independent and can go in parallel.
      `linear_cm14xtgu` and `linear_cm14xtgl`, which need `data`, and
      `m5r_radiocarbon_eval.R`): the rates learned on the most uniform and
      on the most layered profiles against the reference, about a minute.
+     `chorizon`, half a minute, and `endages <fold>`, 20 s each in
+     parallel, then `endages_table` (after `sci_group_ages.R scan <fold>
+     linear_cm14xtg`): the pedons that end in a C horizon against those
+     that end in a B.
    - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
      fits): the sodium error by water table and groundwater salinity.
+   - `sci_esp_drainage.R` (after the `_chemgw` and `_chemwt` fits): what
+     drainage and gypsum tell of the sodic soils, and the spread of the
+     simulated sodium, without new fits; under a minute on five cores.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,
