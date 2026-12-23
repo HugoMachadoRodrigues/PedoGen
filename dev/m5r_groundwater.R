@@ -16,7 +16,9 @@
 # Each pedon takes the median of the shallow wells (at most 60 m deep, or
 # of unknown depth; no reading flagged as pumping) within 3 km, else the
 # grid. Conductance: the median of the wells within 10 km, else none.
-# Writes dev/output/m5r_groundwater.rds.
+# Writes dev/output/m5r_groundwater.rds, and the wells themselves in
+# dev/output/m5r_wells.rds, from which dev/sci_esp_uncertainty.R takes the
+# error of a value read from the wells nearby.
 # Usage: Rscript dev/m5r_groundwater.R
 library(sf)
 dir <- "dev/output/groundwater"
@@ -174,6 +176,7 @@ p$f_gw <- pmin(pmax((p$na_mg / 22.99) / p$c_gw, 0.01), 0.99)
 out <- p[, c("pedon_key", "drainage_class", "wt_wells", "wt_obs", "wt_fan", "wt", "wt_source",
              "sc_wells", "sc", "na_mg", "c_gw", "f_gw")]
 saveRDS(out, "dev/output/m5r_groundwater.rds")
+saveRDS(list(levels = lev[, c("x", "y", "depth_m", "well_m")], quality = quality), "dev/output/m5r_wells.rds")
 cat("pedons", nrow(out), "| water table from wells", sum(!is.na(out$wt_obs)),
     "| conductance", sum(!is.na(out$sc)), "| sodium", sum(!is.na(out$na_mg)), "\n")
 print(round(t(sapply(split(out, out$drainage_class), function(x)

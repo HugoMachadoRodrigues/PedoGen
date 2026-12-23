@@ -189,6 +189,12 @@ independent and can go in parallel.
    - `sci_esp_drainage.R` (after the `_chemgw` and `_chemwt` fits): what
      drainage and gypsum tell of the sodic soils, and the spread of the
      simulated sodium, without new fits; under a minute on five cores.
+   - `sci_esp_uncertainty.R <part>` (after `m5r_groundwater.R` and the
+     `linear_chemgw` and `linear_chemwt` fits): the sodium of the held-out
+     pedons averaged over the uncertainty of their inputs, without new
+     fits. `errors` measures the errors of the inputs; then `predict`,
+     `scatter` and `shrink <fold> <model>`, the folds in parallel (a few
+     minutes each), and `table`, `scatter_table` and `shrink_table`.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

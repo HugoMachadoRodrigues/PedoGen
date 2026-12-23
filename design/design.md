@@ -2676,6 +2676,24 @@ What it shows:
     - **Decision.** No variant with drainage or gypsum. Irrigation was not
       tested.
 
+25. **The sodium averaged over the uncertainty of its inputs**
+    (2026-12-23; section 28 of `design/m5-regional-results.md`;
+    `dev/sci_esp_uncertainty.R`; no new fits). The held-out pedons are run
+    at draws of their water table, salts, rain and age, with errors
+    measured on the wells and the maps, and the log predictions averaged.
+    - **The error falls** from 1.35 to 1.27 (`linear_chemgw`) and from 1.41
+      to 1.32 (`linear_chemwt`), by the rain and the age; the errors of the
+      groundwater are the largest but hardly matter.
+    - **With `f_na` scattered between pedons** as well (sd chosen on the
+      training pedons) it is 1.23 and 1.27: level with the mean of the
+      other folds (1.27), not better.
+    - **The ranking is the limit.** Within a rain class the simulated and
+      measured ESP correlate at 0.3 at most, and not at all below 250 mm.
+      Neither smaller weights of the factors nor rain that varies between
+      years changes it.
+    - **Decision.** The ESP of a new pedon is read as this average, not at
+      single values. No new variant.
+
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
   an old soil has already gained clay (item 19). Estimating the start
@@ -2730,8 +2748,9 @@ What it shows:
   salinity of the wells now place the capillary salts (the sodic horizons
   half as much too low), but the wet, saline soils that stay non-sodic get
   sodium too. The simulated ESP ranks the horizons (correlation 0.41-0.48
-  in log) but is spread too wide: its error is larger than that of the
-  mean (item 24).
+  in log) but is spread too wide (item 24). Averaged over the uncertainty
+  of its inputs its error is that of the mean, not less: within a rain
+  class the model hardly tells the sodic soils from the others (item 25).
 
 **Next.**
 - A parent material that changes with depth for the layered profiles
@@ -2745,9 +2764,9 @@ What it shows:
   fills more slowly on young soils, whose subsoils became too old.
 - Inherited carbon that changes with depth (the stratified carbon of
   floodplains, buried A horizons) instead of one value for the column.
-- The ESP of a pedon averaged over the uncertainty of its water table, of
-  the salinity of its wells and of its rain, which enter as single values
-  (item 24).
+- What tells the sodic soils from their neighbours under the same rain
+  (item 25): position in the relief and run-on, irrigation, the texture of
+  the subsoil.
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
   which no machine-readable compilation of the region holds yet.
 
@@ -2998,8 +3017,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   look young (item 19) and the clay of the parent material estimated
   (item 20); the silt-to-sand ratio as its witness (item 21) and the
   rates learned on uniform profiles (item 22); the C horizon (item 23);
-  drainage and gypsum of the sodic soils (item 24). Next: the uncertainty
-  of the water table and salts in the ESP.
+  drainage and gypsum of the sodic soils (item 24); the sodium averaged
+  over the uncertainty of its inputs (item 25). Next: what tells the sodic
+  soils from their neighbours under the same rain.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -3501,3 +3521,8 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   with 4 % of the squared error, from the sodic ones. The simulated ESP is
   spread too wide for how well it ranks the horizons, and its error is
   larger than that of the mean.
+- 2026-12-23 — The ESP of a new pedon is read as the average over the
+  uncertainty of its inputs and of its share of sodium kept, not at single
+  values (section 6.3 item 25): 1.35 to 1.23 and 1.41 to 1.27, level with
+  the mean of the other folds. The rates do not change. The groundwater,
+  the least known input, hardly matters; the rain and the age do.
