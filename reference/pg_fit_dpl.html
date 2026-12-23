@@ -123,6 +123,8 @@ acts only through <code>forcing</code>.</p>
 <span>  fit_age <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  age_sd <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  age_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fit_clay <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  clay_sd <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -244,6 +246,18 @@ one shift. <code>NULL</code> (default) estimates one age per profile. Groups of
 the profiles with <code>fit_age = FALSE</code> are not used and may be <code>NA</code>.</p></dd>
 
 
+<dt id="arg-fit-clay">fit_clay<a class="anchor" aria-label="anchor" href="#arg-fit-clay"></a></dt>
+<dd><p>Estimate the initial clay of each profile (latent parent
+material)? One value, or one per profile: <code>FALSE</code> starts that profile
+from <code>initial$clay</code>. <code>FALSE</code> for all (default) uses <code>initial$clay</code> times
+the global factor.</p></dd>
+
+
+<dt id="arg-clay-sd">clay_sd<a class="anchor" aria-label="anchor" href="#arg-clay-sd"></a></dt>
+<dd><p>Prior standard deviation of the log initial clay of a
+profile around the value given by the covariates (with <code>fit_clay</code>).</p></dd>
+
+
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Seed for the initial weights of a hidden layer.</p></dd>
 
@@ -266,7 +280,8 @@ and the distance to the coast, <code><a href="pg_deposition.html">pg_deposition(
 parent-material factors, per-site parameter <code>estimates</code> (physical
 scale), the profile ages (<code>age</code>; estimated with <code>fit_age</code>), with
 <code>age_group</code> the factor on the prior ages of each group (<code>age_factor</code>,
-named), the <code>loss</code> trace and the settings needed by <code><a href="pg_predict_dpl.html">pg_predict_dpl()</a></code>, among them the
+named), with <code>fit_clay</code> the initial clay of each profile (<code>clay0</code>, kg
+m-3), the <code>loss</code> trace and the settings needed by <code><a href="pg_predict_dpl.html">pg_predict_dpl()</a></code>, among them the
 <code>transform</code> of each estimated parameter (a fit saved before it was
 recorded is read with the transforms of its time).</p>
     </div>
@@ -283,6 +298,18 @@ deviation (its prior mean, 0) in <code><a href="pg_predict_dpl.html">pg_predict_
 (e.g. measured in a young profile of its site) times a global factor;
 the initial primary-mineral content is global. Both are estimated when
 listed in <code>fit_initial</code>.</p>
+<p>Latent parent material: the deepest horizon of an old soil has gained clay
+of its own, so it is no measure of the clay the soil started from, and a
+soil that starts from it looks young. With <code>fit_clay = TRUE</code> the initial
+clay of each profile is estimated with the rates: its logarithm is that
+of <code>initial$clay</code> times the global factor, plus a linear function of the
+covariates (weights with prior sd <code>weight_sd</code>), plus a deviation of the
+profile with prior sd <code>clay_sd</code>. The horizons of the profile inform it
+through the simulation, after their own weathering. With one value of
+<code>fit_clay</code> per profile, those set to <code>FALSE</code> (the soils of a
+chronosequence, whose youngest member shows the parent material) start
+from <code>initial$clay</code> exactly. A new profile is predicted from the clay
+that <code><a href="pg_parent_clay.html">pg_parent_clay()</a></code> estimates for it.</p>
 <p>Latent age: with <code>fit_age = TRUE</code> the age of each profile is estimated
 with the rates, with a Gaussian prior on its logarithm centred on <code>age</code>
 (sd <code>age_sd</code>), as in <code><a href="pg_fit.html">pg_fit()</a></code>. Rates and time trade off (design.md,

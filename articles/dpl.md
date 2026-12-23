@@ -7,8 +7,9 @@
 
 Functions covered:
 [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
-(with latent ages, `fit_age`),
-[`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md).
+(with latent ages, `fit_age`, and latent parent material, `fit_clay`),
+[`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md),
+[`pg_parent_clay()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_parent_clay.md).
 
 Fitting one parameter set per site
 ([`vignette("inversion")`](https://hugomachadorodrigues.github.io/PedoGen/articles/inversion.md))
@@ -234,6 +235,20 @@ returned in `$age_factor`. Predict a new profile of the group at its
 prior age times that factor, because the rates were learned at those
 ages. A group with few profiles is held only by its prior, and its
 factor can run far away: look at the factors before using them.
+
+The clay a soil starts from matters as much as its age: the model
+explains only the clay gained since. The deepest horizon is a common
+stand-in for the parent material, but in an old soil it has gained clay
+of its own, and the soil then looks young. With `fit_clay = TRUE` the
+clay of the parent material of each profile is estimated with the rates:
+`initial$clay` times a factor of the region, what the covariates explain
+and a deviation of the profile, with the prior sd `clay_sd` on the log
+scale. `fit_clay` takes one value per profile, `FALSE` where the parent
+material is known (the youngest soil of a chronosequence, for instance).
+The fit returns the result in `$clay0`. A new profile starts from
+[`pg_parent_clay()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_parent_clay.md),
+the most probable value given its covariates, its age and the horizons
+it is given.
 
 ## A regional fit on KSSL pedons
 

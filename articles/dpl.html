@@ -107,7 +107,9 @@
 <span><span class="va">num</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/as_array.html" class="external-link">as_array</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="kw">detach</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#0072B2"</span>, <span class="st">"#D55E00"</span>, <span class="st">"#009E73"</span>, <span class="st">"#CC79A7"</span>, <span class="st">"#E69F00"</span>, <span class="st">"#56B4E9"</span><span class="op">)</span></span></code></pre></div>
 <p>Functions covered: <code><a href="../reference/pg_fit_dpl.html">pg_fit_dpl()</a></code> (with latent ages,
-<code>fit_age</code>), <code><a href="../reference/pg_predict_dpl.html">pg_predict_dpl()</a></code>.</p>
+<code>fit_age</code>, and latent parent material,
+<code>fit_clay</code>), <code><a href="../reference/pg_predict_dpl.html">pg_predict_dpl()</a></code>,
+<code><a href="../reference/pg_parent_clay.html">pg_parent_clay()</a></code>.</p>
 <p>Fitting one parameter set per site
 (<code><a href="../articles/inversion.html">vignette("inversion")</a></code>) cannot predict a site that was not
 fitted. Differentiable parameter learning (dPL; Tsai et al. 2021)
@@ -420,6 +422,20 @@ Predict a new profile of the group at its prior age times that factor,
 because the rates were learned at those ages. A group with few profiles
 is held only by its prior, and its factor can run far away: look at the
 factors before using them.</p>
+<p>The clay a soil starts from matters as much as its age: the model
+explains only the clay gained since. The deepest horizon is a common
+stand-in for the parent material, but in an old soil it has gained clay
+of its own, and the soil then looks young. With
+<code>fit_clay = TRUE</code> the clay of the parent material of each
+profile is estimated with the rates: <code>initial$clay</code> times a
+factor of the region, what the covariates explain and a deviation of the
+profile, with the prior sd <code>clay_sd</code> on the log scale.
+<code>fit_clay</code> takes one value per profile, <code>FALSE</code>
+where the parent material is known (the youngest soil of a
+chronosequence, for instance). The fit returns the result in
+<code>$clay0</code>. A new profile starts from
+<code><a href="../reference/pg_parent_clay.html">pg_parent_clay()</a></code>, the most probable value given its
+covariates, its age and the horizons it is given.</p>
 </div>
 <div class="section level2">
 <h2 id="a-regional-fit-on-kssl-pedons">A regional fit on KSSL pedons<a class="anchor" aria-label="anchor" href="#a-regional-fit-on-kssl-pedons"></a>

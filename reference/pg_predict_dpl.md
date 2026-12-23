@@ -50,7 +50,9 @@ pg_predict_dpl(
 - initial_clay:
 
   Parent-material clay of each profile (kg m-3), before the fitted
-  factor.
+  factor. For a fit with `fit_clay`, the clay each profile starts from,
+  with no factor: known, or from
+  [`pg_parent_clay()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_parent_clay.md).
 
 - forcing:
 

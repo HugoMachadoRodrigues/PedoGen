@@ -2,6 +2,20 @@
 
 ## PedoGen (development version)
 
+- `fit_clay` of
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  estimates the clay of the parent material of each profile with the
+  rates, around `initial$clay` and what the covariates explain of it,
+  with the prior sd `clay_sd` of its log. Off by default. A profile
+  whose own deepest horizon stands for its parent material looks young
+  when that horizon has gained clay. The clay each profile starts from
+  is returned as `clay0`. For a new profile,
+  [`pg_parent_clay()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_parent_clay.md)
+  gives the most probable one from the covariates and the horizons it is
+  given;
+  [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)
+  takes it as `initial_clay`.
+
 - `age_group` of
   [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
   ties the latent ages of the profiles of a group (e.g. a landform): one

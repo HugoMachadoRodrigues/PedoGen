@@ -289,6 +289,8 @@ Compare simulations with measured horizons and fit rates.
   : Learn rates from soil-forming factors across sites (dPL)
 - [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)
   : Predict profiles at new sites with a fitted dPL model
+- [`pg_parent_clay()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_parent_clay.md)
+  : Clay of the parent material of new profiles
 
 ## Classification and taxonomic trajectories
 
