@@ -66,9 +66,11 @@
 #' @param shared Parameters estimated with one value for all sites.
 #' @param hidden Hidden units of `g`; 0 for a linear function.
 #' @param climate Use covariates? `FALSE` gives the global-physics baseline.
-#' @param initial Parent material: `clay` (length 1 or B) and `primary`
-#'   (length 1), kg m-3, and optionally `iron` (length 1 or B), the iron
-#'   oxides inherited from it (as Fe, kg m-3; not fitted).
+#' @param initial Parent material: `clay` (length 1 or B; or, for a layered
+#'   sediment, a matrix with one row per profile and one column per layer of
+#'   `grid`, not with `fit_clay`) and `primary` (length 1), kg m-3, and
+#'   optionally `iron` (length 1 or B), the iron oxides inherited from it
+#'   (as Fe, kg m-3; not fitted).
 #' @param weight_sd Prior standard deviation of the weights of `g` (on the
 #'   unconstrained parameter scale per standardised covariate unit).
 #' @param site_sd Prior standard deviation of the site deviations (on the
@@ -171,6 +173,9 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     net$U <- dpl_tensor(matrix(0, S, length(learn)))
   }
   parent <- profile_mask(fit_clay, B, "fit_clay")
+  if (any(parent) && is.matrix(initial$clay)) {
+    stop("`initial$clay` by layer cannot be combined with `fit_clay`.", call. = FALSE)
+  }
   if (any(parent) && climate) net$W_clay <- dpl_tensor(numeric(ncol(X)))
   prior <- lapply(net, function(x) x$detach()$clone())
   Xt <- dpl_tensor(sweep(sweep(X, 2, centre), 2, scale, "/"))
@@ -184,7 +189,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   log_ages <- function() {
     latent$log_age(if (is.null(tie)) log_age else log_age0 + log_age$index_select(1, tie$index), log_age0)
   }
-  clay_obs <- dpl_tensor(rep_len(initial$clay, B))
+  clay_obs <- dpl_start_clay(initial$clay, B, grid)
   parent_t <- dpl_tensor(as.numeric(parent))
   clay_dev <- dpl_tensor(numeric(B)) # deviation of the log initial clay
   start_clay <- function() {
@@ -290,8 +295,11 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #' @param covariates Covariates of each profile's site: a matrix or data
 #'   frame with one row per profile, columns as in the fit.
 #' @param initial_clay Parent-material clay of each profile (kg m-3), before
-#'   the fitted factor. For a fit with `fit_clay`, the clay each profile
-#'   starts from, with no factor: known, or from [pg_parent_clay()].
+#'   the fitted factor: one value or one per profile, or a matrix with one
+#'   row per profile and one column per layer of `grid` for parent material
+#'   that changes with depth (a layered sediment). For a fit with
+#'   `fit_clay`, the clay each profile starts from, with no factor: known,
+#'   or from [pg_parent_clay()].
 #' @param forcing A [pg_forcing()] list for the profiles.
 #' @param vars Variables to predict.
 #' @param fixed Parameters known for each profile, as in [pg_fit_dpl()].
@@ -328,7 +336,7 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
   params <- dpl_fix(dpl_params(net, start, model$learn, model$shared, Xt, seq_len(B), model$climate,
                                transform = tr),
                     fixed, B)
-  clay <- dpl_tensor(rep_len(initial_clay, B))
+  clay <- dpl_start_clay(initial_clay, B, grid)
   if (is.null(model$clay0)) clay <- clay * torch::torch_exp(net$log_clay)
   state <- dpl_state(net, clay, grid, B, dpl_iron(initial_iron, B))
   sim <- pg_simulate(params, grid, years = dpl_tensor(age), steps = model$steps,
@@ -525,8 +533,19 @@ dpl_centre <- function(U) {
   U - U$mean(dim = 1L, keepdim = TRUE)
 }
 
+# Clay of the parent material: one value per profile (a vector), or per
+# profile and layer (a matrix).
+dpl_start_clay <- function(clay, B, grid) {
+  if (!is.matrix(clay)) return(dpl_tensor(rep_len(clay, B)))
+  if (!is.numeric(clay) || nrow(clay) != B || ncol(clay) != grid$n || any(!is.finite(clay) | clay < 0)) {
+    stop("The initial clay by layer must be a finite, non-negative matrix with one row per profile and ",
+         "one column per layer of `grid`.", call. = FALSE)
+  }
+  dpl_tensor(unname(clay))
+}
+
 dpl_state <- function(net, clay, grid, B, iron = NULL) {
-  col <- function(x) x$unsqueeze(2)$expand(c(B, grid$n))
+  col <- function(x) if (x$dim() == 2) x else x$unsqueeze(2)$expand(c(B, grid$n))
   zero <- torch::torch_zeros(B, grid$n, dtype = torch::torch_float64())
   out <- list(
     Cf = zero, Cs = zero,

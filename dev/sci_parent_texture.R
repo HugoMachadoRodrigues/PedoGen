@@ -20,7 +20,9 @@
 #   refit (after dev/m5r_run.R for linear_cm14xtgu and linear_cm14xtgl, and
 #     dev/m5r_radiocarbon_eval.R): the reference (linear_cm14xtg, 600 pedons
 #     drawn at random) against the same fit on the 600 most uniform (u) and
-#     on the 600 most layered (l) pedons of each landform.
+#     on the 600 most layered (l) pedons of each landform. Other models can
+#     be named instead, the reference first (linear_cm14xtg linear_cm14xtgr:
+#     the start of the clay by layer, dev/sci_layered_parent.R).
 #   chorizon (after the linear_cm14xtg and linear_cm14xtgc fits and
 #     dev/sci_group_ages.R scan for linear_cm14xtg): the pedons whose deepest
 #     horizon is a C, the least altered material, against those that end in a
@@ -317,7 +319,8 @@ if (part == "layers") {
 }
 
 if (part == "refit") {
-  MODELS <- c("linear_cm14xtg", "linear_cm14xtgu", "linear_cm14xtgl")
+  MODELS <- commandArgs(trailingOnly = TRUE)[-1]
+  if (!length(MODELS)) MODELS <- c("linear_cm14xtg", "linear_cm14xtgu", "linear_cm14xtgl")
   fits <- lapply(stats::setNames(MODELS, MODELS), function(m) {
     lapply(1:5, function(f) readRDS(sprintf("dev/output/m5r_%d_%s.rds", f, m)))
   })

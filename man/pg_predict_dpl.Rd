@@ -31,8 +31,11 @@ pg_predict_dpl(
 frame with one row per profile, columns as in the fit.}
 
 \item{initial_clay}{Parent-material clay of each profile (kg m-3), before
-the fitted factor. For a fit with \code{fit_clay}, the clay each profile
-starts from, with no factor: known, or from \code{\link[=pg_parent_clay]{pg_parent_clay()}}.}
+the fitted factor: one value or one per profile, or a matrix with one
+row per profile and one column per layer of \code{grid} for parent material
+that changes with depth (a layered sediment). For a fit with
+\code{fit_clay}, the clay each profile starts from, with no factor: known,
+or from \code{\link[=pg_parent_clay]{pg_parent_clay()}}.}
 
 \item{forcing}{A \code{\link[=pg_forcing]{pg_forcing()}} list for the profiles.}
 

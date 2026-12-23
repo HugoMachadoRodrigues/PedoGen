@@ -60,6 +60,39 @@ texture_change <- function(d, tex = readRDS("dev/output/m5r_texture.rds")) {
   }, 0)
 }
 
+# Log silt-to-sand ratio (% of the fine earth), and the landforms whose soils
+# have gained little clay.
+log_silt_sand <- function(silt, sand) log(pmax(silt, 0.5) / pmax(sand, 0.5))
+YOUNG_LANDFORMS <- c("flood plain", "alluvial fan", "dune")
+
+# Slope of the log clay on the log ratio (`ratio`) within the profiles of `o`,
+# at equal depth
+within_slope <- function(o) {
+  o <- o[is.finite(o$ratio) & is.finite(log(o$clay)), ]
+  o$mid <- (o$top + o$bottom) / 200
+  o$mid2 <- o$mid^2
+  z <- data.frame(y = log(o$clay), o[, c("ratio", "mid", "mid2")])
+  z <- as.data.frame(lapply(z, function(v) v - stats::ave(v, o$profile)))
+  list(b = stats::coef(stats::lm(y ~ ratio + mid + mid2 - 1, z))[["ratio"]], r = stats::cor(z$y, z$ratio), z = z, profile = o$profile)
+}
+
+# The clay each profile starts from, by layer of the grid (profiles x layers):
+# `clay0`, that of the deepest horizon, times exp(b (r - r_deep)), with r the
+# log silt-to-sand ratio of the horizon at the depth of the layer (`ratio`,
+# one value per row of `obs`; the nearest horizon above or below where there
+# is none). Without a ratio, or with b = 0, one value for the whole column.
+start_by_layer <- function(clay0, obs, ratio, b, grid = GRID, most = 1000) {
+  mid <- 100 * grid$mid
+  shift <- vapply(split(seq_along(ratio), factor(obs$profile, seq_along(clay0))), function(j) {
+    j <- j[is.finite(ratio[j])]
+    if (!length(j)) return(numeric(length(mid)))
+    j <- j[order(obs$top[j])]
+    away <- function(z) pmax(obs$top[j] - z, z - obs$bottom[j], 0)
+    ratio[j[vapply(mid, function(z) which.min(away(z)), 1L)]] - ratio[j[length(j)]]
+  }, numeric(length(mid)))
+  pmin(clay0 * exp(b * t(shift)), pmax(most, clay0))
+}
+
 # The chronosequences that test the time, and the spatial fold of the KSSL
 # pedons around each: the fits of that fold leave it out when the
 # chronosequences are in the training set (`_cm14xs`, `_cm14xt`).

@@ -133,6 +133,13 @@
 #            prior so that the landforms stay in proportion; as many pedons
 #            as in _cm14xtg, which draws them at random
 #            (dev/sci_parent_texture.R) (2026-12-23)
+#            or _cm14xtgr: _cm14xtg with the clay each KSSL pedon starts from
+#            changing with depth as its silt-to-sand ratio (r) does: that of
+#            its deepest horizon times exp(b (r - r_deep)), b the slope of
+#            the log clay on r within the training pedons of the young
+#            landforms (start_by_layer(), dev/sci_layered_parent.R). The
+#            dated soils and the radiocarbon profiles keep one value
+#            (2026-12-23)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -141,7 +148,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|dated|chemgw|chemwt)$", "", model)
 # with the clay of the parent material estimated, a fit is otherwise that
 # of the name without the c
 latent_clay <- grepl("_cm14xtg?c$", model)
@@ -149,6 +156,9 @@ kind <- if (latent_clay) sub("c$", "", model) else model
 # the training pedons chosen by the change of their texture with depth
 layering <- if (grepl("_cm14xtg[ul]$", kind)) sub("^.*(.)$", "\\1", kind) else ""
 if (nzchar(layering)) kind <- sub("[ul]$", "", kind)
+# the start of the clay by layer, from the silt-to-sand ratio
+by_layer <- grepl("_cm14xtgr$", kind)
+if (by_layer) kind <- sub("r$", "", kind)
 chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", kind)
 dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", kind)
 na <- grepl("_chem(na|nal|cap|gw|wt)$", kind)
@@ -334,6 +344,11 @@ iron0_all <- vapply(seq_len(nrow(d$pedons)), function(j) {
 }, numeric(1))
 iron0_all[is.na(iron0_all)] <- stats::median(iron0_all, na.rm = TRUE)
 d$pedons$iron0 <- iron0_all
+if (by_layer) {
+  tex <- readRDS("dev/output/m5r_texture.rds")
+  stopifnot(nrow(tex) == nrow(d$obs), all(tex$profile == d$obs$profile), all(tex$top == d$obs$top))
+  d$obs$ratio <- log_silt_sand(tex$silt, tex$sand)
+}
 pd <- d$pedons
 train_i <- if (fold == "all") seq_len(nrow(pd)) else which(pd$fold != as.integer(fold))
 set.seed(if (fold == "all") 99 else as.integer(fold))
@@ -404,6 +419,14 @@ if (latent_clay) {
   start_clay[!known_start] <- stats::median(tr$pedons$clay0[seq_len(n0)])
 }
 
+if (by_layer) {
+  z <- subset_pedons(d, train_i)
+  slope <- within_slope(z$obs[z$pedons$age_group[z$obs$profile] %in% YOUNG_LANDFORMS, ])$b
+  message("slope of the log clay on the log silt-to-sand ratio: ", format(slope, digits = 3))
+  start_clay <- matrix(start_clay, length(start_clay), GRID$n)
+  start_clay[seq_len(n0), ] <- start_by_layer(z$pedons$clay0, z$obs, z$obs$ratio, slope)
+}
+
 tied <- grepl("_cm14x[st]g$", kind)
 
 t0 <- Sys.time()
@@ -423,6 +446,7 @@ fit <- pg_fit_dpl(
 message(fold, " / ", model, ": fit ", format(Sys.time() - t0))
 out <- list(fold = fold, model = model, settings = SETTINGS, fit = fit,
             train = tr$pedons$pedon_key, age_prior = age_prior)
+if (by_layer) out$slope <- slope
 # with tied ages, the factor on the prior age of each group (1 for a group
 # without a latent profile in training)
 age_factor <- function(group) {
@@ -432,6 +456,7 @@ age_factor <- function(group) {
 }
 # the clay a profile outside the training set starts from
 parent_clay <- function(p, obs, age, fixed = NULL) {
+  if (by_layer && !is.null(obs$ratio)) return(start_by_layer(p$clay0, obs, obs$ratio, slope))
   if (!latent_clay) return(p$clay0)
   pg_parent_clay(fit, deepest_clay(obs), GRID, age = age, covariates = covariates_of(p),
                  forcing = forcing_of(p), fixed = fixed)
