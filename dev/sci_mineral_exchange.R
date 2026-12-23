@@ -78,7 +78,7 @@ if (part == "pools") {
   start <- do.call(pg_params, c(fit$start, list(B = 1L)))
   tr <- fit_transforms(c(fit$learn, fit$shared), fit$transform, legacy = TRUE)
   params <- dpl_params(net, start, fit$learn, fit$shared, Xt, seq_len(B), fit$climate, transform = tr)
-  state <- dpl_state(net, dpl_tensor(P$clay0), GRID, B, dpl_iron(NULL, B))
+  state <- dpl_state(net, dpl_tensor(P$clay0) * torch::torch_exp(net$log_clay), GRID, B, dpl_iron(NULL, B))
   sim <- pg_simulate(params, GRID, years = dpl_tensor(P$age_prior), steps = fit$steps,
                      forcing = forcing_year(P, P$year), state = state, processes = fit$processes)
   a <- function(x) torch::as_array(x$detach())

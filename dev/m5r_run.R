@@ -119,6 +119,14 @@
 #            The held-out pedons are predicted at the shifted age of their
 #            group; `pred_prior` keeps the prediction at the prior median
 #            (2026-12-22)
+#            or _cm14xtc, _cm14xtgc: _cm14xt and _cm14xtg with the clay of
+#            the parent material of each pedon estimated with the rates
+#            (fit_clay) instead of the clay of its own deepest horizon,
+#            which in an old soil has gained clay (dev/sci_group_ages.R).
+#            The chronosequences keep the clay of their youngest soil. A
+#            held-out pedon starts from the clay that its deepest horizon,
+#            the only one used, implies at its age (pg_parent_clay())
+#            (2026-12-22)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -127,15 +135,19 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|dated|chemgw|chemwt)$", "", model)
-chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", model)
-dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", model)
-na <- grepl("_chem(na|nal|cap|gw|wt)$", model)
-nal <- grepl("_chem(nal|cap|gw|wt)$", model)
-cap <- grepl("_chem(cap|gw|wt)$", model)
-gw <- grepl("_chem(gw|wt)$", model)
-seasonal <- grepl("_chemwt$", model)
-fe <- grepl("_chemfe$", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|dated|chemgw|chemwt)$", "", model)
+# with the clay of the parent material estimated, a fit is otherwise that
+# of the name without the c
+latent_clay <- grepl("_cm14xtg?c$", model)
+kind <- if (latent_clay) sub("c$", "", model) else model
+chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", kind)
+dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", kind)
+na <- grepl("_chem(na|nal|cap|gw|wt)$", kind)
+nal <- grepl("_chem(nal|cap|gw|wt)$", kind)
+cap <- grepl("_chem(cap|gw|wt)$", kind)
+gw <- grepl("_chem(gw|wt)$", kind)
+seasonal <- grepl("_chemwt$", kind)
+fe <- grepl("_chemfe$", kind)
 stopifnot(base_model %in% c("physics", "linear", "network", "flat", "known", "physics_known", "network_known"))
 out_path <- file.path("dev/output", sprintf("m5r_%s_%s.rds", fold, model))
 # several runners can share one job list: skip a run done or under way
@@ -145,8 +157,8 @@ file.create(lock)
 devtools::load_all(quiet = TRUE)
 torch::torch_set_num_threads(as.integer(Sys.getenv("PG_THREADS", "2")))
 source("dev/m5r_common.R")
-if (grepl("_itot$", model)) SETTINGS$learn <- c(SETTINGS$learn, "I_tot")
-if (grepl("_lam$", model)) {
+if (grepl("_itot$", kind)) SETTINGS$learn <- c(SETTINGS$learn, "I_tot")
+if (grepl("_lam$", kind)) {
   SETTINGS$learn <- c(SETTINGS$learn, "lambda")
   SETTINGS$shared <- setdiff(SETTINGS$shared, "lambda")
 }
@@ -160,18 +172,18 @@ if (chem) {
   # log scale: pH varies little in log units
   SIGMA <- list(soc = SETTINGS$sigma, clay = SETTINGS$sigma, bs = 0.3, ph = 0.03)
 }
-if (grepl("_czs?$", model)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
-START <- if (grepl("_czs$", model)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
-if (grepl("_c(d|d14|dz14|i14f?|j14|m14[kx]?([hst]|[st]g)?)$", model)) {
+if (grepl("_czs?$", kind)) SETTINGS$shared <- c(SETTINGS$shared, "f_lit", "kz")
+START <- if (grepl("_czs$", kind)) pg_params(B = 1L, f_lit = 0.3, kz = 1) else NULL
+if (grepl("_c(d|d14|dz14|i14f?|j14|m14[kx]?([hst]|[st]g)?)$", kind)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_doc", "lambda_doc", "k_doc")
   START <- pg_params(B = 1L, f_doc = 0.02)
 }
 # carbon of the parent material, its amount from the factors (the parent
 # material among them)
-if (grepl("_c(i14[fd]?|j14|m14[kx]?([hst]|[st]g)?)$", model)) {
+if (grepl("_c(i14[fd]?|j14|m14[kx]?([hst]|[st]g)?)$", kind)) {
   SETTINGS$learn <- c(SETTINGS$learn, "c_inh")
   SETTINGS$shared <- c(SETTINGS$shared, "k_inh", "f14_inh")
-  if (grepl("f$", model)) {
+  if (grepl("f$", kind)) {
     SETTINGS$learn <- c(SETTINGS$learn, "f14_inh")
     SETTINGS$shared <- setdiff(SETTINGS$shared, "f14_inh")
   }
@@ -179,18 +191,18 @@ if (grepl("_c(i14[fd]?|j14|m14[kx]?([hst]|[st]g)?)$", model)) {
 }
 # the carbon held by the clay: a share of what the slow and deep pools
 # decompose, up to the capacity of the clay, turning over in 100 kyr
-if (grepl("_cm14[kx]?([hst]|[st]g)?$", model)) {
+if (grepl("_cm14[kx]?([hst]|[st]g)?$", kind)) {
   SETTINGS$shared <- c(SETTINGS$shared, "f_min", "q_min", "k_min")
-  if (grepl("_cm14kh?$", model)) SETTINGS$shared <- setdiff(SETTINGS$shared, "k_inh")
+  if (grepl("_cm14kh?$", kind)) SETTINGS$shared <- setdiff(SETTINGS$shared, "k_inh")
   # sorption hysteresis: the share of the carbon meeting occupied sites
   # that is turned away, identified by the radiocarbon alone
-  hysteresis <- grepl("_cm14x([hst]|[st]g)?$", model)
+  hysteresis <- grepl("_cm14x([hst]|[st]g)?$", kind)
   if (hysteresis) SETTINGS$shared <- c(SETTINGS$shared, "x_min")
   START <- pg_params(B = 1L, f_doc = 0.02, c_inh = 1, f_min = 0.1, x_min = if (hysteresis) 0.5 else 0)
 }
 # the deep pool of _cd14, held fixed: the KSSL pedons, 10-20 kyr old, do
 # not tell a pool that fills from one that drains
-if (grepl("_ci14d$", model)) {
+if (grepl("_ci14d$", kind)) {
   cd <- readRDS(file.path("dev/output", sprintf("m5r_%s_%s_cd14.rds", fold, base_model)))$fit$estimates
   SETTINGS$shared <- setdiff(SETTINGS$shared, c("f_doc", "lambda_doc", "k_doc"))
   START <- pg_params(B = 1L, f_doc = as.numeric(cd$f_doc[1]), lambda_doc = as.numeric(cd$lambda_doc[1]),
@@ -199,13 +211,13 @@ if (grepl("_ci14d$", model)) {
 # decay slowed with depth (kz), which radiocarbon may identify; kz is kept
 # at 0 or above, with no gradient below 0, so the start is that of the
 # stocks alone (_czs), well above 0
-if (grepl("_cdz14$", model)) {
+if (grepl("_cdz14$", kind)) {
   SETTINGS$shared <- c(SETTINGS$shared, "kz")
   START <- pg_params(B = 1L, f_doc = 0.02, kz = 1.2)
 }
 # radiocarbon: the ISRaD profiles join the training set; the pedons have no
 # Delta-14C and no year of sampling (no bomb carbon)
-cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14[kx]?([hst]|[st]g)?)$", model)
+cd14 <- grepl("_c(dz?14|i14[fd]?|j14|m14[kx]?([hst]|[st]g)?)$", kind)
 if (cd14) {
   PROCESSES <- c(PROCESSES, "radiocarbon")
   VARS <- c(VARS, "d14c")
@@ -214,7 +226,7 @@ if (cd14) {
   RC$use <- rep(TRUE, nrow(RC$pedons))
   # the chronosequences and the radiocarbon profiles on their soils: those of
   # the held-out fold leave the training set
-  dated_held <- grepl("_cm14x[st]g?$", model)
+  dated_held <- grepl("_cm14x[st]g?$", kind)
   if (dated_held) {
     CT <- readRDS("dev/output/m5r_chrono_training.rds")
     RC <- CT$radiocarbon
@@ -226,14 +238,14 @@ if (cd14) {
                year = if (is.null(p$year)) 1850 else ifelse(is.na(p$year), 1850, p$year))
   }
 }
-if (grepl("_cl$", model)) SETTINGS$shared <- c(SETTINGS$shared, "b_clay")
-if (grepl("_clf$", model)) SETTINGS$learn <- c(SETTINGS$learn, "b_clay")
+if (grepl("_cl$", kind)) SETTINGS$shared <- c(SETTINGS$shared, "b_clay")
+if (grepl("_clf$", kind)) SETTINGS$learn <- c(SETTINGS$learn, "b_clay")
 covariates_of <- function(p) {
   x <- factors(p)
-  if (grepl("_clf$", model)) x$log_clay0 <- log(p$clay0)
+  if (grepl("_clf$", kind)) x$log_clay0 <- log(p$clay0)
   x
 }
-if (grepl("_chem(ph|na|nal|cap|gw|wt)$", model)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
+if (grepl("_chem(ph|na|nal|cap|gw|wt)$", kind)) SETTINGS$shared <- c(SETTINGS$shared, "ph50", "ph_slope")
 if (na) {
   if (nal) {
     SETTINGS$learn <- c(SETTINGS$learn, "f_na")
@@ -288,13 +300,13 @@ if (na) {
 }
 
 d <- readRDS("dev/output/m5r_data.rds")
-if (grepl("_dated$", model)) {
+if (grepl("_dated$", kind)) {
   dated <- readRDS("dev/output/m5r_dated_ages.rds")
   stopifnot(identical(dated$pedon_key, d$pedons$pedon_key))
   d$pedons$age_prior <- dated$age_prior_dated
   d$pedons$age_sd_log <- dated$age_sd_log_dated
 }
-if (grepl("_geo$", model)) {
+if (grepl("_geo$", kind)) {
   geo <- readRDS("dev/output/m5r_geol_ages.rds")
   stopifnot(identical(geo$pedon_key, d$pedons$pedon_key))
   d$pedons$age_prior <- geo$age_prior_geol
@@ -316,7 +328,7 @@ d$pedons$iron0 <- iron0_all
 pd <- d$pedons
 train_i <- if (fold == "all") seq_len(nrow(pd)) else which(pd$fold != as.integer(fold))
 set.seed(if (fold == "all") 99 else as.integer(fold))
-if (grepl("_full$", model)) {
+if (grepl("_full$", kind)) {
   N_TRAIN <- Inf
   SETTINGS$iter <- 600L
 }
@@ -342,9 +354,9 @@ if (cd14) {
          obs = rbind(tr$obs[, c("profile", "top", "bottom", VARS)], obs[, c("profile", "top", "bottom", VARS)]))
   }
   ro <- RC$obs
-  if (grepl("_cm14xtg?$", model)) ro$soc[ro$twice] <- ro$clay[ro$twice] <- NA # a pit in both sources enters once
+  if (grepl("_cm14xtg?$", kind)) ro$soc[ro$twice] <- ro$clay[ro$twice] <- NA # a pit in both sources enters once
   tr <- join(tr, RC$pedons, ro, RC$use)
-  if (grepl("_cm14xtg?$", model)) {
+  if (grepl("_cm14xtg?$", kind)) {
     CT$pedons$year <- NA_real_
     CT$pedons$age_group <- NA_character_ # dated, all held
     CT$obs$d14c <- NA_real_
@@ -356,14 +368,26 @@ if (cd14) {
 }
 # latent ages: none with known ages; with _cm14h and _cm14xh only those of
 # the KSSL pedons, the radiocarbon profiles held at their date or prior
-fit_age <- !grepl("known", model)
-if (fit_age && grepl("_cm14[kx]?h$", model)) fit_age <- seq_len(nrow(tr$pedons)) <= n0
+fit_age <- !grepl("known", kind)
+if (fit_age && grepl("_cm14[kx]?h$", kind)) fit_age <- seq_len(nrow(tr$pedons)) <= n0
 if (fit_age[1] && cd14 && dated_held) {
   dated <- tr$pedons$pedon_key %in% c(RC$pedons$pedon_key[RC$pedons$dated], CT$pedons$pedon_key)
   fit_age <- !dated
 }
 
-tied <- grepl("_cm14x[st]g$", model)
+# the clay the profiles start from: of their deepest horizon, or estimated
+# around a value of the region except in the chronosequences and their pits
+# among the radiocarbon profiles, which start from their youngest soil
+start_clay <- tr$pedons$clay0
+if (latent_clay) {
+  known_start <- tr$pedons$pedon_key %in% CT$pedons$pedon_key
+  pit <- match(tr$pedons$pedon_key, RC$pedons$pedon_key[CT$pits$radiocarbon])
+  start_clay[!is.na(pit)] <- CT$pedons$clay0[CT$pits$chrono[pit[!is.na(pit)]]]
+  known_start <- known_start | !is.na(pit)
+  start_clay[!known_start] <- stats::median(tr$pedons$clay0[seq_len(n0)])
+}
+
+tied <- grepl("_cm14x[st]g$", kind)
 
 t0 <- Sys.time()
 fit <- pg_fit_dpl(
@@ -371,12 +395,13 @@ fit <- pg_fit_dpl(
   obs = tr$obs[, c("profile", "top", "bottom", VARS)], grid = GRID,
   age = age_prior, site = seq_len(nrow(tr$pedons)), covariates = covariates_of(tr$pedons),
   learn = SETTINGS$learn, shared = SETTINGS$shared,
-  hidden = if (grepl("network", model)) SETTINGS$hidden else 0L, climate = !grepl("physics", model),
-  initial = c(list(clay = tr$pedons$clay0, primary = 300), if (fe) list(iron = tr$pedons$iron0)),
+  hidden = if (grepl("network", kind)) SETTINGS$hidden else 0L, climate = !grepl("physics", kind),
+  initial = c(list(clay = start_clay, primary = 300), if (fe) list(iron = tr$pedons$iron0)),
   fit_initial = c("clay", "primary"),
   forcing = forcing_of(tr$pedons), steps = SETTINGS$steps, sigma = SIGMA, processes = PROCESSES,
   weight_sd = SETTINGS$weight_sd, iter = SETTINGS$iter, lr = SETTINGS$lr,
-  fit_age = fit_age, age_sd = age_sd, age_group = if (tied) tr$pedons$age_group, fixed = fixed_of(tr$pedons), verbose = TRUE
+  fit_age = fit_age, age_sd = age_sd, age_group = if (tied) tr$pedons$age_group,
+  fit_clay = if (latent_clay) !known_start else FALSE, clay_sd = 1, fixed = fixed_of(tr$pedons), verbose = TRUE
 )
 message(fold, " / ", model, ": fit ", format(Sys.time() - t0))
 out <- list(fold = fold, model = model, settings = SETTINGS, fit = fit,
@@ -388,6 +413,12 @@ age_factor <- function(group) {
   f <- fit$age_factor[group]
   ifelse(is.na(f), 1, f)
 }
+# the clay a profile outside the training set starts from
+parent_clay <- function(p, obs, age, fixed = NULL) {
+  if (!latent_clay) return(p$clay0)
+  pg_parent_clay(fit, deepest_clay(obs), GRID, age = age, covariates = covariates_of(p),
+                 forcing = forcing_of(p), fixed = fixed)
+}
 if (length(test_i)) {
   te <- subset_pedons(d, test_i)
   # a new pedon has no observed age: it is predicted at the median of its
@@ -396,8 +427,8 @@ if (length(test_i)) {
   te_age <- if (base_model == "flat") rep(FLAT_AGE, nrow(te$pedons)) else te$pedons$age_prior
   predict_test <- function(age) {
     pg_predict_dpl(fit, te$obs, GRID, age = age, covariates = covariates_of(te$pedons),
-                   initial_clay = te$pedons$clay0, forcing = forcing_of(te$pedons),
-                   vars = setdiff(VARS, "d14c"), fixed = fixed_of(te$pedons),
+                   initial_clay = parent_clay(te$pedons, te$obs, age, fixed_of(te$pedons)),
+                   forcing = forcing_of(te$pedons), vars = setdiff(VARS, "d14c"), fixed = fixed_of(te$pedons),
                    initial_iron = if (fe) te$pedons$iron0)
   }
   out$pred <- predict_test(te_age * age_factor(te$pedons$age_group))
@@ -409,12 +440,15 @@ if (cd14) {
   # set at their date or prior)
   rc_age <- RC$pedons$age_prior
   if (tied) rc_age <- rc_age * ifelse(RC$pedons$dated, 1, age_factor(RC$pedons$age_group))
-  if (!grepl("known", model)) rc_age[RC$use] <- fit$age[n0 + seq_len(sum(RC$use))]
+  in_fit <- n0 + seq_len(sum(RC$use))
+  if (!grepl("known", kind)) rc_age[RC$use] <- fit$age[in_fit]
+  rc_clay <- parent_clay(RC$pedons, RC$obs, rc_age)
+  if (latent_clay) rc_clay[RC$use] <- fit$clay0[in_fit]
   out$n_kssl <- n0
   out$radiocarbon_used <- RC$use
   out$radiocarbon <- pg_predict_dpl(fit, RC$obs[, c("profile", "top", "bottom", "soc", "d14c")], GRID,
                                     age = rc_age, covariates = covariates_of(RC$pedons),
-                                    initial_clay = RC$pedons$clay0, forcing = forcing_of(RC$pedons),
+                                    initial_clay = rc_clay, forcing = forcing_of(RC$pedons),
                                     vars = c("soc", "d14c"))
 }
 saveRDS(out, out_path)

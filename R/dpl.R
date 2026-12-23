@@ -24,6 +24,19 @@
 #' the initial primary-mineral content is global. Both are estimated when
 #' listed in `fit_initial`.
 #'
+#' Latent parent material: the deepest horizon of an old soil has gained clay
+#' of its own, so it is no measure of the clay the soil started from, and a
+#' soil that starts from it looks young. With `fit_clay = TRUE` the initial
+#' clay of each profile is estimated with the rates: its logarithm is that
+#' of `initial$clay` times the global factor, plus a linear function of the
+#' covariates (weights with prior sd `weight_sd`), plus a deviation of the
+#' profile with prior sd `clay_sd`. The horizons of the profile inform it
+#' through the simulation, after their own weathering. With one value of
+#' `fit_clay` per profile, those set to `FALSE` (the soils of a
+#' chronosequence, whose youngest member shows the parent material) start
+#' from `initial$clay` exactly. A new profile is predicted from the clay
+#' that [pg_parent_clay()] estimates for it.
+#'
 #' Latent age: with `fit_age = TRUE` the age of each profile is estimated
 #' with the rates, with a Gaussian prior on its logarithm centred on `age`
 #' (sd `age_sd`), as in [pg_fit()]. Rates and time trade off (design.md,
@@ -69,6 +82,12 @@
 #' @param age_group Group of each profile (length B) whose latent ages share
 #'   one shift. `NULL` (default) estimates one age per profile. Groups of
 #'   the profiles with `fit_age = FALSE` are not used and may be `NA`.
+#' @param fit_clay Estimate the initial clay of each profile (latent parent
+#'   material)? One value, or one per profile: `FALSE` starts that profile
+#'   from `initial$clay`. `FALSE` for all (default) uses `initial$clay` times
+#'   the global factor.
+#' @param clay_sd Prior standard deviation of the log initial clay of a
+#'   profile around the value given by the covariates (with `fit_clay`).
 #' @param seed Seed for the initial weights of a hidden layer.
 #' @param fixed Parameters known for each profile, neither learned nor
 #'   shared: a named list of values on the physical scale, one value or one
@@ -80,7 +99,8 @@
 #'   parent-material factors, per-site parameter `estimates` (physical
 #'   scale), the profile ages (`age`; estimated with `fit_age`), with
 #'   `age_group` the factor on the prior ages of each group (`age_factor`,
-#'   named), the `loss` trace and the settings needed by [pg_predict_dpl()], among them the
+#'   named), with `fit_clay` the initial clay of each profile (`clay0`, kg
+#'   m-3), the `loss` trace and the settings needed by [pg_predict_dpl()], among them the
 #'   `transform` of each estimated parameter (a fit saved before it was
 #'   recorded is read with the transforms of its time).
 #' @references Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
@@ -110,7 +130,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
                        forcing = NULL, start = NULL, steps = 50, sigma = 0.1,
                        prior_sd = 2, weight_sd = 1, site_sd = NULL, iter = 300, lr = 0.05,
                        processes = c("carbon", "weathering", "illuviation", "bioturbation"),
-                       fit_age = FALSE, age_sd = 1, age_group = NULL, seed = 1L, fixed = NULL,
+                       fit_age = FALSE, age_sd = 1, age_group = NULL,
+                       fit_clay = FALSE, clay_sd = 1, seed = 1L, fixed = NULL,
                        verbose = FALSE) {
   design <- pg_obs_design(obs, grid)
   B <- design$n_profiles
@@ -120,6 +141,9 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   }
   if (!length(age_sd) %in% c(1L, B) || any(!is.finite(age_sd) | age_sd <= 0)) {
     stop("`age_sd` must be positive, one value or one per profile.", call. = FALSE)
+  }
+  if (!is.numeric(clay_sd) || length(clay_sd) != 1L || !is.finite(clay_sd) || clay_sd <= 0) {
+    stop("`clay_sd` must be one positive value.", call. = FALSE)
   }
   if (length(intersect(learn, shared))) stop("`learn` and `shared` must not overlap.", call. = FALSE)
   if (!all(fit_initial %in% c("clay", "primary"))) {
@@ -146,6 +170,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     site_sd <- rep_len(as.numeric(site_sd), length(learn))
     net$U <- dpl_tensor(matrix(0, S, length(learn)))
   }
+  parent <- profile_mask(fit_clay, B, "fit_clay")
+  if (any(parent) && climate) net$W_clay <- dpl_tensor(numeric(ncol(X)))
   prior <- lapply(net, function(x) x$detach()$clone())
   Xt <- dpl_tensor(sweep(sweep(X, 2, centre), 2, scale, "/"))
   site_idx <- as.integer(site)
@@ -159,12 +185,20 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     latent$log_age(if (is.null(tie)) log_age else log_age0 + log_age$index_select(1, tie$index), log_age0)
   }
   clay_obs <- dpl_tensor(rep_len(initial$clay, B))
+  parent_t <- dpl_tensor(as.numeric(parent))
+  clay_dev <- dpl_tensor(numeric(B)) # deviation of the log initial clay
+  start_clay <- function() {
+    if (!any(parent)) return(clay_obs * torch::torch_exp(net$log_clay))
+    clay_obs * torch::torch_exp(parent_t * (dpl_clay_mean(net, Xt[site_idx, , drop = FALSE]) + clay_dev))
+  }
   iron0 <- dpl_iron(initial$iron, B)
   free <- c(
     net[c("intercept", "shared")],
     if (climate) net[intersect(c("W", "W1", "b1", "W2"), names(net))],
     net[paste0("log_", fit_initial)],
     net["U"],
+    net["W_clay"],
+    if (any(parent)) list(clay_dev = clay_dev),
     if (latent$any) list(log_age = log_age)
   )
   free <- free[!vapply(free, function(x) is.null(x) || x$numel() == 0, logical(1))]
@@ -176,7 +210,7 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     opt$zero_grad()
     U <- dpl_centre(net$U)
     params <- dpl_fix(dpl_params(net, start, learn, shared, Xt, site_idx, climate, U), fixed, B)
-    state <- dpl_state(net, clay_obs, grid, B, iron0)
+    state <- dpl_state(net, start_clay(), grid, B, iron0)
     la <- log_ages()
     sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps, forcing = forcing,
                        state = state, processes = processes)
@@ -195,8 +229,9 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
       sd_t <- dpl_tensor(site_sd)$unsqueeze(1)
       loss <- loss + 0.5 * ((U / sd_t)^2)$sum()
     }
+    if (any(parent)) loss <- loss + 0.5 * ((parent_t * clay_dev / clay_sd)^2)$sum()
     if (climate) {
-      for (nm in intersect(c("W", "W1", "W2"), names(net))) {
+      for (nm in intersect(c("W", "W1", "W2", "W_clay"), names(net))) {
         loss <- loss + 0.5 * ((net[[nm]] / weight_sd)^2)$sum()
       }
     }
@@ -224,6 +259,13 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
   if (!is.null(tie)) {
     model$age_factor <- stats::setNames(exp(as.numeric(torch::as_array(log_age$detach()$cpu()))), tie$groups)
   }
+  if (any(parent)) {
+    model$clay0 <- as.numeric(torch::as_array(start_clay()$detach()$cpu()))
+    model$clay0[!parent] <- rep_len(initial$clay, B)[!parent]
+    model$fit_clay <- fit_clay
+    model$clay_sd <- clay_sd
+    model$clay_reference <- exp(mean(log(rep_len(initial$clay, B)[parent])))
+  }
   site_params <- dpl_params(net, start, learn, shared, Xt, seq_len(S), climate, net$U)
   est <- data.frame(site = seq_len(S), X, check.names = FALSE)
   for (nm in c(learn, shared)) est[[nm]] <- as.numeric(torch::as_array(site_params[[nm]]$detach()))
@@ -248,7 +290,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #' @param covariates Covariates of each profile's site: a matrix or data
 #'   frame with one row per profile, columns as in the fit.
 #' @param initial_clay Parent-material clay of each profile (kg m-3), before
-#'   the fitted factor.
+#'   the fitted factor. For a fit with `fit_clay`, the clay each profile
+#'   starts from, with no factor: known, or from [pg_parent_clay()].
 #' @param forcing A [pg_forcing()] list for the profiles.
 #' @param vars Variables to predict.
 #' @param fixed Parameters known for each profile, as in [pg_fit_dpl()].
@@ -285,7 +328,9 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
   params <- dpl_fix(dpl_params(net, start, model$learn, model$shared, Xt, seq_len(B), model$climate,
                                transform = tr),
                     fixed, B)
-  state <- dpl_state(net, dpl_tensor(rep_len(initial_clay, B)), grid, B, dpl_iron(initial_iron, B))
+  clay <- dpl_tensor(rep_len(initial_clay, B))
+  if (is.null(model$clay0)) clay <- clay * torch::torch_exp(net$log_clay)
+  state <- dpl_state(net, clay, grid, B, dpl_iron(initial_iron, B))
   sim <- pg_simulate(params, grid, years = dpl_tensor(age), steps = model$steps,
                      forcing = forcing, state = state, processes = model$processes)
   probe <- obs[, c("profile", "top", "bottom")]
@@ -293,6 +338,92 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
   pred <- pg_observe(sim, pg_obs_design(probe, grid), vars)
   for (v in vars) obs[[paste0("pred_", v)]] <- as.numeric(torch::as_array(pred[[v]]$detach()))
   obs
+}
+
+#' Clay of the parent material of new profiles
+#'
+#' For a [pg_fit_dpl()] fit with latent parent material (`fit_clay`), the
+#' clay a new profile started from: the most probable value given its
+#' covariates (the prior, with sd `clay_sd` of the log) and the clay of some
+#' of its horizons, which the simulation weathers and moves for the age of
+#' the profile. With the deepest horizon alone, the rest of the profile stays
+#' a prediction. The estimate is by Gauss-Newton steps, one value per
+#' profile.
+#'
+#' @inheritParams pg_predict_dpl
+#' @param obs Horizons that inform the estimate, with `clay` (kg m-3);
+#'   `profile` indexes `age`. A profile without clay gets the value of its
+#'   covariates.
+#' @param sigma Standard deviation of the log clay of a horizon around the
+#'   simulated one. It says how closely the start follows the horizons given.
+#'   The fit informs the start of its own profiles with all their horizons; a
+#'   single horizon is a poorer witness, and a larger value (0.5 on the
+#'   regional KSSL fits) predicts the rest of the profile better. Choose it on
+#'   the training profiles.
+#' @param reference The `initial$clay` of the fit (kg m-3). `NULL`: the
+#'   geometric mean of its latent profiles.
+#' @param iter Steps.
+#' @return The initial clay of each profile (kg m-3), for `initial_clay` of
+#'   [pg_predict_dpl()].
+#' @export
+#' @examplesIf torch::torch_is_installed()
+#' g <- pg_grid(1, 0.1)
+#' ages <- c(2000, 20000)
+#' cov <- data.frame(temp = c(20, 5))
+#' f <- pg_forcing(temp = cov$temp, B = 2)
+#' sim <- pg_simulate(pg_params(B = 2), g, years = ages, steps = 20, forcing = f)
+#' h <- pg_as_horizons(sim, spc = FALSE)
+#' obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top,
+#'                   bottom = h$bottom, clay = h$clay)
+#' m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = cov, learn = "kw", forcing = f,
+#'                 fit_clay = TRUE, steps = 20, iter = 10)
+#' deepest <- obs[obs$bottom == 100, ]
+#' pg_parent_clay(m, deepest, g, age = ages, covariates = cov, forcing = f)
+pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fixed = NULL,
+                           sigma = 0.15, reference = NULL, iter = 10) {
+  if (is.null(model$clay0)) stop("`model` has no latent parent material (`fit_clay`).", call. = FALSE)
+  B <- length(age)
+  X <- as.matrix(covariates)
+  if (nrow(X) == 1L && B > 1L) X <- X[rep(1L, B), , drop = FALSE]
+  Xt <- dpl_tensor(sweep(sweep(X, 2, model$centre), 2, model$scale, "/"))
+  net <- lapply(model$net[intersect(c("log_clay", "W_clay"), names(model$net))], dpl_tensor)
+  if (is.null(reference)) reference <- model$clay_reference
+  prior <- log(reference) + as.numeric(torch::as_array(dpl_clay_mean(net, Xt)$cpu()))
+  obs <- obs[!is.na(obs$clay) & obs$clay > 0, ]
+  if (!nrow(obs)) return(exp(prior))
+  id <- factor(obs$profile, seq_len(B))
+  by_profile <- function(x) {
+    out <- as.numeric(tapply(x, id, sum))
+    ifelse(is.na(out), 0, out)
+  }
+  # log misfit of each horizon at the log initial clay `y`
+  miss <- function(y) {
+    p <- pg_predict_dpl(model, obs, grid, age = age, covariates = X, initial_clay = exp(y), forcing = forcing,
+                        vars = "clay", fixed = fixed)$pred_clay
+    log(p) - log(obs$clay)
+  }
+  loss <- function(y, r) by_profile(r^2) / sigma^2 + ((y - prior) / model$clay_sd)^2
+  y <- prior
+  r <- miss(y)
+  best <- loss(y, r)
+  damp <- rep(1, B) # halved in a profile whose step made its loss worse
+  h <- 0.05
+  for (i in seq_len(iter)) {
+    J <- (miss(y + h) - r) / h
+    step <- -(by_profile(J * r) / sigma^2 + (y - prior) / model$clay_sd^2) /
+      (by_profile(J^2) / sigma^2 + 1 / model$clay_sd^2)
+    if (max(abs(step)) < 1e-3) break
+    y_new <- y + damp * pmin(pmax(step, -2), 2)
+    r_new <- miss(y_new)
+    l <- loss(y_new, r_new)
+    better <- is.finite(l) & l <= best
+    y[better] <- y_new[better]
+    best[better] <- l[better]
+    j <- better[obs$profile]
+    r[j] <- r_new[j]
+    damp <- ifelse(better, 1, damp / 2)
+  }
+  exp(y)
 }
 
 #' @export
@@ -394,16 +525,23 @@ dpl_centre <- function(U) {
   U - U$mean(dim = 1L, keepdim = TRUE)
 }
 
-dpl_state <- function(net, clay_obs, grid, B, iron = NULL) {
+dpl_state <- function(net, clay, grid, B, iron = NULL) {
   col <- function(x) x$unsqueeze(2)$expand(c(B, grid$n))
   zero <- torch::torch_zeros(B, grid$n, dtype = torch::torch_float64())
   out <- list(
     Cf = zero, Cs = zero,
     P = col(torch::torch_exp(net$log_primary)$expand(B)),
-    Cl = col(clay_obs * torch::torch_exp(net$log_clay))
+    Cl = col(clay)
   )
   if (!is.null(iron)) out$Fo <- col(iron)$clone()
   out
+}
+
+# Log initial clay over its reference, from the global factor and the
+# covariates of each profile (latent parent material).
+dpl_clay_mean <- function(net, x) {
+  if (is.null(net$W_clay)) return(net$log_clay$expand(x$shape[1]))
+  net$log_clay + x$matmul(net$W_clay)
 }
 
 # Inherited iron oxides per profile, or NULL.
