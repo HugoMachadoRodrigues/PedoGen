@@ -84,7 +84,8 @@ independent and can go in parallel.
      3 h with `_cj14`, `_cm14` and `_cm14k`, 20 fits at a time; about
      70 min with `_cm14x`, `_cm14h` and `_cm14xh`, 10 at a time; 75 to
      100 min with `_cm14xs`, `_cm14xt`, `_cm14xsg` and `_cm14xtg`, 10 at
-     a time; about 1 h with `_cm14xtc` and `_cm14xtgc`, 5 at a time);
+     a time; about 1 h with `_cm14xtc` and `_cm14xtgc`, and 75 min with
+     `_cm14xtgu` and `_cm14xtgl`, 5 at a time);
    - `m5r_baselines.R`, `m5r_predict.R`, `m5r_chrono.R`,
      `m5r_chrono_baselines.R`;
    - `m5r_summarise.R` (`design/m5-regional-results.md`).
@@ -93,14 +94,15 @@ independent and can go in parallel.
      `_cl`, `_clf`, `_cd`, `_cd14`, `_cdz14`, `_ci14`, `_ci14f`,
      `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`, `_cm14h`, `_cm14xh`,
      `_cm14xs`, `_cm14xt`, `_cm14xsg`, `_cm14xtg`, `_cm14xtc`,
-     `_cm14xtgc`, `_chemna`, `_chemnal`,
+     `_cm14xtgc`, `_cm14xtgu`, `_cm14xtgl`, `_chemna`, `_chemnal`,
      `_chemcap`, `_chemgw` and `_chemwt` against
      the regressions, for SOC, clay, pH, base saturation, iron and the
      exchangeable sodium percentage.
    - `m5r_radiocarbon_eval.R` (after the `_cd`, `_cd14`, `_cdz14`,
      `_ci14`, `_ci14f`, `_ci14d`, `_cj14`, `_cm14`, `_cm14k`, `_cm14x`,
      `_cm14h`, `_cm14xh`, `_cm14xs`, `_cm14xt`, `_cm14xsg`,
-     `_cm14xtg`, `_cm14xtc` and `_cm14xtgc` fits): the Delta-14C of
+     `_cm14xtg`, `_cm14xtc`, `_cm14xtgc`, `_cm14xtgu` and `_cm14xtgl`
+     fits): the Delta-14C of
      the ISRaD profiles by depth, the fitted deep pool, the inherited
      carbon and the carbon held by the clay.
    - `sci_age_prior.R <models>` (comma-separated, after the fits): the
@@ -169,6 +171,15 @@ independent and can go in parallel.
      regional fits with the start estimated against those before. `trust
      <fold> <model>`, then `trust_table`: how closely the start of a new
      pedon should follow its deepest horizon.
+   - `sci_parent_texture.R <part>` (after the `linear_cm14xtgc` and
+     `known_cm14xtc` fits): the silt-to-sand ratio as a witness of the
+     parent material, without new fits. `data` first (sand and silt from
+     the labtaxa snapshot); then `stability`, `origin` and `layers`, some
+     seconds each; `predict <fold> <model>`, some minutes each on one
+     thread, then `table`. `refit` (after `m5r_run.R` for
+     `linear_cm14xtgu` and `linear_cm14xtgl`, which need `data`, and
+     `m5r_radiocarbon_eval.R`): the rates learned on the most uniform and
+     on the most layered profiles against the reference, about a minute.
    - `sci_esp_groups.R` (after the `_chemnal`, `_chemgw` and `_chemwt`
      fits): the sodium error by water table and groundwater salinity.
 
@@ -179,8 +190,9 @@ independent and can go in parallel.
    `m5r_chrono.R` predicts again with the step of the package, so give it
    the refitted models only: `PG_MODELS=known,linear,known_cd14,...`. The
    `_cm14x`, `_cm14h` and `_cm14xh` fits (2026-12-21) and the `_cm14xs`,
-   `_cm14xt`, `_cm14xsg`, `_cm14xtg`, `_cm14xtc` and `_cm14xtgc` ones (2026-12-22) were made with
-   the same step.
+   `_cm14xt`, `_cm14xsg`, `_cm14xtg`, `_cm14xtc` and `_cm14xtgc` ones
+   (2026-12-22) and the `_cm14xtgu` and `_cm14xtgl` ones (2026-12-23)
+   were made with the same step.
 4. **M6, soil chemistry, colour and mineralogy:**
    - `m6_calibrate.R` and `m6_deposition_fit.R` (relations fitted on
      measured horizons and rain);

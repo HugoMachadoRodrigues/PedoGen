@@ -48,6 +48,18 @@ deepest_clay <- function(obs) {
   o[!duplicated(o$profile), ]
 }
 
+# How layered the sediment of each pedon of the prepared data is: the absolute
+# difference of the log silt-to-sand ratio (`tex`, dev/sci_parent_texture.R
+# data) between the deepest horizon and the mean of 0-100 cm.
+texture_change <- function(d, tex = readRDS("dev/output/m5r_texture.rds")) {
+  stopifnot(nrow(tex) == nrow(d$obs), all(tex$profile == d$obs$profile), all(tex$top == d$obs$top))
+  tex$ratio <- log(pmax(tex$silt, 0.5) / pmax(tex$sand, 0.5))
+  vapply(split(tex, factor(tex$profile, seq_len(nrow(d$pedons)))), function(x) {
+    up <- x[x$top < 100, ]
+    abs(stats::weighted.mean(up$ratio, pmin(up$bottom, 100) - up$top) - x$ratio[which.max(x$top)])
+  }, 0)
+}
+
 # The chronosequences that test the time, and the spatial fold of the KSSL
 # pedons around each: the fits of that fold leave it out when the
 # chronosequences are in the training set (`_cm14xs`, `_cm14xt`).
