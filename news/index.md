@@ -2,6 +2,14 @@
 
 ## PedoGen (development version)
 
+- Parent material that changes with depth: `initial$clay` of
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  and `initial_clay` of
+  [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)
+  also take a matrix with one row per profile and one column per layer
+  of the grid, for the clay a layered sediment started from. Not with
+  `fit_clay`.
+
 - `fit_clay` of
   [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
   estimates the clay of the parent material of each profile with the

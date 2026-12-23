@@ -91,9 +91,11 @@ pg_fit_dpl(
 
 - initial:
 
-  Parent material: `clay` (length 1 or B) and `primary` (length 1), kg
-  m-3, and optionally `iron` (length 1 or B), the iron oxides inherited
-  from it (as Fe, kg m-3; not fitted).
+  Parent material: `clay` (length 1 or B; or, for a layered sediment, a
+  matrix with one row per profile and one column per layer of `grid`,
+  not with `fit_clay`) and `primary` (length 1), kg m-3, and optionally
+  `iron` (length 1 or B), the iron oxides inherited from it (as Fe, kg
+  m-3; not fitted).
 
 - fit_initial:
 
