@@ -38,6 +38,7 @@ pg_fit_dpl(
   processes = c("carbon", "weathering", "illuviation", "bioturbation"),
   fit_age = FALSE,
   age_sd = 1,
+  age_group = NULL,
   seed = 1L,
   fixed = NULL,
   verbose = FALSE
@@ -154,7 +155,14 @@ pg_fit_dpl(
 - age_sd:
 
   Prior standard deviation of the log age, one value or one per profile
-  (with `fit_age`).
+  (with `fit_age`). With `age_group`, that of the shift of the group:
+  the same for all latent profiles of a group.
+
+- age_group:
+
+  Group of each profile (length B) whose latent ages share one shift.
+  `NULL` (default) estimates one age per profile. Groups of the profiles
+  with `fit_age = FALSE` are not used and may be `NA`.
 
 - seed:
 
@@ -177,8 +185,9 @@ pg_fit_dpl(
 A list of class `pg_dpl` with the fitted function (`intercept`,
 `weights`, covariate `centre` and `scale`), `shared` values,
 parent-material factors, per-site parameter `estimates` (physical
-scale), the profile ages (`age`; estimated with `fit_age`), the `loss`
-trace and the settings needed by
+scale), the profile ages (`age`; estimated with `fit_age`), with
+`age_group` the factor on the prior ages of each group (`age_factor`,
+named), the `loss` trace and the settings needed by
 [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md),
 among them the `transform` of each estimated parameter (a fit saved
 before it was recorded is read with the transforms of its time).
@@ -209,6 +218,15 @@ time scale: a profile whose age is known to a factor of two has `age_sd`
 set to `FALSE` (dated, or held at their prior so that one kind of
 observation does not move them) stay at `age` exactly, and the others
 are estimated.
+
+Ages tied by group: with many undated profiles, an age for each can fit
+what the model gets wrong in that profile, and the dated profiles do not
+hold them. With `age_group` (e.g. the landform that gave the prior), the
+latent ages of a group move together: the log age of a profile is that
+of `age` plus the shift of its group, whose prior is centred on 0 with
+sd `age_sd`. The ratios of the ages within a group stay those of `age`.
+A new profile of the group is predicted at its prior age times the
+`age_factor` of the group.
 
 ## References
 

@@ -225,6 +225,16 @@ sites weather faster, so three times too much time asks for a larger
 correction there. `ks`, which the carbon gives without the age, is the
 same in both. The final loss falls from 708 to 144.
 
+With one age per profile, each age also absorbs what the model does not
+explain in that profile. Where the doubt is about the age of a kind of
+surface rather than of each soil, `age_group` ties the ages: all latent
+profiles of a group (a landform, say) share one factor on their `age`,
+with the prior sd `age_sd` counted once per group. The factors are
+returned in `$age_factor`. Predict a new profile of the group at its
+prior age times that factor, because the rates were learned at those
+ages. A group with few profiles is held only by its prior, and its
+factor can run far away: look at the factors before using them.
+
 ## A regional fit on KSSL pedons
 
 The M5 regional experiment learned `ks`, `kw`, `kd` and `D0` from
@@ -251,9 +261,9 @@ squared log error, from `design/m5-regional-results.md` (scripts
 
 - Learning the rates from the factors beats both the global physics and
   the chronosequence dPL transferred to the region.
-- Latent ages fit the training pedons better but predict new pedons
-  worse: the ages absorb what each pedon departs from the rates, and
-  crowd around 10 kyr whatever the landform.
+- Latent ages, one per pedon, fit the training pedons better but predict
+  new pedons worse: the ages absorb what each pedon departs from the
+  rates, and crowd around 10 kyr whatever the landform.
 - At the dated ages of the four USGS chronosequences of the region the
   order reverses: the latent-age fits predict clay with an error of
   0.64-0.69, the fixed-age fits 0.98-1.16. Spatial prediction without

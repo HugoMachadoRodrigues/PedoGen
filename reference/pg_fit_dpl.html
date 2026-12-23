@@ -122,6 +122,7 @@ acts only through <code>forcing</code>.</p>
 <span>  processes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"carbon"</span>, <span class="st">"weathering"</span>, <span class="st">"illuviation"</span>, <span class="st">"bioturbation"</span><span class="op">)</span>,</span>
 <span>  fit_age <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  age_sd <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  age_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -233,7 +234,14 @@ or one per profile: <code>FALSE</code> holds the age of that profile at <code>ag
 
 <dt id="arg-age-sd">age_sd<a class="anchor" aria-label="anchor" href="#arg-age-sd"></a></dt>
 <dd><p>Prior standard deviation of the log age, one value or one
-per profile (with <code>fit_age</code>).</p></dd>
+per profile (with <code>fit_age</code>). With <code>age_group</code>, that of the shift of
+the group: the same for all latent profiles of a group.</p></dd>
+
+
+<dt id="arg-age-group">age_group<a class="anchor" aria-label="anchor" href="#arg-age-group"></a></dt>
+<dd><p>Group of each profile (length B) whose latent ages share
+one shift. <code>NULL</code> (default) estimates one age per profile. Groups of
+the profiles with <code>fit_age = FALSE</code> are not used and may be <code>NA</code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -256,8 +264,9 @@ and the distance to the coast, <code><a href="pg_deposition.html">pg_deposition(
     <p>A list of class <code>pg_dpl</code> with the fitted function (<code>intercept</code>,
 <code>weights</code>, covariate <code>centre</code> and <code>scale</code>), <code>shared</code> values,
 parent-material factors, per-site parameter <code>estimates</code> (physical
-scale), the profile ages (<code>age</code>; estimated with <code>fit_age</code>), the <code>loss</code>
-trace and the settings needed by <code><a href="pg_predict_dpl.html">pg_predict_dpl()</a></code>, among them the
+scale), the profile ages (<code>age</code>; estimated with <code>fit_age</code>), with
+<code>age_group</code> the factor on the prior ages of each group (<code>age_factor</code>,
+named), the <code>loss</code> trace and the settings needed by <code><a href="pg_predict_dpl.html">pg_predict_dpl()</a></code>, among them the
 <code>transform</code> of each estimated parameter (a fit saved before it was
 recorded is read with the transforms of its time).</p>
     </div>
@@ -282,6 +291,14 @@ known to a factor of two has <code>age_sd</code> = 0.7. With one value of <code>
 per profile, the ages of the profiles set to <code>FALSE</code> (dated, or held at
 their prior so that one kind of observation does not move them) stay at
 <code>age</code> exactly, and the others are estimated.</p>
+<p>Ages tied by group: with many undated profiles, an age for each can fit
+what the model gets wrong in that profile, and the dated profiles do not
+hold them. With <code>age_group</code> (e.g. the landform that gave the prior), the
+latent ages of a group move together: the log age of a profile is that of
+<code>age</code> plus the shift of its group, whose prior is centred on 0 with sd
+<code>age_sd</code>. The ratios of the ages within a group stay those of <code>age</code>. A
+new profile of the group is predicted at its prior age times the
+<code>age_factor</code> of the group.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
