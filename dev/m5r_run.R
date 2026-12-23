@@ -127,6 +127,12 @@
 #            held-out pedon starts from the clay that its deepest horizon,
 #            the only one used, implies at its age (pg_parent_clay())
 #            (2026-12-22)
+#            or _cm14xtgu, _cm14xtgl: _cm14xtg trained on the KSSL pedons
+#            whose silt-to-sand ratio changes least (u, uniform) or most (l,
+#            layered) with depth, ranked within the group that gave the
+#            prior so that the landforms stay in proportion; as many pedons
+#            as in _cm14xtg, which draws them at random
+#            (dev/sci_parent_texture.R) (2026-12-23)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -135,11 +141,14 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|dated|chemgw|chemwt)$", "", model)
 # with the clay of the parent material estimated, a fit is otherwise that
 # of the name without the c
 latent_clay <- grepl("_cm14xtg?c$", model)
 kind <- if (latent_clay) sub("c$", "", model) else model
+# the training pedons chosen by the change of their texture with depth
+layering <- if (grepl("_cm14xtg[ul]$", kind)) sub("^.*(.)$", "\\1", kind) else ""
+if (nzchar(layering)) kind <- sub("[ul]$", "", kind)
 chem <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)?$", kind)
 dep <- grepl("_chem(dep|fe|ph|na|nal|cap|gw|wt)$", kind)
 na <- grepl("_chem(na|nal|cap|gw|wt)$", kind)
@@ -332,7 +341,15 @@ if (grepl("_full$", kind)) {
   N_TRAIN <- Inf
   SETTINGS$iter <- 600L
 }
-train_i <- sort(if (length(train_i) > N_TRAIN) sample(train_i, N_TRAIN) else train_i)
+train_i <- if (nzchar(layering)) {
+  # position of each pedon within its group, from the most uniform (0) to
+  # the most layered (1)
+  position <- stats::ave(texture_change(d)[train_i], pd$age_group[train_i],
+                         FUN = function(x) (rank(x, ties.method = "first") - 0.5) / length(x))
+  sort(train_i[order(position, decreasing = layering == "l")[seq_len(N_TRAIN)]])
+} else {
+  sort(if (length(train_i) > N_TRAIN) sample(train_i, N_TRAIN) else train_i)
+}
 test_i <- if (fold == "all") integer(0) else which(pd$fold == as.integer(fold))
 tr <- subset_pedons(d, train_i)
 age_prior <- if (base_model == "flat") rep(FLAT_AGE, nrow(tr$pedons)) else tr$pedons$age_prior

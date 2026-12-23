@@ -2586,12 +2586,68 @@ What it shows:
       reference; the start is estimated where the ages and the weathering
       are the question.
 
+21. **The silt-to-sand ratio as a witness of the parent material**
+    (2026-12-23; section 24 of `design/m5-regional-results.md`;
+    `dev/sci_parent_texture.R`; no new fits). Clay forms and moves with
+    age, silt and sand change slowly, so their ratio in the deepest
+    horizon could tell the start of the clay better than its clay does.
+    - **It carries the start.** Alone it explains 46 % of the variance of
+      the log clay of the deepest horizon in spatial folds left out
+      (the factors 16 %). On the dated soils, whose start is known, the
+      relation learned on the young KSSL landforms is closer to it than
+      their own deepest horizon at the four sites (error in log 0.37
+      against 0.75 at Honcut, 1.57 against 2.29 at Merced), though still
+      far off at Merced and Cowlitz River. The ratio does not change with
+      age at Honcut and Merced; it rises at Ventura, and above 1 m at
+      Cowlitz River.
+    - **It does not help a pedon whose deepest clay is measured.** At the
+      rates of `_cm14xtgc` and with the deepest horizon followed at
+      `sigma` 0.5, the held-out clay goes from 0.630 to 0.636 and the SOC
+      from 0.840 to 0.837. With no clay measured the ratio does help
+      (clay 0.904 to 0.785), but a sample with silt and sand has its clay
+      too.
+    - **It does not show the clay gained by the old landforms.** At equal
+      factors and ratio the clay of 0-100 cm still does not rise with the
+      prior age (slope 0.00, -0.04 to 0.06; 0.12-0.45 on the dated soils).
+    - **The error is in the layered profiles.** Without the deepest
+      horizon, the clay of the third of the pedons whose ratio changes
+      least between it and the soil above is predicted at 0.529, that of
+      the third where it changes most at 0.730 (`_cm14xtg`; 0.565 and
+      0.851 with the start estimated, 0.504 and 0.673 for the forest).
+      One parent material for the whole column does not hold there, and
+      the estimated start loses the most on these pedons.
+    - **Decision.** The regional fits are not redone with the ratio.
+
+22. **Rates learned on uniform profiles** (2026-12-23; section 25 of
+    `design/m5-regional-results.md`; `_cm14xtgu` and `_cm14xtgl` in
+    `dev/m5r_run.R`). `_cm14xtg` trained on the 600 pedons whose
+    silt-to-sand ratio changes least with depth, and, as a control, on the
+    600 where it changes most, at the same share of each landform.
+    - **The rates are not spoiled by layered sediment.** Trained on the
+      uniform profiles the clay is worse in space (0.601 to 0.634, in the
+      five folds, on the uniform held-out pedons too) and in time (0.770 to
+      0.851). Trained on the layered ones it is 0.617 and 0.728: the order
+      in time is the opposite of the expected one. The carbon does not
+      change beyond its uncertainty.
+    - **Uniform profiles teach less weathering** (`kw` 1.7 to 5 times
+      slower, clay 7 % too low). Their clay varies less with depth, so the
+      choice may leave out soils that carry the signal; not tested.
+    - **The ages of the old landforms do not return.** Marine terraces stay
+      at 3 kyr and plateaus at 9.
+    - **Decision.** `_cm14xtg`, with pedons drawn at random, stays the
+      reference. The gain of the layered set in time is not taken: it
+      loses in space, and each set was fitted once.
+
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
   an old soil has already gained clay (item 19). Estimating the start
   (item 20) makes the old landforms older and the weathering several times
   slower, but predicts new pedons worse: no fit does well in both. The
   rates and ages of every fit without it carry the bias of the start.
+- One parent material for the whole column: the clay of layered profiles,
+  by the change of their silt-to-sand ratio, is predicted worst by every
+  model (item 21), whatever the profiles the rates are learned on
+  (item 22).
 - The scores in time of the variants with radiocarbon (items 11 to 16)
   at Cowlitz River and Merced had soils of these sites in training (item
   17). Only the fixed-age `_cm14x` was shown to lose nothing without them.
@@ -2638,9 +2694,9 @@ What it shows:
   sodium too.
 
 **Next.**
-- A better witness of the parent material than one deep horizon (item 20):
-  the sand-to-silt ratio, which the movement of clay leaves alone, or the texture of
-  the C horizons where they were reached.
+- The texture of the C horizons where they were reached, as a witness of
+  the parent material; and a parent material that changes with depth for
+  the layered profiles (items 21 and 22).
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
 - The capacity of the clay from the short-range-order minerals (the
@@ -2899,8 +2955,9 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   radiocarbon profiles held, the chronosequences in the training set and
   the latent ages tied by landform (items 7-18); why the old landforms
   look young (item 19) and the clay of the parent material estimated
-  (item 20). Next: a better witness of the parent material, the drainage
-  of the sodic soils.
+  (item 20); the silt-to-sand ratio as its witness (item 21) and the
+  rates learned on uniform profiles (item 22). Next: the drainage of the
+  sodic soils.
 - **M6** Applications: taxonomic trajectories with soilKey (done),
   land-use counterfactuals (← current); package release; papers.
 - **v2 processes** Munsell value and chroma, redox and iron
@@ -3382,3 +3439,14 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   weathering 4 to 12 times slower, but predicts new pedons worse in space
   (clay 0.601 to 0.664) and no better in time. `linear_cm14xtg` stays the
   reference for predictions.
+- 2026-12-23 — The regional fits are not redone with the silt-to-sand ratio
+  as a witness of the parent material (section 6.3 item 21). It tells the
+  start of the clay by itself, but adds nothing once the clay of the
+  deepest horizon is known (0.630 to 0.636 on held-out pedons), and does
+  not show the clay gained by the old landforms. The error is largest in
+  the layered profiles.
+- 2026-12-23 — The regional rates keep being learned on pedons drawn at
+  random, not on those of uniform silt-to-sand ratio (section 6.3 item 22).
+  The uniform ones predict the clay worse in space (0.601 to 0.634) and in
+  time (0.770 to 0.851); the most layered, fitted as a control, give 0.617
+  and 0.728. The error on layered profiles is not one of the rates.
