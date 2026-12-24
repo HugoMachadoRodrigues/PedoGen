@@ -203,7 +203,8 @@ independent and can go in parallel.
    - `sci_carbon_error.R <part>` (after `m5r_baselines.R` and the
      `linear_cm14xtg` fits): what the error of the held-out carbon follows.
      `data`, then `error`, `causes`, `method` and `response`, in parallel
-     (under a minute each).
+     (under a minute each); `folds`, `sample` and `input` for the advantage
+     of the forest in folds 3 and 5 (up to a minute and a half).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

@@ -2730,6 +2730,24 @@ What it shows:
       combustion (same horizons: 10 % less at 60-100 cm and 17 % below,
       medians), a bias of two thirds of the data that does not limit the
       score: on one basis R2 does not rise.
+28. **Why the forest is ahead in folds 3 and 5** (2026-12-23; section 31 of
+    `design/m5-regional-results.md`; `dev/sci_carbon_error.R`; no new
+    fits).
+    - **It is the desert.** The 39 pedons with less than 150 mm of rain (2 %
+      of the horizons), 17 of them in two blocks of the Mojave, hold 31 %
+      of the advantage of the forest. The model has three times the measured
+      carbon there.
+    - **The carbon input is one value for all pedons.** The climate acts
+      mostly on the slow decay, so the fast pool and the carbon held by the clay
+      keep a floor (3.2 kg C m-3 in the topsoil, 1.6 measured).
+    - **An input that follows the rain** (Miami model, at the fitted rates)
+      takes the error of the desert from 1.41 to 1.08 but raises it between
+      150 and 600 mm: 0.799 to 0.804 over all horizons.
+    - **0.016 of the 0.055 is the number of pedons**: learned on the 600 of
+      the model the forest has 0.760.
+    - **Decision.** No new fits: the desert is worth 0.017 at most. The SOC
+      of soils with less than 150 mm of rain is not to be predicted with
+      these fits.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -2784,6 +2802,10 @@ What it shows:
 - The SOC of two thirds of the KSSL horizons is by Walkley-Black, 10 to
   17 % low below 60 cm against dry combustion, and about 30 % of the
   variance of its error is between pedons less than 1 km apart (item 27).
+- The regional models give every pedon the same carbon input. Below 150 mm
+  of rain they predict about three times the measured SOC (item 28). The
+  elevation of 16 pedons is in feet in the KSSL morphology snapshot and
+  was used as metres in every regional fit; it changes the SOC error by 0.0006.
 - Ages are measured on few pedons: the cosmogenic ages reach 27, all on
   glacial units, and map units date the deposit, not the surface.
 - Sodic soils: the seasonal water table of the soil survey and the
@@ -3580,3 +3602,8 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   (section 6.3 item 27): they follow the amount of the subsoil carbon but
   not the error of the model (-0.005, -0.028 to 0.016). The carbon data
   keep both methods as measured; on one basis the models rank no better.
+- 2026-12-23 — The carbon input of the regional models stays one value
+  (section 6.3 item 28): following the rain it mends the desert (RMSLE 1.41
+  to 1.08 below 150 mm) but not the score (0.799 to 0.804 at the fitted
+  rates). The elevations in feet are to be corrected when the regional data
+  are next prepared.
