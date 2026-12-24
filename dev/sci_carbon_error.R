@@ -20,6 +20,14 @@
 #     the scores with the two on one basis.
 #   response: the error corrected by a random forest on the factors of the
 #     model, learned on the other folds: is it the shape of the response?
+#   Why the forest is ahead in folds 3 and 5 (item 28):
+#   folds: the blocks and the rain where it gains, and what is left without.
+#   sample: the forest learned on the training pedons of the model only, and
+#     without those of dry climates.
+#   input: the pools of the simulated carbon by rain, and the carbon input
+#     scaled with the climate at the fitted rates; the elevations recorded in
+#     feet; the fits with the input learned from the factors
+#     (dev/output/m5r_before_outwash_fix, where they are kept).
 part <- commandArgs(trailingOnly = TRUE)[1]
 devtools::load_all(quiet = TRUE)
 source("dev/m5r_common.R")
@@ -231,4 +239,156 @@ if (part == "response") {
     ci <- if (n == "model") c(NA, NA) else interval(out[[n]], r, e$block)
     data.frame(of = n, rmsle = rms(out[[n]]), difference = rms(out[[n]]) - rms(r), low = ci[1], high = ci[2])
   })))
+}
+
+RAIN <- cut(d$pedons$map[e$i], c(0, 150, 200, 300, 600, 1000, 5000), dig.lab = 4)
+# RMSLE of the errors `E` (one column per model) by class
+by_class <- function(E, k, f = rms) {
+  out <- data.frame(class = levels(factor(k)), pedons = as.integer(tapply(e$i, factor(k), function(i) length(unique(i)))),
+                    n = as.integer(table(factor(k))))
+  cbind(out, lapply(as.data.frame(E), function(r) as.numeric(tapply(r, factor(k), f))))
+}
+E0 <- cbind(model = e$y - e$model, forest = e$y - e$forest)
+over_folds <- function(f) parallel::mclapply(1:5, f, mc.cores = 5)
+
+if (part == "folds") {
+  gain <- E0[, 1]^2 - E0[, 2]^2
+  cat("Squared error of the model less that of the forest, by the rain of the pedon (mm) and the fold\n")
+  print(round(stats::xtabs(gain ~ RAIN + e$fold)))
+  cat("share of the total:", format(tapply(gain, RAIN, sum) / sum(gain), digits = 2), "\n")
+  cat("\nRMSLE and bias (measured - predicted) by the rain\n")
+  show(cbind(by_class(E0, RAIN), bias = by_class(E0, RAIN, mean)[, -(1:3)]))
+  cat("\nThe three blocks (latitude, longitude) of each fold where the forest gains most\n")
+  z <- do.call(rbind, lapply(split(seq_along(gain), e$block), function(j) {
+    i <- unique(e$i[j])
+    data.frame(fold = e$fold[j[1]], block = e$block[j[1]], pedons = length(i), n = length(j), model = rms(E0[j, 1]), forest = rms(E0[j, 2]),
+               bias_model = mean(E0[j, 1]), gain = sum(gain[j]), rain = stats::median(d$pedons$map[i]), temp = stats::median(d$pedons$mat[i]))
+  }))
+  z <- z[order(z$fold, -z$gain), ]
+  show(z[stats::ave(z$gain, z$fold, FUN = seq_along) <= 3, ])
+  cat("\nBy fold, all horizons, without the pedons of less than 150 mm, and without the blocks 34 -117 and 35 -117 (Mojave)\n")
+  keep <- list(all = rep(TRUE, nrow(e)), "150 mm or more" = d$pedons$map[e$i] >= 150, "without the Mojave" = !e$block %in% c("34 -117", "35 -117"))
+  show(do.call(rbind, lapply(names(keep), function(n) {
+    j <- keep[[n]]
+    v <- function(r) c(tapply(r[j], e$fold[j], rms), all = rms(r[j]))
+    data.frame(horizons = n, of = colnames(E0), rbind(v(E0[, 1]), v(E0[, 2])), check.names = FALSE)
+  })))
+}
+
+if (part == "sample") {
+  tab <- function(j) {
+    o <- d$obs[j, ]
+    q <- d$pedons[o$profile, ]
+    data.frame(mid = (o$top + o$bottom) / 2, factors(q), log_clay0 = log(q$clay0), log_age = log(q$age_prior))
+  }
+  # the forest of dev/m5r_baselines.R, learned on the pedons `k`
+  sets <- list("training pedons of the model" = function(f) {
+    q <- readRDS(sprintf("dev/output/m5r_%d_linear_cm14xtg.rds", f))
+    match(q$train[seq_len(q$n_kssl)], d$pedons$pedon_key)
+  }, "150 mm or more" = function(f) which(d$pedons$fold != f & d$pedons$map >= 150))
+  r <- over_folds(function(f) {
+    vapply(sets, function(k) {
+      j <- which(d$obs$profile %in% k(f))
+      rf <- ranger::ranger(x = tab(j), y = log(d$obs$soc[j]), num.trees = 500, seed = 1, num.threads = 1)
+      w <- e$fold == f
+      e$y[w] - stats::predict(rf, tab(e$row[w]), num.threads = 1)$predictions
+    }, numeric(sum(e$fold == f)))
+  })
+  E <- cbind(E0, do.call(rbind, r))
+  cat("RMSLE of the held-out SOC; the last two are the forest learned on fewer pedons\n")
+  show(by_class(E, rep("all", nrow(e))))
+  show(by_class(E, e$fold))
+  show(by_class(E, RAIN))
+  ci <- interval(E[, 3], E[, 1], e$block)
+  cat("forest on the pedons of the model less the model:", format(c(rms(E[, 3]) - rms(E[, 1]), ci), digits = 2), "\n")
+}
+
+if (part == "input") {
+  p <- d$pedons
+  # A recorded elevation more than 600 m above its WorldClim cell that comes
+  # at less than half the distance when read as feet is in feet; not the
+  # metres that are a round number of feet, converted already
+  wc <- terra::extract(terra::rast("dev/output/worldclim/climate/wc2.1_10m/wc2.1_10m_elev.tif"), cbind(p$lon, p$lat))[, 1]
+  whole <- p$elevation %% 1 != 0 & abs(p$elevation / 0.3048 - round(p$elevation / 0.3048, -1)) < 0.2
+  feet <- p$elevation - wc > 600 & abs(p$elevation * 0.3048 - wc) < abs(p$elevation - wc) / 2 & !whole
+  metres <- p
+  metres$elevation[feet] <- p$elevation[feet] * 0.3048
+  cat("Elevations in feet:", sum(feet), "pedons, by fold", tabulate(p$fold[feet], 5), "\n")
+  # Productivity relative to its ceiling (Miami model, Lieth 1975): limited
+  # by the rain, or by the rain or the temperature
+  wet <- function(p) 1 - exp(-0.000664 * p$map)
+  INPUT <- list(rain = wet, "rain or temperature" = function(p) pmin(wet(p), 1 / (1 + exp(1.315 - 0.119 * p$mat))))
+  POOLS <- c(Cf = "fast", Cs = "slow", Cd = "deep", Ci = "inherited", Cm = "on_clay")
+  torch::torch_set_num_threads(as.integer(Sys.getenv("PG_THREADS", "2")))
+  # one after the other: torch is slow in forked processes
+  r <- lapply(1:5, function(f) {
+    o <- readRDS(sprintf("dev/output/m5r_%d_linear_cm14xtg.rds", f))
+    fit <- o$fit
+    train <- match(o$train[seq_len(o$n_kssl)], p$pedon_key)
+    i <- which(p$fold == f)
+    s <- subset_pedons(d, i)
+    g <- fit$age_factor[s$pedons$age_group]
+    age <- s$pedons$age_prior * ifelse(is.na(g), 1, g)
+    # pg_predict_dpl(), with the input and the slow decay multiplied by `rel`:
+    # the slow pool stays as fitted and the climate is not counted twice
+    run <- function(q, rel = NULL) {
+      B <- nrow(q)
+      X <- dpl_tensor(sweep(sweep(as.matrix(factors(q)), 2, fit$centre), 2, fit$scale, "/"))
+      net <- lapply(fit$net[setdiff(names(fit$net), "U")], dpl_tensor)
+      par <- dpl_params(net, do.call(pg_params, c(fit$start, list(B = 1L))), fit$learn, fit$shared, X, seq_len(B), fit$climate,
+                        transform = fit_transforms(c(fit$learn, fit$shared), fit$transform, legacy = TRUE))
+      if (!is.null(rel)) {
+        par$I_tot <- par$I_tot * dpl_tensor(rel)
+        par$ks <- par$ks * dpl_tensor(rel)
+      }
+      clay <- dpl_start_clay(q$clay0, B, GRID) * torch::torch_exp(net$log_clay)
+      sim <- pg_simulate(par, GRID, years = dpl_tensor(age), steps = fit$steps, forcing = forcing_of(q),
+                         state = dpl_state(net, clay, GRID, B, NULL), processes = fit$processes)
+      probe <- cbind(s$obs[, c("profile", "top", "bottom")], soc = 1)
+      list(soc = as.numeric(torch::as_array(pg_observe(sim, pg_obs_design(probe, GRID), "soc")$soc$detach())), sim = sim)
+    }
+    ref <- run(s$pedons)
+    stopifnot(isTRUE(all.equal(ref$soc, o$pred$pred_soc, tolerance = 1e-8)))
+    st <- if (is.null(ref$sim$state)) ref$sim else ref$sim$state
+    pools <- vapply(names(POOLS), function(v) rowMeans(torch::as_array(st[[v]]$detach())[, GRID$bottom <= 0.3 + 1e-9]), numeric(length(i)))
+    ok <- is.finite(log(s$obs$soc))
+    E <- vapply(c(list(ref$soc, run(metres[i, ])$soc), lapply(INPUT, function(h) run(s$pedons, h(s$pedons) / stats::median(h(p[train, ])))$soc)),
+                function(q) (log(s$obs$soc) - log(q))[ok], numeric(sum(ok)))
+    list(E = E, pools = data.frame(i, pools))
+  })
+  E <- do.call(rbind, lapply(r, `[[`, "E"))
+  colnames(E) <- c("model", "metres", names(INPUT))
+  E <- cbind(E, forest = E0[, 2])
+  stopifnot(isTRUE(all.equal(E[, 1], E0[, 1], check.attributes = FALSE)))
+  cat("\nRMSLE of the held-out SOC at the fitted rates: the elevations in metres, and the input scaled with the climate\n")
+  show(by_class(E, rep("all", nrow(e))))
+  show(by_class(E, e$fold))
+  show(by_class(E, RAIN))
+  cat("bias (measured - predicted)\n")
+  show(by_class(E, RAIN, mean))
+  for (n in names(INPUT)) cat(n, "less the model:", format(c(rms(E[, n]) - rms(E[, 1]), interval(E[, n], E[, 1], e$block)), digits = 2), "\n")
+
+  q <- do.call(rbind, lapply(r, `[[`, "pools"))
+  names(q)[-1] <- POOLS[names(q)[-1]]
+  k <- cut(p$map[q$i], c(0, 150, 200, 300, 600, 1000, 5000), dig.lab = 4)
+  top <- d$obs$bottom[e$row] <= 30
+  cat("\nSimulated carbon of 0-30 cm by pool, and measured in the horizons within it (kg C m-3, medians by rain)\n")
+  show(cbind(stats::aggregate(q[, -1], list(rain = k), stats::median), measured = as.numeric(tapply(exp(e$y[top]), RAIN[top], stats::median))))
+
+  old <- "dev/output/m5r_before_outwash_fix/m5r_%d_%s.rds"
+  KEPT <- c("known", "known_itot", "linear", "linear_itot")
+  if (all(file.exists(sprintf(old, rep(1:5, 4), rep(KEPT, each = 5))))) {
+    L <- vapply(KEPT, function(m) {
+      unlist(lapply(1:5, function(f) {
+        z <- readRDS(sprintf(old, f, m))$pred
+        stopifnot(isTRUE(all.equal(z$soc, d$obs$soc[rows[[f]]])))
+        (log(z$soc) - log(z$pred_soc))[is.finite(log(z$soc))]
+      }))
+    }, numeric(nrow(e)))
+    cat("\nThe input learned from the factors (_itot), in the fits without the deep, inherited and clay-held carbon\n")
+    show(by_class(L, rep("all", nrow(e))))
+    show(by_class(L, RAIN))
+    cat("bias\n")
+    show(by_class(L, RAIN, mean))
+  }
 }
