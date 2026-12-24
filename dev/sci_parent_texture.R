@@ -49,24 +49,10 @@ if (part == "data") {
   h <- h[h$pedon_key %in% d$pedons$pedon_key & !is.na(h$clay_total), ]
   o <- d$obs[, c("profile", "top", "bottom", "clay_total", "hzn_desgn")]
   o$pedon_key <- d$pedons$pedon_key[o$profile]
-  h <- split(h, h$pedon_key)
-  # the depths of m5r_data.rds start at the mineral soil (the litter above is
-  # taken off) and stop at 200 cm: the offset of a pedon is the one shift that
-  # puts all its horizons on those of the snapshot
-  o <- do.call(rbind, lapply(split(o, o$profile), function(x) {
-    z <- h[[as.character(x$pedon_key[1])]]
-    at <- function(off) {
-      vapply(seq_len(nrow(x)), function(i) {
-        j <- which(z$hzn_top == x$top[i] + off & pmin(z$hzn_bot - off, 200) == x$bottom[i] & z$clay_total == x$clay_total[i])
-        if (length(j)) j[1] else NA_integer_
-      }, 1L)
-    }
-    for (off in unique(z$hzn_top[z$clay_total == x$clay_total[1]] - x$top[1])) {
-      j <- at(off)
-      if (!anyNA(j)) break
-    }
-    cbind(x, sand = z$sand_total[j], silt = z$silt_total[j])
-  }))
+  o <- cbind(o, sand = NA_real_, silt = NA_real_)
+  m <- snapshot_rows(o, h)
+  o$sand <- h$sand_total[m]
+  o$silt <- h$silt_total[m]
   o <- o[order(o$profile, o$top), ]
   stopifnot(nrow(o) == nrow(d$obs), identical(o$profile, d$obs$profile), all(o$top == d$obs$top))
   cat("horizons:", nrow(o), " without sand or silt:", sum(is.na(o$sand) | is.na(o$silt)),
