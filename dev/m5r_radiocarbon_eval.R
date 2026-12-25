@@ -32,7 +32,7 @@ MODELS <- c("known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14",
             "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14",
             "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh",
             "known_cm14xs", "linear_cm14xs", "known_cm14xt", "linear_cm14xt", "linear_cm14xsg", "linear_cm14xtg", "known_cm14xtc", "linear_cm14xtgc",
-            "linear_cm14xtgu", "linear_cm14xtgl", "linear_cm14xtgr")
+            "linear_cm14xtgu", "linear_cm14xtgl", "linear_cm14xtgr", "linear_cm14xtgrp", "linear_cm14xtgrpf")
 for (m in MODELS) for (k in 1:5) {
   f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
   if (!file.exists(f)) next
