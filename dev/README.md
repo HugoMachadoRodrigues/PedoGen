@@ -210,6 +210,10 @@ independent and can go in parallel.
      `stock <fold>` in parallel (about a minute each), then `table`. After
      the `linear_cm14xtgrp` and `linear_cm14xtgrpf` fits, `held <fold>` in
      parallel, then `confirm`.
+   - `sci_fine_clay.R <part>` (after the fits of `sci_clay_rates.R`): the
+     fine clay as a witness of the clay that moved. `data`, then `signal`;
+     `predict <fold>` in parallel, then `table` and `classes`; `site <name>`
+     in parallel, then `dated` (all under a minute).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,
