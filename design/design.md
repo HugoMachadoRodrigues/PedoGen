@@ -2748,6 +2748,47 @@ What it shows:
     - **Decision.** No new fits: the desert is worth 0.017 at most. The SOC
       of soils with less than 150 mm of rain is not to be predicted with
       these fits.
+29. **Why the refitted rates lose at Honcut** (2026-12-24; section 32 of
+    `design/m5-regional-results.md`; `dev/sci_clay_rates.R`; no new fits).
+    - **It is the mobility of the clay in one fold.** The fit that leaves
+      Honcut out moves the clay four times faster there and empties the
+      soils of 1.6 Myr. With `kd` and `phi` of the reference it has 0.443 at
+      Honcut (reference 0.528, refit 0.729). The KSSL pedons do not tell the
+      two apart (0.556 and 0.555).
+    - **The old soils run out of primary minerals** after some 50 kyr, while
+      the measured clay goes on rising. The pedons only tell the minerals
+      times the rate.
+    - **Two to three times the minerals at the same initial clay formation**,
+      the factor chosen on the dated soils in training, take the clay in time
+      from 0.770 to 0.659 and in space from 0.559 to 0.571 (from 0.556 to
+      0.559 with the refitted rates).
+    - Primary minerals that follow the silt-to-sand ratio with depth do not
+      help.
+    - **Decision.** The reference stays until new fits, with the start by
+      layer and the primary minerals held at about twice their value,
+      confirm it.
+30. **The primary minerals held at 650 kg m-3** (2026-12-24; section 33;
+    `linear_cm14xtgrp`, five fits).
+    - **Not confirmed.** The clay of the dated soils left out goes to 0.835
+      (reference 0.770), with the held-out pedons level (0.560; 0.558 with
+      the minerals estimated).
+    - **The other rates moved**: less clay formed per year, and a filter
+      `phi` that holds less clay on its way down, so the old soils drain
+      again. With the `phi` of the reference the same fits have 0.701 in
+      time and 0.554 in space over all horizons (reference 0.559), a swap
+      made after seeing the sites.
+    - The mobility `kd` learned from the factors is not the cause.
+    - **Decision.** The reference stays. A larger stock needs `phi` held
+      too.
+31. **The filter of the moving clay held too** (2026-12-24; section 34;
+    `linear_cm14xtgrpf`, `phi` at its default of 3 m-1, five fits; the test
+    set before they ended).
+    - **Not passed.** Clay in time 0.760 against 0.770 (-0.085 to 0.074),
+      SOC in time 0.671 against 0.650, the held-out pedons level.
+    - `phi` was the cause of the loss of item 30 (0.835 to 0.760), but the
+      mobility `kd`, as little told by the pedons, takes its place.
+    - **Decision.** The reference stays and this line ends: four dated sites
+      cannot choose between rates that the pedons do not tell.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -2806,6 +2847,9 @@ What it shows:
   of rain they predict about three times the measured SOC (item 28). The
   elevation of 16 pedons is in feet in the KSSL morphology snapshot and
   was used as metres in every regional fit; it changes the SOC error by 0.0006.
+- The primary minerals of the regional fits (300-590 kg m-3) can be spent
+  after some 50 kyr, so the clay of older soils stops rising and is
+  predicted too low (item 29).
 - Ages are measured on few pedons: the cosmogenic ages reach 27, all on
   glacial units, and map units date the deposit, not the surface.
 - Sodic soils: the seasonal water table of the soil survey and the
@@ -2817,14 +2861,11 @@ What it shows:
   class the model hardly tells the sodic soils from the others (item 25).
 
 **Next.**
-- Primary minerals that change with the sediment too, as the clay now
-  does (item 26), and why the rates learned with the start by layer lose
-  at Honcut.
+- Data that tell the clay moved from the clay formed, which the texture of
+  the pedons does not (items 29 to 31): other dated soils, or clay films
+  and the fine to total clay ratio of the KSSL pedons.
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
-- Why the SOC of two of the five regions (folds 3 and 5) is predicted
-  worse than by the forest, when no factor or extract explains it (item
-  27).
 - A capacity of the clay that fills more slowly on young soils, whose
   subsoils became too old.
 - Inherited carbon that changes with depth (the stratified carbon of
@@ -3607,3 +3648,16 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   to 1.08 below 150 mm) but not the score (0.799 to 0.804 at the fitted
   rates). The elevations in feet are to be corrected when the regional data
   are next prepared.
+- 2026-12-24 — The rates of `linear_cm14xtg` stay the reference (section 6.3
+  item 29). The refit with the start by layer loses in time by a clay
+  mobility that the pedons do not tell. The next fits should hold the
+  primary minerals at about twice their value: the pedons only tell their
+  product with the weathering rate, and the dated soils ask for the larger
+  stock.
+- 2026-12-24 — The primary minerals held at 650 kg m-3 are not taken
+  (section 6.3 item 30): the clay in time goes from 0.770 to 0.835, as the
+  fits lower the filter `phi`, which no pedon tells. The reference stays.
+- 2026-12-24 — Holding `phi` at its default with the larger stock is not
+  taken either (section 6.3 item 31): 0.760 against 0.770 in time, within
+  the uncertainty, and the SOC in time gets worse. No more fits on this
+  question until there are data that tell the moved clay.

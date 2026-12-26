@@ -140,6 +140,14 @@
 #            landforms (start_by_layer(), dev/sci_layered_parent.R). The
 #            dated soils and the radiocarbon profiles keep one value
 #            (2026-12-23)
+#            or _cm14xtgrp: _cm14xtgr with the primary minerals held at
+#            PRIMARY instead of estimated, about twice the estimates: the
+#            pedons only tell their product with the weathering rate, and
+#            the old dated soils ask for the larger stock
+#            (dev/sci_clay_rates.R) (2026-12-24)
+#            or _cm14xtgrpf: _cm14xtgrp with the filter of the moving clay
+#            (phi) held at its default, 3 m-1, too: the pedons do not tell
+#            it, and free it drains the old soils (2026-12-24)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -148,7 +156,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|cm14xtgrp|cm14xtgrpf|dated|chemgw|chemwt)$", "", model)
 # with the clay of the parent material estimated, a fit is otherwise that
 # of the name without the c
 latent_clay <- grepl("_cm14xtg?c$", model)
@@ -156,6 +164,12 @@ kind <- if (latent_clay) sub("c$", "", model) else model
 # the training pedons chosen by the change of their texture with depth
 layering <- if (grepl("_cm14xtg[ul]$", kind)) sub("^.*(.)$", "\\1", kind) else ""
 if (nzchar(layering)) kind <- sub("[ul]$", "", kind)
+# the primary minerals held (kg m-3) instead of estimated from 300
+PRIMARY <- 650
+held_filter <- grepl("_cm14xtgrpf$", kind)
+if (held_filter) kind <- sub("f$", "", kind)
+held_primary <- grepl("_cm14xtgrp$", kind)
+if (held_primary) kind <- sub("p$", "", kind)
 # the start of the clay by layer, from the silt-to-sand ratio
 by_layer <- grepl("_cm14xtgr$", kind)
 if (by_layer) kind <- sub("r$", "", kind)
@@ -428,6 +442,7 @@ if (by_layer) {
 }
 
 tied <- grepl("_cm14x[st]g$", kind)
+if (held_filter) SETTINGS$shared <- setdiff(SETTINGS$shared, "phi") # at the value of START
 
 t0 <- Sys.time()
 fit <- pg_fit_dpl(
@@ -436,8 +451,8 @@ fit <- pg_fit_dpl(
   age = age_prior, site = seq_len(nrow(tr$pedons)), covariates = covariates_of(tr$pedons),
   learn = SETTINGS$learn, shared = SETTINGS$shared,
   hidden = if (grepl("network", kind)) SETTINGS$hidden else 0L, climate = !grepl("physics", kind),
-  initial = c(list(clay = start_clay, primary = 300), if (fe) list(iron = tr$pedons$iron0)),
-  fit_initial = c("clay", "primary"),
+  initial = c(list(clay = start_clay, primary = if (held_primary) PRIMARY else 300), if (fe) list(iron = tr$pedons$iron0)),
+  fit_initial = c("clay", if (!held_primary) "primary"),
   forcing = forcing_of(tr$pedons), steps = SETTINGS$steps, sigma = SIGMA, processes = PROCESSES,
   weight_sd = SETTINGS$weight_sd, iter = SETTINGS$iter, lr = SETTINGS$lr,
   fit_age = fit_age, age_sd = age_sd, age_group = if (tied) tr$pedons$age_group,

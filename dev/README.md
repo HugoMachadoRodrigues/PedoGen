@@ -205,6 +205,11 @@ independent and can go in parallel.
      `data`, then `error`, `causes`, `method` and `response`, in parallel
      (under a minute each); `folds`, `sample` and `input` for the advantage
      of the forest in folds 3 and 5 (up to a minute and a half).
+   - `sci_clay_rates.R <part>` (after `sci_layered_parent.R`): why the rates
+     learned with the start by layer lose at Honcut. `sites`, `swap` and
+     `stock <fold>` in parallel (about a minute each), then `table`. After
+     the `linear_cm14xtgrp` and `linear_cm14xtgrpf` fits, `held <fold>` in
+     parallel, then `confirm`.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,
