@@ -13,7 +13,8 @@ Functions covered:
 [`pg_illuviation_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_illuviation_step.md),
 [`pg_mineral_mass()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_mineral_mass.md),
 [`pg_textural_ratio()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_textural_ratio.md),
-and the opt-in processes `"kaolinisation"` and `"gibbsite"`.
+and the opt-in processes `"fine_clay"`, `"kaolinisation"` and
+`"gibbsite"`.
 
 ## Weathering of primary minerals
 
@@ -197,6 +198,43 @@ the mobilised clay, routed by the same operator
 ([`vignette("bases-ph")`](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.md),
 [`vignette("iron-colour")`](https://hugomachadorodrigues.github.io/PedoGen/articles/iron-colour.md)).
 
+### Fine and coarse clay
+
+A subsoil rich in clay may have received it from above or formed it in
+place, and the total clay does not say which. The fine clay (below 0.2
+µm) helps: it moves more easily, so the ratio of fine to total clay
+falls where clay left and rises where it stopped. With the process
+`"fine_clay"` the fine clay (state `Fi`, part of `Cl`) is mobilised at
+`kd` and the coarse clay at `r_kd` times it. The parent material has the
+share `fi_par` of fine clay, and the clay formed by weathering the share
+`fi_new`: with the same share in both, clay formed in place leaves the
+ratio as it was.
+
+\
+`r_kd`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``0.5``, ``0.2``)`\
+`s_f`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kd ``=`` ``5e-4``, r_kd ``=`` ``r_kd``, B ``=`` ``3``)``, ``g``, years ``=`` ``2e4``, steps ``=`` ``100``,`\
+`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"weathering"``, ``"illuviation"``, ``"bioturbation"``, ``"fine_clay"``)``)`\
+`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mfrow ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``2``)``, mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4.2``, ``1``, ``1``)``, las ``=`` ``1``)`\
+[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``s_f``$``state``$``Cl``)``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``, col ``=`` ``pal``[``1``:``3``]``,`\
+`        ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, xlab ``=`` ``"Clay (kg m-3)"``, ylab ``=`` ``"Depth (cm)"``)`\
+[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomleft"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``"r_kd ="``, ``r_kd``)``, col ``=`` ``pal``[``1``:``3``]``, lwd ``=`` ``2``, bty ``=`` ``"n"``)`\
+[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``100`` ``*`` ``s_f``$``state``$``Fi`` ``/`` ``s_f``$``state``$``Cl``)``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``,`\
+`        col ``=`` ``pal``[``1``:``3``]``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, xlab ``=`` ``"Fine clay (% of the clay)"``, ylab ``=`` ``""``)`
+
+![Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr,
+for three mobilities of the coarse clay relative to the fine clay. With
+one mobility (r_kd = 1) the clay moves but the share does not
+change.](weathering-clay_files/figure-html/fine-clay-1.png)
+
+Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr,
+for three mobilities of the coarse clay relative to the fine clay. With
+one mobility (r_kd = 1) the clay moves but the share does not change.
+
+\
+[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+
+Measured ratios enter a fit as `fine_clay_pct`, beside the clay.
+
 ## Weathering and illuviation together
 
 Weathering supplies clay, illuviation moves it, bioturbation mixes it
@@ -230,11 +268,11 @@ Simulating the ages as a batch:
 [`legend`](https://rdrr.io/r/graphics/legend.html)`(``"topleft"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``"D0 ="``, `[`format`](https://rdrr.io/r/base/format.html)`(``D0``)``, ``"m2/yr"``)``, col ``=`` ``pal``[``4``:``6``]``, lwd ``=`` ``2``, pch ``=`` ``19``,`\
 `       bty ``=`` ``"n"``, cex ``=`` ``0.85``)`
 
-![Figure 4. Textural ratio against age. Left: more percolation, faster
+![Figure 5. Textural ratio against age. Left: more percolation, faster
 Bt. Right: stronger bioturbation erases
 it.](weathering-clay_files/figure-html/texture-1.png)
 
-Figure 4. Textural ratio against age. Left: more percolation, faster Bt.
+Figure 5. Textural ratio against age. Left: more percolation, faster Bt.
 Right: stronger bioturbation erases it.
 
 \
@@ -313,11 +351,11 @@ ferralic keys of the WRB below 1.7.
 [`matplot`](https://rdrr.io/r/graphics/matplot.html)`(``ages`` ``/`` ``1000``, `[`matrix`](https://rdrr.io/r/base/matrix.html)`(``100`` ``*`` ``tot``$``gibbsite`` ``/`` ``tot``$``clay``, ``n``)``, log ``=`` ``"x"``, type ``=`` ``"b"``, pch ``=`` ``19``,`\
 `        lty ``=`` ``1``, col ``=`` ``pal``[``1``:``3``]``, xlab ``=`` ``"Age (kyr)"``, ylab ``=`` ``"Gibbsite (% of the clay)"``)`
 
-![Figure 5. Ki and gibbsite share of the clay of the whole profile
+![Figure 6. Ki and gibbsite share of the clay of the whole profile
 against age at three temperatures, 600 mm of
 percolation.](weathering-clay_files/figure-html/kaolinite-1.png)
 
-Figure 5. Ki and gibbsite share of the clay of the whole profile against
+Figure 6. Ki and gibbsite share of the clay of the whole profile against
 age at three temperatures, 600 mm of percolation.
 
 \
@@ -343,3 +381,6 @@ of `a_clay` (40), so the high- and low-activity distinction of the WRB
 | a_kaol | kaolinisation | 8.0e+00 | cmolc kg-1 | Exchange capacity of kaolinite |
 | kgb | gibbsite | 2.0e-07 | yr-1 | Desilication rate of kaolinite to gibbsite at the surface, 10 degC and reference percolation |
 | a_gib | gibbsite | 1.0e+00 | cmolc kg-1 | Exchange capacity of gibbsite |
+| fi_par | fine_clay | 3.5e-01 | \- | Share of fine clay (below 0.2 micrometres) in the clay of the parent material |
+| fi_new | fine_clay | 3.5e-01 | \- | Share of fine clay in the clay formed by weathering |
+| r_kd | fine_clay | 2.5e-01 | \- | Mobility of the coarse clay relative to that of the fine clay (kd) |

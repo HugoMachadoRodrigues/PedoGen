@@ -80,8 +80,10 @@ pg_simulate(
   oxides, `Fp` for the iron of resistant primary minerals such as
   magnetite and `Fg` for the iron of fast-weathering ones such as
   volcanic glass, `Cc` for calcite (with any sodium salts, molc m-3),
-  `Na` for exchangeable sodium (part of `Bx`) and `Ns` for sodium salts
-  (part of `Cc`)). Missing variables are taken from
+  `Fi` for the fine clay (part of `Cl`; default: the share `fi_par` of
+  the initial clay), `Na` for exchangeable sodium (part of `Bx`) and
+  `Ns` for sodium salts (part of `Cc`)). Missing variables are taken
+  from
   [`pg_initial_state()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)
   (fresh parent material without carbon); a missing `Bx` is the CEC of
   the initial state (full base saturation).
@@ -115,7 +117,10 @@ pg_simulate(
   (the 14C of the carbon pools, states `Rf`, `Rs` and `Rd`, with the
   atmosphere up to the year of sampling of the forcing;
   [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md);
-  needs `carbon`).
+  needs `carbon`) and `"fine_clay"` (the fine clay as a part of the clay
+  that moves faster than the rest, state `Fi`, section 4.4.6: the fine
+  clay is mobilised at `kd` and the coarse clay at `r_kd` times it, and
+  the clay formed by weathering has the share `fi_new` of fine clay).
 
 - record_every:
 

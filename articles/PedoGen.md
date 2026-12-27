@@ -63,6 +63,7 @@ without the scheme becoming unstable.
 | `Cf`, `Cs` | kg C m⁻³ | Fast and slow organic carbon | carbon |
 | `P` | kg m⁻³ | Weatherable primary minerals | weathering |
 | `Cl` | kg m⁻³ | Clay (all clay minerals) | weathering, illuviation |
+| `Fi` | kg m⁻³ | Fine clay (part of the clay) | fine_clay |
 | `Kc`, `Gb` | kg m⁻³ | Kaolinite and gibbsite (part of the clay) | kaolinisation, gibbsite |
 | `Fo`, `Fp`, `Fg` | kg Fe m⁻³ | Iron oxides; iron of resistant and of fast-weathering minerals | iron_oxides |
 | `Fm` | kg Fe m⁻³ | Iron oxides in redox concentrations (part of `Fo`) | redox |

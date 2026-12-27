@@ -131,6 +131,9 @@ pg_param_table()
 #> 92      q_min          carbon       log 5.00e-02     kg C kg-1
 #> 93      k_min          carbon       log 1.00e-05          yr-1
 #> 94      x_min          carbon     logit 0.00e+00             -
+#> 95     fi_par       fine_clay     logit 3.50e-01             -
+#> 96     fi_new       fine_clay     logit 3.50e-01             -
+#> 97       r_kd       fine_clay     logit 2.50e-01             -
 #>                                                                                                                                                                                                                            description
 #> 1                                                                                                                                                                                                     Total carbon input to the column
 #> 2                                                                                                                                                                                          e-folding depth of the carbon input profile
@@ -226,5 +229,8 @@ pg_param_table()
 #> 92                                                                         Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away
 #> 93                                                                                                                                                          Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr)
 #> 94 Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay
+#> 95                                                                                                                                                       Share of fine clay (below 0.2 micrometres) in the clay of the parent material
+#> 96                                                                                                                                                                                 Share of fine clay in the clay formed by weathering
+#> 97                                                                                                                                                                  Mobility of the coarse clay relative to that of the fine clay (kd)
 p <- pg_params(kf = c(0.4, 0.6), B = 2)
 ```

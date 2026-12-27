@@ -92,11 +92,14 @@ pH in water; <code>iron</code>, iron of the oxides as Fe, the dithionite-extract
 iron, kg m-3; <code>esp</code>, exchangeable sodium, % of the CEC; <code>d14c</code>, the
 Delta-14C of the organic carbon, per mil; <code>NA</code> allowed; values at or
 below 0, or for <code>d14c</code> at or below -1000, are treated as missing, since
-errors are on the log scale, of <code>1 + d14c / 1000</code> for <code>d14c</code>). <code>bs</code> and
-<code>ph</code> need the exchangeable bases of the simulation (processes
-<code>"leaching"</code> or <code>"biocycling"</code>), <code>iron</code> its iron oxides (process
-<code>"iron_oxides"</code>), <code>esp</code> its exchangeable sodium (process <code>"sodium"</code>),
-<code>d14c</code> its radiocarbon (process <code>"radiocarbon"</code>).</p></dd>
+errors are on the log scale, of <code>1 + d14c / 1000</code> for <code>d14c</code>;
+<code>fine_clay_pct</code>, fine clay, % of the clay, with errors on the log odds:
+values at or above 100 are treated as missing too). <code>bs</code> and <code>ph</code> need
+the exchangeable bases of the simulation (processes <code>"leaching"</code> or
+<code>"biocycling"</code>), <code>iron</code> its iron oxides (process <code>"iron_oxides"</code>), <code>esp</code>
+its exchangeable sodium (process <code>"sodium"</code>), <code>d14c</code> its radiocarbon
+(process <code>"radiocarbon"</code>), <code>fine_clay_pct</code> its fine clay (process
+<code>"fine_clay"</code>).</p></dd>
 
 
 <dt id="arg-grid">grid<a class="anchor" aria-label="anchor" href="#arg-grid"></a></dt>

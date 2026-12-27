@@ -120,6 +120,9 @@ its default and unit.
 | q_min | carbon | log | 5.00e-02 | kg C kg-1 | Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away |
 | k_min | carbon | log | 1.00e-05 | yr-1 | Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr) |
 | x_min | carbon | logit | 0.00e+00 | \- | Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay |
+| fi_par | fine_clay | logit | 3.50e-01 | \- | Share of fine clay (below 0.2 micrometres) in the clay of the parent material |
+| fi_new | fine_clay | logit | 3.50e-01 | \- | Share of fine clay in the clay formed by weathering |
+| r_kd | fine_clay | logit | 2.50e-01 | \- | Mobility of the coarse clay relative to that of the fine clay (kd) |
 
 ## Where the defaults come from
 
@@ -148,9 +151,9 @@ comes from and for which soils it is appropriate:
 | calibrated         |          2 |
 | fitted at one site |          2 |
 | literature         |         13 |
-| measured           |         17 |
+| measured           |         18 |
 | off                |         18 |
-| order of magnitude |         42 |
+| order of magnitude |         44 |
 
 Most defaults are orders of magnitude: they make a plausible soil, and
 the rates that matter for a site are fitted (vignettes *Fitting rates to
@@ -266,6 +269,9 @@ equivalent.
 | q_min | carbon | 5.00e-02 | order of magnitude | The fine fraction of soils holds at most about 0.037 kg C per kg of particles below 20 micrometres above a base of 4 g C per kg soil (Hassink 1997, Plant and Soil 191:77-87); 0.05 kg C per kg clay, about 1 % carbon at 300 kg m-3 of clay, is of that order (design.md 4.1). The regional fits take 0.007 to 0.016 with fixed ages and 0.016 to 0.039 with latent ages (design.md 6.3 item 13). | old soils (carbon held by the clay, with f_min) |
 | k_min | carbon | 1.00e-05 | order of magnitude | Below 60 cm, the soils of the region older than 100 kyr hold carbon of Delta-14C -220 to -640 per mil (10th to 90th percentile of 90 horizons of the ISRaD profiles, design.md 6.3 item 12), a mean age of 2000 to 8500 yr for the mixture of all pools; 1e-5 yr-1, a mean residence of 100 000 yr, is slower than any other pool, as the old end of that mixture needs (design.md 4.1). The regional fits take 2.2e-5 to 6.7e-5 yr-1 with fixed ages and 4.9e-7 to 2.1e-5 with latent ages (design.md 6.3 item 13). | old soils (carbon held by the clay, with f_min) |
 | x_min | carbon | 0.00e+00 | off | Default 0 (full exchange, the model of design.md 6.3 item 13). Organic matter sorbed on minerals is desorbed far less than it was sorbed (Kaiser and Guggenberger 2000, Organic Geochemistry 31:711-725; Mikutta et al. 2007, Geochimica et Cosmochimica Acta 71:2569-2590), so carbon that meets occupied sites is mostly turned away rather than exchanged. The stocks do not depend on it, only the radiocarbon of the held carbon; fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 15: 0.74 to 0.99 with ages fixed at their prior, 0.015 to 0.019 with latent ages. | old soils (carbon held by the clay, off by default) |
+| fi_par | fine_clay | 3.50e-01 | measured | Median of the fine to total clay ratio (below 0.2 and 2 micrometres) of 3039 horizons of 533 KSSL pedons of California, Oregon and Washington, 0.35 (5th to 95th percentile 0.13 to 0.60; design.md 4.4.6). The share of a soil is better taken from its own deepest horizon. | Not assessed |
+| fi_new | fine_clay | 3.50e-01 | order of magnitude | The share of the parent material: the clay formed has the mean size of the clay already there. No published value found for the clay formed by weathering (design.md 4.4.6). | Not assessed |
+| r_kd | fine_clay | 2.50e-01 | order of magnitude | Fine clay is preferentially moved, which is why a higher fine to total clay ratio in the B horizon is evidence of illuviation in Soil Taxonomy (Soil Survey Staff 2014); no published ratio of the two mobilities found. A quarter is within the range that the clay of the dated soils allows (design.md 4.4.6 and 6.3 item 32). | Not assessed |
 
 ## Two scales
 

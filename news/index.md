@@ -2,6 +2,21 @@
 
 ## PedoGen (development version)
 
+- Fine and coarse clay, off by default: with the process `"fine_clay"`
+  the fine clay (state `Fi`, part of `Cl`) is mobilised at `kd` and the
+  rest of the clay at `r_kd` times it. The parent material has the share
+  `fi_par` of fine clay and the clay formed by weathering the share
+  `fi_new`.
+  [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  adds `fine_clay` and `fine_clay_pct` (% of the clay), and
+  [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md),
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  and
+  [`pg_observe()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md)
+  take `fine_clay_pct`, with errors on the log odds. The fine to total
+  clay ratio helps to tell clay that moved from clay that formed in
+  place.
+
 - Parent material that changes with depth: `initial$clay` of
   [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
   and `initial_clay` of

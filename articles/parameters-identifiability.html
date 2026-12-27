@@ -971,6 +971,33 @@ that is turned away instead of displacing what is held (sorption
 hysteresis): the same stocks, older held carbon; 0: full exchange; 1:
 what is held leaves only by its decay</td>
 </tr>
+<tr class="odd">
+<td align="left">fi_par</td>
+<td align="left">fine_clay</td>
+<td align="left">logit</td>
+<td align="right">3.50e-01</td>
+<td align="left">-</td>
+<td align="left">Share of fine clay (below 0.2 micrometres) in the clay
+of the parent material</td>
+</tr>
+<tr class="even">
+<td align="left">fi_new</td>
+<td align="left">fine_clay</td>
+<td align="left">logit</td>
+<td align="right">3.50e-01</td>
+<td align="left">-</td>
+<td align="left">Share of fine clay in the clay formed by
+weathering</td>
+</tr>
+<tr class="odd">
+<td align="left">r_kd</td>
+<td align="left">fine_clay</td>
+<td align="left">logit</td>
+<td align="right">2.50e-01</td>
+<td align="left">-</td>
+<td align="left">Mobility of the coarse clay relative to that of the
+fine clay (kd)</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1024,7 +1051,7 @@ set.</li>
 </tr>
 <tr class="even">
 <td align="left">measured</td>
-<td align="right">17</td>
+<td align="right">18</td>
 </tr>
 <tr class="odd">
 <td align="left">off</td>
@@ -1032,7 +1059,7 @@ set.</li>
 </tr>
 <tr class="even">
 <td align="left">order of magnitude</td>
-<td align="right">42</td>
+<td align="right">44</td>
 </tr>
 </tbody>
 </table>
@@ -2176,6 +2203,41 @@ profiles in design.md 6.3 item 15: 0.74 to 0.99 with ages fixed at their
 prior, 0.015 to 0.019 with latent ages.</td>
 <td align="left">old soils (carbon held by the clay, off by
 default)</td>
+</tr>
+<tr class="odd">
+<td align="left">fi_par</td>
+<td align="left">fine_clay</td>
+<td align="right">3.50e-01</td>
+<td align="left">measured</td>
+<td align="left">Median of the fine to total clay ratio (below 0.2 and 2
+micrometres) of 3039 horizons of 533 KSSL pedons of California, Oregon
+and Washington, 0.35 (5th to 95th percentile 0.13 to 0.60; design.md
+4.4.6). The share of a soil is better taken from its own deepest
+horizon.</td>
+<td align="left">Not assessed</td>
+</tr>
+<tr class="even">
+<td align="left">fi_new</td>
+<td align="left">fine_clay</td>
+<td align="right">3.50e-01</td>
+<td align="left">order of magnitude</td>
+<td align="left">The share of the parent material: the clay formed has
+the mean size of the clay already there. No published value found for
+the clay formed by weathering (design.md 4.4.6).</td>
+<td align="left">Not assessed</td>
+</tr>
+<tr class="odd">
+<td align="left">r_kd</td>
+<td align="left">fine_clay</td>
+<td align="right">2.50e-01</td>
+<td align="left">order of magnitude</td>
+<td align="left">Fine clay is preferentially moved, which is why a
+higher fine to total clay ratio in the B horizon is evidence of
+illuviation in Soil Taxonomy (Soil Survey Staff 2014); no published
+ratio of the two mobilities found. A quarter is within the range that
+the clay of the dated soils allows (design.md 4.4.6 and 6.3 item
+32).</td>
+<td align="left">Not assessed</td>
 </tr>
 </tbody>
 </table>

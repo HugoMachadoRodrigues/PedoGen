@@ -162,7 +162,8 @@ in every layer when it is above 0), <code>Cm</code> for the carbon held by the c
 kaolinisation, <code>Gb</code> for gibbsite, <code>Fo</code> for iron oxides, <code>Fp</code> for the
 iron of resistant primary minerals such as magnetite and <code>Fg</code> for the iron
 of fast-weathering ones such as volcanic glass, <code>Cc</code> for calcite (with
-any sodium salts, molc m-3), <code>Na</code> for exchangeable sodium (part of <code>Bx</code>)
+any sodium salts, molc m-3), <code>Fi</code> for the fine clay (part of <code>Cl</code>;
+default: the share <code>fi_par</code> of the initial clay), <code>Na</code> for exchangeable sodium (part of <code>Bx</code>)
 and <code>Ns</code> for sodium salts (part of <code>Cc</code>)). Missing variables are taken
 from <code><a href="pg_initial_state.html">pg_initial_state()</a></code> (fresh parent material without carbon); a
 missing <code>Bx</code> is the CEC of the initial state (full base saturation).</p></dd>
@@ -190,7 +191,11 @@ hillslope exchange water, bases and soil; needs <code>catena</code>) and
 <code><a href="pg_capillary_input.html">pg_capillary_input()</a></code>; needs <code>leaching</code> and a water table in the
 forcing) and <code>"radiocarbon"</code> (the 14C of the carbon pools, states <code>Rf</code>,
 <code>Rs</code> and <code>Rd</code>, with the atmosphere up to the year of sampling of the
-forcing; <code><a href="pg_radiocarbon.html">pg_radiocarbon()</a></code>; needs <code>carbon</code>).</p></dd>
+forcing; <code><a href="pg_radiocarbon.html">pg_radiocarbon()</a></code>; needs <code>carbon</code>) and <code>"fine_clay"</code> (the fine
+clay as a part of the clay that moves faster than the rest, state <code>Fi</code>,
+section 4.4.6: the fine clay is mobilised at <code>kd</code> and the coarse clay at
+<code>r_kd</code> times it, and the clay formed by weathering has the share
+<code>fi_new</code> of fine clay).</p></dd>
 
 
 <dt id="arg-record-every">record_every<a class="anchor" aria-label="anchor" href="#arg-record-every"></a></dt>
