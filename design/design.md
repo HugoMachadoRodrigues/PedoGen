@@ -2789,6 +2789,24 @@ What it shows:
       mobility `kd`, as little told by the pedons, takes its place.
     - **Decision.** The reference stays and this line ends: four dated sites
       cannot choose between rates that the pedons do not tell.
+32. **The fine clay as a witness of the clay that moved** (2026-12-25;
+    section 35; `dev/sci_fine_clay.R`; no new fits). Fine clay (below 0.2 um)
+    is measured in 541 of the KSSL pedons, and the clay below 1 um in the
+    dated soils.
+    - The ratio of fine to total clay rises by 0.102 into the B horizon of
+      the pedons with an argillic horizon, by 0.026 in the others.
+    - **The KSSL pedons still do not tell the rates apart**: the four sets of
+      items 29 to 31 are level on the ratio (test set beforehand).
+    - **The dated soils ask for more movement than the reference has.** With
+      fine and coarse clay simulated as two clays the refitted rates have a
+      smaller error (-0.019, -0.031 to -0.007, the coarse clay at a quarter
+      of the mobility; the interval holds zero at a sixteenth or none).
+      Most of it is Honcut at 130 and 250 kyr.
+    - So the faster clay of item 29 may not be what is wrong at Honcut: the
+      old soils would lack clay formed to replace the clay that left. Fine
+      clay formed in place at depth would leave the same mark.
+    - **Decision.** The reference stays: no other set is told to be better on
+      the total clay in time. A new fit should see the fine clay together with the total.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -2861,9 +2879,9 @@ What it shows:
   class the model hardly tells the sodic soils from the others (item 25).
 
 **Next.**
-- Data that tell the clay moved from the clay formed, which the texture of
-  the pedons does not (items 29 to 31): other dated soils, or clay films
-  and the fine to total clay ratio of the KSSL pedons.
+- The fine clay in the fits, as a second clay that moves faster than the
+  coarse one (item 32), so that the movement and the formation of the clay
+  are told by different data.
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
 - A capacity of the clay that fills more slowly on young soils, whose
@@ -3661,3 +3679,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   taken either (section 6.3 item 31): 0.760 against 0.770 in time, within
   the uncertainty, and the SOC in time gets worse. No more fits on this
   question until there are data that tell the moved clay.
+- 2026-12-25 — The fine clay does not change the rates (section 6.3 item 32):
+  level on the KSSL pedons, and on the dated soils in favour of the faster
+  clay of the refit, which still loses on the total clay. It qualifies item
+  29: what lacks at Honcut may be the clay formed, not a slower clay.
