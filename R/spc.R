@@ -14,7 +14,8 @@
 #' @param spc Return a `SoilProfileCollection` (requires `aqp`).
 #' @return A data frame or a `SoilProfileCollection` with columns `id`, `top`,
 #'   `bottom` (cm), `soc_fast`, `soc_slow`, `soc_deep` (with the deep pool), `soc_inherited` (with the inherited carbon), `soc_mineral` (with the carbon held by the clay), `soc`, `d14c` (Delta-14C, per mil, with the radiocarbon), `primary`, `clay`
-#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with kaolinisation
+#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with the fine clay
+#'   `fine_clay` (kg m-3) and `fine_clay_pct` (% of the clay); with kaolinisation
 #'   and gibbsite `kaolinite`, `gibbsite` (kg m-3), `kaolinite_frac` (of the
 #'   clay), `kaolinite_pct` (% of the clay), `gibbsite_pct` (% of the fine
 #'   earth) and `ki` (molar SiO2 / Al2O3 of the clay); with iron oxides
@@ -72,6 +73,7 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
   if (!is.null(s$Rf)) h$d14c <- as_vec(pg_radiocarbon(s))
   h$soc_pct <- 100 * h$soc / rho
   h$clay_pct <- 100 * h$clay / rho
+  if (!is.null(s$Fi)) h$fine_clay <- as_vec(s$Fi)
   if (!is.null(s$Kc)) h$kaolinite <- as_vec(s$Kc)
   if (!is.null(s$Gb)) h$gibbsite <- as_vec(s$Gb)
   if (!is.null(s$Fo)) {
@@ -155,6 +157,7 @@ mineral_columns <- function(h) {
     h$kaolinite_pct <- 100 * h$kaolinite_frac
     h$ki <- clay_ki(pmax(h$clay - kc - gb, 0), kc, gb)
   }
+  if (!is.null(h$fine_clay)) h$fine_clay_pct <- 100 * h$fine_clay / pmax(h$clay, 1e-12)
   if (!is.null(h$gibbsite)) h$gibbsite_pct <- h$gibbsite * pct
   if (!is.null(h$iron)) {
     h$fe_dcb_pct <- h$iron * pct

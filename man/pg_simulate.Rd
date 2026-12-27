@@ -48,7 +48,8 @@ in every layer when it is above 0), \code{Cm} for the carbon held by the clay
 kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the
 iron of resistant primary minerals such as magnetite and \code{Fg} for the iron
 of fast-weathering ones such as volcanic glass, \code{Cc} for calcite (with
-any sodium salts, molc m-3), \code{Na} for exchangeable sodium (part of \code{Bx})
+any sodium salts, molc m-3), \code{Fi} for the fine clay (part of \code{Cl};
+default: the share \code{fi_par} of the initial clay), \code{Na} for exchangeable sodium (part of \code{Bx})
 and \code{Ns} for sodium salts (part of \code{Cc})). Missing variables are taken
 from \code{\link[=pg_initial_state]{pg_initial_state()}} (fresh parent material without carbon); a
 missing \code{Bx} is the CEC of the initial state (full base saturation).}
@@ -74,7 +75,11 @@ hillslope exchange water, bases and soil; needs \code{catena}) and
 \code{\link[=pg_capillary_input]{pg_capillary_input()}}; needs \code{leaching} and a water table in the
 forcing) and \code{"radiocarbon"} (the 14C of the carbon pools, states \code{Rf},
 \code{Rs} and \code{Rd}, with the atmosphere up to the year of sampling of the
-forcing; \code{\link[=pg_radiocarbon]{pg_radiocarbon()}}; needs \code{carbon}).}
+forcing; \code{\link[=pg_radiocarbon]{pg_radiocarbon()}}; needs \code{carbon}) and \code{"fine_clay"} (the fine
+clay as a part of the clay that moves faster than the rest, state \code{Fi},
+section 4.4.6: the fine clay is mobilised at \code{kd} and the coarse clay at
+\code{r_kd} times it, and the clay formed by weathering has the share
+\code{fi_new} of fine clay).}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}

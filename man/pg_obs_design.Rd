@@ -14,11 +14,14 @@ pH in water; \code{iron}, iron of the oxides as Fe, the dithionite-extractable
 iron, kg m-3; \code{esp}, exchangeable sodium, \% of the CEC; \code{d14c}, the
 Delta-14C of the organic carbon, per mil; \code{NA} allowed; values at or
 below 0, or for \code{d14c} at or below -1000, are treated as missing, since
-errors are on the log scale, of \code{1 + d14c / 1000} for \code{d14c}). \code{bs} and
-\code{ph} need the exchangeable bases of the simulation (processes
-\code{"leaching"} or \code{"biocycling"}), \code{iron} its iron oxides (process
-\code{"iron_oxides"}), \code{esp} its exchangeable sodium (process \code{"sodium"}),
-\code{d14c} its radiocarbon (process \code{"radiocarbon"}).}
+errors are on the log scale, of \code{1 + d14c / 1000} for \code{d14c};
+\code{fine_clay_pct}, fine clay, \% of the clay, with errors on the log odds:
+values at or above 100 are treated as missing too). \code{bs} and \code{ph} need
+the exchangeable bases of the simulation (processes \code{"leaching"} or
+\code{"biocycling"}), \code{iron} its iron oxides (process \code{"iron_oxides"}), \code{esp}
+its exchangeable sodium (process \code{"sodium"}), \code{d14c} its radiocarbon
+(process \code{"radiocarbon"}), \code{fine_clay_pct} its fine clay (process
+\code{"fine_clay"}).}
 
 \item{grid}{A \code{\link[=pg_grid]{pg_grid()}}.}
 

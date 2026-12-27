@@ -24,7 +24,8 @@ to the last one.}
 \value{
 A data frame or a \code{SoilProfileCollection} with columns \code{id}, \code{top},
 \code{bottom} (cm), \code{soc_fast}, \code{soc_slow}, \code{soc_deep} (with the deep pool), \code{soc_inherited} (with the inherited carbon), \code{soc_mineral} (with the carbon held by the clay), \code{soc}, \code{d14c} (Delta-14C, per mil, with the radiocarbon), \code{primary}, \code{clay}
-(kg m-3), \code{soc_pct}, \code{clay_pct} (\%) and \code{age} (yr); with kaolinisation
+(kg m-3), \code{soc_pct}, \code{clay_pct} (\%) and \code{age} (yr); with the fine clay
+\code{fine_clay} (kg m-3) and \code{fine_clay_pct} (\% of the clay); with kaolinisation
 and gibbsite \code{kaolinite}, \code{gibbsite} (kg m-3), \code{kaolinite_frac} (of the
 clay), \code{kaolinite_pct} (\% of the clay), \code{gibbsite_pct} (\% of the fine
 earth) and \code{ki} (molar SiO2 / Al2O3 of the clay); with iron oxides
