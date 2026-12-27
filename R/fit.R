@@ -1,9 +1,15 @@
-.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron", "esp", "d14c")
+.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron", "esp", "d14c", "fine_clay_pct")
 
 # Scale of the errors: log for every variable; log(1 + d14c / 1000), the
 # log of the fraction modern (minus the radiocarbon age / 8267 yr), for
-# Delta-14C.
-obs_scale <- function(v, x) if (v == "d14c") torch::torch_log1p(x / 1000) else torch::torch_log(x)
+# Delta-14C; the log odds for the fine clay, a share of the clay.
+obs_scale <- function(v, x) {
+  switch(v,
+    d14c = torch::torch_log1p(x / 1000),
+    fine_clay_pct = torch::torch_log(x) - torch::torch_log(100 - x),
+    torch::torch_log(x)
+  )
+}
 
 state_var <- function(state, var) {
   switch(var,
@@ -28,11 +34,14 @@ state_var <- function(state, var) {
 #'   iron, kg m-3; `esp`, exchangeable sodium, % of the CEC; `d14c`, the
 #'   Delta-14C of the organic carbon, per mil; `NA` allowed; values at or
 #'   below 0, or for `d14c` at or below -1000, are treated as missing, since
-#'   errors are on the log scale, of `1 + d14c / 1000` for `d14c`). `bs` and
-#'   `ph` need the exchangeable bases of the simulation (processes
-#'   `"leaching"` or `"biocycling"`), `iron` its iron oxides (process
-#'   `"iron_oxides"`), `esp` its exchangeable sodium (process `"sodium"`),
-#'   `d14c` its radiocarbon (process `"radiocarbon"`).
+#'   errors are on the log scale, of `1 + d14c / 1000` for `d14c`;
+#'   `fine_clay_pct`, fine clay, % of the clay, with errors on the log odds:
+#'   values at or above 100 are treated as missing too). `bs` and `ph` need
+#'   the exchangeable bases of the simulation (processes `"leaching"` or
+#'   `"biocycling"`), `iron` its iron oxides (process `"iron_oxides"`), `esp`
+#'   its exchangeable sodium (process `"sodium"`), `d14c` its radiocarbon
+#'   (process `"radiocarbon"`), `fine_clay_pct` its fine clay (process
+#'   `"fine_clay"`).
 #' @param grid A [pg_grid()].
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
@@ -54,6 +63,11 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
     if (any(bad)) {
       warning(sum(bad), " value(s) of `", v, "` at or below 0 treated as missing.", call. = FALSE)
       x[bad] <- NA
+    }
+    over <- v == "fine_clay_pct" & !is.na(x) & x >= 100
+    if (any(over)) {
+      warning(sum(over), " value(s) of `", v, "` at or above 100 treated as missing.", call. = FALSE)
+      x[over] <- NA
     }
     new_tensor(x, dtype = dtype, device = device)
   })
@@ -104,7 +118,12 @@ pg_observe <- function(x, design, vars = design$vars, params = NULL) {
     if (v == "d14c" && is.null(s$Rf)) {
       stop("`d14c` needs the radiocarbon (`Rf`, `Rs`): simulate with \"radiocarbon\".", call. = FALSE)
     }
+    if (v == "fine_clay_pct" && is.null(s$Fi)) {
+      stop("`fine_clay_pct` needs the fine clay (`Fi`): simulate with \"fine_clay\".", call. = FALSE)
+    }
     switch(v,
+      # fine clay of the horizon over its clay (%)
+      fine_clay_pct = avg(s$Fi) / avg(s$Cl)$clamp(min = 1e-12) * 100,
       # base saturation of the horizon: its bases over its CEC (%)
       bs = avg(s$Bx) / avg(pg_cec(s, params))$clamp(min = 1e-12) * 100,
       ph = avg(pg_ph(s, params)),

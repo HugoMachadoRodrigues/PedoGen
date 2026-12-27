@@ -148,6 +148,15 @@
 #            or _cm14xtgrpf: _cm14xtgrp with the filter of the moving clay
 #            (phi) held at its default, 3 m-1, too: the pedons do not tell
 #            it, and free it drains the old soils (2026-12-24)
+#            or _cm14xtg2: _cm14xtg with fine and coarse clay (process
+#            fine_clay): the fine clay moves at kd, the coarse clay at r_kd
+#            times it, and the share of fine clay in the clay formed is
+#            fi_new (both shared). The fine to total clay ratio of the KSSL
+#            horizons (below 0.2 um, about a third of the pedons) is fitted
+#            too, on the log odds; each pedon starts from the ratio of its
+#            deepest horizon with one, else from the median of the training
+#            pedons, as the dated soils and the radiocarbon profiles do
+#            (after dev/sci_fine_clay.R data) (2026-12-26)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -156,7 +165,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|cm14xtgrp|cm14xtgrpf|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|cm14xtgrp|cm14xtgrpf|cm14xtg2|dated|chemgw|chemwt)$", "", model)
 # with the clay of the parent material estimated, a fit is otherwise that
 # of the name without the c
 latent_clay <- grepl("_cm14xtg?c$", model)
@@ -170,6 +179,9 @@ held_filter <- grepl("_cm14xtgrpf$", kind)
 if (held_filter) kind <- sub("f$", "", kind)
 held_primary <- grepl("_cm14xtgrp$", kind)
 if (held_primary) kind <- sub("p$", "", kind)
+# fine and coarse clay
+two_clays <- grepl("_cm14xtg2$", kind)
+if (two_clays) kind <- sub("2$", "", kind)
 # the start of the clay by layer, from the silt-to-sand ratio
 by_layer <- grepl("_cm14xtgr$", kind)
 if (by_layer) kind <- sub("r$", "", kind)
@@ -309,8 +321,20 @@ if (fe) {
   SIGMA$iron <- SETTINGS$sigma
 }
 
-# deposition of bases per pedon (molc m-2 yr-1), or none
+if (two_clays) {
+  SETTINGS$shared <- c(SETTINGS$shared, "fi_new", "r_kd")
+  VARS <- c(VARS, "fine_clay_pct")
+  PROCESSES <- c(PROCESSES, "fine_clay")
+  SIGMA$fine_clay_pct <- SETTINGS$sigma
+}
+
+# deposition of bases per pedon (molc m-2 yr-1), or none; with fine and
+# coarse clay, the share of fine clay each profile starts from
 fixed_of <- function(p) {
+  if (two_clays) {
+    s <- fine0[match(p$pedon_key, d$pedons$pedon_key)]
+    return(list(fi_par = ifelse(is.na(s), fine0_median, s)))
+  }
   if (!dep) return(NULL)
   dp <- pg_deposition(p$map, p$coast_km)
   out <- if (na) list(bdep = dp$bdep, ndep = dp$ndep) else list(bdep = dp$bdep)
@@ -363,6 +387,12 @@ if (by_layer) {
   stopifnot(nrow(tex) == nrow(d$obs), all(tex$profile == d$obs$profile), all(tex$top == d$obs$top))
   d$obs$ratio <- log_silt_sand(tex$silt, tex$sand)
 }
+if (two_clays) {
+  x <- readRDS("dev/output/m5r_fine_clay.rds")
+  stopifnot(nrow(x) == nrow(d$obs), all(x$profile == d$obs$profile), all(x$top == d$obs$top))
+  d$obs$fine_clay_pct <- fine_ratio(x)
+  fine0 <- deepest_ratio(d)
+}
 pd <- d$pedons
 train_i <- if (fold == "all") seq_len(nrow(pd)) else which(pd$fold != as.integer(fold))
 set.seed(if (fold == "all") 99 else as.integer(fold))
@@ -381,6 +411,7 @@ train_i <- if (nzchar(layering)) {
 }
 test_i <- if (fold == "all") integer(0) else which(pd$fold == as.integer(fold))
 tr <- subset_pedons(d, train_i)
+if (two_clays) fine0_median <- stats::median(fine0[train_i], na.rm = TRUE)
 age_prior <- if (base_model == "flat") rep(FLAT_AGE, nrow(tr$pedons)) else tr$pedons$age_prior
 age_sd <- if (base_model == "flat") rep(FLAT_SD, nrow(tr$pedons)) else tr$pedons$age_sd_log
 if (cd14) {
@@ -395,6 +426,7 @@ if (cd14) {
   # those already there
   join <- function(tr, pedons, obs, use) {
     obs <- obs[obs$profile %in% which(use), ]
+    if (two_clays) obs$fine_clay_pct <- NA_real_
     obs$profile <- match(obs$profile, which(use)) + nrow(tr$pedons)
     list(pedons = rbind(tr$pedons[, c(cols, "year")], pedons[use, c(cols, "year")]),
          obs = rbind(tr$obs[, c("profile", "top", "bottom", VARS)], obs[, c("profile", "top", "bottom", VARS)]))
@@ -462,6 +494,7 @@ message(fold, " / ", model, ": fit ", format(Sys.time() - t0))
 out <- list(fold = fold, model = model, settings = SETTINGS, fit = fit,
             train = tr$pedons$pedon_key, age_prior = age_prior)
 if (by_layer) out$slope <- slope
+if (two_clays) out$fi_par <- fine0_median
 # with tied ages, the factor on the prior age of each group (1 for a group
 # without a latent profile in training)
 age_factor <- function(group) {
@@ -505,7 +538,7 @@ if (cd14) {
   out$radiocarbon_used <- RC$use
   out$radiocarbon <- pg_predict_dpl(fit, RC$obs[, c("profile", "top", "bottom", "soc", "d14c")], GRID,
                                     age = rc_age, covariates = covariates_of(RC$pedons),
-                                    initial_clay = rc_clay, forcing = forcing_of(RC$pedons),
+                                    initial_clay = rc_clay, forcing = forcing_of(RC$pedons), fixed = fixed_of(RC$pedons),
                                     vars = c("soc", "d14c"))
 }
 saveRDS(out, out_path)

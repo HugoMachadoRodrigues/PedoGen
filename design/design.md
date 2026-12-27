@@ -568,6 +568,36 @@ Simplifications: no Fe reduction and redistribution under waterlogging; no
 ferrihydrite or organic-bound Fe (oxalate and pyrophosphate extractions);
 no Fe in the parent material unless `Fo`, `Fp` or `Fg` is given.
 
+### 4.4.6 Fine and coarse clay
+
+Opt-in process (`processes = "fine_clay"`, since 2026-12-26): the fine clay
+`Fi` (below 0.2 um; a state, part of `Cl`) moves faster than the coarse clay
+`Cl - Fi`. The total clay alone does not tell clay that moved in from clay
+that formed in place (section 6.3 items 29 to 32); movement changes the fine
+to total ratio, and formation does not when the clay formed has the ratio of
+the clay already there.
+
+    M_fine = Fi (1 - exp(-kd_i dt)),   M_coarse = (Cl - Fi) (1 - exp(-r_kd kd_i dt))
+    dFi/dt = fi_new y kw(z, T) P       (+ illuviation, + mixing)
+
+- With the process on, `kd` is the mobility of the **fine** clay, and `r_kd`
+  (0 to 1, default 0.25) that of the coarse clay relative to it. Both share
+  the filter `phi` and the depth `zd`. With `r_kd` = 1 the total clay is
+  exactly that of the model without the process.
+- The clay of the parent material has the share `fi_par` of fine clay and the
+  clay formed by weathering the share `fi_new` (both 0.35 by default, the
+  median of the KSSL horizons of the region). In a fit `fi_par` is best given
+  per profile, from its own deepest horizon (`fixed`).
+- The model is linear in the clay, so the two clays are those of two runs of
+  the one-clay model with their own mobility, formation and start (tested).
+- What the clay carries (kaolinite, gibbsite, iron oxides, bases) moves with
+  the mobilised share of the whole clay. Desilication to gibbsite takes the
+  same share from both clays. Grinding and dissolution that would turn
+  coarse clay into fine clay are left out.
+- Observed as `fine_clay_pct`, the fine clay in % of the clay, with errors on
+  the log odds. A clay below 1 um (the USGS chronosequences) is another cut
+  and must not be given as `fine_clay_pct` beside one below 0.2 um.
+
 ### 4.5 Base-cation leaching (M6)
 
 State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
@@ -2807,6 +2837,22 @@ What it shows:
       clay formed in place at depth would leave the same mark.
     - **Decision.** The reference stays: no other set is told to be better on
       the total clay in time. A new fit should see the fine clay together with the total.
+33. **Fine and coarse clay in the fits** (`_cm14xtg2`; 2026-12-26; section 36;
+    `dev/sci_two_clays.R`): the reference with the process `"fine_clay"`
+    (section 4.4.6) and the fine to total ratio of the KSSL horizons fitted
+    too. The test was set before the fits.
+    - **Not passed**: clay in time 0.774 against 0.770 (-0.038 to 0.037), SOC
+      in time worse (0.708 against 0.650, 0.008 to 0.108), space level.
+    - **The fine clay of the held-out pedons is predicted**, with the right
+      size in those with an argillic horizon (slope 1.02, 0.75 to 1.32). The
+      coarse clay moves at 0.27 to 0.47 of the mobility of the fine clay.
+    - The fits do not ask for more clay formed. They hold the moving clay
+      less (`phi` 1.4-2.7 m-1, 2.9-3.8 in the reference), which drains the
+      soil of 1.6 Myr at Honcut, as in item 30. With the `phi` of the
+      reference the clay in time would be 0.685: a swap made after seeing
+      the sites, not a test.
+    - **Decision.** The reference stays; the process stays in the package,
+      off by default.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -2879,9 +2925,9 @@ What it shows:
   class the model hardly tells the sodic soils from the others (item 25).
 
 **Next.**
-- The fine clay in the fits, as a second clay that moves faster than the
-  coarse one (item 32), so that the movement and the formation of the clay
-  are told by different data.
+- What tells where the moving clay stops (`phi`): neither the clay nor the
+  fine clay of pedons 2 m deep does (items 30 to 33). Two clays with `phi`
+  held are the fit to try, judged on dated soils not seen yet.
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
 - A capacity of the clay that fills more slowly on young soils, whose
@@ -3683,3 +3729,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   level on the KSSL pedons, and on the dated soils in favour of the faster
   clay of the refit, which still loses on the total clay. It qualifies item
   29: what lacks at Honcut may be the clay formed, not a slower clay.
+- 2026-12-26 — Fine and coarse clay as an opt-in process (section 4.4.6), a
+  state `Fi` that is part of `Cl` so that every other process reads the clay
+  as before. In the regional fits it predicts the fine clay of new pedons
+  but not the clay of the dated soils (section 6.3 item 33): not taken.

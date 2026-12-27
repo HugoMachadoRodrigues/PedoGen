@@ -116,9 +116,7 @@ pg_hematite_fraction <- function(p, forcing, age = NULL) {
 #' dim(op$route)
 pg_illuviation_operator <- function(p, forcing, grid, dt) {
   n <- grid$n
-  z <- grid_tensor(grid$mid, p$kd)
-  kd <- (p$kd * forcing$perc / .Q_REF)$unsqueeze(2) * torch::torch_exp(-z / p$zd$unsqueeze(2))
-  mobile <- 1 - torch::torch_exp(-kd * dt)
+  mobile <- 1 - torch::torch_exp(-mobilisation_rate(p, forcing, grid) * dt)
 
   # T_ij = s^(i - j + 1) for j <= i, with log s = -phi dz
   idx <- seq_len(n)
@@ -128,6 +126,20 @@ pg_illuviation_operator <- function(p, forcing, grid, dt) {
   log_s <- (-p$phi * grid$dz)$view(c(-1, 1, 1))
   route <- torch::torch_exp(log_s * lag_t$unsqueeze(1)) * lower$unsqueeze(1)
   list(mobile = mobile, route = route)
+}
+
+# Rate at which the percolating water mobilises the clay of each layer (yr-1).
+mobilisation_rate <- function(p, forcing, grid) {
+  z <- grid_tensor(grid$mid, p$kd)
+  (p$kd * forcing$perc / .Q_REF)$unsqueeze(2) * torch::torch_exp(-z / p$zd$unsqueeze(2))
+}
+
+# Fraction of the whole clay mobilised in a step when the fine clay (state Fi,
+# part of Cl) moves at kd and the coarse clay at r_kd times it (design.md,
+# section 4.4.6): `fine` and `coarse` are their own fractions. What is held on
+# the clay moves with this one.
+mixed_mobility <- function(state, fine, coarse) {
+  coarse + (fine - coarse) * state$Fi / state$Cl$clamp(min = 1e-12)
 }
 
 #' One time step of clay illuviation

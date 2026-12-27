@@ -214,6 +214,10 @@ independent and can go in parallel.
      fine clay as a witness of the clay that moved. `data`, then `signal`;
      `predict <fold>` in parallel, then `table` and `classes`; `site <name>`
      in parallel, then `dated` (all under a minute).
+   - `sci_two_clays.R <part>` (after the `linear_cm14xtg2` fits, which need
+     `sci_fine_clay.R data`, and `sci_fine_clay.R site`): fine and coarse
+     clay in the fits against the reference. `site <name>` in parallel, then
+     `table`; `swap <name>` in parallel (all under a minute).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

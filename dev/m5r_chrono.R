@@ -29,7 +29,7 @@ d <- readRDS("dev/output/m5r_data.rds")
 sites <- names(CHRONO_FOLD)
 models <- c("physics", "linear", "network", "flat", "physics_known", "known", "network_known",
             "known_itot", "linear_itot", "known_lam", "known_chem", "linear_chem",
-            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh", "known_cm14xs", "linear_cm14xs", "known_cm14xt", "linear_cm14xt", "linear_cm14xsg", "linear_cm14xtg", "known_cm14xtc", "linear_cm14xtgc", "linear_cm14xtgu", "linear_cm14xtgl", "linear_cm14xtgr", "linear_cm14xtgrp", "linear_cm14xtgrpf", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
+            "known_chemdep", "linear_chemdep", "known_chemfe", "linear_chemfe", "known_chemph", "linear_chemph", "known_cz", "linear_cz", "known_czs", "linear_czs", "known_full", "known_geo", "linear_geo", "known_cl", "linear_cl", "known_clf", "linear_clf", "known_cd", "linear_cd", "known_cd14", "linear_cd14", "known_cdz14", "linear_cdz14", "known_ci14", "linear_ci14", "known_ci14f", "linear_ci14f", "known_ci14d", "linear_ci14d", "known_cj14", "linear_cj14", "known_cm14", "linear_cm14", "known_cm14k", "linear_cm14k", "known_cm14x", "linear_cm14x", "linear_cm14h", "linear_cm14xh", "known_cm14xs", "linear_cm14xs", "known_cm14xt", "linear_cm14xt", "linear_cm14xsg", "linear_cm14xtg", "known_cm14xtc", "linear_cm14xtgc", "linear_cm14xtgu", "linear_cm14xtgl", "linear_cm14xtgr", "linear_cm14xtgrp", "linear_cm14xtgrpf", "linear_cm14xtg2", "known_dated", "linear_dated", "known_chemgw", "linear_chemgw", "known_chemwt", "linear_chemwt", "known_chemna", "linear_chemna", "known_chemnal", "linear_chemnal", "known_chemcap", "linear_chemcap")
 only <- Sys.getenv("PG_MODELS")
 if (nzchar(only)) models <- strsplit(only, ",")[[1]]
 elev <- terra::crop(terra::rast(file.path("dev/output/worldclim/climate/wc2.1_10m", "wc2.1_10m_elev.tif")),
@@ -91,8 +91,9 @@ for (m in models) for (k in 1:5) {
     f <- file.path("dev/output", sprintf("m5r_%d_%s.rds", k, m))
     if (!file.exists(f)) next
     # these fits have the chronosequences of the other folds in training
-    if (grepl("_cm14x[st]g?([cul]|r(pf?)?)?$", m) && k != CHRONO_FOLD[[s]]) next
-    fit <- readRDS(f)$fit
+    if (grepl("_cm14x[st]g?([cul2]|r(pf?)?)?$", m) && k != CHRONO_FOLD[[s]]) next
+    run <- readRDS(f)
+    fit <- run$fit
     na <- grepl("_chem(na|nal|cap|gw|wt)$", m)
     cap <- grepl("_chem(cap|gw|wt)$", m)
     vars <- c("soc", "clay", if (grepl("_chem", m)) c("bs", "ph"), if (grepl("_chemfe$", m)) "iron",
@@ -100,7 +101,7 @@ for (m in models) for (k in 1:5) {
     # the sodium variant simulates calcite, which needs the precipitation
     fo <- if (na) pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), prec = p$map / 1000,
                              B = nrow(p), wt = if (cap) pg_drainage_water_table(p$drainage_class)) else forcing_of(p)
-    fx <- if (na) c(list(bdep = bdep, ndep = dp$ndep), gw_fixed(m))  else if (grepl("_chem(dep|fe|ph)$", m)) list(bdep = bdep)
+    fx <- if (na) c(list(bdep = bdep, ndep = dp$ndep), gw_fixed(m))  else if (grepl("_chem(dep|fe|ph)$", m)) list(bdep = bdep) else if (!is.null(run$fi_par)) list(fi_par = run$fi_par)
     add(m, k, pg_predict_dpl(fit, obs, GRID, age = ch$ages, covariates = if (grepl("_clf$", m)) cbind(factors(p), log_clay0 = log(p$clay0)) else factors(p),
                              initial_clay = p$clay0, forcing = fo, vars = vars, fixed = fx,
                              initial_iron = if (grepl("_chemfe$", m)) iron0))

@@ -35,7 +35,8 @@
 #'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
 #'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
 #'   of fast-weathering ones such as volcanic glass, `Cc` for calcite (with
-#'   any sodium salts, molc m-3), `Na` for exchangeable sodium (part of `Bx`)
+#'   any sodium salts, molc m-3), `Fi` for the fine clay (part of `Cl`;
+#'   default: the share `fi_par` of the initial clay), `Na` for exchangeable sodium (part of `Bx`)
 #'   and `Ns` for sodium salts (part of `Cc`)). Missing variables are taken
 #'   from [pg_initial_state()] (fresh parent material without carbon); a
 #'   missing `Bx` is the CEC of the initial state (full base saturation).
@@ -60,7 +61,11 @@
 #'   [pg_capillary_input()]; needs `leaching` and a water table in the
 #'   forcing) and `"radiocarbon"` (the 14C of the carbon pools, states `Rf`,
 #'   `Rs` and `Rd`, with the atmosphere up to the year of sampling of the
-#'   forcing; [pg_radiocarbon()]; needs `carbon`).
+#'   forcing; [pg_radiocarbon()]; needs `carbon`) and `"fine_clay"` (the fine
+#'   clay as a part of the clay that moves faster than the rest, state `Fi`,
+#'   section 4.4.6: the fine clay is mobilised at `kd` and the coarse clay at
+#'   `r_kd` times it, and the clay formed by weathering has the share
+#'   `fi_new` of fine clay).
 #' @param catena A [pg_catena()] chaining the profiles down hillslopes, for
 #'   the `"catena"` process: lateral flow of water and exchangeable bases,
 #'   and soil creep. All profiles then have the same age.
@@ -103,7 +108,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
                      "illuviation", "biocycling", "leaching", "carbonates", "sodium",
                      "bioturbation", "tillage", "erosion", "colour", "redox", "decalcification", "catena",
-                     "capillary", "radiocarbon")
+                     "capillary", "radiocarbon", "fine_clay")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -168,6 +173,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     state$Kc <- torch::torch_zeros_like(state$Cl)
   }
   if (run[["gibbsite"]] && is.null(state$Gb)) state$Gb <- torch::torch_zeros_like(state$Cl)
+  # the fine clay, part of Cl: its share in the clay of the parent material
+  two_clays <- run[["fine_clay"]]
+  if (two_clays && is.null(state$Fi)) state$Fi <- params$fi_par$unsqueeze(2) * state$Cl
   if (run[["iron_oxides"]] && is.null(state$Fo)) state$Fo <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fp)) state$Fp <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fg)) state$Fg <- torch::torch_zeros_like(state$Cl)
@@ -230,6 +238,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["kaolinisation"]]) k_rate <- pg_kaolinisation_rate(params, forcing, grid)
   if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
+  if (run[["illuviation"]] && two_clays) {
+    fine <- illu$mobile
+    coarse <- 1 - torch::torch_exp(-mobilisation_rate(params, forcing, grid) * params$r_kd$unsqueeze(2) * dt_step)
+  }
   if (run[["bioturbation"]]) mix <- pg_diffusion_operator(params$D0, params$zb, grid, dt_step)
   # the exchangeable bases are mixed in the step that leaches and cycles them
   mix_bases <- if (run[["bioturbation"]] && bases) {
@@ -314,6 +326,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     if (run[["weathering"]]) {
       out <- pg_weathering_step(state$P, state$Cl, w_rate, params, dt_step)
       state$P <- out$P
+      if (two_clays) state$Fi <- state$Fi + params$fi_new$unsqueeze(2) * (out$Cl - state$Cl)
       state$Cl <- out$Cl
       budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
       if (bases) {
@@ -344,10 +357,17 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     }
     if (run[["gibbsite"]]) {
       out <- pg_gibbsite_step(state$Kc, state$Gb, state$Cl, g_rate, dt_step)
+      # fine and coarse clay lose the same share of their mass
+      if (two_clays) state$Fi <- state$Fi * (out$Cl / state$Cl$clamp(min = 1e-12))
       state[c("Kc", "Gb", "Cl")] <- out[c("Kc", "Gb", "Cl")]
       budget$dissolved <- budget$dissolved + out$dissolved$sum(dim = 2) * grid$dz
     }
     if (run[["illuviation"]]) {
+      if (two_clays) {
+        illu$mobile <- mixed_mobility(state, fine, coarse)
+        M_f <- state$Fi * fine
+        fine_new <- state$Fi - M_f + pg_route_mobile(M_f, illu, grid)$deposited
+      }
       # kaolinite and gibbsite are clay and move with it (the same mobile
       # fraction and routing); iron oxides coat the clay but also the silt and
       # sand and cement aggregates, so only a share fmo of them moves with it
@@ -368,6 +388,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       }
       out <- pg_illuviation_step(state$Cl, illu, grid)
       state$Cl <- out$Cl
+      if (two_clays) state$Fi <- fine_new
       budget$leached <- budget$leached + out$leached
     }
     if (run[["redox"]]) {

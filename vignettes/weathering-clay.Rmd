@@ -38,8 +38,8 @@ pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 
 Functions covered: `pg_weathering_rate()`, `pg_weathering_step()`,
 `pg_illuviation_operator()`, `pg_illuviation_step()`, `pg_mineral_mass()`,
-`pg_textural_ratio()`, and the opt-in processes `"kaolinisation"` and
-`"gibbsite"`.
+`pg_textural_ratio()`, and the opt-in processes `"fine_clay"`,
+`"kaolinisation"` and `"gibbsite"`.
 
 # Weathering of primary minerals
 
@@ -179,6 +179,32 @@ The bases held on the clay and the iron oxides that coat it travel with
 the mobilised clay, routed by the same operator
 (`vignette("bases-ph")`, `vignette("iron-colour")`).
 
+## Fine and coarse clay
+
+A subsoil rich in clay may have received it from above or formed it in
+place, and the total clay does not say which. The fine clay (below 0.2 µm)
+helps: it moves more easily, so the ratio of fine to total clay falls where
+clay left and rises where it stopped. With the process `"fine_clay"` the fine
+clay (state `Fi`, part of `Cl`) is mobilised at `kd` and the coarse clay at
+`r_kd` times it. The parent material has the share `fi_par` of fine clay, and
+the clay formed by weathering the share `fi_new`: with the same share in both,
+clay formed in place leaves the ratio as it was.
+
+```{r fine-clay, fig.height = 3.8, fig.cap = "Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr, for three mobilities of the coarse clay relative to the fine clay. With one mobility (r_kd = 1) the clay moves but the share does not change."}
+r_kd <- c(1, 0.5, 0.2)
+s_f <- pg_simulate(pg_params(kd = 5e-4, r_kd = r_kd, B = 3), g, years = 2e4, steps = 100,
+                   processes = c("weathering", "illuviation", "bioturbation", "fine_clay"))
+op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
+matplot(t(torch::as_array(s_f$state$Cl)), g$mid * 100, type = "l", lty = 1, lwd = 2, col = pal[1:3],
+        ylim = c(100, 0), xlab = "Clay (kg m-3)", ylab = "Depth (cm)")
+legend("bottomleft", paste("r_kd =", r_kd), col = pal[1:3], lwd = 2, bty = "n")
+matplot(t(torch::as_array(100 * s_f$state$Fi / s_f$state$Cl)), g$mid * 100, type = "l", lty = 1, lwd = 2,
+        col = pal[1:3], ylim = c(100, 0), xlab = "Fine clay (% of the clay)", ylab = "")
+par(op)
+```
+
+Measured ratios enter a fit as `fine_clay_pct`, beside the clay.
+
 # Weathering and illuviation together
 
 Weathering supplies clay, illuviation moves it, bioturbation mixes it back.
@@ -187,7 +213,7 @@ the eluvial zone over the mean clay content of the top 20 cm. Values above
 1.2-1.8, depending on the clay content and the system, mark a textural B
 horizon. Simulating the ages as a batch:
 
-```{r texture, fig.height = 3.8, fig.cap = "Figure 4. Textural ratio against age. Left: more percolation, faster Bt. Right: stronger bioturbation erases it."}
+```{r texture, fig.height = 3.8, fig.cap = "Figure 5. Textural ratio against age. Left: more percolation, faster Bt. Right: stronger bioturbation erases it."}
 g <- pg_grid(2, 0.05)
 ages <- c(1e3, 3e3, 1e4, 3e4, 1e5, 3e5)
 n <- length(ages)
@@ -262,7 +288,7 @@ $$
 latosolic B horizons of the SiBCS need Ki below 2.2, and some ferralic keys
 of the WRB below 1.7.
 
-```{r kaolinite, fig.height = 3.8, fig.cap = "Figure 5. Ki and gibbsite share of the clay of the whole profile against age at three temperatures, 600 mm of percolation."}
+```{r kaolinite, fig.height = 3.8, fig.cap = "Figure 6. Ki and gibbsite share of the clay of the whole profile against age at three temperatures, 600 mm of percolation."}
 ages <- c(1e4, 3e4, 1e5, 3e5, 1e6, 3e6)
 temps <- c(10, 20, 27)
 n <- length(ages)
@@ -297,6 +323,6 @@ CEC at `a_kaol` (8 cmolc kg⁻¹) and gibbsite at `a_gib` (1) instead of
 
 ```{r table, echo = FALSE}
 tab <- pg_param_table()
-knitr::kable(tab[tab$process %in% c("weathering", "illuviation", "kaolinisation", "gibbsite"),
+knitr::kable(tab[tab$process %in% c("weathering", "illuviation", "fine_clay", "kaolinisation", "gibbsite"),
                  c("name", "process", "default", "unit", "description")], row.names = FALSE)
 ```

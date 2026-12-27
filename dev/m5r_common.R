@@ -120,6 +120,22 @@ start_by_layer <- function(clay0, obs, ratio, b, grid = GRID, most = 1000) {
   pmin(clay0 * exp(b * t(shift)), pmax(most, clay0))
 }
 
+# Fine to total clay (%) of the horizons `x` (dev/sci_fine_clay.R data), where
+# it can be compared: below 5 % of clay it is mostly rounding, and at 0 or
+# 100 % it has no log odds.
+fine_ratio <- function(x) {
+  ifelse(x$clay_total >= 5 & x$fine > 0 & x$fine < x$clay_total, 100 * x$fine / x$clay_total, NA)
+}
+
+# The share of fine clay of the deepest horizon that has one, for each pedon
+# of the prepared data with `fine_clay_pct` (NA without).
+deepest_ratio <- function(d) {
+  o <- d$obs[!is.na(d$obs$fine_clay_pct), ]
+  o <- o[order(o$profile, -o$top), ]
+  o <- o[!duplicated(o$profile), ]
+  o$fine_clay_pct[match(seq_len(nrow(d$pedons)), o$profile)] / 100
+}
+
 # The chronosequences that test the time, and the spatial fold of the KSSL
 # pedons around each: the fits of that fold leave it out when the
 # chronosequences are in the training set (`_cm14xs`, `_cm14xt`).

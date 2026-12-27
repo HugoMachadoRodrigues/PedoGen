@@ -81,6 +81,7 @@ pg_label <- function(v) {
             bs_pct = "Base saturation (%)", ph_h2o = "pH (H2O)", cec_cmol = "CEC (cmolc kg-1)",
             al_cmol = "Exchangeable Al (cmolc kg-1)", bases_cmol = "Exchangeable bases (cmolc kg-1)",
             fe_dcb_pct = "Dithionite Fe (%)", kaolinite_pct = "Kaolinite (% of clay)",
+            fine_clay = "Fine clay (kg m-3)", fine_clay_pct = "Fine clay (% of clay)",
             gibbsite_pct = "Gibbsite (%)", caco3_pct = "CaCO3 (%)", esp_pct = "Exchangeable Na (% of CEC)",
             redness_pct = "Redness, Fe2O3 (%)", hematite_pct = "Hematite (%)", goethite_pct = "Goethite (%)",
             value_moist = "Moist value", chroma_moist = "Moist chroma",
