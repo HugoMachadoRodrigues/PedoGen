@@ -158,7 +158,8 @@ in every layer when it is above 0), <code>Cm</code> for the carbon held by the c
 (default none),
 <code>Rf</code>, <code>Rs</code>, <code>Rd</code>, <code>Ri</code>, <code>Rm</code> for their radiocarbon (default: modern, and
 <code>f14_inh Ci</code> for the inherited carbon),
-<code>P</code>, <code>Cl</code>, <code>Bx</code> for leaching and biocycling, <code>Kc</code> for
+<code>P</code>, <code>Cl</code>, <code>Ps</code> for the slow primary minerals (default: <code>p_slow</code> in every
+layer), <code>Bx</code> for leaching and biocycling, <code>Kc</code> for
 kaolinisation, <code>Gb</code> for gibbsite, <code>Fo</code> for iron oxides, <code>Fp</code> for the
 iron of resistant primary minerals such as magnetite and <code>Fg</code> for the iron
 of fast-weathering ones such as volcanic glass, <code>Cc</code> for calcite (with
@@ -195,7 +196,10 @@ forcing; <code><a href="pg_radiocarbon.html">pg_radiocarbon()</a></code>; needs 
 clay as a part of the clay that moves faster than the rest, state <code>Fi</code>,
 section 4.4.6: the fine clay is mobilised at <code>kd</code> and the coarse clay at
 <code>r_kd</code> times it, and the clay formed by weathering has the share
-<code>fi_new</code> of fine clay).</p></dd>
+<code>fi_new</code> of fine clay) and <code>"slow_minerals"</code> (a second stock of primary
+minerals, state <code>Ps</code>, section 4.4.7: <code>p_slow</code> at the start, weathering at
+<code>kw_slow</code> instead of <code>kw</code>, with the clay yield and the bases and iron
+released per kg of the others; needs <code>weathering</code>).</p></dd>
 
 
 <dt id="arg-record-every">record_every<a class="anchor" aria-label="anchor" href="#arg-record-every"></a></dt>

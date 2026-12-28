@@ -112,8 +112,8 @@
 <code><a href="../reference/pg_illuviation_operator.html">pg_illuviation_operator()</a></code>,
 <code><a href="../reference/pg_illuviation_step.html">pg_illuviation_step()</a></code>, <code><a href="../reference/pg_mineral_mass.html">pg_mineral_mass()</a></code>,
 <code><a href="../reference/pg_textural_ratio.html">pg_textural_ratio()</a></code>, and the opt-in processes
-<code>"fine_clay"</code>, <code>"kaolinisation"</code> and
-<code>"gibbsite"</code>.</p>
+<code>"slow_minerals"</code>, <code>"fine_clay"</code>,
+<code>"kaolinisation"</code> and <code>"gibbsite"</code>.</p>
 <div class="section level2">
 <h2 id="weathering-of-primary-minerals">Weathering of primary minerals<a class="anchor" aria-label="anchor" href="#weathering-of-primary-minerals"></a>
 </h2>
@@ -211,6 +211,40 @@ energies (left) and its decrease with depth (right).
 <span><span class="co">#&gt; 2       15 389.4269 55.28654  5.286539</span></span>
 <span><span class="co">#&gt; 3       25 390.4209 54.78953  4.789534</span></span>
 <span><span class="co">#&gt; 4       35 391.3225 54.33873  4.338731</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="a-slow-stock-of-primary-minerals">A slow stock of primary minerals<a class="anchor" aria-label="anchor" href="#a-slow-stock-of-primary-minerals"></a>
+</h3>
+<p>One stock with one rate sets a ceiling on the clay formed, <span class="math inline">\(y\,P_0\)</span>, reached once the stock is spent:
+some 50 kyr at a rate of 10⁻⁴ yr⁻¹. Soils go on gaining clay for much
+longer, because feldspars outlast the glass, the amphiboles and the fine
+grains. With the process <code>"slow_minerals"</code> a second stock
+(state <code>Ps</code>, <code>p_slow</code> kg m⁻³ at the start)
+weathers at its own rate <code>kw_slow</code>, with the yield and the
+temperature and depth dependence of the first:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ages</span> <span class="op">&lt;-</span> <span class="fl">10</span><span class="op">^</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">6.3</span>, length.out <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
+<span><span class="va">clay_of</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">processes</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">B</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ages</span><span class="op">)</span></span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_simulate.html">pg_simulate</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span>kw <span class="op">=</span> <span class="fl">1e-4</span>, B <span class="op">=</span> <span class="va">B</span><span class="op">)</span>, <span class="va">g</span>, years <span class="op">=</span> <span class="va">ages</span>, steps <span class="op">=</span> <span class="fl">60</span>,</span>
+<span>                   state <span class="op">=</span> <span class="fu"><a href="../reference/pg_initial_state.html">pg_initial_state</a></span><span class="op">(</span><span class="va">g</span>, clay <span class="op">=</span> <span class="fl">50</span>, primary <span class="op">=</span> <span class="fl">350</span>, B <span class="op">=</span> <span class="va">B</span><span class="op">)</span>, processes <span class="op">=</span> <span class="va">processes</span><span class="op">)</span></span>
+<span>  <span class="fu">num</span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">state</span><span class="op">$</span><span class="va">Cl</span><span class="op">$</span><span class="fu">mean</span><span class="op">(</span>dim <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"weathering"</span>, <span class="st">"bioturbation"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="va">ages</span> <span class="op">/</span> <span class="fl">1000</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu">clay_of</span><span class="op">(</span><span class="va">base</span><span class="op">)</span>, <span class="fu">clay_of</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">base</span>, <span class="st">"slow_minerals"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>        col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, log <span class="op">=</span> <span class="st">"x"</span>, xlab <span class="op">=</span> <span class="st">"Age (kyr)"</span>, ylab <span class="op">=</span> <span class="st">"Clay (kg m-3)"</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"one stock"</span>, <span class="st">"with the slow stock"</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">2</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="weathering-clay_files/figure-html/slow-minerals-1.png" class="r-plt" alt="Figure 2. Mean clay of the upper metre with age, with the bulk minerals alone and with the slow stock beside them." width="100%"><p class="caption">
+Figure 2. Mean clay of the upper metre with age, with the bulk minerals
+alone and with the slow stock beside them.
+</p>
+</div>
+<p>The two stocks can be told apart only by old dated soils, or by an
+element of the slow minerals such as sodium: <code>p_slow</code> and
+<code>kw_slow</code> come from the total elements of dated soils
+(<code><a href="../reference/pg_param_sources.html">pg_param_sources()</a></code>), and in a fit on young soils they are
+better held than estimated.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="clay-illuviation">Clay illuviation<a class="anchor" aria-label="anchor" href="#clay-illuviation"></a>
@@ -246,7 +280,7 @@ T_{ij} = s^{\,i - j + 1}, \quad j \le i,
 <p>built once per simulation by <code><a href="../reference/pg_illuviation_operator.html">pg_illuviation_operator()</a></code>.
 A step is then a batched matrix product: exact and mass-conserving,
 <span class="math inline">\(\sum_i D_i + F_N = \sum_i M_i\)</span>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_grid.html">pg_grid</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">op_i</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_illuviation_operator.html">pg_illuviation_operator</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span>, <span class="fu"><a href="../reference/pg_forcing.html">pg_forcing</a></span><span class="op">(</span>perc <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>, <span class="va">g</span>, dt <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4.2</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -257,17 +291,17 @@ A step is then a batched matrix product: exact and mass-conserving,
 <span>      xlab <span class="op">=</span> <span class="st">"Source layer j"</span>, ylab <span class="op">=</span> <span class="st">"Layer i (top at the top)"</span>, axes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">2</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">g</span><span class="op">$</span><span class="va">n</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="va">n</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="weathering-clay_files/figure-html/operator-1.png" class="r-plt" alt="Figure 2. Left: share of the clay of each layer mobilised in a 10-year step. Right: the routing operator T; entry (i, j) is the share of the clay mobilised in layer j that passes the bottom of layer i." width="100%"><p class="caption">
-Figure 2. Left: share of the clay of each layer mobilised in a 10-year
+<img src="weathering-clay_files/figure-html/operator-1.png" class="r-plt" alt="Figure 3. Left: share of the clay of each layer mobilised in a 10-year step. Right: the routing operator T; entry (i, j) is the share of the clay mobilised in layer j that passes the bottom of layer i." width="100%"><p class="caption">
+Figure 3. Left: share of the clay of each layer mobilised in a 10-year
 step. Right: the routing operator T; entry (i, j) is the share of the
 clay mobilised in layer j that passes the bottom of layer i.
 </p>
 </div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p>Applying the step alone to a uniform clay profile grows a Bt whose
 depth is set by the filter coefficient:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">phi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">op_i</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_illuviation_operator.html">pg_illuviation_operator</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span>phi <span class="op">=</span> <span class="va">phi</span>, B <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="../reference/pg_forcing.html">pg_forcing</a></span><span class="op">(</span>perc <span class="op">=</span> <span class="fl">0.5</span>, B <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">g</span>, dt <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_initial_state.html">pg_initial_state</a></span><span class="op">(</span><span class="va">g</span>, clay <span class="op">=</span> <span class="fl">100</span>, B <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">$</span><span class="va">Cl</span></span>
@@ -282,13 +316,13 @@ depth is set by the filter coefficient:</p>
 <span>        ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">0</span><span class="op">)</span>, xlab <span class="op">=</span> <span class="st">"Clay (kg m-3)"</span>, ylab <span class="op">=</span> <span class="st">"Depth (cm)"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"bottomleft"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"phi ="</span>, <span class="va">phi</span>, <span class="st">"1/m"</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">2</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="weathering-clay_files/figure-html/filtering-1.png" class="r-plt" alt="Figure 3. Clay after 1000 illuviation steps of 10 years from 100 kg/m3 everywhere, for three filter coefficients. A strong filter stops the clay close to the eluvial horizon; a weak one lets it reach the base." width="100%"><p class="caption">
-Figure 3. Clay after 1000 illuviation steps of 10 years from 100 kg/m3
+<img src="weathering-clay_files/figure-html/filtering-1.png" class="r-plt" alt="Figure 4. Clay after 1000 illuviation steps of 10 years from 100 kg/m3 everywhere, for three filter coefficients. A strong filter stops the clay close to the eluvial horizon; a weak one lets it reach the base." width="100%"><p class="caption">
+Figure 4. Clay after 1000 illuviation steps of 10 years from 100 kg/m3
 everywhere, for three filter coefficients. A strong filter stops the
 clay close to the eluvial horizon; a weak one lets it reach the base.
 </p>
 </div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>phi <span class="op">=</span> <span class="va">phi</span>, clay_in_column <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/as_array.html" class="external-link">as_array</a></span><span class="op">(</span><span class="va">cl</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="va">g</span><span class="op">$</span><span class="va">dz</span>, leached <span class="op">=</span> <span class="va">lost</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   phi clay_in_column   leached</span></span>
@@ -312,7 +346,7 @@ falls where clay left and rises where it stopped. With the process
 <code>fi_par</code> of fine clay, and the clay formed by weathering the
 share <code>fi_new</code>: with the same share in both, clay formed in
 place leaves the ratio as it was.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">r_kd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.5</span>, <span class="fl">0.2</span><span class="op">)</span></span>
 <span><span class="va">s_f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_simulate.html">pg_simulate</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span>kd <span class="op">=</span> <span class="fl">5e-4</span>, r_kd <span class="op">=</span> <span class="va">r_kd</span>, B <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">g</span>, years <span class="op">=</span> <span class="fl">2e4</span>, steps <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>                   processes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"weathering"</span>, <span class="st">"illuviation"</span>, <span class="st">"bioturbation"</span>, <span class="st">"fine_clay"</span><span class="op">)</span><span class="op">)</span></span>
@@ -323,13 +357,13 @@ place leaves the ratio as it was.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/as_array.html" class="external-link">as_array</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">s_f</span><span class="op">$</span><span class="va">state</span><span class="op">$</span><span class="va">Fi</span> <span class="op">/</span> <span class="va">s_f</span><span class="op">$</span><span class="va">state</span><span class="op">$</span><span class="va">Cl</span><span class="op">)</span><span class="op">)</span>, <span class="va">g</span><span class="op">$</span><span class="va">mid</span> <span class="op">*</span> <span class="fl">100</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>        col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">0</span><span class="op">)</span>, xlab <span class="op">=</span> <span class="st">"Fine clay (% of the clay)"</span>, ylab <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="weathering-clay_files/figure-html/fine-clay-1.png" class="r-plt" alt="Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr, for three mobilities of the coarse clay relative to the fine clay. With one mobility (r_kd = 1) the clay moves but the share does not change." width="100%"><p class="caption">
-Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr,
+<img src="weathering-clay_files/figure-html/fine-clay-1.png" class="r-plt" alt="Figure 5. Clay (left) and its share of fine clay (right) after 20 kyr, for three mobilities of the coarse clay relative to the fine clay. With one mobility (r_kd = 1) the clay moves but the share does not change." width="100%"><p class="caption">
+Figure 5. Clay (left) and its share of fine clay (right) after 20 kyr,
 for three mobilities of the coarse clay relative to the fine clay. With
 one mobility (r_kd = 1) the clay moves but the share does not change.
 </p>
 </div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p>Measured ratios enter a fit as <code>fine_clay_pct</code>, beside the
 clay.</p>
@@ -344,7 +378,7 @@ largest clay content below the eluvial zone over the mean clay content
 of the top 20 cm. Values above 1.2-1.8, depending on the clay content
 and the system, mark a textural B horizon. Simulating the ages as a
 batch:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_grid.html">pg_grid</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">ages</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1e3</span>, <span class="fl">3e3</span>, <span class="fl">1e4</span>, <span class="fl">3e4</span>, <span class="fl">1e5</span>, <span class="fl">3e5</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ages</span><span class="op">)</span></span>
@@ -367,12 +401,12 @@ batch:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"D0 ="</span>, <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">D0</span><span class="op">)</span>, <span class="st">"m2/yr"</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="fl">4</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">2</span>, pch <span class="op">=</span> <span class="fl">19</span>,</span>
 <span>       bty <span class="op">=</span> <span class="st">"n"</span>, cex <span class="op">=</span> <span class="fl">0.85</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="weathering-clay_files/figure-html/texture-1.png" class="r-plt" alt="Figure 5. Textural ratio against age. Left: more percolation, faster Bt. Right: stronger bioturbation erases it." width="100%"><p class="caption">
-Figure 5. Textural ratio against age. Left: more percolation, faster Bt.
+<img src="weathering-clay_files/figure-html/texture-1.png" class="r-plt" alt="Figure 6. Textural ratio against age. Left: more percolation, faster Bt. Right: stronger bioturbation erases it." width="100%"><p class="caption">
+Figure 6. Textural ratio against age. Left: more percolation, faster Bt.
 Right: stronger bioturbation erases it.
 </p>
 </div>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p>The default parameters are generic: with them a 300 kyr profile loses
 almost all the clay of its topsoil, so the ratio grows without bound.
@@ -384,7 +418,7 @@ Site values come from fitting measured chronosequences
 <p><code><a href="../reference/pg_mineral_mass.html">pg_mineral_mass()</a></code> is the mass of primary minerals plus
 clay (kg m⁻²). It falls by what weathering dissolved and what
 illuviation carried below the column:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_simulate.html">pg_simulate</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">g</span>, years <span class="op">=</span> <span class="fl">1e5</span>, dt <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
 <span><span class="va">m0</span> <span class="op">&lt;-</span> <span class="fu">num</span><span class="op">(</span><span class="fu"><a href="../reference/pg_mineral_mass.html">pg_mineral_mass</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_initial_state.html">pg_initial_state</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span>, <span class="va">g</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>initial <span class="op">=</span> <span class="va">m0</span>, now <span class="op">=</span> <span class="fu">num</span><span class="op">(</span><span class="fu"><a href="../reference/pg_mineral_mass.html">pg_mineral_mass</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -423,7 +457,7 @@ K_i = \frac{8\,S + 7.75\,K_c}{2\,S + 3.875\,K_c + 6.41\,G_b},
 <p>(mol kg⁻¹ of SiO₂ and Al₂O₃ in each mineral). Classification keys use
 it: latosolic B horizons of the SiBCS need Ki below 2.2, and some
 ferralic keys of the WRB below 1.7.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ages</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1e4</span>, <span class="fl">3e4</span>, <span class="fl">1e5</span>, <span class="fl">3e5</span>, <span class="fl">1e6</span>, <span class="fl">3e6</span><span class="op">)</span></span>
 <span><span class="va">temps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">27</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ages</span><span class="op">)</span></span>
@@ -447,12 +481,12 @@ ferralic keys of the WRB below 1.7.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="va">ages</span> <span class="op">/</span> <span class="fl">1000</span>, <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">tot</span><span class="op">$</span><span class="va">gibbsite</span> <span class="op">/</span> <span class="va">tot</span><span class="op">$</span><span class="va">clay</span>, <span class="va">n</span><span class="op">)</span>, log <span class="op">=</span> <span class="st">"x"</span>, type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">19</span>,</span>
 <span>        lty <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="va">pal</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, xlab <span class="op">=</span> <span class="st">"Age (kyr)"</span>, ylab <span class="op">=</span> <span class="st">"Gibbsite (% of the clay)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="weathering-clay_files/figure-html/kaolinite-1.png" class="r-plt" alt="Figure 6. Ki and gibbsite share of the clay of the whole profile against age at three temperatures, 600 mm of percolation." width="100%"><p class="caption">
-Figure 6. Ki and gibbsite share of the clay of the whole profile against
+<img src="weathering-clay_files/figure-html/kaolinite-1.png" class="r-plt" alt="Figure 7. Ki and gibbsite share of the clay of the whole profile against age at three temperatures, 600 mm of percolation." width="100%"><p class="caption">
+Figure 7. Ki and gibbsite share of the clay of the whole profile against
 age at three temperatures, 600 mm of percolation.
 </p>
 </div>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p>Clay activity falls as kaolinite replaces 2:1 clay. Kaolinite counts
 in the CEC at <code>a_kaol</code> (8 cmolc kg⁻¹) and gibbsite at
@@ -465,11 +499,11 @@ Ta/Tb of the SiBCS become predictions.</p>
 </h2>
 <table class="table">
 <colgroup>
-<col width="5%">
-<col width="10%">
+<col width="4%">
+<col width="7%">
+<col width="4%">
 <col width="6%">
-<col width="8%">
-<col width="69%">
+<col width="76%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">name</th>
@@ -584,6 +618,23 @@ weathering</td>
 <td align="left">-</td>
 <td align="left">Mobility of the coarse clay relative to that of the
 fine clay (kd)</td>
+</tr>
+<tr class="odd">
+<td align="left">p_slow</td>
+<td align="left">slow_minerals</td>
+<td align="right">6.5e+02</td>
+<td align="left">kg m-3</td>
+<td align="left">Slow primary minerals of the parent material (feldspars
+and the like that outlast the bulk ones), state Ps, in every layer at
+the start</td>
+</tr>
+<tr class="even">
+<td align="left">kw_slow</td>
+<td align="left">slow_minerals</td>
+<td align="right">1.0e-06</td>
+<td align="left">yr-1</td>
+<td align="left">Weathering rate of the slow primary minerals at the
+surface and at 10 degC</td>
 </tr>
 </tbody>
 </table>

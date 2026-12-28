@@ -123,6 +123,8 @@ its default and unit.
 | fi_par | fine_clay | logit | 3.50e-01 | \- | Share of fine clay (below 0.2 micrometres) in the clay of the parent material |
 | fi_new | fine_clay | logit | 3.50e-01 | \- | Share of fine clay in the clay formed by weathering |
 | r_kd | fine_clay | logit | 2.50e-01 | \- | Mobility of the coarse clay relative to that of the fine clay (kd) |
+| p_slow | slow_minerals | log | 6.50e+02 | kg m-3 | Slow primary minerals of the parent material (feldspars and the like that outlast the bulk ones), state Ps, in every layer at the start |
+| kw_slow | slow_minerals | log | 1.00e-06 | yr-1 | Weathering rate of the slow primary minerals at the surface and at 10 degC |
 
 ## Where the defaults come from
 
@@ -151,7 +153,7 @@ comes from and for which soils it is appropriate:
 | calibrated         |          2 |
 | fitted at one site |          2 |
 | literature         |         13 |
-| measured           |         18 |
+| measured           |         20 |
 | off                |         18 |
 | order of magnitude |         44 |
 
@@ -272,6 +274,8 @@ equivalent.
 | fi_par | fine_clay | 3.50e-01 | measured | Median of the fine to total clay ratio (below 0.2 and 2 micrometres) of 3039 horizons of 533 KSSL pedons of California, Oregon and Washington, 0.35 (5th to 95th percentile 0.13 to 0.60; design.md 4.4.6). The share of a soil is better taken from its own deepest horizon. | Not assessed |
 | fi_new | fine_clay | 3.50e-01 | order of magnitude | The share of the parent material: the clay formed has the mean size of the clay already there. No published value found for the clay formed by weathering (design.md 4.4.6). | Not assessed |
 | r_kd | fine_clay | 2.50e-01 | order of magnitude | Fine clay is preferentially moved, which is why a higher fine to total clay ratio in the B horizon is evidence of illuviation in Soil Taxonomy (Soil Survey Staff 2014); no published ratio of the two mobilities found. A quarter is within the range that the clay of the dated soils allows (design.md 4.4.6 and 6.3 item 32). | Not assessed |
+| p_slow | slow_minerals | 6.50e+02 | measured | From the total Na, Ca and K of the soils of 3 kyr or less of three USGS chronosequences (Cowlitz River, Merced, Ventura; Bulletin 1590): weathered to kaolinite they form 480 to 522 kg m-3 of clay, less the 152 to 187 that the bulk stock of the regional fits forms, over the yield of 0.5 (design.md 4.4.7 and 6.3 item 35). An upper bound: part of the Ca is in amphibole or calcite and part of the K in mica. | dated soils of California and Washington (Cowlitz River, Merced, Ventura) |
+| kw_slow | slow_minerals | 1.00e-06 | measured | Loss of total Na over Zr with age, at the temperature and depth dependence of the model: 2.1e-6 yr-1 at Cowlitz River and 6.5e-7 at Merced (USGS Bulletin 1590), geometric mean 1.2e-6 (design.md 4.4.7 and 6.3 item 35). | dated soils of California and Washington (Cowlitz River, Merced) |
 
 ## Two scales
 

@@ -41,7 +41,8 @@ A data frame or a `SoilProfileCollection` with columns `id`, `top`,
 `soc_inherited` (with the inherited carbon), `soc_mineral` (with the
 carbon held by the clay), `soc`, `d14c` (Delta-14C, per mil, with the
 radiocarbon), `primary`, `clay` (kg m-3), `soc_pct`, `clay_pct` (%) and
-`age` (yr); with the fine clay `fine_clay` (kg m-3) and `fine_clay_pct`
+`age` (yr); with the slow minerals `primary_slow` (kg m-3, part of
+`primary`); with the fine clay `fine_clay` (kg m-3) and `fine_clay_pct`
 (% of the clay); with kaolinisation and gibbsite `kaolinite`, `gibbsite`
 (kg m-3), `kaolinite_frac` (of the clay), `kaolinite_pct` (% of the
 clay), `gibbsite_pct` (% of the fine earth) and `ki` (molar SiO2 / Al2O3

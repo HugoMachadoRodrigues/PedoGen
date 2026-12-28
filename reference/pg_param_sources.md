@@ -35,7 +35,7 @@ s <- pg_param_sources()
 table(s$basis)
 #> 
 #>         calibrated fitted at one site         literature           measured 
-#>                  2                  2                 13                 18 
+#>                  2                  2                 13                 20 
 #>                off order of magnitude 
 #>                 18                 44 
 pg_param_sources("fitted at one site")[, c("name", "source")]

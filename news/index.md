@@ -2,6 +2,18 @@
 
 ## PedoGen (development version)
 
+- A slow stock of primary minerals, off by default: with the process
+  `"slow_minerals"` a second stock (state `Ps`, `p_slow` at the start)
+  weathers at its own rate `kw_slow` beside the bulk minerals, so that
+  old soils go on gaining clay after the bulk ones are spent. The
+  defaults come from the total sodium, calcium and potassium of dated
+  soils.
+  [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
+  adds `primary_slow`; `primary` and
+  [`pg_mineral_mass()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_mineral_mass.md)
+  count both stocks. The regional reference does not use it: fitted
+  again with it, the model predicts dated soils left out worse.
+
 - Fine and coarse clay, off by default: with the process `"fine_clay"`
   the fine clay (state `Fi`, part of `Cl`) is mobilised at `kd` and the
   rest of the clay at `r_kd` times it. The parent material has the share

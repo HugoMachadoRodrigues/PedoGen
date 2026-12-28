@@ -13,8 +13,8 @@ Functions covered:
 [`pg_illuviation_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_illuviation_step.md),
 [`pg_mineral_mass()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_mineral_mass.md),
 [`pg_textural_ratio()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_textural_ratio.md),
-and the opt-in processes `"fine_clay"`, `"kaolinisation"` and
-`"gibbsite"`.
+and the opt-in processes `"slow_minerals"`, `"fine_clay"`,
+`"kaolinisation"` and `"gibbsite"`.
 
 ## Weathering of primary minerals
 
@@ -102,6 +102,42 @@ moves mass from `P` to clay and to the solution:
 `#> 3       25 390.4209 54.78953  4.789534`\
 `#> 4       35 391.3225 54.33873  4.338731`
 
+### A slow stock of primary minerals
+
+One stock with one rate sets a ceiling on the clay formed,
+\\(y\\,P_0\\), reached once the stock is spent: some 50 kyr at a rate of
+10⁻⁴ yr⁻¹. Soils go on gaining clay for much longer, because feldspars
+outlast the glass, the amphiboles and the fine grains. With the process
+`"slow_minerals"` a second stock (state `Ps`, `p_slow` kg m⁻³ at the
+start) weathers at its own rate `kw_slow`, with the yield and the
+temperature and depth dependence of the first:
+
+\
+`ages`` ``<-`` ``10``^`[`seq`](https://rdrr.io/r/base/seq.html)`(``3``, ``6.3``, length.out ``=`` ``12``)`\
+`clay_of`` ``<-`` ``function``(``processes``)`` ``{`\
+`  ``B`` ``<-`` `[`length`](https://rdrr.io/r/base/length.html)`(``ages``)`\
+`  ``s`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kw ``=`` ``1e-4``, B ``=`` ``B``)``, ``g``, years ``=`` ``ages``, steps ``=`` ``60``,`\
+`                   state ``=`` `[`pg_initial_state`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)`(``g``, clay ``=`` ``50``, primary ``=`` ``350``, B ``=`` ``B``)``, processes ``=`` ``processes``)`\
+`  ``num``(``s``$``state``$``Cl``$``mean``(``dim ``=`` ``2``)``)`\
+`}`\
+`base`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"weathering"``, ``"bioturbation"``)`\
+[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(``ages`` ``/`` ``1000``, `[`cbind`](https://rdrr.io/r/base/cbind.html)`(``clay_of``(``base``)``, ``clay_of``(`[`c`](https://rdrr.io/r/base/c.html)`(``base``, ``"slow_minerals"``)``)``)``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``,`\
+`        col ``=`` ``pal``[``1``:``2``]``, log ``=`` ``"x"``, xlab ``=`` ``"Age (kyr)"``, ylab ``=`` ``"Clay (kg m-3)"``, las ``=`` ``1``)`\
+[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"topleft"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"one stock"``, ``"with the slow stock"``)``, col ``=`` ``pal``[``1``:``2``]``, lwd ``=`` ``2``, bty ``=`` ``"n"``)`
+
+![Figure 2. Mean clay of the upper metre with age, with the bulk
+minerals alone and with the slow stock beside
+them.](weathering-clay_files/figure-html/slow-minerals-1.png)
+
+Figure 2. Mean clay of the upper metre with age, with the bulk minerals
+alone and with the slow stock beside them.
+
+The two stocks can be told apart only by old dated soils, or by an
+element of the slow minerals such as sodium: `p_slow` and `kw_slow` come
+from the total elements of dated soils
+([`pg_param_sources()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_sources.md)),
+and in a fit on young soils they are better held than estimated.
+
 ## Clay illuviation
 
 Water percolating through the profile disperses clay near the surface
@@ -146,12 +182,12 @@ A step is then a batched matrix product: exact and mass-conserving,
 `      xlab ``=`` ``"Source layer j"``, ylab ``=`` ``"Layer i (top at the top)"``, axes ``=`` ``FALSE``)`\
 [`axis`](https://rdrr.io/r/graphics/axis.html)`(``1``)``; `[`axis`](https://rdrr.io/r/graphics/axis.html)`(``2``, at ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``g``$``n``)``, labels ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``g``$``n``, ``1``)``)`
 
-![Figure 2. Left: share of the clay of each layer mobilised in a 10-year
+![Figure 3. Left: share of the clay of each layer mobilised in a 10-year
 step. Right: the routing operator T; entry (i, j) is the share of the
 clay mobilised in layer j that passes the bottom of layer
 i.](weathering-clay_files/figure-html/operator-1.png)
 
-Figure 2. Left: share of the clay of each layer mobilised in a 10-year
+Figure 3. Left: share of the clay of each layer mobilised in a 10-year
 step. Right: the routing operator T; entry (i, j) is the share of the
 clay mobilised in layer j that passes the bottom of layer i.
 
@@ -176,12 +212,12 @@ is set by the filter coefficient:
 `        ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, xlab ``=`` ``"Clay (kg m-3)"``, ylab ``=`` ``"Depth (cm)"``)`\
 [`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomleft"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``"phi ="``, ``phi``, ``"1/m"``)``, col ``=`` ``pal``[``1``:``3``]``, lwd ``=`` ``2``, bty ``=`` ``"n"``)`
 
-![Figure 3. Clay after 1000 illuviation steps of 10 years from 100 kg/m3
+![Figure 4. Clay after 1000 illuviation steps of 10 years from 100 kg/m3
 everywhere, for three filter coefficients. A strong filter stops the
 clay close to the eluvial horizon; a weak one lets it reach the
 base.](weathering-clay_files/figure-html/filtering-1.png)
 
-Figure 3. Clay after 1000 illuviation steps of 10 years from 100 kg/m3
+Figure 4. Clay after 1000 illuviation steps of 10 years from 100 kg/m3
 everywhere, for three filter coefficients. A strong filter stops the
 clay close to the eluvial horizon; a weak one lets it reach the base.
 
@@ -221,12 +257,12 @@ ratio as it was.
 [`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``100`` ``*`` ``s_f``$``state``$``Fi`` ``/`` ``s_f``$``state``$``Cl``)``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``,`\
 `        col ``=`` ``pal``[``1``:``3``]``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, xlab ``=`` ``"Fine clay (% of the clay)"``, ylab ``=`` ``""``)`
 
-![Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr,
+![Figure 5. Clay (left) and its share of fine clay (right) after 20 kyr,
 for three mobilities of the coarse clay relative to the fine clay. With
 one mobility (r_kd = 1) the clay moves but the share does not
 change.](weathering-clay_files/figure-html/fine-clay-1.png)
 
-Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr,
+Figure 5. Clay (left) and its share of fine clay (right) after 20 kyr,
 for three mobilities of the coarse clay relative to the fine clay. With
 one mobility (r_kd = 1) the clay moves but the share does not change.
 
@@ -268,11 +304,11 @@ Simulating the ages as a batch:
 [`legend`](https://rdrr.io/r/graphics/legend.html)`(``"topleft"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``"D0 ="``, `[`format`](https://rdrr.io/r/base/format.html)`(``D0``)``, ``"m2/yr"``)``, col ``=`` ``pal``[``4``:``6``]``, lwd ``=`` ``2``, pch ``=`` ``19``,`\
 `       bty ``=`` ``"n"``, cex ``=`` ``0.85``)`
 
-![Figure 5. Textural ratio against age. Left: more percolation, faster
+![Figure 6. Textural ratio against age. Left: more percolation, faster
 Bt. Right: stronger bioturbation erases
 it.](weathering-clay_files/figure-html/texture-1.png)
 
-Figure 5. Textural ratio against age. Left: more percolation, faster Bt.
+Figure 6. Textural ratio against age. Left: more percolation, faster Bt.
 Right: stronger bioturbation erases it.
 
 \
@@ -351,11 +387,11 @@ ferralic keys of the WRB below 1.7.
 [`matplot`](https://rdrr.io/r/graphics/matplot.html)`(``ages`` ``/`` ``1000``, `[`matrix`](https://rdrr.io/r/base/matrix.html)`(``100`` ``*`` ``tot``$``gibbsite`` ``/`` ``tot``$``clay``, ``n``)``, log ``=`` ``"x"``, type ``=`` ``"b"``, pch ``=`` ``19``,`\
 `        lty ``=`` ``1``, col ``=`` ``pal``[``1``:``3``]``, xlab ``=`` ``"Age (kyr)"``, ylab ``=`` ``"Gibbsite (% of the clay)"``)`
 
-![Figure 6. Ki and gibbsite share of the clay of the whole profile
+![Figure 7. Ki and gibbsite share of the clay of the whole profile
 against age at three temperatures, 600 mm of
 percolation.](weathering-clay_files/figure-html/kaolinite-1.png)
 
-Figure 6. Ki and gibbsite share of the clay of the whole profile against
+Figure 7. Ki and gibbsite share of the clay of the whole profile against
 age at three temperatures, 600 mm of percolation.
 
 \
@@ -384,3 +420,5 @@ of `a_clay` (40), so the high- and low-activity distinction of the WRB
 | fi_par | fine_clay | 3.5e-01 | \- | Share of fine clay (below 0.2 micrometres) in the clay of the parent material |
 | fi_new | fine_clay | 3.5e-01 | \- | Share of fine clay in the clay formed by weathering |
 | r_kd | fine_clay | 2.5e-01 | \- | Mobility of the coarse clay relative to that of the fine clay (kd) |
+| p_slow | slow_minerals | 6.5e+02 | kg m-3 | Slow primary minerals of the parent material (feldspars and the like that outlast the bulk ones), state Ps, in every layer at the start |
+| kw_slow | slow_minerals | 1.0e-06 | yr-1 | Weathering rate of the slow primary minerals at the surface and at 10 degC |

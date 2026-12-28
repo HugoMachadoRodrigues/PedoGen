@@ -20,7 +20,8 @@ pg_mineral_mass(x, grid = x$grid)
 
 ## Value
 
-Tensor of length `B`: primary minerals plus clay (kg m-2).
+Tensor of length `B`: primary minerals (with the slow ones) plus clay
+(kg m-2).
 
 ## Examples
 

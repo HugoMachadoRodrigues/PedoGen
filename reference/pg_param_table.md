@@ -134,6 +134,8 @@ pg_param_table()
 #> 95     fi_par       fine_clay     logit 3.50e-01             -
 #> 96     fi_new       fine_clay     logit 3.50e-01             -
 #> 97       r_kd       fine_clay     logit 2.50e-01             -
+#> 98     p_slow   slow_minerals       log 6.50e+02        kg m-3
+#> 99    kw_slow   slow_minerals       log 1.00e-06          yr-1
 #>                                                                                                                                                                                                                            description
 #> 1                                                                                                                                                                                                     Total carbon input to the column
 #> 2                                                                                                                                                                                          e-folding depth of the carbon input profile
@@ -232,5 +234,7 @@ pg_param_table()
 #> 95                                                                                                                                                       Share of fine clay (below 0.2 micrometres) in the clay of the parent material
 #> 96                                                                                                                                                                                 Share of fine clay in the clay formed by weathering
 #> 97                                                                                                                                                                  Mobility of the coarse clay relative to that of the fine clay (kd)
+#> 98                                                                                             Slow primary minerals of the parent material (feldspars and the like that outlast the bulk ones), state Ps, in every layer at the start
+#> 99                                                                                                                                                          Weathering rate of the slow primary minerals at the surface and at 10 degC
 p <- pg_params(kf = c(0.4, 0.6), B = 2)
 ```

@@ -75,7 +75,8 @@ pg_simulate(
   parent material (default `c_inh` in every layer when it is above 0),
   `Cm` for the carbon held by the clay (default none), `Rf`, `Rs`, `Rd`,
   `Ri`, `Rm` for their radiocarbon (default: modern, and `f14_inh Ci`
-  for the inherited carbon), `P`, `Cl`, `Bx` for leaching and
+  for the inherited carbon), `P`, `Cl`, `Ps` for the slow primary
+  minerals (default: `p_slow` in every layer), `Bx` for leaching and
   biocycling, `Kc` for kaolinisation, `Gb` for gibbsite, `Fo` for iron
   oxides, `Fp` for the iron of resistant primary minerals such as
   magnetite and `Fg` for the iron of fast-weathering ones such as
@@ -120,7 +121,11 @@ pg_simulate(
   needs `carbon`) and `"fine_clay"` (the fine clay as a part of the clay
   that moves faster than the rest, state `Fi`, section 4.4.6: the fine
   clay is mobilised at `kd` and the coarse clay at `r_kd` times it, and
-  the clay formed by weathering has the share `fi_new` of fine clay).
+  the clay formed by weathering has the share `fi_new` of fine clay) and
+  `"slow_minerals"` (a second stock of primary minerals, state `Ps`,
+  section 4.4.7: `p_slow` at the start, weathering at `kw_slow` instead
+  of `kw`, with the clay yield and the bases and iron released per kg of
+  the others; needs `weathering`).
 
 - record_every:
 
