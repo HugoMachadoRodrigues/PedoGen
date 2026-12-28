@@ -14,7 +14,8 @@
 #' @param spc Return a `SoilProfileCollection` (requires `aqp`).
 #' @return A data frame or a `SoilProfileCollection` with columns `id`, `top`,
 #'   `bottom` (cm), `soc_fast`, `soc_slow`, `soc_deep` (with the deep pool), `soc_inherited` (with the inherited carbon), `soc_mineral` (with the carbon held by the clay), `soc`, `d14c` (Delta-14C, per mil, with the radiocarbon), `primary`, `clay`
-#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with the fine clay
+#'   (kg m-3), `soc_pct`, `clay_pct` (%) and `age` (yr); with the slow
+#'   minerals `primary_slow` (kg m-3, part of `primary`); with the fine clay
 #'   `fine_clay` (kg m-3) and `fine_clay_pct` (% of the clay); with kaolinisation
 #'   and gibbsite `kaolinite`, `gibbsite` (kg m-3), `kaolinite_frac` (of the
 #'   clay), `kaolinite_pct` (% of the clay), `gibbsite_pct` (% of the fine
@@ -53,7 +54,7 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
     bottom = rep(g$bottom * 100, B),
     soc_fast = as_vec(s$Cf),
     soc_slow = as_vec(s$Cs),
-    primary = as_vec(s$P),
+    primary = as_vec(primary_of(s)),
     clay = as_vec(s$Cl),
     age = rep(sim$times[time, ], each = g$n)
   )
@@ -73,6 +74,7 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
   if (!is.null(s$Rf)) h$d14c <- as_vec(pg_radiocarbon(s))
   h$soc_pct <- 100 * h$soc / rho
   h$clay_pct <- 100 * h$clay / rho
+  if (!is.null(s$Ps)) h$primary_slow <- as_vec(s$Ps)
   if (!is.null(s$Fi)) h$fine_clay <- as_vec(s$Fi)
   if (!is.null(s$Kc)) h$kaolinite <- as_vec(s$Kc)
   if (!is.null(s$Gb)) h$gibbsite <- as_vec(s$Gb)

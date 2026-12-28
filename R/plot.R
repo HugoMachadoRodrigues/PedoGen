@@ -78,6 +78,7 @@ pg_label <- function(v) {
   labs <- c(soc_pct = "Organic carbon (%)", soc_fast = "Fast carbon (kg m-3)",
             soc_slow = "Slow carbon (kg m-3)", clay_pct = "Clay (%)", soc = "Organic carbon (kg m-3)",
             clay = "Clay (kg m-3)", primary = "Primary minerals (kg m-3)",
+            primary_slow = "Slow primary minerals (kg m-3)",
             bs_pct = "Base saturation (%)", ph_h2o = "pH (H2O)", cec_cmol = "CEC (cmolc kg-1)",
             al_cmol = "Exchangeable Al (cmolc kg-1)", bases_cmol = "Exchangeable bases (cmolc kg-1)",
             fe_dcb_pct = "Dithionite Fe (%)", kaolinite_pct = "Kaolinite (% of clay)",

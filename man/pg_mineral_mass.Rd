@@ -12,7 +12,8 @@ pg_mineral_mass(x, grid = x$grid)
 \item{grid}{Grid, needed when \code{x} is a state list.}
 }
 \value{
-Tensor of length \code{B}: primary minerals plus clay (kg m-2).
+Tensor of length \code{B}: primary minerals (with the slow ones) plus
+clay (kg m-2).
 }
 \description{
 Mineral mass of simulated profiles

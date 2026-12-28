@@ -157,6 +157,14 @@
 #            deepest horizon with one, else from the median of the training
 #            pedons, as the dated soils and the radiocarbon profiles do
 #            (after dev/sci_fine_clay.R data) (2026-12-26)
+#            or _cm14xtgm: _cm14xtg with the dated marine terraces of Santa
+#            Cruz and Mattole left out of folds 3 and 4, the folds of the
+#            KSSL pedons around them (the other folds would be those of
+#            _cm14xtg) (2026-12-28)
+#            or _cm14xtgs: _cm14xtgm with a slow stock of primary minerals
+#            (process slow_minerals), held: 650 kg m-3 and the rate of the
+#            loss of sodium from the dated soils not left out by the fold
+#            (after dev/sci_clay_ceiling.R minerals) (2026-12-28)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -165,7 +173,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|cm14xtgrp|cm14xtgrpf|cm14xtg2|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|cm14xtgrp|cm14xtgrpf|cm14xtg2|cm14xtgm|cm14xtgs|dated|chemgw|chemwt)$", "", model)
 # with the clay of the parent material estimated, a fit is otherwise that
 # of the name without the c
 latent_clay <- grepl("_cm14xtg?c$", model)
@@ -179,6 +187,10 @@ held_filter <- grepl("_cm14xtgrpf$", kind)
 if (held_filter) kind <- sub("f$", "", kind)
 held_primary <- grepl("_cm14xtgrp$", kind)
 if (held_primary) kind <- sub("p$", "", kind)
+# the slow stock of primary minerals, and the marine terraces left out
+slow_minerals <- grepl("_cm14xtgs$", kind)
+marine_out <- grepl("_cm14xtg[ms]$", kind)
+if (marine_out) kind <- sub("[ms]$", "", kind)
 # fine and coarse clay
 two_clays <- grepl("_cm14xtg2$", kind)
 if (two_clays) kind <- sub("2$", "", kind)
@@ -277,6 +289,10 @@ if (cd14) {
     RC <- CT$radiocarbon
     out_sites <- names(CHRONO_FOLD)[CHRONO_FOLD == suppressWarnings(as.integer(fold))]
     RC$use <- !RC$pedons$drop & !RC$pedons$chrono %in% out_sites
+    if (marine_out) {
+      marine <- marine_site(RC$pedons$lat, RC$pedons$lon)
+      RC$use <- RC$use & !marine %in% names(MARINE_FOLD)[MARINE_FOLD == suppressWarnings(as.integer(fold))]
+    }
   }
   forcing_of <- function(p) {
     pg_forcing(temp = p$mat, perc = pg_percolation(p$map, p$mat), B = nrow(p),
@@ -326,6 +342,15 @@ if (two_clays) {
   VARS <- c(VARS, "fine_clay_pct")
   PROCESSES <- c(PROCESSES, "fine_clay")
   SIGMA$fine_clay_pct <- SETTINGS$sigma
+}
+
+if (slow_minerals) {
+  PROCESSES <- c(PROCESSES, "slow_minerals")
+  r <- readRDS("dev/output/m5r_minerals.rds")$rate
+  r <- r[r$span_kyr >= 200 & !r$site %in% out_sites, ]
+  held <- pg_params(B = 1L, p_slow = 650, kw_slow = exp(mean(log(r$k))))
+  START[c("p_slow", "kw_slow")] <- held[c("p_slow", "kw_slow")]
+  message("slow minerals: 650 kg m-3 at ", format(as.numeric(held$kw_slow), digits = 3), " yr-1, the sodium of ", paste(r$site, collapse = " and "))
 }
 
 # deposition of bases per pedon (molc m-2 yr-1), or none; with fine and

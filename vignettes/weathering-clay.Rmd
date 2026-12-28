@@ -38,7 +38,8 @@ pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 
 Functions covered: `pg_weathering_rate()`, `pg_weathering_step()`,
 `pg_illuviation_operator()`, `pg_illuviation_step()`, `pg_mineral_mass()`,
-`pg_textural_ratio()`, and the opt-in processes `"fine_clay"`,
+`pg_textural_ratio()`, and the opt-in processes `"slow_minerals"`,
+`"fine_clay"`,
 `"kaolinisation"` and `"gibbsite"`.
 
 # Weathering of primary minerals
@@ -109,6 +110,35 @@ w <- pg_weathering_step(s$P, s$Cl, pg_weathering_rate(p, pg_forcing(), g), p, dt
 data.frame(depth_cm = g$mid * 100, P = num(w$P), clay = num(w$Cl), dissolved = num(w$dissolved))[1:4, ]
 ```
 
+## A slow stock of primary minerals
+
+One stock with one rate sets a ceiling on the clay formed, $y\,P_0$, reached
+once the stock is spent: some 50 kyr at a rate of 10⁻⁴ yr⁻¹. Soils go on
+gaining clay for much longer, because feldspars outlast the glass, the
+amphiboles and the fine grains. With the process `"slow_minerals"` a second
+stock (state `Ps`, `p_slow` kg m⁻³ at the start) weathers at its own rate
+`kw_slow`, with the yield and the temperature and depth dependence of the
+first:
+
+```{r slow-minerals, fig.height = 3.6, fig.cap = "Figure 2. Mean clay of the upper metre with age, with the bulk minerals alone and with the slow stock beside them."}
+ages <- 10^seq(3, 6.3, length.out = 12)
+clay_of <- function(processes) {
+  B <- length(ages)
+  s <- pg_simulate(pg_params(kw = 1e-4, B = B), g, years = ages, steps = 60,
+                   state = pg_initial_state(g, clay = 50, primary = 350, B = B), processes = processes)
+  num(s$state$Cl$mean(dim = 2))
+}
+base <- c("weathering", "bioturbation")
+matplot(ages / 1000, cbind(clay_of(base), clay_of(c(base, "slow_minerals"))), type = "l", lty = 1, lwd = 2,
+        col = pal[1:2], log = "x", xlab = "Age (kyr)", ylab = "Clay (kg m-3)", las = 1)
+legend("topleft", c("one stock", "with the slow stock"), col = pal[1:2], lwd = 2, bty = "n")
+```
+
+The two stocks can be told apart only by old dated soils, or by an element of
+the slow minerals such as sodium: `p_slow` and `kw_slow` come from the total
+elements of dated soils (`pg_param_sources()`), and in a fit on young soils
+they are better held than estimated.
+
 # Clay illuviation
 
 Water percolating through the profile disperses clay near the surface and
@@ -141,7 +171,7 @@ built once per simulation by `pg_illuviation_operator()`. A step is then a
 batched matrix product: exact and mass-conserving,
 $\sum_i D_i + F_N = \sum_i M_i$.
 
-```{r operator, fig.height = 3.6, fig.cap = "Figure 2. Left: share of the clay of each layer mobilised in a 10-year step. Right: the routing operator T; entry (i, j) is the share of the clay mobilised in layer j that passes the bottom of layer i."}
+```{r operator, fig.height = 3.6, fig.cap = "Figure 3. Left: share of the clay of each layer mobilised in a 10-year step. Right: the routing operator T; entry (i, j) is the share of the clay mobilised in layer j that passes the bottom of layer i."}
 g <- pg_grid(1, 0.05)
 op_i <- pg_illuviation_operator(pg_params(), pg_forcing(perc = 0.5), g, dt = 10)
 op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
@@ -157,7 +187,7 @@ par(op)
 Applying the step alone to a uniform clay profile grows a Bt whose depth
 is set by the filter coefficient:
 
-```{r filtering, fig.height = 3.8, fig.cap = "Figure 3. Clay after 1000 illuviation steps of 10 years from 100 kg/m3 everywhere, for three filter coefficients. A strong filter stops the clay close to the eluvial horizon; a weak one lets it reach the base."}
+```{r filtering, fig.height = 3.8, fig.cap = "Figure 4. Clay after 1000 illuviation steps of 10 years from 100 kg/m3 everywhere, for three filter coefficients. A strong filter stops the clay close to the eluvial horizon; a weak one lets it reach the base."}
 phi <- c(1, 3, 10)
 op_i <- pg_illuviation_operator(pg_params(phi = phi, B = 3), pg_forcing(perc = 0.5, B = 3), g, dt = 10)
 cl <- pg_initial_state(g, clay = 100, B = 3)$Cl
@@ -190,7 +220,7 @@ clay (state `Fi`, part of `Cl`) is mobilised at `kd` and the coarse clay at
 the clay formed by weathering the share `fi_new`: with the same share in both,
 clay formed in place leaves the ratio as it was.
 
-```{r fine-clay, fig.height = 3.8, fig.cap = "Figure 4. Clay (left) and its share of fine clay (right) after 20 kyr, for three mobilities of the coarse clay relative to the fine clay. With one mobility (r_kd = 1) the clay moves but the share does not change."}
+```{r fine-clay, fig.height = 3.8, fig.cap = "Figure 5. Clay (left) and its share of fine clay (right) after 20 kyr, for three mobilities of the coarse clay relative to the fine clay. With one mobility (r_kd = 1) the clay moves but the share does not change."}
 r_kd <- c(1, 0.5, 0.2)
 s_f <- pg_simulate(pg_params(kd = 5e-4, r_kd = r_kd, B = 3), g, years = 2e4, steps = 100,
                    processes = c("weathering", "illuviation", "bioturbation", "fine_clay"))
@@ -213,7 +243,7 @@ the eluvial zone over the mean clay content of the top 20 cm. Values above
 1.2-1.8, depending on the clay content and the system, mark a textural B
 horizon. Simulating the ages as a batch:
 
-```{r texture, fig.height = 3.8, fig.cap = "Figure 5. Textural ratio against age. Left: more percolation, faster Bt. Right: stronger bioturbation erases it."}
+```{r texture, fig.height = 3.8, fig.cap = "Figure 6. Textural ratio against age. Left: more percolation, faster Bt. Right: stronger bioturbation erases it."}
 g <- pg_grid(2, 0.05)
 ages <- c(1e3, 3e3, 1e4, 3e4, 1e5, 3e5)
 n <- length(ages)
@@ -288,7 +318,7 @@ $$
 latosolic B horizons of the SiBCS need Ki below 2.2, and some ferralic keys
 of the WRB below 1.7.
 
-```{r kaolinite, fig.height = 3.8, fig.cap = "Figure 6. Ki and gibbsite share of the clay of the whole profile against age at three temperatures, 600 mm of percolation."}
+```{r kaolinite, fig.height = 3.8, fig.cap = "Figure 7. Ki and gibbsite share of the clay of the whole profile against age at three temperatures, 600 mm of percolation."}
 ages <- c(1e4, 3e4, 1e5, 3e5, 1e6, 3e6)
 temps <- c(10, 20, 27)
 n <- length(ages)
@@ -323,6 +353,6 @@ CEC at `a_kaol` (8 cmolc kg⁻¹) and gibbsite at `a_gib` (1) instead of
 
 ```{r table, echo = FALSE}
 tab <- pg_param_table()
-knitr::kable(tab[tab$process %in% c("weathering", "illuviation", "fine_clay", "kaolinisation", "gibbsite"),
+knitr::kable(tab[tab$process %in% c("weathering", "illuviation", "slow_minerals", "fine_clay", "kaolinisation", "gibbsite"),
                  c("name", "process", "default", "unit", "description")], row.names = FALSE)
 ```

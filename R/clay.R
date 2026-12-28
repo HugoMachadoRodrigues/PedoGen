@@ -54,6 +54,18 @@ pg_weathering_step <- function(P, Cl, rate, p, dt) {
        weathered = weathered)
 }
 
+# Primary minerals of the state: the bulk stock and, with "slow_minerals", the
+# slow one (design.md, section 4.4.7).
+primary_of <- function(s) if (is.null(s$Ps)) s$P else s$P + s$Ps
+
+# Weathering of both stocks over a step: the slow one has its own rate and the
+# yield, the temperature and the depth dependence of the bulk one.
+pg_slow_weathering_step <- function(out, Ps, rate, p, dt) {
+  slow <- pg_weathering_step(Ps, out$Cl, rate, p, dt)
+  list(P = out$P, Ps = slow$P, Cl = slow$Cl, dissolved = out$dissolved + slow$dissolved,
+       weathered = out$weathered + slow$weathered)
+}
+
 # Desilication of clay (design.md, sections 4.4.3 and 4.4.4): 2:1 clay
 # turns into kaolinite (Kc, part of Cl), and kaolinite into gibbsite (Gb,
 # part of Cl), at rates k exp(-Ea/R (1/T - 1/Tref)) (q / q_ref) exp(-z / zw):

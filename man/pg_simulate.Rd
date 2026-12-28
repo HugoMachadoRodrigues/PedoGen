@@ -44,7 +44,8 @@ in every layer when it is above 0), \code{Cm} for the carbon held by the clay
 (default none),
 \code{Rf}, \code{Rs}, \code{Rd}, \code{Ri}, \code{Rm} for their radiocarbon (default: modern, and
 \verb{f14_inh Ci} for the inherited carbon),
-\code{P}, \code{Cl}, \code{Bx} for leaching and biocycling, \code{Kc} for
+\code{P}, \code{Cl}, \code{Ps} for the slow primary minerals (default: \code{p_slow} in every
+layer), \code{Bx} for leaching and biocycling, \code{Kc} for
 kaolinisation, \code{Gb} for gibbsite, \code{Fo} for iron oxides, \code{Fp} for the
 iron of resistant primary minerals such as magnetite and \code{Fg} for the iron
 of fast-weathering ones such as volcanic glass, \code{Cc} for calcite (with
@@ -79,7 +80,10 @@ forcing; \code{\link[=pg_radiocarbon]{pg_radiocarbon()}}; needs \code{carbon}) a
 clay as a part of the clay that moves faster than the rest, state \code{Fi},
 section 4.4.6: the fine clay is mobilised at \code{kd} and the coarse clay at
 \code{r_kd} times it, and the clay formed by weathering has the share
-\code{fi_new} of fine clay).}
+\code{fi_new} of fine clay) and \code{"slow_minerals"} (a second stock of primary
+minerals, state \code{Ps}, section 4.4.7: \code{p_slow} at the start, weathering at
+\code{kw_slow} instead of \code{kw}, with the clay yield and the bases and iron
+released per kg of the others; needs \code{weathering}).}
 
 \item{record_every}{Record the state every this many years (\code{NULL}: only
 the final state). With \code{steps}, measured on the oldest profile.}

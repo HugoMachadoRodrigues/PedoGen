@@ -15,7 +15,7 @@ state_var <- function(state, var) {
   switch(var,
     soc = soc_of(state),
     clay = state$Cl,
-    primary = state$P,
+    primary = primary_of(state),
     iron = state$Fo,
     stop("Unknown variable: ", var, call. = FALSE)
   )
