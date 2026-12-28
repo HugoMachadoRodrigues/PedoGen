@@ -31,7 +31,8 @@
 #'   (default none),
 #'   `Rf`, `Rs`, `Rd`, `Ri`, `Rm` for their radiocarbon (default: modern, and
 #'   `f14_inh Ci` for the inherited carbon),
-#'   `P`, `Cl`, `Bx` for leaching and biocycling, `Kc` for
+#'   `P`, `Cl`, `Ps` for the slow primary minerals (default: `p_slow` in every
+#'   layer), `Bx` for leaching and biocycling, `Kc` for
 #'   kaolinisation, `Gb` for gibbsite, `Fo` for iron oxides, `Fp` for the
 #'   iron of resistant primary minerals such as magnetite and `Fg` for the iron
 #'   of fast-weathering ones such as volcanic glass, `Cc` for calcite (with
@@ -65,7 +66,10 @@
 #'   clay as a part of the clay that moves faster than the rest, state `Fi`,
 #'   section 4.4.6: the fine clay is mobilised at `kd` and the coarse clay at
 #'   `r_kd` times it, and the clay formed by weathering has the share
-#'   `fi_new` of fine clay).
+#'   `fi_new` of fine clay) and `"slow_minerals"` (a second stock of primary
+#'   minerals, state `Ps`, section 4.4.7: `p_slow` at the start, weathering at
+#'   `kw_slow` instead of `kw`, with the clay yield and the bases and iron
+#'   released per kg of the others; needs `weathering`).
 #' @param catena A [pg_catena()] chaining the profiles down hillslopes, for
 #'   the `"catena"` process: lateral flow of water and exchangeable bases,
 #'   and soil creep. All profiles then have the same age.
@@ -108,7 +112,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   all_processes <- c("carbon", "weathering", "iron_oxides", "kaolinisation", "gibbsite",
                      "illuviation", "biocycling", "leaching", "carbonates", "sodium",
                      "bioturbation", "tillage", "erosion", "colour", "redox", "decalcification", "catena",
-                     "capillary", "radiocarbon", "fine_clay")
+                     "capillary", "radiocarbon", "fine_clay", "slow_minerals")
   if (!length(processes) || !all(processes %in% all_processes)) {
     stop("`processes` must be among ", paste(all_processes, collapse = ", "), ".", call. = FALSE)
   }
@@ -150,6 +154,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   if (run[["radiocarbon"]] && !run[["carbon"]]) {
     stop("`radiocarbon` needs `carbon`.", call. = FALSE)
   }
+  if (run[["slow_minerals"]] && !run[["weathering"]]) {
+    stop("`slow_minerals` needs `weathering`.", call. = FALSE)
+  }
   if (run[["capillary"]] && (!run[["leaching"]] || is.null(forcing$wt))) {
     stop("`capillary` needs `leaching` and a water table in the forcing (`pg_forcing(wt = )`).", call. = FALSE)
   }
@@ -176,6 +183,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   # the fine clay, part of Cl: its share in the clay of the parent material
   two_clays <- run[["fine_clay"]]
   if (two_clays && is.null(state$Fi)) state$Fi <- params$fi_par$unsqueeze(2) * state$Cl
+  # the slow primary minerals, beside P
+  slow <- run[["slow_minerals"]]
+  if (slow && is.null(state$Ps)) state$Ps <- params$p_slow$unsqueeze(2) * torch::torch_ones_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fo)) state$Fo <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fp)) state$Fp <- torch::torch_zeros_like(state$Cl)
   if (run[["iron_oxides"]] && is.null(state$Fg)) state$Fg <- torch::torch_zeros_like(state$Cl)
@@ -235,6 +245,11 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
   # with leaching, biocycling is solved with it (one operator for the run)
   if (run[["biocycling"]] && run[["leaching"]]) bio_op <- biocycling_operator(params, litter_w, grid, dt_step)
   if (run[["weathering"]]) w_rate <- pg_weathering_rate(params, forcing, grid)
+  if (slow) {
+    at_slow <- params
+    at_slow$kw <- params$kw_slow
+    slow_rate <- pg_weathering_rate(at_slow, forcing, grid)
+  }
   if (run[["kaolinisation"]]) k_rate <- pg_kaolinisation_rate(params, forcing, grid)
   if (run[["gibbsite"]]) g_rate <- pg_desilication_rate(params$kgb, params, forcing, grid)
   if (run[["illuviation"]]) illu <- pg_illuviation_operator(params, forcing, grid, dt_step)
@@ -325,6 +340,10 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     }
     if (run[["weathering"]]) {
       out <- pg_weathering_step(state$P, state$Cl, w_rate, params, dt_step)
+      if (slow) {
+        out <- pg_slow_weathering_step(out, state$Ps, slow_rate, params, dt_step)
+        state$Ps <- out$Ps
+      }
       state$P <- out$P
       if (two_clays) state$Fi <- state$Fi + params$fi_new$unsqueeze(2) * (out$Cl - state$Cl)
       state$Cl <- out$Cl
@@ -489,7 +508,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       for (v in names(state)) {
         out <- pg_creep_apply(creep, state[[v]], parent[[v]])
         state[[v]] <- out$x
-        if (v %in% c("P", "Cl")) {
+        if (v %in% c("P", "Ps", "Cl")) {
           budget$soil_produced <- budget$soil_produced + out$produced
           budget$soil_buried <- budget$soil_buried + out$buried
           budget$soil_exported <- budget$soil_exported + out$exported
@@ -501,7 +520,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
       for (v in names(state)) {
         out <- pg_erosion_apply(erosion, state[[v]], parent[[v]])
         state[[v]] <- out$x
-        if (v %in% c("P", "Cl")) budget$soil_eroded <- budget$soil_eroded + out$eroded
+        if (v %in% c("P", "Ps", "Cl")) budget$soil_eroded <- budget$soil_eroded + out$eroded
         if (v %in% c("Cf", "Cs", "Cd", "Ci", "Cm")) budget$carbon_eroded <- budget$carbon_eroded + out$eroded
       }
     }
@@ -538,7 +557,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 #' Mineral mass of simulated profiles
 #'
 #' @inheritParams pg_stock
-#' @return Tensor of length `B`: primary minerals plus clay (kg m-2).
+#' @return Tensor of length `B`: primary minerals (with the slow ones) plus
+#'   clay (kg m-2).
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -547,7 +567,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 #' pg_mineral_mass(pg_initial_state(g), g) - pg_mineral_mass(sim)
 pg_mineral_mass <- function(x, grid = x$grid) {
   s <- if (inherits(x, "pg_sim")) x$state else x
-  (s$P + s$Cl)$sum(dim = 2) * grid$dz
+  (primary_of(s) + s$Cl)$sum(dim = 2) * grid$dz
 }
 
 #' Carbon stock of simulated profiles

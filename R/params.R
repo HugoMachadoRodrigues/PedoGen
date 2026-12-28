@@ -157,7 +157,9 @@
   list("x_min", "carbon", "logit", 0, "-", "Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay"),
   list("fi_par", "fine_clay", "logit", 0.35, "-", "Share of fine clay (below 0.2 micrometres) in the clay of the parent material"),
   list("fi_new", "fine_clay", "logit", 0.35, "-", "Share of fine clay in the clay formed by weathering"),
-  list("r_kd", "fine_clay", "logit", 0.25, "-", "Mobility of the coarse clay relative to that of the fine clay (kd)")
+  list("r_kd", "fine_clay", "logit", 0.25, "-", "Mobility of the coarse clay relative to that of the fine clay (kd)"),
+  list("p_slow", "slow_minerals", "log", 650, "kg m-3", "Slow primary minerals of the parent material (feldspars and the like that outlast the bulk ones), state Ps, in every layer at the start"),
+  list("kw_slow", "slow_minerals", "log", 1e-6, "yr-1", "Weathering rate of the slow primary minerals at the surface and at 10 degC")
 ), function(r) {
   data.frame(name = r[[1]], process = r[[2]], transform = r[[3]], default = r[[4]],
              unit = r[[5]], description = r[[6]], stringsAsFactors = FALSE)

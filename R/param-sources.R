@@ -99,7 +99,9 @@
     "x_min",
     "fi_par",
     "fi_new",
-    "r_kd"
+    "r_kd",
+    "p_slow",
+    "kw_slow"
   ),
   basis = c(
     "order of magnitude",
@@ -198,7 +200,9 @@
     "off",
     "measured",
     "order of magnitude",
-    "order of magnitude"
+    "order of magnitude",
+    "measured",
+    "measured"
   ),
   source = c(
     "No source given in the documentation. Not fitted in M4.",
@@ -297,7 +301,9 @@
     "Default 0 (full exchange, the model of design.md 6.3 item 13). Organic matter sorbed on minerals is desorbed far less than it was sorbed (Kaiser and Guggenberger 2000, Organic Geochemistry 31:711-725; Mikutta et al. 2007, Geochimica et Cosmochimica Acta 71:2569-2590), so carbon that meets occupied sites is mostly turned away rather than exchanged. The stocks do not depend on it, only the radiocarbon of the held carbon; fitted on the KSSL pedons and the ISRaD profiles in design.md 6.3 item 15: 0.74 to 0.99 with ages fixed at their prior, 0.015 to 0.019 with latent ages.",
     "Median of the fine to total clay ratio (below 0.2 and 2 micrometres) of 3039 horizons of 533 KSSL pedons of California, Oregon and Washington, 0.35 (5th to 95th percentile 0.13 to 0.60; design.md 4.4.6). The share of a soil is better taken from its own deepest horizon.",
     "The share of the parent material: the clay formed has the mean size of the clay already there. No published value found for the clay formed by weathering (design.md 4.4.6).",
-    "Fine clay is preferentially moved, which is why a higher fine to total clay ratio in the B horizon is evidence of illuviation in Soil Taxonomy (Soil Survey Staff 2014); no published ratio of the two mobilities found. A quarter is within the range that the clay of the dated soils allows (design.md 4.4.6 and 6.3 item 32)."
+    "Fine clay is preferentially moved, which is why a higher fine to total clay ratio in the B horizon is evidence of illuviation in Soil Taxonomy (Soil Survey Staff 2014); no published ratio of the two mobilities found. A quarter is within the range that the clay of the dated soils allows (design.md 4.4.6 and 6.3 item 32).",
+    "From the total Na, Ca and K of the soils of 3 kyr or less of three USGS chronosequences (Cowlitz River, Merced, Ventura; Bulletin 1590): weathered to kaolinite they form 480 to 522 kg m-3 of clay, less the 152 to 187 that the bulk stock of the regional fits forms, over the yield of 0.5 (design.md 4.4.7 and 6.3 item 35). An upper bound: part of the Ca is in amphibole or calcite and part of the K in mica.",
+    "Loss of total Na over Zr with age, at the temperature and depth dependence of the model: 2.1e-6 yr-1 at Cowlitz River and 6.5e-7 at Merced (USGS Bulletin 1590), geometric mean 1.2e-6 (design.md 4.4.7 and 6.3 item 35)."
   ),
   valid_for = c(
     "Not assessed",
@@ -396,7 +402,9 @@
     "old soils (carbon held by the clay, off by default)",
     "Not assessed",
     "Not assessed",
-    "Not assessed"
+    "Not assessed",
+    "dated soils of California and Washington (Cowlitz River, Merced, Ventura)",
+    "dated soils of California and Washington (Cowlitz River, Merced)"
   ),
   stringsAsFactors = FALSE
 )

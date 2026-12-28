@@ -598,6 +598,33 @@ the clay already there.
   the log odds. A clay below 1 um (the USGS chronosequences) is another cut
   and must not be given as `fine_clay_pct` beside one below 0.2 um.
 
+### 4.4.7 A slow stock of primary minerals
+
+Opt-in process (`processes = "slow_minerals"`, since 2026-12-28; needs
+`weathering`): a second stock of primary minerals `Ps` beside `P`. One stock
+with one rate forms at most `y P0` of clay, and at the fitted rates it is
+spent in some 50 kyr, while the dated soils go on gaining clay for a million
+years and keep half their sodium for 60 to 150 kyr (section 6.3 item 35).
+
+    dP/dt  = -kw(z, T) P
+    dPs/dt = -kws(z, T) Ps,        kws(z, T) = kw(z, T) kw_slow / kw
+    dCl/dt = y (kw(z, T) P + kws(z, T) Ps)   (+ illuviation, + mixing)
+
+- `p_slow` [kg m^-3] is the stock at the start, the same in every layer, and
+  `kw_slow` [yr^-1] its rate at the surface and 10 degC. The clay yield `y`,
+  the temperature (`Ea`) and depth (`zw`) dependence, and the bases (`yb`) and
+  iron (`yfe`) released per kg are those of the bulk stock.
+- The two stocks do not interact: the clay is the sum of that of the bulk
+  minerals and that of a run with the slow ones alone (tested), and two stocks
+  at one rate are one (tested).
+- Defaults from the total elements of the dated soils: the clay that the Na,
+  Ca and K of the young soils can form, less that of the bulk stock of the
+  regional fits (`p_slow` 650), and the loss of Na over Zr with age
+  (`kw_slow` 1e-6). Young soils tell neither, so in a fit on them both are
+  better held.
+- `primary` (horizons, observations) and the mineral mass count both stocks;
+  `primary_slow` is the slow one.
+
 ### 4.5 Base-cation leaching (M6)
 
 State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
@@ -2853,6 +2880,43 @@ What it shows:
       the sites, not a test.
     - **Decision.** The reference stays; the process stays in the package,
       off by default.
+34. **Dated soils no fit has seen** (2026-12-27; section 37;
+    `dev/sci_siuslaw.R`): the Siuslaw River terraces, Oregon Coast Range,
+    0.041 to 990 kyr, SOC in eight profiles and clay in six (30 and 100 cm).
+    The test was set before any prediction.
+    - The reference beats the starting clay left unchanged (RMSLE 0.931
+      against 2.343), but gives 157 to 202 kg m-3 of clay from 30 kyr on
+      where 217 to 702 were measured.
+    - **The clay formed has a ceiling**: the yield (0.5) times the stock of
+      primary minerals (340 kg m-3), over a start that is a sand here. A
+      finer parent material on the older terraces would explain it too.
+    - Two clays do worse (+0.159, 0.030 to 0.253), and with the `phi` of the
+      reference no better than it (+0.069, -0.003 to 0.105): item 33 holds.
+35. **A second, slower stock of primary minerals** (2026-12-27; section 38;
+    `dev/sci_clay_ceiling.R`). The clay the model can form (152 to 187
+    kg m-3) is 2.5 to 4 times less than the oldest soils of the four sites
+    gained. Total Na, Ca and K of the young soils could form 497 kg m-3, and
+    the sodium leaves 50 to 120 times more slowly than the minerals of the
+    fits weather. A second stock with these values, nothing chosen on the
+    clay, takes the dated soils left out from 0.770 to 0.673 (-0.098, -0.149
+    to -0.053) and the held-out pedons from 0.559 to 0.561 (0.001 to 0.003
+    worse, so the test as written is not passed in space). Fitted again in
+    item 36.
+36. **The slow stock fitted again: not in the reference** (2026-12-28;
+    section 39; `dev/sci_slow_minerals.R`; process of section 4.4.7). 650
+    kg m-3 at the rate of the sodium, held, with the marine terraces of Santa
+    Cruz and Mattole left out of folds 3 and 4; the test was set before the
+    fits.
+    - The clay of the terraces is not clearly better (0.698 to 0.635; -0.144
+      to +0.012), and that of the four dated sites (0.743 to 0.837), their
+      SOC, the SOC of the terraces and the clay of the held-out pedons
+      (0.600 to 0.608) are worse.
+    - The fit gives back what the stock adds: the bulk stock falls by 18 to
+      60 % and weathers 1.3 to 8 times faster.
+    - Added to the reference with nothing fitted again, the stock mends the
+      four sites (0.691) and harms the terraces (0.777), whose clay is level
+      from 90 to 226 kyr at Santa Cruz. One slow stock for every soil is not
+      supported.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in

@@ -39,6 +39,7 @@ code of the clone. `PG_THREADS` sets the torch threads of a run (default 2).
 | Cosmogenic exposure ages, expage-202610 (Heyman; expage.github.io, CC0), `expage-202610.txt` | `m5r_dated_ages.R` (the `_dated` variant) | from expage.github.io, into `dev/output/expage/` | 4 MB |
 | SSURGO through Soil Data Access (USDA-NRCS, sdmdataaccess.sc.egov.usda.gov): the map unit under each pedon, its components, their monthly soil moisture (`comonth`, `cosoilmoist`) and the map-unit water-table aggregates (`muaggatt`) | `m5r_seasonal_wt.R` (the `_chemwt` variant) | queried by the script into `dev/output/ssurgo/` (csv) | 1 MB |
 | International Soil Radiocarbon Database (Lawrence et al. 2020), `ISRaD_extra.rda`; atmospheric 14C `Graven_2017.rda` and `future14C.rda` | `m5r_radiocarbon.R` (the `_cd14` variant), `data-raw/atm14c.R` | from github.com/International-Soil-Radiocarbon-Database/ISRaD, branch main (`ISRaD_data_files/database/`, `Rpkg/data/`), into `dev/output/israd/` | 3 MB |
+| Siuslaw River terraces: Table A1 of Hunter et al. (2023, Geoderma 436, 116531; NSF PAR 10493769) and the supplement of Obeidy and Polizzotto (2024, PMC10919350; CC BY-NC-ND), `NIHMS1967015-supplement-1.docx` | `sci_siuslaw.R` | by hand in a browser; the horizons typed into `dev/output/siuslaw/siuslaw.csv` (terrace, age_kyr, elevation, top, bottom, bd, soc_pct, clay_pct), not in the repository | 4 MB |
 | NADP/NTN rain chemistry, 17 stations | `m6_deposition_fit.R` | the station means are written in the script (read from nadp.slh.wisc.edu) | none to download |
 
 ## Order of the runs
@@ -218,6 +219,19 @@ independent and can go in parallel.
      `sci_fine_clay.R data`, and `sci_fine_clay.R site`): fine and coarse
      clay in the fits against the reference. `site <name>` in parallel, then
      `table`; `swap <name>` in parallel (all under a minute).
+   - `sci_siuslaw.R` (after the fold 3 fits of `linear_cm14xtg` and
+     `linear_cm14xtg2`): the test on dated soils that no fit has seen (under
+     a minute).
+   - `sci_clay_ceiling.R <part>` (after the `linear_cm14xtg` fits): the most
+     clay the model can form, and a second stock of primary minerals set by
+     the total elements. `minerals` and `budget`; `predict <fold>` in
+     parallel, then `table` and `siuslaw` (each a minute or less).
+   - `sci_slow_minerals.R <part>` (after `sci_clay_ceiling.R minerals`, the
+     `linear_cm14xtgs` fits of folds 1 to 5 and the `linear_cm14xtgm` fits of
+     folds 3 and 4): the slow stock of primary minerals in the fits, tested
+     on the marine terraces of Santa Cruz and Mattole. `predict <fold>` in
+     parallel, then `table`; `why <fold>` (1, 3 and 4), then `whytable`, for what the
+     new fits changed.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

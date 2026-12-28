@@ -141,6 +141,20 @@ deepest_ratio <- function(d) {
 # chronosequences are in the training set (`_cm14xs`, `_cm14xt`).
 CHRONO_FOLD <- c("Cowlitz River" = 1, "Honcut" = 1, "Merced" = 3, "Ventura" = 4)
 
+# The dated marine terraces among the radiocarbon profiles (ISRaD), which the
+# fits `_cm14xtgm` and `_cm14xtgs` leave out in the fold of the KSSL pedons
+# around them, to test the clay in time on soils no choice was made from.
+MARINE_FOLD <- c("Santa Cruz" = 3, "Mattole" = 4)
+marine_site <- function(lat, lon) {
+  at <- list("Santa Cruz" = c(36.973, -122.085), "Mattole" = c(40.29, -124.35))
+  out <- rep(NA_character_, length(lat))
+  for (s in names(at)) {
+    km <- 111.2 * sqrt((lat - at[[s]][1])^2 + ((lon - at[[s]][2]) * cos(at[[s]][1] * pi / 180))^2)
+    out[km < 10] <- s
+  }
+  out
+}
+
 # Soil-forming factors of a chronosequence (prepare_chrono()), as for the KSSL
 # pedons `d`: climate from the USGS profiles (MAT, MAP), precipitation
 # seasonality from WorldClim at their median position, their recorded

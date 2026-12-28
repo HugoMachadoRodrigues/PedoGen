@@ -3526,3 +3526,386 @@ all of them             0.503    -0.338     0.733   -0.195
 - **The SOC in time** is lost at Merced and Ventura, mostly through the inherited carbon (`c_inh`, `k_inh`, `f14_inh`): with those of the reference 0.836 falls to 0.772 and 0.878 to 0.697. The fine clay does not act on the carbon; the fits settled elsewhere on a carbon that the pedons do not tell either.
 - **On the dated soils** the clay below 1 um, not in training, is told barely better than by one ratio per profile (-0.003, -0.007 to 0.000), less than by the refit of section 35 (0.520 against 0.539).
 - **Decision.** `linear_cm14xtg` stays the reference. The process stays in the package, off by default. What the pedons still do not tell is where the moving clay stops, perhaps because they are cut at 2 m or less and clay that leaves the column leaves no mark. A fit of two clays with `phi` held is the open question, to be judged by a test set beforehand and, better, on dated soils not seen yet.
+
+## 37. Dated soils the fits have not seen: a survey
+
+The four chronosequences that test the time have been read many times, and the last leads (the filter `phi`, sections 33 to 36) came from looking at them. A fair test needs dated soils of the region with clay, carbon and age by horizon that no fit was trained on and no choice was made from. Survey of 2026-12-27, from paper and data pages; the predictions of the models were not looked at for any of these soils.
+
+| Soils | Ages (kyr) | Profiles | Clay | Carbon | State |
+|---|---|---|---|---|---|
+| Siuslaw River terraces, Oregon Coast Range (Almond et al. 2007; Lindeburg et al. 2013; Hunter et al. 2023) | 0.041 to 990 | 8 (6 with clay) | at 30 and 100 cm only, 11 horizons (Lindeburg et al. 2013, in the supplement of Obeidy and Polizzotto 2024) | open, with bulk density, pH and CEC (Hunter et al. 2023, Table A1) | in no training set |
+| Marine terraces near Petrolia, Mattole River, California (Masiello et al. 2004; Lawrence et al. 2021) | 3.9 to 300 | 11, one without clay | on disk (ISRaD) | on disk | in the training set of every fold |
+| Marine terraces near Santa Cruz, California (Lawrence et al. 2021) | 60 to 226 | 4 | on disk (ISRaD) | on disk | in the training set of every fold |
+| The same terraces, sampled in 1981 (Pinney et al. 2002, USGS OFR 02-277) | not in the report | 8 | in the report, with bulk density | in the report | read; other pits than those of Lawrence et al. (2021), same terraces |
+| Marine terraces at Cape Blanco and Cape Arago, Oregon (Bockheim et al. 1992, 1996; Langley-Turnbaugh and Bockheim 1997, 1998) | from 80 | not seen | not seen | not seen | behind a paywall; Spodosols and Ultisols |
+| San Clemente Island (Muhs 1982), Cajon Pass (McFadden and Weldon 1987), California | not seen | not seen | not seen | not seen | pages could not be read |
+
+- **The Siuslaw terraces are the best test.** They are in no training set, so the fits already made can be judged on them without a new one. Fold 3 holds out the KSSL pedons nearest to them (26 km). The two oldest (908 and 990 kyr) test the drained old soils, where the fits differ most (section 36). The ages from 69 kyr up come from one incision rate and the height above the river, 0.18 mm yr-1 with an error of 0.04, so their errors go together. The parent material is sandstone and its alluvium, wetter (1800 to 2550 mm) than any of the four sites.
+- **Santa Cruz and Mattole need new fits**, but few: their clay and carbon entered the training set of every fold through the radiocarbon profiles (section 14). Fold 3 holds out the KSSL pedons around Santa Cruz and fold 4 those around Mattole, so two fits per model, with these soils left out, are enough.
+- **The report of 1981** (tables 1, 3 and 4) gives clay, bulk density and organic carbon of eight profiles: SC2 on the Highway 1 (Davenport) terrace, SC3 and SC5 on Wilder, SC1, SC7 and SC9 on Black Rock, SC6 and SC8 on Quarry or Black Rock. SC4 is in the list of sites but not in the tables. The numbers are not those of the profiles of Lawrence et al. (2021): their SC1 lies at 14 m, as SC2 of 1981 does. Three cautions: the report gives no ages and calls the ages and the names of the two top terraces tenuous; the column of organic carbon is headed mg per 100 g but reads as percent; and the 4.00 of SC7 at 93 to 107 cm, under 0.41, looks like a slip and is left out.
+- **Santa Cruz is a weak test of the clay.** The deposits change with depth (II to VI in the horizon names) and between terraces: the sand under SC2 has 1 to 2 % of clay, the lowest horizons of the Wilder and Quarry pits 12 to 25 %. No single starting clay serves them all.
+
+**The test**, set on 2026-12-27 before any prediction for these soils was computed. It waits for the clay of the Siuslaw terraces.
+- *Soils*: the eight Siuslaw terraces, horizons to 200 cm, at the published ages. The starting clay is that of the deepest horizon of the youngest soil, as for the four chronosequences. The fits are those of fold 3, as they are.
+- *Score*: RMSLE of the clay and of the SOC over all horizons, as for the four chronosequences; the difference with its 95 % bootstrap interval over the profiles. Eight profiles make a wide interval, and a level result will not count as support for either side.
+- *Does the reference tell the clay in time?* Yes if `linear_cm14xtg` beats the starting clay left unchanged, with the interval of the difference below zero.
+- *Do two clays do better?* `linear_cm14xtg2` against `linear_cm14xtg`: yes if the interval of the clay is below zero and that of the SOC is not above zero.
+- *Does the filter hold?* The same, for `linear_cm14xtg2` with the `phi` of the reference, the swap found after seeing the four sites (section 36).
+- *Santa Cruz* is not part of the decision.
+
+**What the supplement brought, and how the test is applied to it** (2026-12-27, after reading the clay and before computing any prediction). The clay is that of Lindeburg et al. (2013) at two depths, 30 and 100 cm, in six terraces: 11 horizons, none of T1b nor of T7 (990 kyr), and only 30 cm in the youngest. Bulk density, CEC and carbon show that they are the horizons of Table A1 of Hunter et al. (2023), whose limits and ages are used; the horizon called 3.5 kyr is that of T1a (0.041 kyr), and the 20 kyr of T2 are now 30.
+- The rules stay as set. The clay is scored on the 11 horizons, the SOC on the horizons of all eight terraces to 200 cm; the bootstrap goes over six and eight terraces.
+- The rule of the starting clay gives 3.6 % (the C2 horizon of T1a, a sand), against 24 to 68 % in the older terraces. Low starts are not new (Cowlitz River 4.6 kg m-3, Merced 20), but here the rule takes all the clay of the terraces as gained since. Read beside the test, not part of it: the same scores from the clay of T2 at 100 cm (34.5 %), without T1a.
+- Climate at the middle of the published ranges (10.25 C, 2175 mm), elevation the median of the terraces, the rest as for the four chronosequences.
+
+**The result** (`dev/sci_siuslaw.R`; bias: mean log error; the terraces of the SOC: mean log error):
+
+```
+Filter phi (m-1): reference 3.83  two clays 2.69
+
+=== The test: starting clay 41.4 kg m-3 (youngest soil) ===
+
+clay: 11 horizons, 6 profiles
+                    rmsle   bias
+clay unchanged      2.343 -2.213
+reference           0.931 -0.863
+two clays           1.090 -0.992
+two clays, phi held 0.999 -0.916
+reference less clay unchanged: -1.412 (-1.532 to -1.192)
+two clays less reference: +0.159 (+0.030 to +0.253)
+two clays, phi held less reference: +0.069 (-0.003 to +0.105)
+ terrace     kyr top bottom observed reference two clays two clays, phi held
+     T1a   0.041  25     35       41        35        35                  35
+      T2  30.000   7     38      217       157       163                 170
+      T2  30.000  88    109      380       163       181                 183
+      T3  69.000  28     44      476       188       166                 175
+      T3  69.000  68    113      512       196       179                 184
+      T4 140.000  28     42      373       194       162                 174
+      T4 140.000  75    120      628       202       174                 183
+      T5 200.000  21     50      444       193       159                 174
+      T5 200.000  50    100      548       198       166                 179
+      T6 908.000   8     39      685       183       132                 163
+      T6 908.000  92    192      702       190       138                 169
+
+soc: 41 horizons, 8 profiles
+                    rmsle  bias
+reference           0.631 0.166
+two clays           0.686 0.197
+two clays, phi held 0.674 0.223
+two clays less reference: +0.055 (-0.046 to +0.191)
+two clays, phi held less reference: +0.043 (-0.065 to +0.181)
+ terrace     kyr reference two clays two clays, phi held
+     T1a   0.041      1.04      1.46                1.46
+     T1b   1.000      1.15      1.11                1.11
+      T2  30.000     -0.34     -0.26               -0.25
+      T3  69.000      0.29      0.27                0.28
+      T4 140.000      0.22      0.21                0.23
+      T5 200.000     -0.15     -0.16               -0.13
+      T6 908.000     -0.21     -0.25               -0.19
+      T7 990.000     -0.15     -0.21               -0.13
+
+=== Not part of the test: starting clay 379.5 kg m-3 (T2 at 100 cm), without T1a ===
+
+clay: 10 horizons, 5 profiles
+                    rmsle   bias
+clay unchanged      0.399 -0.218
+reference           0.319 -0.039
+two clays           0.421 -0.162
+two clays, phi held 0.350 -0.077
+reference less clay unchanged: -0.080 (-0.155 to +0.024)
+two clays less reference: +0.102 (+0.001 to +0.216)
+two clays, phi held less reference: +0.031 (+0.013 to +0.055)
+ terrace kyr top bottom observed reference two clays two clays, phi held
+      T2  30   7     38      217       421       409                 426
+      T2  30  88    109      380       444       456                 461
+      T3  69  28     44      476       455       413                 436
+      T3  69  68    113      512       474       445                 459
+      T4 140  28     42      373       459       403                 433
+      T4 140  75    120      628       479       432                 455
+      T5 200  21     50      444       457       395                 432
+      T5 200  50    100      548       470       412                 445
+      T6 908   8     39      685       434       328                 406
+      T6 908  92    192      702       450       343                 420
+
+soc: 37 horizons, 7 profiles
+                    rmsle  bias
+reference           0.596 0.385
+two clays           0.590 0.371
+two clays, phi held 0.608 0.411
+two clays less reference: -0.006 (-0.026 to +0.024)
+two clays, phi held less reference: +0.011 (-0.012 to +0.048)
+ terrace kyr reference two clays two clays, phi held
+     T1b   1      1.21      1.18                1.18
+      T2  30      0.03      0.09                0.10
+      T3  69      0.57      0.55                0.57
+      T4 140      0.58      0.58                0.61
+      T5 200      0.20      0.20                0.23
+      T6 908      0.13      0.07                0.16
+      T7 990      0.21      0.15                0.24
+```
+
+**Reading**
+- **The reference tells that these soils gain clay, not how much.** It beats the starting clay left unchanged (0.931 against 2.343, difference -1.412, -1.532 to -1.192), as the test asked. That was an easy opponent: the start is a sand of 3.6 % and every older terrace has six times that or more. All the terraces from 30 to 908 kyr are predicted at 157 to 202 kg m-3, where 217 to 702 were measured.
+- **The model has a ceiling, and these soils are above it.** A soil cannot form more clay than the yield (0.5) times the stock of primary minerals (340 kg m-3 in fold 3): 170 kg m-3, over a start of 34 (0.83 times the 41 given). The most is 204 without illuviation, the most predicted is 202, and from 30 kyr on the soils are close to it. The rates of weathering and of movement cannot mend this. The 650 kg m-3 of section 33 would lift the ceiling to 359, still under nine of the ten older horizons.
+- **Or the start is wrong.** From the clay of T2 at 100 cm the terraces of 30 to 200 kyr are predicted at 421 to 479 kg m-3 beside 217 to 628, and the error is 0.319; but there the reference does not clearly beat the clay left unchanged (-0.080, -0.155 to 0.024), and the soil of 908 kyr stays low (434 and 450 for 685 and 702). The clay alone does not tell the two apart: the river may have laid finer sediment on the older terraces than the sand of T1a. The sand and silt of the supplement say it did (section 38).
+- **Two clays do worse here** (1.090 against 0.931, +0.159, 0.030 to 0.253), most at 908 kyr, and as much from the other start (+0.102, 0.001 to 0.216). The decision of section 36 holds on soils that no choice was made from.
+- **The `phi` of the reference does not make them better than it** (+0.069, -0.003 to 0.105; +0.031, 0.013 to 0.055 from the other start). It takes back part of the loss, as at the four sites, but the gain over the reference that the swap promised there (0.685 against 0.770) does not come back. Fitting two clays with `phi` held is no longer worth five fits.
+- **The SOC is level between the models** (0.631 to 0.686). The two youngest soils are given about three to four times the SOC they have; from 30 kyr on the mean error is about a third at most.
+- **What it is worth.** Eleven horizons of six profiles at two depths, one site, one start: it can turn a model down, not rank close ones.
+- **Next.** The ceiling is the lead: the yield and the stock of primary minerals are one value for the region, and neither the pedons (section 33) nor the four sites told them. These soils are now seen, so a model changed because of them needs another test: Santa Cruz and Mattole, with folds 3 and 4 fitted without them.
+
+## 38. The ceiling of the clay, and a second stock of primary minerals
+
+Section 37 found the Siuslaw soils above the most clay the model can form. Three questions: is it so at the four sites too, was the start wrong instead, and what would set a higher ceiling without reading it from the clay to be predicted? `dev/sci_clay_ceiling.R`, no new fit. The clay of the Santa Cruz and Mattole terraces was not read, so that they can still test what comes out of this.
+
+**The four sites are above it too** (`budget`): mean clay of 0-200 cm by age (kyr), what was gained since the youngest soils, and that gain over the clay the stock can form. Movement within the two metres does not change the mean.
+
+```
+Clay the stock of the fits can form (kg m-3) by fold: 152 178 170 167 187
+
+Cowlitz River: start of the model 5 kg m-3
+                 0.25    11    14   24    60   150   225   300   500  1200
+clay             27.5 161.8 267.7 79.5 169.8 353.4 408.3 526.2 729.6 636.6
+gained            0.0 134.3 240.2 52.0 142.3 325.9 380.8 498.7 702.1 609.2
+over the ceiling  0.0   0.9   1.6  0.3   0.9   2.1   2.5   3.3   4.6   4.0
+
+Honcut: start of the model 206 kg m-3
+                   0.6    10    40   130   250  1600
+clay             201.7 375.3 187.0 567.4 484.3 704.2
+gained             0.0 173.6 -14.7 365.7 282.6 502.5
+over the ceiling   0.0   1.1  -0.1   2.4   1.9   3.3
+
+Merced: start of the model 20 kg m-3
+                  0.2    3    10    40   130   250   330   600  3000
+clay             69.5 71.1 104.3 192.9 297.4 252.4 423.6 414.0 520.1
+gained            0.0  1.6  34.7 123.4 227.8 182.8 354.0 344.5 450.5
+over the ceiling  0.0  0.0   0.2   0.7   1.3   1.1   2.1   2.0   2.7
+
+Ventura: start of the model 192 kg m-3
+                   0.7     2    40    80
+clay             171.4 270.6 463.2 587.9
+gained             0.0  99.3 291.9 416.6
+over the ceiling   0.0   0.6   1.8   2.5
+```
+
+**At the Siuslaw terraces the start was wrong as well.** The supplement has sand and silt: silt over sand is 0.07 in the horizon the start is taken from and 0.86 to 4.4 in the terraces of 30 kyr and more. Thirty thousand years of weathering do not turn a sand of 90 % into that; the older terraces were laid finer. So both hold there: a finer start, and from T2 on clay that goes on rising (380 to 702 kg m-3 at 100 cm) where the model stays level (444 to 450).
+
+**What the total elements say** (`minerals`). The USGS data have total Na, Ca, K and Zr at three of the sites, not used until now. Sodium sits almost only in feldspar, so its loss over zirconium times the primary minerals without the clay.
+
+```
+Soils of 3 kyr or less: total elements (%), bulk density (g cm-3, median of the site) and the clay they can form (kg m-3)
+              horizons na_total ca_total k_total   bd   clay
+Cowlitz River        2     2.29     3.55    1.02 1.23 480.59
+Merced               5     1.78     2.22    1.82 1.73 522.06
+Ventura             10     1.86     1.88    2.53 1.58 488.48
+Mean: 497 kg m-3
+
+Rate of the loss of sodium (yr-1, surface and 10 degC; 95 % interval of the regression) and that of the fits at the site (mean of the folds)
+          site horizons span_kyr        k      low     high   kw_fit  ratio
+ Cowlitz River       27   1199.8 2.07e-06 9.14e-07 3.23e-06 1.12e-04 0.0185
+        Merced       54   2999.8 6.53e-07 4.96e-07 8.11e-07 7.60e-05 0.0086
+       Ventura       21     79.3 4.65e-06 2.54e-06 6.77e-06 8.12e-05 0.0573
+
+Share of the sodium (over zirconium) left at 0-200 cm by age, over the soils of 3 kyr or less (Merced: 40 kyr or less)
+Cowlitz River 0.25 kyr 1.00, 11 kyr 0.75, 14 kyr 0.66, 24 kyr 0.62, 60 kyr 0.50, 150 kyr 0.45, 225 kyr 0.34, 300 kyr 0.32, 500 kyr 0.10, 1200 kyr 0.06
+Merced 0.2 kyr 0.78, 3 kyr 0.80, 10 kyr 1.08, 40 kyr 1.34, 130 kyr 1.44, 250 kyr 1.42, 330 kyr 1.34, 600 kyr 1.56, 3000 kyr 0.08
+Ventura 0.7 kyr 1.16, 2 kyr 0.90, 40 kyr 0.97, 80 kyr 0.83
+```
+
+The fits spend their stock in some 50 kyr; half the sodium is still there at 60 to 150 kyr at Cowlitz River, and at Merced it leaves between 600 and 3000 kyr. The sodium goes 50 to 120 times more slowly than the minerals of the fits, and the elements could form 497 kg m-3 of clay where the fits have 152 to 187.
+
+**The test**, set before any prediction with a second stock was computed: beside the stock of the fit, a second one that forms the rest of the 497 kg m-3 (310 to 345 by fold) at the rate of the sodium, relative to that of the fit, from the sites other than the one predicted. Nothing is chosen on the clay. It is supported if the clay of the dated soils left out is better, with the interval of the difference below zero, and that of the held-out pedons is not worse (interval not above zero). Weathering, movement and mixing are linear in the minerals and the clay, so the clay of the second stock is simulated alone and added; the stock of the fit taken apart in the same way gives the fit back to 1e-6.
+
+**The result** (`table`; the rows after the first two are not part of the test, `one stock x 2` is the change of section 32):
+
+```
+Clay the second stock forms (kg m-3) by fold: 345 319 327 330 310
+Its rate over that of the fit: Cowlitz River 0.0086, Honcut 0.0126, Merced 0.0185, Ventura 0.0126
+
+Clay (RMSLE): the held-out pedons, all horizons, started by layer, and the sites in the fold that leaves them out;
+differences from the reference with the 95 % bootstrap over the blocks and over the profiles. The first two rows are the test
+                    rates space         space, difference Cowlitz River Honcut Merced Ventura  time          time, difference
+                reference 0.559 +0.000 (+0.000 to +0.000)         1.242  0.528  0.812   0.500 0.770 +0.000 (+0.000 to +0.000)
+               two stocks 0.561 +0.002 (+0.001 to +0.003)         1.076  0.411  0.729   0.474 0.673 -0.098 (-0.149 to -0.053)
+     two stocks, own rate 0.561 +0.002 (+0.001 to +0.003)         0.996  0.411  0.732   0.474 0.653 -0.117 (-0.178 to -0.064)
+            one stock x 2 0.570 +0.011 (+0.006 to +0.017)         0.976  0.435  0.753   0.390 0.638 -0.132 (-0.197 to -0.072)
+ stock x 0.5, rate x 0.33 0.559 +0.000 (+0.000 to +0.001)         1.201  0.482  0.762   0.496 0.735 -0.035 (-0.053 to -0.018)
+ stock x 1.0, rate x 0.33 0.559 +0.001 (+0.000 to +0.001)         1.166  0.450  0.739   0.491 0.711 -0.059 (-0.088 to -0.030)
+ stock x 1.5, rate x 0.33 0.560 +0.001 (+0.000 to +0.002)         1.135  0.430  0.730   0.487 0.696 -0.075 (-0.113 to -0.038)
+ stock x 0.5, rate x 1.00 0.560 +0.001 (+0.000 to +0.002)         1.144  0.447  0.738   0.487 0.704 -0.066 (-0.099 to -0.035)
+ stock x 1.5, rate x 1.00 0.562 +0.003 (+0.001 to +0.005)         1.026  0.402  0.745   0.463 0.659 -0.111 (-0.171 to -0.060)
+ stock x 0.5, rate x 3.00 0.562 +0.003 (+0.001 to +0.005)         1.058  0.423  0.729   0.465 0.669 -0.102 (-0.149 to -0.058)
+ stock x 1.0, rate x 3.00 0.565 +0.007 (+0.003 to +0.010)         0.961  0.402  0.747   0.436 0.636 -0.134 (-0.204 to -0.076)
+ stock x 1.5, rate x 3.00 0.569 +0.010 (+0.005 to +0.015)         0.908  0.428  0.798   0.413 0.637 -0.134 (-0.217 to -0.065)
+
+Mean log error by age (kyr), in the fold that leaves the site out
+Cowlitz River
+     reference two stocks two stocks, own rate one stock x 2
+0.25     -1.18      -1.17                -1.16         -1.18
+11       -0.86      -0.83                -0.81         -0.72
+14       -1.13      -1.10                -1.07         -0.94
+24        0.81       0.85                 0.88          1.08
+60       -0.24      -0.18                -0.12          0.24
+150      -0.85      -0.72                -0.59         -0.19
+225      -1.03      -0.84                -0.68         -0.35
+300      -1.19      -0.95                -0.75         -0.50
+500      -1.44      -1.08                -0.83         -0.76
+1200     -1.55      -0.88                -0.61         -0.86
+Honcut
+     reference two stocks two stocks, own rate one stock x 2
+0.6      -0.15      -0.15                -0.15         -0.15
+10       -0.41      -0.39                -0.39         -0.32
+40        0.51       0.56                 0.56          0.78
+130      -0.52      -0.39                -0.39         -0.13
+250      -0.31      -0.08                -0.08          0.09
+1600     -0.79      -0.14                -0.14         -0.40
+Merced
+     reference two stocks two stocks, own rate one stock x 2
+0.2      -1.17      -1.17                -1.17         -1.17
+3        -0.61      -0.59                -0.60         -0.59
+10       -0.30      -0.27                -0.29         -0.22
+40       -0.32      -0.26                -0.29         -0.10
+130      -0.26      -0.12                -0.19          0.26
+250      -0.17       0.05                -0.06          0.43
+330      -0.61      -0.37                -0.49          0.00
+600      -0.20       0.22                 0.03          0.44
+3000     -0.84       0.06                -0.15         -0.19
+Ventura
+    reference two stocks two stocks, own rate one stock x 2
+0.7      0.00       0.00                 0.00          0.00
+2       -0.41      -0.41                -0.41         -0.41
+40      -0.28      -0.24                -0.24         -0.02
+80      -0.50      -0.43                -0.43         -0.15
+```
+
+The Siuslaw terraces, already seen (`siuslaw`):
+
+```
+Start: clay of T1a, 41.4 kg m-3
+ terrace     kyr top observed reference two stocks
+     T1a   0.041  25       41        35         35
+      T2  30.000   7      217       157        163
+      T2  30.000  88      380       163        169
+      T3  69.000  28      476       188        201
+      T3  69.000  68      512       196        209
+      T4 140.000  28      373       194        219
+      T4 140.000  75      628       202        228
+      T5 200.000  21      444       193        229
+      T5 200.000  50      548       198        235
+      T6 908.000   8      685       183        311
+      T6 908.000  92      702       190        322
+RMSLE: reference 0.931, two stocks 0.740
+
+Start: clay of T2, 379.5 kg m-3
+ terrace kyr top observed reference two stocks
+      T2  30   7      217       421        427
+      T2  30  88      380       444        450
+      T3  69  28      476       455        468
+      T3  69  68      512       474        487
+      T4 140  28      373       459        484
+      T4 140  75      628       479        505
+      T5 200  21      444       457        493
+      T5 200  50      548       470        506
+      T6 908   8      685       434        562
+      T6 908  92      702       450        582
+RMSLE: reference 0.319, two stocks 0.264
+```
+
+**Reading**
+- **The ceiling is general.** At every site the oldest soils gained 2.5 to 4 times the clay the model can form. It is not a trait of the Siuslaw terraces.
+- **The test is passed in time and, as written, not in space.** The clay of the dated soils left out goes from 0.770 to 0.673 (-0.098, -0.149 to -0.053), better at the four sites. The held-out pedons go from 0.559 to 0.561, and the interval of the difference, 0.001 to 0.003, is above zero. The rule set no smallest size that matters, so it stands as failed there, though the loss is a third of one per cent and a fifth of that of `one stock x 2` (0.011).
+- **The old soils are what it mends**: the mean log error goes from -0.79 to -0.14 at 1.6 Myr (Honcut), -0.84 to 0.06 at 3 Myr (Merced) and -1.55 to -0.88 at 1.2 Myr (Cowlitz River). Up to 40 kyr little changes (0.06 at most), as it should: the pedons, young by their fitted ages, have no say in the slow stock, which is why the regional fits never found it.
+- **It does not hang on the exact values.** Half or one and a half times the stock and a third or three times the rate all improve the time (-0.035 to -0.134, every interval below zero). The best of them are not taken: that would be choosing on the clay.
+- **What is still missing.** Cowlitz River stays at 1.076: the largest share comes from the soils of 24 kyr, given more than twice their clay, then from those of 0.25 kyr, which already have six times the 5 kg m-3 the model starts from. At the Siuslaw terraces the error goes from 0.931 to 0.740 from the sand of T1a, and from 0.319 to 0.264 from T2.
+- **Limits.** Only two sites tell the rate, 2.1 times apart relative to the fits, and neither loses sodium as one exponential: Cowlitz River loses half in 60 kyr and the rest slowly, Merced nothing in 600 kyr. The stock is an upper bound for the reaction to kaolinite, since part of the Ca is in amphibole or calcite and part of the K in mica, and it depends on the bulk density. The four sites have been seen many times: the values do not come from their clay, but the idea of a larger or slower stock (section 32) does. The effect of the added clay on the SOC was not computed.
+- **Decision.** The reference stays. The second stock is worth building into the model as a process off by default, with both values held at those of the elements, and fitting again: a fit can take back the 0.002 in space or lose the gain in time, as those of sections 33 and 34 did. The test that counts is Santa Cruz and Mattole, with folds 3 and 4 fitted without them, both the reference and the new model.
+
+## 39. The slow stock of primary minerals, fitted again and tested on the marine terraces
+
+Section 38 left a second stock worth building in, and a test: Santa Cruz and Mattole, whose clay had not been compared with any prediction. The process is `slow_minerals` (design section 4.4.7), off by default. `dev/sci_slow_minerals.R`; fits `linear_cm14xtgs` (folds 1 to 5) and `linear_cm14xtgm`, the reference without the marine terraces (folds 3 and 4; in the others the reference does not change).
+
+**What was held.** 650 kg m-3 of slow minerals in every fold (at the yield of 0.5, 325 kg m-3 of clay) and the rate of the sodium from the sites the fold does not leave out: 6.5e-7 yr-1 in fold 1 (Merced), 2.1e-6 in fold 3 (Cowlitz River), 1.2e-6 in the others (both). The rate is that of the sodium itself, not relative to the fitted `kw` as in section 38. Everything else is fitted again as in the reference.
+
+**The test**, set before the fits were started. The slow minerals become part of the reference if (1) the clay of the marine terraces left out is better (mean of the RMSLE of the two sites, 95 % interval of the difference below zero), and (2) nothing else is lost: clay of the four sites, SOC of these and of the terraces, clay and SOC of the held-out pedons. Lost: the interval above zero and the difference over 1 % of the error of the reference, the smallest size section 38 lacked. The start is the clay of the deepest horizon of the youngest soil with clay, as at the four sites; at Santa Cruz that soil is already 60 kyr old. One more profile of Santa Cruz (Heckman_2018) is left out with the others.
+
+```
+Fitted values, median of the KSSL training pedons (primary: of the region), and the Delta-14C of all the profiles (RMSE, per mil)
+ fold         model  loss      ks       kw       kd       D0  phi primary start d14c
+    1     reference 84358 0.00959 9.95e-05 0.000225 1.82e-05 2.89     304 0.786  128
+    1 slow minerals 83471 0.00968 1.27e-04 0.000161 6.36e-06 1.97     249 0.806  131
+    2     reference 95354 0.00985 6.81e-05 0.000210 2.57e-05 3.43     356 0.815  127
+    2 slow minerals 94637 0.00964 3.78e-04 0.000181 2.21e-05 4.03     149 0.809  133
+    3     reference 81164 0.00962 4.69e-05 0.000284 3.27e-05 3.43     481 0.825  118
+    3 slow minerals 80546 0.00924 8.90e-05 0.000296 1.81e-05 3.14     301 0.823  122
+    4     reference 84334 0.00745 8.04e-05 0.000200 1.91e-05 3.39     365 0.785  133
+    4 slow minerals 84019 0.00807 6.56e-04 0.000163 4.14e-05 4.22     144 0.777  132
+    5     reference 81846 0.00951 6.59e-05 0.000297 5.02e-05 3.07     375 0.813  116
+    5 slow minerals 81541 0.00936 9.53e-05 0.000243 3.60e-05 2.61     271 0.821  118
+
+The test: RMSLE (mean of the sites; the pedons all together), difference with its 95 % bootstrap interval
+            what  var horizons units reference slow minerals difference       low    high verdict
+ marine terraces clay      167    14     0.698         0.635   -0.06237 -0.144140 0.01201   level
+ marine terraces  soc      175    15     1.027         1.097    0.07050  0.040117 0.10695    lost
+      four sites clay      350    61     0.743         0.837    0.09470  0.060384 0.12065    lost
+      four sites  soc      298    60     0.662         0.719    0.05704  0.043231 0.07310    lost
+ held-out pedons clay    10551    97     0.600         0.608    0.00810  0.000253 0.01640    lost
+ held-out pedons  soc    10551    97     0.800         0.802    0.00187 -0.003524 0.00671   level
+
+By site
+          what  var horizons units reference slow minerals difference     low    high verdict
+    Santa Cruz clay       58     4     0.780         0.692    -0.0883 -0.1180 -0.0611  better
+       Mattole clay      109    10     0.615         0.579    -0.0364 -0.1998  0.1116   level
+ Cowlitz River clay       58    11     1.242         1.315     0.0733  0.0131  0.1324    lost
+        Honcut clay      126    18     0.528         0.694     0.1663  0.1218  0.2040    lost
+        Merced clay      119    23     0.720         0.698    -0.0215 -0.0714  0.0251   level
+       Ventura clay       47     9     0.481         0.642     0.1606  0.0514  0.2277    lost
+
+Not part of the test: the marine terraces from the deepest horizon of each soil
+      what  var horizons units reference slow minerals difference    low    high verdict
+ own start clay      167    14     0.818         0.698      -0.12 -0.181 -0.0501  better
+```
+
+**Neither condition is met.** The clay of the terraces is 0.062 better, but the interval reaches 0.012 above zero: better at Santa Cruz, not told apart at Mattole. Of the other five, four are lost, by 1.4 % (clay of the held-out pedons) to 13 % (clay of the four sites); only the SOC of the held-out pedons is level.
+
+**Why the gain of section 38 is gone** (`why`, computed after the result and not part of the test). There the stock was added to a fit left as it was. Here the fit answers it: the bulk stock falls by 18 to 60 % and weathers 1.3 to 8 times faster. The loss is a little lower in every fold, so the pedons and the soils in the training are served, and those left out pay. `reference + slow` adds the held stock to the reference with nothing fitted again; `refitted - slow` takes it out of the new fits; the last three put values of the reference back into the new fits (the bulk stock and `kw`; `kd` and `phi`; `D0` and `zb`).
+
+```
+After the test: RMSLE of the clay, by what was fitted again
+                  Cowlitz River Honcut Merced Ventura Santa Cruz Mattole  four marine
+reference                 1.242  0.528  0.720   0.481      0.780   0.615 0.743  0.698
+reference + slow          1.116  0.439  0.752   0.457      0.926   0.627 0.691  0.777
+refitted                  1.315  0.694  0.698   0.642      0.692   0.579 0.837  0.635
+refitted - slow           1.517  0.884  0.807   0.689      0.544   0.677 0.974  0.611
+stock and kw back         1.245  0.658  0.751   0.462      0.909   0.570 0.779  0.739
+movement back             1.177  0.444  0.700   0.643      0.707   0.575 0.741  0.641
+mixing back               1.314  0.637  0.698   0.641      0.691   0.701 0.823  0.696
+```
+
+- At the four sites the stock itself helps, as in section 38 (0.743 to 0.691; Merced alone is a little worse, 0.720 to 0.752), and the refit costs more than it gives (0.837). What costs is the movement of the clay in fold 1 (with `kd` and `phi` back, Cowlitz River goes from 1.315 to 1.177 and Honcut from 0.694 to 0.444) and the bulk stock with its rate at Ventura (0.642 to 0.462).
+- **At the marine terraces the slow stock does not help on the mean of the two sites.** Added to the reference it makes them worse (0.698 to 0.777), and the new fits do better there without it (0.611) than with it (0.635): it helps at Mattole (0.677 to 0.579) and harms Santa Cruz (0.544 to 0.692). The gain in the table of the test comes from the smaller bulk stock, not from the slow minerals.
+
+```
+The marine terraces: mean clay of the horizons with clay (kg m-3), measured and predicted
+       site                                  profile   kyr depth start measured reference slow minerals
+    Mattole Masiello_2004 Mattole 7:40.3,-124.35_108   3.9   125    70       36        95           127
+    Mattole Masiello_2004 Mattole 6:40.3,-124.35_107  29.0   135    70      119       195           128
+    Mattole                        Lawrence_2021 MT3  40.0   120    70      169       210           132
+    Mattole Masiello_2004 Mattole 5:40.3,-124.35_106  40.0   173    70      248       202           133
+    Mattole                        Lawrence_2021 MT4 124.0   180    70      128       229           148
+    Mattole Masiello_2004 Mattole 3:40.3,-124.35_104 124.0   182    70      309       227           146
+    Mattole Masiello_2004 Mattole 4:40.3,-124.35_105 124.0   183    70      268       228           146
+    Mattole                        Lawrence_2021 MT5 240.0   160    70      154       225           165
+    Mattole Masiello_2004 Mattole 1:40.3,-124.35_102 240.0   200    70      386       232           166
+    Mattole                        Lawrence_2021 MT6 300.0   200    70      211       232           176
+ Santa Cruz                        Lawrence_2021 SC1  60.0   130    48       72       219           196
+ Santa Cruz                        Lawrence_2021 SC2  90.0   150    48      161       246           215
+ Santa Cruz                        Lawrence_2021 SC3 137.0   150    48      152       263           232
+ Santa Cruz                        Lawrence_2021 SC5 226.0   150    48      157       269           256
+```
+
+**Reading**
+- **The terraces do not show the rise the slow stock was made for.** At Santa Cruz the clay is 161, 152 and 157 kg m-3 at 90, 137 and 226 kyr, and both models give more. At Mattole the clay scatters from 128 to 386 kg m-3 from 124 kyr on, with more than two to one between profiles of one age.
+- **The ceiling of section 38 stands at the four sites**, where the oldest soils gained 2.5 to 4 times what the stock can form. What is not supported is one slow stock, the same for every soil, as its cure in the regional model. Whether the parent material sets it (the terraces of Santa Cruz differ from the alluvium of the four sites) is not tested here.
+- **The marine terraces weigh on the reference.** Without them the bulk stock of fold 3 goes from 340 to 481 kg m-3, that of fold 4 from 334 to 365, and the four sites from 0.770 to 0.743 (Merced 0.812 to 0.720, Ventura 0.500 to 0.481). They ask for less clay than the four sites do.
+- **Limits.** Sixteen profiles at two sites, 14 of them with clay, four at Santa Cruz; the interval at Mattole is 0.31 wide. Their clay has now been read, so they cannot be an unseen test again. Only one set of held values was fitted.
+- **Decision.** The reference stays `linear_cm14xtg`. `slow_minerals` stays in the package, off by default, for soils whose minerals are known.
