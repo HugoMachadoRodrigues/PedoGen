@@ -4,7 +4,7 @@
 [![R-CMD-check](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25297646.svg)](https://doi.org/10.5281/zenodo.25297646)
 [![r-universe](https://hugomachadorodrigues.r-universe.dev/badges/PedoGen)](https://hugomachadorodrigues.r-universe.dev/PedoGen)
-[![coverage](https://img.shields.io/badge/coverage-94.6%25-brightgreen)](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R)
+[![coverage](https://img.shields.io/badge/coverage-95.4%25-brightgreen)](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R)
 <!-- badges: end -->
 
 **Differentiable models of soil formation in R.**
@@ -84,14 +84,16 @@ raw$kd$grad   # d textural ratio / d log kd
 
 | Process | What it does | Default |
 |---|---|---|
-| `carbon` | Input with an exponential root profile; fast and slow pools, exact decay; carbon occluded in aggregates | on |
+| `carbon` | Input with an exponential root profile; fast and slow pools, solved with their mixing; carbon occluded in aggregates; optional deep, clay-held and inherited pools | on |
+| `radiocarbon` | The 14C of every carbon pool, with the bomb carbon up to the year of sampling | opt-in |
 | `bioturbation` | Diffusive mixing of every state, implicit | on |
 | `weathering` | Primary minerals to clay, Arrhenius in temperature, exact | on |
 | `illuviation` | Clay mobilised near the surface, filtered below, exact routing | on |
+| `fine_clay`, `slow_minerals` | Fine and coarse clay of different mobility; a second, slower stock of primary minerals | opt-in |
 | `iron_oxides`, `colour` | Iron oxides from weathering; hematite share with climate and age; Munsell hue, value and chroma | opt-in |
 | `kaolinisation`, `gibbsite` | Desilication of the clay; Ki; clay activity | opt-in |
 | `leaching`, `biocycling` | Exchangeable bases, CEC, base saturation, pH, exchangeable Al; one coupled step | opt-in |
-| `carbonates`, `sodium`, `decalcification` | Calcite and sodium where the water stops; calcite solubility from soil CO2 | opt-in |
+| `carbonates`, `sodium`, `decalcification`, `capillary` | Calcite and sodium where the water stops; calcite solubility from soil CO2; salts from a shallow water table | opt-in |
 | `redox`, `catena` | Water table, iron reduction and loss; soils along a hillslope | opt-in |
 | `tillage`, `erosion` | Mixing of the plough layer; lowering of the surface | opt-in |
 
@@ -104,9 +106,9 @@ vignette and help page:
 |---|---|
 | [Getting started](https://hugomachadorodrigues.github.io/PedoGen/articles/PedoGen.html) | The column, parameters, climate, outputs, gradients |
 | [Your own profiles](https://hugomachadorodrigues.github.io/PedoGen/articles/own-profiles.html) | From CSV files to a fitted model, an age, the future and a land-use change |
-| [Carbon and bioturbation](https://hugomachadorodrigues.github.io/PedoGen/articles/carbon-bioturbation.html) | Carbon input and decay; occluded carbon; mixing |
-| [Weathering and clay](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.html) | Weathering, illuviation, kaolinite and gibbsite |
-| [Bases and pH](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.html) | Exchange complex, leaching, biocycling, pH, calcite, sodium |
+| [Carbon and bioturbation](https://hugomachadorodrigues.github.io/PedoGen/articles/carbon-bioturbation.html) | Carbon input and decay; occluded carbon; mixing; carbon at depth and radiocarbon |
+| [Weathering and clay](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.html) | Weathering, slow minerals, illuviation, fine clay, kaolinite and gibbsite |
+| [Bases and pH](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.html) | Exchange complex, leaching, biocycling, pH, calcite, sodium, salts from groundwater |
 | [Iron and colour](https://hugomachadorodrigues.github.io/PedoGen/articles/iron-colour.html) | Iron oxides, hematite and goethite, colour, redox |
 | [Hillslope](https://hugomachadorodrigues.github.io/PedoGen/articles/hillslope.html) | Soils along a catena |
 | [Parameters and identifiability](https://hugomachadorodrigues.github.io/PedoGen/articles/parameters-identifiability.html) | All parameters and their sources, gradients, the rate-age symmetry |
@@ -131,9 +133,9 @@ bulk density, exchangeable cations, pH, iron and colour.
 
 `citation("PedoGen")` gives the reference to cite. Each release is archived
 on Zenodo: [10.5281/zenodo.25297646](https://doi.org/10.5281/zenodo.25297646)
-cites all versions, and each version has its own DOI (0.1.0:
-[10.5281/zenodo.25297647](https://doi.org/10.5281/zenodo.25297647)).
+cites all versions, and each version has its own DOI, listed there.
 
 ## Status
 
-Version 0.1.0, the first release. The interface may still change.
+Version 0.2.0. The interface may still change; [NEWS](https://hugomachadorodrigues.github.io/PedoGen/news/)
+lists what is new and what alters the results of 0.1.0.

@@ -37,7 +37,7 @@ num <- function(x) as.numeric(torch::as_array(x$detach()))
 
 Functions covered: `pg_carbon_input_profile()`, `pg_carbon_step()`,
 `pg_carbon_operator()`, `pg_diffusion_operator()`, `pg_apply_transport()`,
-`pg_stock()`.
+`pg_stock()`, `pg_doc_operator()`, `pg_radiocarbon()`, `pg_atm14c()`.
 
 # Carbon input
 
@@ -290,6 +290,57 @@ Bioturbation mixes clay, primary minerals and iron oxides with
 leaches and cycles them (`vignette("bases-ph")`). It therefore competes with clay
 illuviation: strong mixing erases a textural B horizon, as observed under
 intense faunal activity (`vignette("weathering-clay")`).
+
+# Carbon at depth and its radiocarbon
+
+Below the roots the two pools leave almost no carbon, while real subsoils
+hold carbon that is thousands of years old. Three more pools can hold it.
+Each is off until its first parameter is set above 0:
+
+| Pool | State | Switched on by | What it is |
+|---|---|---|---|
+| Deep | `Cd` | `f_doc` | The share `f_doc` of the decay of the fast pool leaves as dissolved carbon, is sorbed over the distance `lambda_doc` on its way down (`pg_doc_operator()`) and decays at `k_doc` |
+| Held by the clay | `Cm` | `f_min` | A share of what the slow and deep pools decompose is sorbed on the clay, up to `q_min` per kg of clay, and decays at `k_min` |
+| Inherited | `Ci` | `c_inh` | Carbon the sediment brought with it, in every layer at the start; it only decays, at `k_inh` |
+
+The clay holds the first carbon it meets until it fills; then new carbon
+displaces the old, which keeps the held carbon young. With `x_min` above 0
+that share of the carbon meeting occupied sites is turned away instead
+(sorption hysteresis): the stocks stay the same and the held carbon gets
+older. Within the fast and slow pools, `f_lit` puts a share of the input on
+the surface as litter, `kz` slows the decay with depth and `b_clay` slows
+that of the slow pool in clayey layers.
+
+Stocks alone cannot tell a small input that stays long from a large one
+that leaves soon; the age of the carbon can. With the process
+`"radiocarbon"` every pool carries its ¹⁴C, which also decays (mean life
+8267 years), and `pg_radiocarbon()` gives the Δ¹⁴C of each layer: 0 ‰ is the
+atmosphere before 1850, −100 ‰ some 900 years of age, −500 ‰ some 5700. The
+bomb tests of the 1950s and 60s doubled the ¹⁴C of the air (`pg_atm14c()`);
+with the year of sampling in `pg_forcing(year = )`, the topsoil takes it
+up.
+
+```{r radiocarbon, fig.height = 3.8, fig.cap = "Figure 6. Organic carbon (left) and its radiocarbon (right) after 20 kyr, sampled in 2000: with the fast and slow pools alone, with the deep pool, and with carbon held by the clay too. A few kg of carbon per m3 held by the clay change the radiocarbon of the subsoil by hundreds of per mil."}
+g <- pg_grid(1.5, 0.05)
+p <- pg_params(f_doc = c(0, 0.04, 0.04), k_doc = 0.002, f_min = c(0, 0, 0.1),
+               x_min = c(0, 0, 0.5), B = 3)
+sim <- pg_simulate(p, g, years = 2e4, steps = 100, forcing = pg_forcing(year = 2000, B = 3),
+                   processes = c("carbon", "weathering", "illuviation", "bioturbation", "radiocarbon"))
+s <- sim$state
+carbon <- torch::as_array(s$Cf + s$Cs + s$Cd + s$Cm)
+d14c <- torch::as_array(pg_radiocarbon(sim))
+pal <- c("#0072B2", "#D55E00", "#009E73")
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+matplot(t(carbon), g$mid * 100, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0), las = 1,
+        xlab = expression("Organic carbon (kg C "*m^-3*")"), ylab = "Depth (cm)")
+legend("bottomright", c("fast and slow", "+ deep pool", "+ held by the clay"), col = pal, lwd = 2, bty = "n")
+matplot(t(d14c), g$mid * 100, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0), las = 1,
+        xlab = expression(Delta^14*"C (per mil)"), ylab = "")
+par(op)
+```
+
+Measured Δ¹⁴C enters a fit as the column `d14c` of the observations
+(`pg_obs_design()`), beside the carbon and the clay.
 
 # Parameters of this vignette
 
