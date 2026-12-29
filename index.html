@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -172,8 +172,13 @@
 <tbody>
 <tr>
 <td><code>carbon</code></td>
-<td>Input with an exponential root profile; fast and slow pools, exact decay; carbon occluded in aggregates</td>
+<td>Input with an exponential root profile; fast and slow pools, solved with their mixing; carbon occluded in aggregates; optional deep, clay-held and inherited pools</td>
 <td>on</td>
+</tr>
+<tr>
+<td><code>radiocarbon</code></td>
+<td>The 14C of every carbon pool, with the bomb carbon up to the year of sampling</td>
+<td>opt-in</td>
 </tr>
 <tr>
 <td><code>bioturbation</code></td>
@@ -189,6 +194,13 @@
 <td><code>illuviation</code></td>
 <td>Clay mobilised near the surface, filtered below, exact routing</td>
 <td>on</td>
+</tr>
+<tr>
+<td>
+<code>fine_clay</code>, <code>slow_minerals</code>
+</td>
+<td>Fine and coarse clay of different mobility; a second, slower stock of primary minerals</td>
+<td>opt-in</td>
 </tr>
 <tr>
 <td>
@@ -213,9 +225,9 @@
 </tr>
 <tr>
 <td>
-<code>carbonates</code>, <code>sodium</code>, <code>decalcification</code>
+<code>carbonates</code>, <code>sodium</code>, <code>decalcification</code>, <code>capillary</code>
 </td>
-<td>Calcite and sodium where the water stops; calcite solubility from soil CO2</td>
+<td>Calcite and sodium where the water stops; calcite solubility from soil CO2; salts from a shallow water table</td>
 <td>opt-in</td>
 </tr>
 <tr>
@@ -259,15 +271,15 @@
 </tr>
 <tr>
 <td><a href="https://hugomachadorodrigues.github.io/PedoGen/articles/carbon-bioturbation.html">Carbon and bioturbation</a></td>
-<td>Carbon input and decay; occluded carbon; mixing</td>
+<td>Carbon input and decay; occluded carbon; mixing; carbon at depth and radiocarbon</td>
 </tr>
 <tr>
 <td><a href="https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.html">Weathering and clay</a></td>
-<td>Weathering, illuviation, kaolinite and gibbsite</td>
+<td>Weathering, slow minerals, illuviation, fine clay, kaolinite and gibbsite</td>
 </tr>
 <tr>
 <td><a href="https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.html">Bases and pH</a></td>
-<td>Exchange complex, leaching, biocycling, pH, calcite, sodium</td>
+<td>Exchange complex, leaching, biocycling, pH, calcite, sodium, salts from groundwater</td>
 </tr>
 <tr>
 <td><a href="https://hugomachadorodrigues.github.io/PedoGen/articles/iron-colour.html">Iron and colour</a></td>
@@ -309,12 +321,12 @@
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<p><code>citation("PedoGen")</code> gives the reference to cite. Each release is archived on Zenodo: <a href="https://doi.org/10.5281/zenodo.25297646" class="external-link">10.5281/zenodo.25297646</a> cites all versions, and each version has its own DOI (0.1.0: <a href="https://doi.org/10.5281/zenodo.25297647" class="external-link">10.5281/zenodo.25297647</a>).</p>
+<p><code>citation("PedoGen")</code> gives the reference to cite. Each release is archived on Zenodo: <a href="https://doi.org/10.5281/zenodo.25297646" class="external-link">10.5281/zenodo.25297646</a> cites all versions, and each version has its own DOI, listed there.</p>
 </div>
 <div class="section level2">
 <h2 id="status">Status<a class="anchor" aria-label="anchor" href="#status"></a>
 </h2>
-<p>Version 0.1.0, the first release. The interface may still change.</p>
+<p>Version 0.2.0. The interface may still change; <a href="https://hugomachadorodrigues.github.io/PedoGen/news/">NEWS</a> lists what is new and what alters the results of 0.1.0.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -356,7 +368,7 @@
 <li><a href="https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://doi.org/10.5281/zenodo.25297646" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25297646.svg" alt="DOI"></a></li>
 <li><a href="https://hugomachadorodrigues.r-universe.dev/PedoGen" class="external-link"><img src="https://hugomachadorodrigues.r-universe.dev/badges/PedoGen" alt="r-universe"></a></li>
-<li><a href="https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R" class="external-link"><img src="https://img.shields.io/badge/coverage-94.6%25-brightgreen" alt="coverage"></a></li>
+<li><a href="https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R" class="external-link"><img src="https://img.shields.io/badge/coverage-95.4%25-brightgreen" alt="coverage"></a></li>
 </ul>
 </div>
 

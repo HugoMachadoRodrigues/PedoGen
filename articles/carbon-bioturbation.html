@@ -33,7 +33,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -109,7 +109,8 @@
 <p>Functions covered: <code><a href="../reference/pg_carbon_input_profile.html">pg_carbon_input_profile()</a></code>,
 <code><a href="../reference/pg_carbon_step.html">pg_carbon_step()</a></code>, <code><a href="../reference/pg_carbon_operator.html">pg_carbon_operator()</a></code>,
 <code><a href="../reference/pg_diffusion_operator.html">pg_diffusion_operator()</a></code>, <code><a href="../reference/pg_apply_transport.html">pg_apply_transport()</a></code>,
-<code><a href="../reference/pg_stock.html">pg_stock()</a></code>.</p>
+<code><a href="../reference/pg_stock.html">pg_stock()</a></code>, <code><a href="../reference/pg_doc_operator.html">pg_doc_operator()</a></code>,
+<code><a href="../reference/pg_radiocarbon.html">pg_radiocarbon()</a></code>, <code><a href="../reference/pg_atm14c.html">pg_atm14c()</a></code>.</p>
 <div class="section level2">
 <h2 id="carbon-input">Carbon input<a class="anchor" aria-label="anchor" href="#carbon-input"></a>
 </h2>
@@ -407,6 +408,102 @@ It therefore competes with clay illuviation: strong mixing erases a
 textural B horizon, as observed under intense faunal activity
 (<code><a href="../articles/weathering-clay.html">vignette("weathering-clay")</a></code>).</p>
 </div>
+</div>
+<div class="section level2">
+<h2 id="carbon-at-depth-and-its-radiocarbon">Carbon at depth and its radiocarbon<a class="anchor" aria-label="anchor" href="#carbon-at-depth-and-its-radiocarbon"></a>
+</h2>
+<p>Below the roots the two pools leave almost no carbon, while real
+subsoils hold carbon that is thousands of years old. Three more pools
+can hold it. Each is off until its first parameter is set above 0:</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th>Pool</th>
+<th>State</th>
+<th>Switched on by</th>
+<th>What it is</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Deep</td>
+<td><code>Cd</code></td>
+<td><code>f_doc</code></td>
+<td>The share <code>f_doc</code> of the decay of the fast pool leaves as
+dissolved carbon, is sorbed over the distance <code>lambda_doc</code> on
+its way down (<code><a href="../reference/pg_doc_operator.html">pg_doc_operator()</a></code>) and decays at
+<code>k_doc</code>
+</td>
+</tr>
+<tr class="even">
+<td>Held by the clay</td>
+<td><code>Cm</code></td>
+<td><code>f_min</code></td>
+<td>A share of what the slow and deep pools decompose is sorbed on the
+clay, up to <code>q_min</code> per kg of clay, and decays at
+<code>k_min</code>
+</td>
+</tr>
+<tr class="odd">
+<td>Inherited</td>
+<td><code>Ci</code></td>
+<td><code>c_inh</code></td>
+<td>Carbon the sediment brought with it, in every layer at the start; it
+only decays, at <code>k_inh</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>The clay holds the first carbon it meets until it fills; then new
+carbon displaces the old, which keeps the held carbon young. With
+<code>x_min</code> above 0 that share of the carbon meeting occupied
+sites is turned away instead (sorption hysteresis): the stocks stay the
+same and the held carbon gets older. Within the fast and slow pools,
+<code>f_lit</code> puts a share of the input on the surface as litter,
+<code>kz</code> slows the decay with depth and <code>b_clay</code> slows
+that of the slow pool in clayey layers.</p>
+<p>Stocks alone cannot tell a small input that stays long from a large
+one that leaves soon; the age of the carbon can. With the process
+<code>"radiocarbon"</code> every pool carries its ¹⁴C, which also decays
+(mean life 8267 years), and <code><a href="../reference/pg_radiocarbon.html">pg_radiocarbon()</a></code> gives the Δ¹⁴C
+of each layer: 0 ‰ is the atmosphere before 1850, −100 ‰ some 900 years
+of age, −500 ‰ some 5700. The bomb tests of the 1950s and 60s doubled
+the ¹⁴C of the air (<code><a href="../reference/pg_atm14c.html">pg_atm14c()</a></code>); with the year of sampling
+in <code>pg_forcing(year = )</code>, the topsoil takes it up.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_grid.html">pg_grid</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="fl">0.05</span><span class="op">)</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_param_table.html">pg_params</a></span><span class="op">(</span>f_doc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.04</span>, <span class="fl">0.04</span><span class="op">)</span>, k_doc <span class="op">=</span> <span class="fl">0.002</span>, f_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>               x_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span>, B <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pg_simulate.html">pg_simulate</a></span><span class="op">(</span><span class="va">p</span>, <span class="va">g</span>, years <span class="op">=</span> <span class="fl">2e4</span>, steps <span class="op">=</span> <span class="fl">100</span>, forcing <span class="op">=</span> <span class="fu"><a href="../reference/pg_forcing.html">pg_forcing</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2000</span>, B <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
+<span>                   processes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"carbon"</span>, <span class="st">"weathering"</span>, <span class="st">"illuviation"</span>, <span class="st">"bioturbation"</span>, <span class="st">"radiocarbon"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">s</span> <span class="op">&lt;-</span> <span class="va">sim</span><span class="op">$</span><span class="va">state</span></span>
+<span><span class="va">carbon</span> <span class="op">&lt;-</span> <span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/as_array.html" class="external-link">as_array</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">Cf</span> <span class="op">+</span> <span class="va">s</span><span class="op">$</span><span class="va">Cs</span> <span class="op">+</span> <span class="va">s</span><span class="op">$</span><span class="va">Cd</span> <span class="op">+</span> <span class="va">s</span><span class="op">$</span><span class="va">Cm</span><span class="op">)</span></span>
+<span><span class="va">d14c</span> <span class="op">&lt;-</span> <span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/as_array.html" class="external-link">as_array</a></span><span class="op">(</span><span class="fu"><a href="../reference/pg_radiocarbon.html">pg_radiocarbon</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">pal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#0072B2"</span>, <span class="st">"#D55E00"</span>, <span class="st">"#009E73"</span><span class="op">)</span></span>
+<span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">carbon</span><span class="op">)</span>, <span class="va">g</span><span class="op">$</span><span class="va">mid</span> <span class="op">*</span> <span class="fl">100</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">pal</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">0</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>        xlab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="st">"Organic carbon (kg C "</span><span class="op">*</span><span class="va">m</span><span class="op">^</span><span class="op">-</span><span class="fl">3</span><span class="op">*</span><span class="st">")"</span><span class="op">)</span>, ylab <span class="op">=</span> <span class="st">"Depth (cm)"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"bottomright"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fast and slow"</span>, <span class="st">"+ deep pool"</span>, <span class="st">"+ held by the clay"</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">pal</span>, lwd <span class="op">=</span> <span class="fl">2</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">d14c</span><span class="op">)</span>, <span class="va">g</span><span class="op">$</span><span class="va">mid</span> <span class="op">*</span> <span class="fl">100</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">pal</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">0</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>        xlab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">Delta</span><span class="op">^</span><span class="fl">14</span><span class="op">*</span><span class="st">"C (per mil)"</span><span class="op">)</span>, ylab <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="carbon-bioturbation_files/figure-html/radiocarbon-1.png" class="r-plt" alt="Figure 6. Organic carbon (left) and its radiocarbon (right) after 20 kyr, sampled in 2000: with the fast and slow pools alone, with the deep pool, and with carbon held by the clay too. A few kg of carbon per m3 held by the clay change the radiocarbon of the subsoil by hundreds of per mil." width="100%"><p class="caption">
+Figure 6. Organic carbon (left) and its radiocarbon (right) after 20
+kyr, sampled in 2000: with the fast and slow pools alone, with the deep
+pool, and with carbon held by the clay too. A few kg of carbon per m3
+held by the clay change the radiocarbon of the subsoil by hundreds of
+per mil.
+</p>
+</div>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
+<p>Measured Δ¹⁴C enters a fit as the column <code>d14c</code> of the
+observations (<code><a href="../reference/pg_obs_design.html">pg_obs_design()</a></code>), beside the carbon and the
+clay.</p>
 </div>
 <div class="section level2">
 <h2 id="parameters-of-this-vignette">Parameters of this vignette<a class="anchor" aria-label="anchor" href="#parameters-of-this-vignette"></a>

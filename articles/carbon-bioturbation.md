@@ -11,7 +11,10 @@ Functions covered:
 [`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md),
 [`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md),
 [`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md),
-[`pg_stock()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md).
+[`pg_stock()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md),
+[`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md),
+[`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md),
+[`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md).
 
 ## Carbon input
 
@@ -322,6 +325,74 @@ and the exchangeable bases in the step that leaches and cycles them
 It therefore competes with clay illuviation: strong mixing erases a
 textural B horizon, as observed under intense faunal activity
 ([`vignette("weathering-clay")`](https://hugomachadorodrigues.github.io/PedoGen/articles/weathering-clay.md)).
+
+## Carbon at depth and its radiocarbon
+
+Below the roots the two pools leave almost no carbon, while real
+subsoils hold carbon that is thousands of years old. Three more pools
+can hold it. Each is off until its first parameter is set above 0:
+
+| Pool | State | Switched on by | What it is |
+|----|----|----|----|
+| Deep | `Cd` | `f_doc` | The share `f_doc` of the decay of the fast pool leaves as dissolved carbon, is sorbed over the distance `lambda_doc` on its way down ([`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md)) and decays at `k_doc` |
+| Held by the clay | `Cm` | `f_min` | A share of what the slow and deep pools decompose is sorbed on the clay, up to `q_min` per kg of clay, and decays at `k_min` |
+| Inherited | `Ci` | `c_inh` | Carbon the sediment brought with it, in every layer at the start; it only decays, at `k_inh` |
+
+The clay holds the first carbon it meets until it fills; then new carbon
+displaces the old, which keeps the held carbon young. With `x_min` above
+0 that share of the carbon meeting occupied sites is turned away instead
+(sorption hysteresis): the stocks stay the same and the held carbon gets
+older. Within the fast and slow pools, `f_lit` puts a share of the input
+on the surface as litter, `kz` slows the decay with depth and `b_clay`
+slows that of the slow pool in clayey layers.
+
+Stocks alone cannot tell a small input that stays long from a large one
+that leaves soon; the age of the carbon can. With the process
+`"radiocarbon"` every pool carries its ¹⁴C, which also decays (mean life
+8267 years), and
+[`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md)
+gives the Δ¹⁴C of each layer: 0 ‰ is the atmosphere before 1850, −100 ‰
+some 900 years of age, −500 ‰ some 5700. The bomb tests of the 1950s and
+60s doubled the ¹⁴C of the air
+([`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md));
+with the year of sampling in `pg_forcing(year = )`, the topsoil takes it
+up.
+
+\
+`g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1.5``, ``0.05``)`\
+`p`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``f_doc ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0.04``, ``0.04``)``, k_doc ``=`` ``0.002``, f_min ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0``, ``0.1``)``,`\
+`               x_min ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0``, ``0.5``)``, B ``=`` ``3``)`\
+`sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(``p``, ``g``, years ``=`` ``2e4``, steps ``=`` ``100``, forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``year ``=`` ``2000``, B ``=`` ``3``)``,`\
+`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"weathering"``, ``"illuviation"``, ``"bioturbation"``, ``"radiocarbon"``)``)`\
+`s`` ``<-`` ``sim``$``state`\
+`carbon`` ``<-`` ``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``s``$``Cf`` ``+`` ``s``$``Cs`` ``+`` ``s``$``Cd`` ``+`` ``s``$``Cm``)`\
+`d14c`` ``<-`` ``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(`[`pg_radiocarbon`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md)`(``sim``)``)`\
+`pal`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``)`\
+`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mfrow ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``2``)``, mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
+[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``carbon``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``, col ``=`` ``pal``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``150``, ``0``)``, las ``=`` ``1``,`\
+`        xlab ``=`` `[`expression`](https://rdrr.io/r/base/expression.html)`(``"Organic carbon (kg C "``*``m``^``-``3``*``")"``)``, ylab ``=`` ``"Depth (cm)"``)`\
+[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"fast and slow"``, ``"+ deep pool"``, ``"+ held by the clay"``)``, col ``=`` ``pal``, lwd ``=`` ``2``, bty ``=`` ``"n"``)`\
+[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``d14c``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``, col ``=`` ``pal``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``150``, ``0``)``, las ``=`` ``1``,`\
+`        xlab ``=`` `[`expression`](https://rdrr.io/r/base/expression.html)`(``Delta``^``14``*``"C (per mil)"``)``, ylab ``=`` ``""``)`
+
+![Figure 6. Organic carbon (left) and its radiocarbon (right) after 20
+kyr, sampled in 2000: with the fast and slow pools alone, with the deep
+pool, and with carbon held by the clay too. A few kg of carbon per m3
+held by the clay change the radiocarbon of the subsoil by hundreds of
+per mil.](carbon-bioturbation_files/figure-html/radiocarbon-1.png)
+
+Figure 6. Organic carbon (left) and its radiocarbon (right) after 20
+kyr, sampled in 2000: with the fast and slow pools alone, with the deep
+pool, and with carbon held by the clay too. A few kg of carbon per m3
+held by the clay change the radiocarbon of the subsoil by hundreds of
+per mil.
+
+\
+[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+
+Measured Δ¹⁴C enters a fit as the column `d14c` of the observations
+([`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md)),
+beside the carbon and the clay.
 
 ## Parameters of this vignette
 

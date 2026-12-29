@@ -61,6 +61,8 @@ without the scheme becoming unstable.
 | State | Unit | Meaning | Process |
 |----|----|----|----|
 | `Cf`, `Cs` | kg C m⁻³ | Fast and slow organic carbon | carbon |
+| `Cd`, `Cm`, `Ci` | kg C m⁻³ | Deep carbon, carbon held by the clay, inherited carbon | carbon (`f_doc`, `f_min`, `c_inh` above 0) |
+| `Rf`, `Rs`, `Rd`, `Rm`, `Ri` | kg C m⁻³ | Carbon of each pool times its fraction modern | radiocarbon |
 | `P` | kg m⁻³ | Weatherable primary minerals | weathering |
 | `Ps` | kg m⁻³ | Slow primary minerals (beside `P`) | slow_minerals |
 | `Cl` | kg m⁻³ | Clay (all clay minerals) | weathering, illuviation |

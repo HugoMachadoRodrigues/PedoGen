@@ -15,8 +15,10 @@ Functions covered:
 [`pg_soil_co2()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_soil_co2.md),
 [`pg_calcite_solubility()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_solubility.md),
 [`pg_calcite_front()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_calcite_front.md),
+[`pg_capillary_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_capillary_input.md),
+[`pg_drainage_water_table()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_drainage_water_table.md),
 and the opt-in processes `"leaching"`, `"biocycling"`, `"carbonates"`,
-`"decalcification"` and `"sodium"`.
+`"decalcification"`, `"sodium"` and `"capillary"`.
 
 As soils age, rain washes out the calcium, magnesium, potassium and
 sodium that weathering released, and hydrogen and aluminium take their
@@ -511,6 +513,53 @@ the top decimetres, which keeps the carbonate near the surface. The
 model takes the calcite there 1-2 m too deep; soil evaporation in the
 water flux is the fix, left for later.
 
+## Salts from a shallow water table
+
+Where groundwater is near the surface, capillarity brings it up to the
+roots; the water leaves and its salts stay. The process `"capillary"`
+adds them. The upward flux falls with the depth of the water table
+\\(D\\) (m):
+
+\\\[ q = q\_\mathrm{cap}\\, e^{-D/z\_\mathrm{cap}} \qquad
+\[\mathrm{m\\,yr^{-1}}\]. \\\]
+
+The water carries \\(c\_\mathrm{gw}\\) (20 molc m⁻³) of cations, half of
+them sodium by default (\\(f\_\mathrm{gw}\\)), left in the layers above
+the water table where roots take up the water. Percolation carries them
+down again, so salts build up where the water table is shallow and the
+rain too little to wash them out.
+[`pg_capillary_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_capillary_input.md)
+gives what one step adds.
+
+\
+`wt`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1.5``, ``2``, ``3``)`\
+`sim_w`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kb ``=`` ``1e-4``, cb ``=`` ``0.0562``, B ``=`` ``3``)``, `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``2``, ``0.1``)``, years ``=`` ``1e4``, steps ``=`` ``200``,`\
+`                     forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``temp ``=`` ``15``, perc ``=`` `[`pg_percolation`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_percolation.md)`(``450``, ``15``)``, prec ``=`` ``0.45``, wt ``=`` ``wt``, B ``=`` ``3``)``,`\
+`                     processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``proc``, ``"carbonates"``, ``"sodium"``, ``"capillary"``)``)`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``sim_w``, vars ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"esp_pct"``, ``"ph_h2o"``)``, labels ``=`` `[`paste`](https://rdrr.io/r/base/paste.html)`(``"water table at"``, ``wt``, ``"m"``)``)`
+
+![Figure 7. Exchangeable sodium and pH of a valley floor (450 mm of
+rain, 15 °C) after 10 kyr, with the water table at three depths. A water
+table at 3 m leaves the soil as the rain makes it; at 1.5 m the salts
+reach the subsoil faster than they are washed
+out.](bases-ph_files/figure-html/capillary-1.png)
+
+Figure 7. Exchangeable sodium and pH of a valley floor (450 mm of rain,
+15 °C) after 10 kyr, with the water table at three depths. A water table
+at 3 m leaves the soil as the rain makes it; at 1.5 m the salts reach
+the subsoil faster than they are washed out.
+
+A water table that moves through the year is given month by month,
+`pg_forcing(wt_months = )`: the flux is the mean over the months, so a
+few wet months bring up more salt than the mean depth would. Where the
+water table was not measured,
+[`pg_drainage_water_table()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_drainage_water_table.md)
+gives a depth for each drainage class of the soil survey, a coarse
+reading of their descriptions. The defaults are orders of magnitude, and
+the example is an illustration: fitted on pedons of California, Oregon
+and Washington, the rise is much smaller (`design/design.md`, section
+6.3).
+
 ## Parameters of this vignette
 
 | name | process | default | unit | description |
@@ -542,3 +591,7 @@ water flux is the fix, left for later.
 | f_root | decalcification | 1.00 | \- | Root respiration relative to the carbon input (distributed like it) |
 | zb_zr | biocycling | 1.00 | \- | e-folding depth of the uptake of bases by roots relative to zr, the depth of the water uptake |
 | adep | leaching | 0.00 | molc m-2 yr-1 | Deposition of mobile anions (chloride, sulphate, nitrate of the rain) that leave with the percolating water and carry bases out with them |
+| q_cap | capillary | 1.00 | m yr-1 | Capillary rise from a water table at the surface; it falls as exp(-wt / z_cap) with the depth of the water table |
+| z_cap | capillary | 0.50 | m | e-folding depth of the capillary rise with the depth of the water table |
+| c_gw | capillary | 20.00 | molc m-3 | Cations carried by the groundwater that rises (salts left where it is taken up or evaporates) |
+| f_gw | capillary | 0.50 | \- | Share of sodium in the cations of the groundwater |

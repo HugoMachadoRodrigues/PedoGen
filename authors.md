@@ -13,14 +13,14 @@ Source:
 
 Rodrigues H (2026). *PedoGen: Differentiable Soil Formation Models*.
 [doi:10.5281/zenodo.25297646](https://doi.org/10.5281/zenodo.25297646).
-R package version 0.1.0.9000,
+R package version 0.2.0,
 <https://github.com/HugoMachadoRodrigues/PedoGen>.
 
 @Manual{,\
   title = {PedoGen: Differentiable Soil Formation Models},\
   author = {Hugo Rodrigues},\
   year = {2026},\
-  note = {R package version 0.1.0.9000},\
+  note = {R package version 0.2.0},\
   doi = {10.5281/zenodo.25297646},\
   url = {https://github.com/HugoMachadoRodrigues/PedoGen},\
 }
