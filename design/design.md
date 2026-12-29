@@ -214,9 +214,24 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   radiocarbon can: with fixed ages the regional fits take `x_min` to
   0.74-0.99 and halve the bias below 60 cm on soils older than 100 kyr
   (+213 to +102 per mil; section 6.3 item 15).
+- Capacity of the clay that follows the input, `n_min` and `I_ref` (since
+  2026-12-29; off by default, 0). `Q = q_min Cl (I_tot / I_ref)^n_min`.
+  With `n_min` = 1 the supply `M` and the capacity grow together, so that
+  `M / Q`, the turnover and the radiocarbon of the held carbon do not change
+  and `Cm` is in proportion to the input at every step, exactly, as in a
+  linear partition between the clay and the dissolved carbon. Without it a
+  full clay holds the same under any input. Why: between the held-out KSSL
+  pedons the subsoil follows the topsoil more than a full clay allows, and
+  the radiocarbon agrees (section 6.3 item 41). `pg_predict_dpl()` takes
+  `I_ref` from the input of the fit, where the capacity is that fitted.
+  `pg_counterfactual()` multiplies `I_ref` with the input: a land use does
+  not change the capacity the soil formed with. The evidence is between
+  soils; a capacity that fell with the input would take 70 % of the held
+  carbon of the top 20 cm within 50 years at 0.3 of the input, for which
+  there is none.
 - Scale of the switches (since 2026-12-20). Parameters whose default of
   0 switches a process off (`f_lit`, `kz`, `b_clay`, `f_doc`, `c_inh`,
-  `f_min`, `x_min`) are estimated on the log or logit scale, as the other positive
+  `f_min`, `x_min`, `n_min`) are estimated on the log or logit scale, as the other positive
   parameters. Before, they were kept at 0 or above by a clamp, with no
   gradient below 0: a fit that crossed 0 stayed there (`f_doc` in 9 of the
   10 `_ci14` fits, section 6.3 item 12). On the log scale the gradient
@@ -2981,6 +2996,21 @@ What it shows:
       `pg_parent_clay()`. With `sigma` / `input_sd` chosen on the other
       folds 0.752; the first horizon alone 0.784.
     - The model spreads a larger input less deep than the soils do.
+41. **Why a larger input stays shallow** (2026-12-29; section 44;
+    `dev/sci_deep_input.R`; no full fit).
+    - The carbon held by the clay is full and the inherited carbon does not
+      know the input. At 60-100 cm the response to the input falls short of
+      one by 0.61, of which 0.37 is the clay and 0.24 the inherited carbon.
+    - With the clay-held carbon in proportion to the input, the carbon below
+      30 cm of the pedons told their topsoil goes from 0.744 to 0.728 (-0.025
+      to -0.005), and the radiocarbon agrees: a full clay would make a
+      richer subsoil 233 per mil younger by unit of log carbon, measured -21
+      (-62 to 81).
+    - The carbon parameters fitted again with an input for each pedon do not
+      find it: worse without the sample (0.800 to 0.833) and in Delta-14C.
+    - In the package as `n_min` (section 4.1), off by default:
+      `pg_topsoil_input()` and `pg_predict_dpl()` with `n_min` = 1 give the
+      0.728 of the test.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3877,3 +3907,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   (section 6.3 item 40): no factor at hand tells how it differs. A measured
   topsoil sets it for a profile (`pg_topsoil_input()`, `sigma` 0.5 and
   `input_sd` 0.7).
+- 2026-12-29 — No full fits with an input for each pedon (section 6.3 item
+  41). Where the input of a pedon differs from that of the fit, the carbon
+  held by the clay can follow it in proportion (`n_min` = 1). Off by
+  default: the test was made on one set of fits and one region.

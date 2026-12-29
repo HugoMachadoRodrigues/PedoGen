@@ -71,6 +71,12 @@ input and the rest is taken as noise. The estimate is by Gauss-Newton steps,
 one value per profile. An input is the simplest reading of such an error and
 not a measurement of it: the bulk density or the laboratory can also raise
 the carbon of a whole profile.
+
+Where the fit has carbon held by the clay (\code{f_min}), its capacity came from
+soils that were all given one input, and a full clay takes up nothing of a
+larger one: the subsoil then follows the topsoil too little. With
+\code{fixed = list(n_min = 1)}, here and in \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}, the capacity
+follows the input of the profile.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}

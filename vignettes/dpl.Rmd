@@ -178,6 +178,13 @@ left out of the fits, the horizons above 30 cm took the error of the carbon
 below 30 cm from 0.82 to 0.75 (log), and the first horizon alone to 0.78. An
 input is the simplest reading of such an error, not a measurement of it.
 
+Where the fit has carbon held by the clay (`f_min`, as the regional one), add
+`n_min = 1` to `fixed` in both functions. The fit gave every soil the same
+input, so it could not tell a clay that is full from one with room, and a full
+clay takes up nothing of a larger input. With `n_min = 1` the capacity of the
+clay follows the input. On the same pedons this took the error below 30 cm from
+0.74 to 0.73.
+
 # Real data: five USGS chronosequences
 
 The M5 milestone learned `ks`, `kw`, `kd` and `D0` from mean annual

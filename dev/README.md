@@ -249,6 +249,12 @@ independent and can go in parallel.
      then `carry` (each a minute or less); `topsoil <fold>` in parallel (five
      minutes), then `topsoiltable`; `package <fold>` in parallel (four
      minutes), then `packagetable`, for `pg_topsoil_input()`.
+   - `sci_deep_input.R <part>` (after `sci_carbon_error.R data` and
+     `sci_carbon_input.R response`): why a larger carbon input stays shallow.
+     `slope`; `pools <fold>` in parallel, then `poolstable`, `laws` and
+     `radiocarbon` (each a minute or less); `refit <fold> <same|own|own50>`
+     in parallel (15 minutes each), then `refittable`; `package <fold>` in
+     parallel (two minutes), then `packagetable`, for `n_min`.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,
