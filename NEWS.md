@@ -1,167 +1,156 @@
-# PedoGen (development version)
+# PedoGen 0.2.0
 
-* A slow stock of primary minerals, off by default: with the process
-  `"slow_minerals"` a second stock (state `Ps`, `p_slow` at the start)
-  weathers at its own rate `kw_slow` beside the bulk minerals, so that old
-  soils go on gaining clay after the bulk ones are spent. The defaults come
-  from the total sodium, calcium and potassium of dated soils.
-  `pg_as_horizons()` adds `primary_slow`; `primary` and `pg_mineral_mass()`
-  count both stocks. The regional reference does not use it: fitted
-  again with it, the model predicts dated soils left out worse.
-* Fine and coarse clay, off by default: with the process `"fine_clay"` the
-  fine clay (state `Fi`, part of `Cl`) is mobilised at `kd` and the rest of
-  the clay at `r_kd` times it. The parent material has the share `fi_par` of
-  fine clay and the clay formed by weathering the share `fi_new`.
-  `pg_as_horizons()` adds `fine_clay` and `fine_clay_pct` (% of the clay), and
-  `pg_fit()`, `pg_fit_dpl()` and `pg_observe()` take `fine_clay_pct`, with
-  errors on the log odds. The fine to total clay ratio helps to tell clay that
-  moved from clay that formed in place.
-* Parent material that changes with depth: `initial$clay` of `pg_fit_dpl()`
-  and `initial_clay` of `pg_predict_dpl()` also take a matrix with one row
-  per profile and one column per layer of the grid, for the clay a layered
-  sediment started from. Not with `fit_clay`.
-* `fit_clay` of `pg_fit_dpl()` estimates the clay of the parent material of
-  each profile with the rates, around `initial$clay` and what the
-  covariates explain of it, with the prior sd `clay_sd` of its log. Off by
-  default. A profile whose own deepest horizon stands for its parent
-  material looks young when that horizon has gained clay. The clay each
-  profile starts from is returned as `clay0`. For a new profile,
-  `pg_parent_clay()` gives the most probable one from the covariates and
-  the horizons it is given; `pg_predict_dpl()` takes it as `initial_clay`.
-* `age_group` of `pg_fit_dpl()` ties the latent ages of the profiles of a
-  group (e.g. a landform): one shift of the log age per group, with the
-  prior sd `age_sd`, instead of one age per profile. The factor on the
-  prior age of each group is returned as `age_factor`, to predict new
-  profiles at the ages the rates were learned with.
-* The latent ages example of the dPL article fits clay with the carbon and
-  frees the ages of the old soils only. The carbon alone does not inform an
-  age of 20 kyr, and the ages it seemed to recover came from the splitting
-  error of the carbon step (below).
-* `fit_age` of `pg_fit()` and `pg_fit_dpl()` takes one value per profile:
-  the ages of the profiles set to `FALSE` stay at `age` exactly (dated
-  profiles, or profiles whose ages one kind of observation should not
-  move), and the others are estimated. A tight `age_sd` held them only to
-  the size of an optimiser step.
-* Sorption hysteresis of the carbon held by the clay, off by default: with
-  `x_min` above 0, that share of the carbon meeting occupied sites of the
-  clay is turned away instead of displacing what the clay holds. The
-  carbon stocks do not depend on it; the held carbon gets older (`Rm`
-  with `"radiocarbon"`), as it turns over at `k_min` plus only the
-  exchange that is left. Its radiocarbon is exact over a step without
-  mixing.
+Second release. The carbon model is new in depth and in time: a solution
+that does not depend on the length of the step, radiocarbon, and pools for
+dissolved, mineral-associated and inherited carbon. The clay can be split
+into fine and coarse, and the primary minerals into a bulk and a slow stock.
+Fits take more kinds of observation, ages known for some profiles and tied
+for others, and the clay each profile started from. Every new process and
+pool is off by default.
+
+## Changes that alter results
+
 * The carbon pools decay and are mixed by bioturbation in one step, solved
   together (`pg_carbon_operator()`, argument `operator` of
   `pg_carbon_step()`), instead of one after the other. The carbon profile
   no longer depends on the length of the step: with 40 steps, the top 5 cm
   of a soil of 100 kyr held a third less carbon than with short steps, and
-  nearly twice as much at 35-40 cm. The bomb radiocarbon is mixed too, which ends
-  Delta-14C values above the atmosphere on old soils. The exchangeable
-  bases are mixed in the step that leaches and cycles them. **Simulations
-  with `"carbon"` or the bases and `"bioturbation"` change**, most with long
-  steps and old soils, and rates fitted before should be fitted again.
-* Carbon held by the clay, off by default: a share `f_min` of what the
-  slow and deep pools decompose is sorbed on the clay, up to the capacity
-  `q_min` per kg of clay, displacing what it holds as it fills, and decays
-  at `k_min` (state `Cm`, and `Rm` with `"radiocarbon"`).
-  `pg_carbon_step()` takes `Cm`, and `pg_as_horizons()` adds a
-  `soc_mineral` column.
-* `f_lit` (now on the logit scale), `kz`, `b_clay`, `f_doc` and `c_inh`
-  (now on the log scale) are estimated on a scale that keeps a gradient
-  near 0, instead of being kept at 0 or above by a clamp. A default of 0
-  still switches their process off. `pg_fit()`, `pg_fit_dpl()` and
-  `pg_sensitivity()` stop when an estimated parameter starts at 0. A
-  `pg_fit_dpl()` result records the transform of each estimated parameter,
-  and `pg_predict_dpl()` reads a fit saved before with the transforms of
-  its time, so it predicts as it did.
-* Carbon inherited from the parent material, off by default: `c_inh` kg C
-  m-3 in every layer at the start and in the parent material that enters
-  the column (state `Ci`), decaying at `k_inh`, with the fraction modern
-  `f14_inh` it was deposited with (state `Ri` with `"radiocarbon"`).
-  `pg_carbon_step()` takes `Ci`, and `pg_as_horizons()` adds a
-  `soc_inherited` column.
-* New process `"radiocarbon"`: the 14C of the carbon pools (states `Rf`,
-  `Rs`, `Rd`), with radioactive decay and the atmosphere of
-  `pg_atm14c()` (Graven et al. 2017, Sierra 2018). The bomb carbon is
-  added up to the year of sampling (`pg_forcing(year = , zone = )`).
-  `pg_radiocarbon()` gives the Delta-14C of each layer, `pg_as_horizons()`
-  a `d14c` column, and `pg_obs_design()` takes `d14c` observations, with
-  errors on the log of the fraction modern. `pg_carbon_step()` takes the
-  radiocarbon pools (`R`, `f_atm`), and the plough moves radiocarbon with
-  the carbon it releases.
-* A seasonal water table: `pg_forcing(wt_months = )`, a depth for each
-  period of the year. The capillary rise takes the mean of its flux over
-  the periods, and `wt` and `wt_amp` follow from the shallowest and
-  deepest period. A water table at the surface now leaves its capillary
-  salts in the top layer instead of none. `pg_counterfactual()` and
-  `pg_trajectory()` carry the monthly depths.
-* A deep carbon pool, off by default: the share `f_doc` of the decay of the
-  fast pool leaves as dissolved organic carbon, is sorbed below over
-  `lambda_doc` (`pg_doc_operator()`) and decays at `k_doc`; state `Cd`,
-  budget `doc_leached`. Its steady profile bends the log carbon profile.
-* New process `"capillary"`: salts brought up from a shallow water table
-  by capillary rise (`pg_capillary_input()`; parameters `q_cap`, `z_cap`,
-  `c_gw` and `f_gw`), for the saline and sodic soils of valley floors.
-  `pg_drainage_water_table()` gives a water-table depth for each drainage
-  class.
-* Carbon with depth and texture, three new parameters (all 0 by default,
-  which leaves the simulation unchanged): `f_lit`, the share of the input
-  entering the surface as litter; `kz`, decay slowing with depth; `b_clay`,
-  mineral protection of the slow pool by the clay of each layer.
-  `pg_carbon_input_profile()` takes `f_lit`, `pg_carbon_step()` `depth` and
-  `clay`.
-* `pg_obs_design()` and `pg_observe()` take the exchangeable sodium
-  percentage (`esp`), with the sodium simulated.
-
-* `pg_fit_dpl()` and `pg_predict_dpl()` take parameters known for each
-  profile (`fixed`, e.g. the deposition of bases from `pg_deposition()`)
-  and iron oxides inherited from the parent material (`initial$iron`,
-  `initial_iron`).
-* `pg_obs_design()` and `pg_observe()` take the dithionite iron (`iron`,
-  kg m-3) as an observation, with the iron oxides simulated.
-* Vignettes detect the torch backend by its files and a test tensor, so
-  that they build on r-universe.
-* `pg_obs_design()`, `pg_observe()`, `pg_fit()` and `pg_fit_dpl()` take
-  base saturation (`bs`, %) and pH (`ph`) as observations, with the leaching
-  of bases simulated. Values at or below 0 are treated as missing, with a
-  warning (errors are on the log scale).
-* New vignette *Your own profiles: from a table to a fitted model*: from CSV
-  files to a fit with pH and base saturation, the age of an undated
-  profile, the future and a change of land use.
-* `dev/README.md`: how to reproduce every result, with the data to
-  download.
-* Ready for CRAN: examples and tests run where the torch backend is not
-  installed, faster examples, `Additional_repositories` instead of
-  `Remotes`, a `CITATION` that reads without the package installed.
-* Open limits tested (`design/design.md`): the depth of the uptake of bases
-  at Honcut fitted on its pH (1 m keeps the orders); `yb` from the total
-  chemistry of the parent material fits worse than the default; smectite
-  and vermiculite follow the parent material, not age.
-* Regional fits (`design/design.md`, section 6.3): the carbon input and
-  its depth learned from the factors change nothing; pH and base
-  saturation constrain the latent age (clay error 0.69 against 0.83 in
-  space) but are predicted worse than by the regressions.
-
+  nearly twice as much at 35-40 cm. The exchangeable bases are mixed in the
+  step that leaches and cycles them. **Simulations with `"carbon"` or the
+  bases and `"bioturbation"` change**, most with long steps and old soils,
+  and rates fitted with 0.1.0 should be fitted again.
 * The nitrate of `pg_land_use()` leaves only as far as water drains: at
   most the percolation times 15.2 mg N L-1, the nitrate of the drainage of
   fertilised maize (Tan et al. 2002). At the dry chronosequences cropland
   no longer loses the full 0.41 molc m-2 a year.
-* `pg_param_sources()`: the 42 defaults that were orders of magnitude
-  checked against the literature. 10 now have published values, 9 more lie
-  within a published range (given in `source`), `ks` and `yb` lie outside
-  it, and 16 have no published equivalent.
-* The process model against the statistical baselines in time: trained on
-  the KSSL pedons, the random forest predicts the clay of the dated
-  chronosequences with an error of 1.14 and the regression 1.37, against
-  0.64-0.69 for the process models with latent ages
-  (`dev/m5r_chrono_baselines.R`). The baselines stay better in space.
-* Chronosequence scenarios: bases taken up to 1 m at Honcut, under an oak
-  savanna (Honcut pH bias -0.44 to -0.11, orders unchanged).
-* Test coverage 94.6 % (`dev/coverage.R`, badge in the README).
-* Installation from r-universe, with binaries and soilKey.
-* Open limits tested and documented (`design/design.md`): Merced's sodium
-  (within the uncertainty of the rain), clay mineralogy (no inherited
-  kaolinite), the depth of Ventura's calcite (set by the variability of
-  the rain).
+* Observations at or below 0 are treated as missing, with a warning (errors
+  are on the log scale).
+
+## New processes
+
+* `"radiocarbon"`: the 14C of the carbon pools (states `Rf`, `Rs`, `Rd`,
+  and those of the pools below), with radioactive decay and the atmosphere
+  of `pg_atm14c()` (Graven et al. 2017, Sierra 2018). The bomb carbon is
+  added up to the year of sampling (`pg_forcing(year = , zone = )`).
+  `pg_radiocarbon()` gives the Delta-14C of each layer, `pg_as_horizons()`
+  a `d14c` column. `pg_carbon_step()` takes the radiocarbon pools (`R`,
+  `f_atm`), and the plough moves radiocarbon with the carbon it releases.
+* `"capillary"`: salts brought up from a shallow water table by capillary
+  rise (`pg_capillary_input()`; parameters `q_cap`, `z_cap`, `c_gw` and
+  `f_gw`), for the saline and sodic soils of valley floors.
+  `pg_drainage_water_table()` gives a water-table depth for each drainage
+  class, and `pg_forcing(wt_months = )` takes a depth for each period of
+  the year: the capillary rise is the mean of its flux over the periods,
+  and `wt` and `wt_amp` follow from the shallowest and deepest period.
+  `pg_counterfactual()` and `pg_trajectory()` carry the monthly depths.
+* `"fine_clay"`: the fine clay (state `Fi`, part of `Cl`) is mobilised at
+  `kd` and the rest of the clay at `r_kd` times it. The parent material has
+  the share `fi_par` of fine clay and the clay formed by weathering the
+  share `fi_new`. `pg_as_horizons()` adds `fine_clay` and `fine_clay_pct`
+  (% of the clay). The fine to total clay ratio helps to tell clay that
+  moved from clay that formed in place.
+* `"slow_minerals"`: a second stock of primary minerals (state `Ps`,
+  `p_slow` at the start) weathers at its own rate `kw_slow` beside the bulk
+  minerals, so that old soils go on gaining clay after the bulk ones are
+  spent. The defaults come from the total sodium, calcium and potassium of
+  dated soils. `pg_as_horizons()` adds `primary_slow`; `primary` and
+  `pg_mineral_mass()` count both stocks.
+
+## New options of the carbon
+
+All of them are 0 by default, which leaves them out.
+
+* A deep pool: the share `f_doc` of the decay of the fast pool leaves as
+  dissolved organic carbon, is sorbed below over `lambda_doc`
+  (`pg_doc_operator()`) and decays at `k_doc`; state `Cd`, budget
+  `doc_leached`. Its steady profile bends the log carbon profile.
+* Carbon held by the clay: a share `f_min` of what the slow and deep pools
+  decompose is sorbed on the clay, up to the capacity `q_min` per kg of
+  clay, displacing what it holds as it fills, and decays at `k_min` (state
+  `Cm`). With `x_min` above 0 (sorption hysteresis) that share of the
+  carbon meeting occupied sites is turned away instead: the same stocks,
+  with older held carbon. `pg_as_horizons()` adds a `soc_mineral` column.
+* Carbon inherited from the parent material: `c_inh` kg C m-3 in every
+  layer at the start and in the parent material that enters the column
+  (state `Ci`), decaying at `k_inh`, with the fraction modern `f14_inh` it
+  was deposited with. `pg_as_horizons()` adds a `soc_inherited` column.
+* Carbon with depth and texture: `f_lit`, the share of the input entering
+  the surface as litter; `kz`, decay slowing with depth; `b_clay`, mineral
+  protection of the slow pool by the clay of each layer.
+  `pg_carbon_input_profile()` takes `f_lit`, `pg_carbon_step()` `depth` and
+  `clay`.
+
+## Observations and fits
+
+* `pg_obs_design()`, `pg_observe()`, `pg_fit()` and `pg_fit_dpl()` take
+  base saturation (`bs`, %), pH (`ph`), the exchangeable sodium percentage
+  (`esp`), dithionite iron (`iron`, kg m-3), fine clay (`fine_clay_pct`)
+  and radiocarbon (`d14c`), each with its process simulated.
+* `fit_age` of `pg_fit()` and `pg_fit_dpl()` takes one value per profile:
+  the ages of the profiles set to `FALSE` stay at `age` exactly (dated
+  profiles), and the others are estimated.
+* `age_group` of `pg_fit_dpl()` ties the latent ages of the profiles of a
+  group (e.g. a landform): one shift of the log age per group, with the
+  prior sd `age_sd`, instead of one age per profile. The factor on the
+  prior age of each group is returned as `age_factor`, to predict new
+  profiles at the ages the rates were learned with.
+* `fit_clay` of `pg_fit_dpl()` estimates the clay of the parent material of
+  each profile with the rates, around `initial$clay` and what the
+  covariates explain of it, with the prior sd `clay_sd` of its log; it is
+  returned as `clay0`. A profile whose own deepest horizon stands for its
+  parent material looks young when that horizon has gained clay. For a new
+  profile, `pg_parent_clay()` gives the most probable one, and
+  `pg_predict_dpl()` takes it as `initial_clay`.
+* Parent material that changes with depth: `initial$clay` of `pg_fit_dpl()`
+  and `initial_clay` of `pg_predict_dpl()` also take a matrix with one row
+  per profile and one column per layer of the grid. Not with `fit_clay`.
+* `pg_fit_dpl()` and `pg_predict_dpl()` take parameters known for each
+  profile (`fixed`, e.g. the deposition of bases from `pg_deposition()`)
+  and iron oxides inherited from the parent material (`initial$iron`,
+  `initial_iron`).
+* The parameters that switch a process off at 0 are estimated on the log or
+  logit scale, which keeps a gradient near 0. `pg_fit()`, `pg_fit_dpl()`
+  and `pg_sensitivity()` stop when an estimated parameter starts at 0. A
+  `pg_fit_dpl()` result records the transform of each parameter.
+
+## Parameters, documentation and installation
+
+* `pg_param_sources()`: the defaults that were orders of magnitude were
+  checked against the literature. Of 42, 10 now have published values, 9
+  more lie within a published range (given in `source`), `ks` and `yb` lie
+  outside it, and 16 have no published equivalent.
+* New vignette *Your own profiles: from a table to a fitted model*: from CSV
+  files to a fit with pH and base saturation, the age of an undated
+  profile, the future and a change of land use. The carbon vignette covers
+  the carbon at depth and its radiocarbon, the clay vignette the slow
+  minerals and the fine clay, and the bases vignette the salts of a shallow
+  water table.
+* Binary packages from r-universe, with soilKey. The vignettes, examples
+  and tests run where the torch backend is not installed, and `CITATION`
+  reads without the package installed.
+* `dev/README.md` says how to reproduce every result, with the data to
+  download.
+
+## What the tests on measured soils say
+
+The regional fits (1678 KSSL pedons of California, Oregon and Washington,
+the four dated chronosequences and the radiocarbon profiles of ISRaD) are
+described in `design/design.md`, section 6.3, with the variants that did
+not help.
+
+* One reference model for space and time: a linear model from climate and
+  relief to the rates, with the latent ages tied by landform and the
+  chronosequences in the training. On the dated soils left out its clay
+  error (RMSLE) is 0.77, against 1.15 for a random forest trained on the
+  KSSL pedons; for carbon the two are level (0.65 and 0.63). On the
+  held-out pedons the forest stays ahead (clay 0.57 against 0.60, carbon
+  0.75 against 0.81).
+* The fine clay and the slow minerals were fitted too and are not in that
+  reference: neither predicts the clay of dated soils left out better.
+* Tested and left as open limits: the carbon input learned from the
+  factors, the parent material read from silt and sand, the clay of layered
+  sediments, the sodium of single pedons, and the clay of the oldest soils,
+  which gained more than the bulk minerals of the model can form.
 
 # PedoGen 0.1.0
 

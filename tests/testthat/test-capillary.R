@@ -84,3 +84,15 @@ test_that("land uses and trajectories carry a seasonal water table", {
                       processes = procs, systems = "wrb2022", static = list(silt_pct = 30))
   expect_equal(tr$age, c(200, 1000))
 })
+
+test_that("the drainage class gives a water-table depth", {
+  depth <- pg_drainage_water_table(1:7)
+  expect_true(all(diff(depth) < 0) && all(depth > 0))
+  expect_equal(pg_drainage_water_table(c(7, NA, 1)), c(depth[7], NA, depth[1]))
+  expect_error(pg_drainage_water_table(0), "from 1 to 7")
+  expect_error(pg_drainage_water_table(c(2, 8)), "from 1 to 7")
+})
+
+test_that("the capillary rise needs a water table", {
+  expect_error(pg_capillary_input(pg_params(), pg_forcing(), pg_grid(1, 0.1), dt = 10), "no water table")
+})

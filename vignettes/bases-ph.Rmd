@@ -38,8 +38,9 @@ pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 
 Functions covered: `pg_cec()`, `pg_base_saturation()`, `pg_ph()`,
 `pg_exchangeable_al()`, `pg_deposition()`, `pg_soil_co2()`, `pg_calcite_solubility()`,
-`pg_calcite_front()`, and the opt-in processes `"leaching"`,
-`"biocycling"`, `"carbonates"`, `"decalcification"` and `"sodium"`.
+`pg_calcite_front()`, `pg_capillary_input()`, `pg_drainage_water_table()`,
+and the opt-in processes `"leaching"`, `"biocycling"`, `"carbonates"`,
+`"decalcification"`, `"sodium"` and `"capillary"`.
 
 As soils age, rain washes out the calcium, magnesium, potassium and sodium
 that weathering released, and hydrogen and aluminium take their place on
@@ -473,10 +474,43 @@ top decimetres, which keeps the carbonate near the surface. The model
 takes the calcite there 1-2 m too deep; soil evaporation in the water flux
 is the fix, left for later.
 
+# Salts from a shallow water table
+
+Where groundwater is near the surface, capillarity brings it up to the
+roots; the water leaves and its salts stay. The process `"capillary"` adds
+them. The upward flux falls with the depth of the water table $D$ (m):
+
+$$
+q = q_\mathrm{cap}\, e^{-D/z_\mathrm{cap}} \qquad [\mathrm{m\,yr^{-1}}].
+$$
+
+The water carries $c_\mathrm{gw}$ (20 molc m⁻³) of cations, half of them
+sodium by default ($f_\mathrm{gw}$), left in the layers above the water table
+where roots take up the water. Percolation carries them down again, so
+salts build up where the water table is shallow and the rain too little to
+wash them out. `pg_capillary_input()` gives what one step adds.
+
+```{r capillary, fig.cap = "Figure 7. Exchangeable sodium and pH of a valley floor (450 mm of rain, 15 °C) after 10 kyr, with the water table at three depths. A water table at 3 m leaves the soil as the rain makes it; at 1.5 m the salts reach the subsoil faster than they are washed out."}
+wt <- c(1.5, 2, 3)
+sim_w <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = 3), pg_grid(2, 0.1), years = 1e4, steps = 200,
+                     forcing = pg_forcing(temp = 15, perc = pg_percolation(450, 15), prec = 0.45, wt = wt, B = 3),
+                     processes = c(proc, "carbonates", "sodium", "capillary"))
+plot(sim_w, vars = c("esp_pct", "ph_h2o"), labels = paste("water table at", wt, "m"))
+```
+
+A water table that moves through the year is given month by month,
+`pg_forcing(wt_months = )`: the flux is the mean over the months, so a few
+wet months bring up more salt than the mean depth would. Where the water
+table was not measured, `pg_drainage_water_table()` gives a depth for each
+drainage class of the soil survey, a coarse reading of their descriptions.
+The defaults are orders of magnitude, and the example is an illustration:
+fitted on pedons of California, Oregon and Washington, the rise is much
+smaller (`design/design.md`, section 6.3).
+
 # Parameters of this vignette
 
 ```{r table, echo = FALSE}
 tab <- pg_param_table()
-knitr::kable(tab[tab$process %in% c("leaching", "biocycling", "acidity", "carbonates", "decalcification", "sodium"),
+knitr::kable(tab[tab$process %in% c("leaching", "biocycling", "acidity", "carbonates", "decalcification", "sodium", "capillary"),
                  c("name", "process", "default", "unit", "description")], row.names = FALSE)
 ```
