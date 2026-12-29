@@ -41,7 +41,9 @@ or from \code{\link[=pg_parent_clay]{pg_parent_clay()}}.}
 
 \item{vars}{Variables to predict.}
 
-\item{fixed}{Parameters known for each profile, as in \code{\link[=pg_fit_dpl]{pg_fit_dpl()}}.}
+\item{fixed}{Parameters known for each profile, as in \code{\link[=pg_fit_dpl]{pg_fit_dpl()}}; the
+carbon input \code{I_tot} from \code{\link[=pg_topsoil_input]{pg_topsoil_input()}} where a topsoil was
+sampled.}
 
 \item{initial_iron}{Iron oxides inherited from the parent material of each
 profile (as Fe, kg m-3), as \code{initial$iron} in \code{\link[=pg_fit_dpl]{pg_fit_dpl()}}; \code{NULL}

@@ -139,6 +139,7 @@ reference:
   - pg_fit_dpl
   - pg_predict_dpl
   - pg_parent_clay
+  - pg_topsoil_input
 - title: Classification and taxonomic trajectories
   contents:
   - pg_horizonate

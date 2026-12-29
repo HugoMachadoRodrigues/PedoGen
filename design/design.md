@@ -2965,6 +2965,22 @@ What it shows:
       older. The clay of new pedons does not need the faster weathering.
     - The grains tell the size of the weathering and not which pedons
       weathered more (rank correlation 0.06). No more weights are tried.
+40. **The carbon input between pedons** (2026-12-29; section 43;
+    `dev/sci_carbon_input.R`; no new fit).
+    - Most of the SOC error of a pedon is one factor of its profile: the
+      error above 30 cm carries over to that below with a slope of 0.79
+      (0.65 to 0.93), in the forest too.
+    - The plough, the litter, the national forests and the MLRA do not tell
+      it; the climate did not either (items 27 and 28).
+    - A measured topsoil does: the input set from it takes the error below
+      30 cm from 0.824 to 0.744 (forest 0.769 without the sample, 0.684 with
+      it). The decay set from it does less (0.775).
+    - `pg_topsoil_input()` does it for a new profile: the log input has a
+      prior N(log of that of the fit, `input_sd`^2) and each horizon an error
+      `sigma`, one Gauss-Newton estimate by profile as in
+      `pg_parent_clay()`. With `sigma` / `input_sd` chosen on the other
+      folds 0.752; the first horizon alone 0.784.
+    - The model spreads a larger input less deep than the soils do.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3857,3 +3873,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
 - 2026-12-29 — The reference stays after the fits with the grains at ten
   times the weight (section 6.3 item 39). They are the ones to read for the
   rate of weathering; the `kw` of the reference is about twice too high.
+- 2026-12-29 — The regional fits keep one carbon input for all pedons
+  (section 6.3 item 40): no factor at hand tells how it differs. A measured
+  topsoil sets it for a profile (`pg_topsoil_input()`, `sigma` 0.5 and
+  `input_sd` 0.7).

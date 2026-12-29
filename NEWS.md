@@ -5,6 +5,10 @@
   `pg_fit_dpl()`: a witness of the weathering that does not depend on the
   clay. Only the change within a profile is fitted, so that the parent
   material does not have to be known.
+* New function `pg_topsoil_input()`: the carbon input of a new profile from
+  its measured topsoil, for `fixed = list(I_tot = )` of `pg_predict_dpl()`. On
+  KSSL pedons left out of the fits, a sampled topsoil takes the error of the
+  carbon below 30 cm from 0.82 to 0.75 (RMSLE).
 
 # PedoGen 0.2.0
 
