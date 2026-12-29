@@ -164,3 +164,57 @@ test_that("sorption hysteresis is differentiable and slows the bomb carbon of th
   expect_true(all(gain(0.9) < gain(0)))
   expect_true(all(gain(0.9) > 0))
 })
+
+test_that("with n_min the carbon held by the clay follows the input", {
+  skip_if_no_torch()
+  g <- pg_grid(2, 0.1)
+  pr <- c("carbon", "weathering", "bioturbation", "radiocarbon")
+  run <- function(input, ...) {
+    pg_simulate(pg_params(I_tot = input, f_doc = 0.03, f_min = 0.2, q_min = 0.008, k_min = 5e-5, x_min = 0.9, ...),
+                g, years = 2e4, steps = 40, forcing = pg_forcing(year = 1900), processes = pr)
+  }
+  pools <- c("Cf", "Cs", "Cd", "Cm")
+  base <- run(0.3)
+  # at the reference input nothing changes, whatever the power
+  same <- run(0.3, n_min = 1)
+  for (v in c(pools, "Rm")) expect_equal(num(same$state[[v]]), num(base$state[[v]]), tolerance = 1e-12, info = v)
+  # a nearly full clay takes up little of twice the input; with n_min = 1
+  # every pool is in proportion to it, and the age of the carbon the same
+  full <- run(0.6)
+  expect_lt(max(num(full$state$Cm / base$state$Cm)[1:10]), 1.2)
+  twice <- run(0.6, n_min = 1)
+  for (v in pools) expect_equal(num(twice$state[[v]]), 2 * num(base$state[[v]]), tolerance = 1e-9, info = v)
+  expect_equal(num(pg_radiocarbon(twice)), num(pg_radiocarbon(base)), tolerance = 1e-9)
+  # a power between them, and another reference
+  half <- num(run(0.6, n_min = 0.5)$state$Cm)
+  expect_true(all(half > num(full$state$Cm) & half < num(twice$state$Cm)))
+  expect_equal(num(run(0.6, n_min = 1, I_ref = 0.6)$state$Cm), num(full$state$Cm), tolerance = 1e-12)
+  # carbon conserved
+  expect_lt(abs(num(twice$input - pg_stock(twice) - twice$respired - twice$doc_leached)), 1e-8)
+  # one input per profile, and a gradient in the power and in the input
+  p <- pg_params(I_tot = c(0.15, 0.6), f_min = 0.2, q_min = 0.008, n_min = 1, B = 2)
+  for (nm in c("I_tot", "n_min")) p[[nm]]$requires_grad_(TRUE)
+  s <- pg_simulate(p, g, years = 5000, steps = 10, processes = "carbon")
+  s$state$Cm$sum()$backward()
+  expect_true(all(is.finite(num(p$n_min$grad)) & num(p$n_min$grad) != 0))
+  # a smaller input than the reference makes the capacity smaller, a larger one larger
+  expect_equal(sign(num(p$n_min$grad)), c(-1, 1))
+  expect_true(all(num(p$I_tot$grad) > 0))
+})
+
+test_that("a land use changes the input and not the capacity of the clay", {
+  skip_if_no_torch()
+  g <- pg_grid(1, 0.1)
+  uses <- list(native = pg_land_use("native"), less = pg_land_use("native", input = 0.3))
+  fork <- function(n) {
+    p <- pg_params(I_tot = 0.6, f_min = 0.2, q_min = 0.008, n_min = n)
+    pg_counterfactual(p, g, age = 5000, horizon = 50, land_use = uses, processes = c("carbon", "weathering"))
+  }
+  s <- fork(1)$sim$state$Cm
+  # what the clay holds falls no faster than its slow turnover
+  expect_gt(min(num(s[2, ] / s[1, ])), 0.8)
+  # and exactly as with the same capacity given by q_min
+  p <- pg_params(I_tot = 0.6, f_min = 0.2, q_min = 0.016)
+  same <- pg_counterfactual(p, g, age = 5000, horizon = 50, land_use = uses, processes = c("carbon", "weathering"))
+  expect_equal(num(s), num(same$sim$state$Cm), tolerance = 1e-10)
+})

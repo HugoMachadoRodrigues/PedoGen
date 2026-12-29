@@ -4392,3 +4392,216 @@ The error at one ratio (0.743) was read on the pedons it is scored on; with the 
 - **A topsoil sample is worth more than any map tried.** With it the model is ahead of the forest without it below 30 cm (0.744 against 0.769); the forest given the same sample has 0.684.
 - **Limits.** One factor by profile can also be the bulk density filled in, the laboratory or the year of sampling. The witnesses are coarse: a pedon without an O horizon may have had one that was not sampled.
 - **Decision.** The fits keep one input for all pedons. The input of a profile can be set from a measured topsoil with `pg_topsoil_input()`, which needs no new fit.
+
+## 44. Why the model carries little of a larger carbon input to depth
+
+With the input of a pedon found from its topsoil, the reference gives 0.49 of the change of the topsoil at 60-100 cm where the soils have 0.77 (section 43). `dev/sci_deep_input.R`; 2026-12-29; no full fit. The rules stand at the top of the script and in front of `refit`; the powers of the input, the rows by age, the slower decay and the bias of the refits came after the first results.
+
+**The weakness is not of the data** (`slope`): the noise of the topsoil taken away with one horizon as the instrument of the other (`instrument`), or allowed for as in section 43.
+
+```
+Error below for one unit of error above 30 cm
+              horizons        cm pedons instrument   low  high noise_allowed  low2 high2 model
+                   all   (30,60]   1240      0.953 0.815 1.120         0.997 0.859 1.167 0.753
+                   all  (60,100]   1234      0.740 0.590 0.896         0.774 0.624 0.932 0.488
+                   all (100,200]   1137      0.554 0.413 0.732         0.600 0.442 0.774 0.383
+          total carbon   (30,60]    403      1.038 0.824 1.238         1.094 0.874 1.361 0.829
+          total carbon  (60,100]    408      0.824 0.560 1.038         0.884 0.638 1.145 0.559
+          total carbon (100,200]    370      0.507 0.227 0.786         0.601 0.345 0.831 0.355
+         Walkley-Black   (30,60]    837      0.931 0.759 1.141         0.972 0.808 1.186 0.722
+         Walkley-Black  (60,100]    826      0.695 0.522 0.874         0.719 0.547 0.916 0.463
+         Walkley-Black (100,200]    767      0.536 0.351 0.724         0.559 0.378 0.791 0.405
+ OC of 0.15 % and more   (30,60]   1146      1.015 0.888 1.130         1.007 0.857 1.173 0.754
+ OC of 0.15 % and more  (60,100]   1016      0.735 0.600 0.874         0.756 0.608 0.934 0.488
+ OC of 0.15 % and more (100,200]    737      0.568 0.382 0.730         0.516 0.372 0.675 0.381
+```
+
+**Two parts do not follow the input** (`poolstable`): the carbon held by the clay, which is full (`q_min` 0.0059-0.0144 kg C per kg clay), and the carbon inherited from the parent material. The fast, slow and deep pools are in proportion to the input.
+
+```
+the fast, slow and deep pools are in proportion to the input: largest error of the log 8.9e-16 
+
+Share of the carbon by pool (mean over the horizons; f fast, s slow, d deep, i inherited, m held by the clay)
+             Cf    Cs    Cd    Ci    Cm
+(0,10]    0.134 0.706 0.012 0.043 0.104
+(10,30]   0.095 0.641 0.035 0.064 0.165
+(30,60]   0.048 0.447 0.076 0.125 0.303
+(60,100]  0.014 0.200 0.106 0.237 0.443
+(100,200] 0.002 0.042 0.106 0.381 0.469
+
+Response of each pool to the input (1: in proportion), median
+          Cf Cs Cd Ci    Cm
+(0,10]     1  1  1  0 0.001
+(10,30]    1  1  1  0 0.003
+(30,60]    1  1  1  0 0.018
+(60,100]   1  1  1  0 0.079
+(100,200]  1  1  1  0 0.297
+
+What is missing to the response of the whole, by pool (mean)
+          Cf Cs Cd    Ci    Cm whole
+(0,10]     0  0  0 0.043 0.104 0.147
+(10,30]    0  0  0 0.064 0.163 0.227
+(30,60]    0  0  0 0.125 0.288 0.413
+(60,100]   0  0  0 0.237 0.374 0.611
+(100,200]  0  0  0 0.381 0.298 0.679
+```
+
+**The laws** (`laws`): the same fits, with the clay-held carbon, the inherited carbon or both in proportion to the input of the pedon. At the input of the fit nothing changes.
+
+```
+Carbon below 30 cm of the held-out pedons, told their horizons above 30 cm; 7216 horizons; without them RMSLE 0.824 
+               law before after difference     low     high
+      clay follows  0.744 0.728   -0.01515 -0.0246 -0.00470
+ inherited follows  0.744 0.734   -0.00971 -0.0227  0.00697
+       both follow  0.744 0.733   -0.01037 -0.0293  0.01480
+
+by depth
+          not told as it is clay follows inherited follows both follow
+(30,60]      0.771    0.622        0.591             0.603       0.581
+(60,100]     0.803    0.724        0.708             0.713       0.716
+(100,200]    0.876    0.836        0.830             0.832       0.840
+
+bias by depth (measured less predicted, log)
+          not told as it is clay follows inherited follows both follow
+(30,60]     -0.102   -0.113       -0.104            -0.107      -0.092
+(60,100]    -0.042   -0.044       -0.056            -0.036      -0.033
+(100,200]   -0.064   -0.073       -0.084            -0.063      -0.060
+
+The clay-held carbon as a power of the input
+ power rmsle
+  0.00 0.744
+  0.25 0.736
+  0.50 0.731
+  0.75 0.729
+  1.00 0.728
+  1.25 0.729
+  1.50 0.732
+chosen on the other folds: 0.75 1 1 1 1 
+ before after difference     low     high
+  0.744 0.729    -0.0142 -0.0232 -0.00406
+
+by fold
+  not told as it is clay follows inherited follows both follow
+1    0.800    0.716        0.691             0.710       0.717
+2    0.765    0.687        0.677             0.676       0.681
+3    0.850    0.754        0.742             0.770       0.763
+4    0.796    0.740        0.720             0.723       0.714
+5    0.944    0.847        0.841             0.826       0.824
+```
+
+**The radiocarbon** (`radiocarbon`): change of the Delta-14C (per mil) for one unit of the log carbon, measured in the errors of the ISRaD profiles and in the model under each law.
+
+```
+                 cm horizons profiles sites measured    low  high as it is clay follows inherited follows both follow slower decay
+           (30,200]      276       64    30    -20.7  -61.9  81.3    233.3     2.66e+01             184.5    4.18e-15        122.2
+             (0,30]      155       74    31      1.5  -23.0  30.3     60.4     1.47e+01              42.9    2.82e-14        -33.0
+            (30,60]       96       59    29    -16.2  -41.9  49.3    130.8     2.58e+01              87.2    2.58e-14         48.2
+           (60,200]      180       58    29    -22.5  -77.7  96.2    287.9     2.70e+01             236.4   -7.35e-15        161.6
+     (30,200] dated      208       36    11    -42.1  -92.9 101.0    250.9     9.56e+00             233.2    2.37e-14        119.1
+ (30,200] to 30 kyr      109       39    26     40.3   10.4  78.6    166.0     6.73e+01              42.6   -2.35e-14        104.7
+     (30,200] older      167       25     9    -68.3 -146.2 122.6    277.1     1.04e-04             277.1    2.22e-14        133.5
+```
+
+**Can the fits find it?** (`refit`, `refittable`): twelve carbon parameters fitted again on the training pedons and the radiocarbon profiles, all else held, 120 steps; with one input for all (`same`), and with an input for each pedon (`own`; `own50` from a capacity of 0.05 kg C per kg clay).
+
+```
+Carbon below 30 cm, told the horizons above 30 cm, against `same`
+          fit before after difference     low     high
+    reference  0.748 0.744   -0.00416 -0.0074 -0.00129
+ clay follows  0.748 0.728   -0.01931 -0.0293 -0.00897
+         same  0.748 0.748    0.00000  0.0000  0.00000
+          own  0.748 0.742   -0.00585 -0.0229  0.01305
+        own50  0.748 0.741   -0.00687 -0.0245  0.00997
+          reference clay follows  same   own own50
+(30,60]       0.622        0.591 0.625 0.576 0.575
+(60,100]      0.724        0.708 0.731 0.732 0.729
+(100,200]     0.836        0.830 0.839 0.851 0.851
+
+Carbon of all horizons, not told, against `same`
+          fit before after difference      low    high
+    reference    0.8 0.800  -0.000509 -0.00276 0.00169
+ clay follows    0.8 0.800  -0.000509 -0.00276 0.00169
+         same    0.8 0.800   0.000000  0.00000 0.00000
+          own    0.8 0.833   0.033385  0.01035 0.05776
+        own50    0.8 0.825   0.025421  0.00141 0.05038
+
+not told: bias by depth (measured less predicted, log), and RMSLE without it
+     reference clay follows   same    own  own50
+[1,]     0.025        0.025  0.037 -0.087 -0.082
+[2,]    -0.119       -0.119 -0.113 -0.107 -0.125
+[3,]    -0.102       -0.102 -0.096 -0.063 -0.090
+[4,]    -0.041       -0.041 -0.030 -0.078 -0.088
+[5,]    -0.061       -0.061 -0.053 -0.006 -0.046
+   reference clay follows         same          own        own50 
+       0.796        0.796        0.797        0.830        0.821 
+mean of the log input found for the training pedons:  0.000 -0.023 -0.045 
+
+The radiocarbon profiles: Delta-14C (per mil) and log carbon; and the slope of section 4 of the rules
+   fit fold rmse    bias rmse_deep bias_deep   soc
+  same    1  133  -0.581       159     20.12 0.739
+  same    2  129  -0.745       153     21.22 0.742
+  same    3  105  -6.736       123     -4.13 0.740
+  same    4  129 -13.746       155     -3.71 0.729
+  same    5  118 -13.695       137     -7.62 0.734
+   own    1  147  34.971       176     72.33 0.449
+   own    2  144  41.285       173     78.47 0.451
+   own    3  114  13.502       130     36.89 0.435
+   own    4  138  17.801       160     48.13 0.438
+   own    5  142   9.941       159     40.39 0.447
+ own50    1  164  51.794       196    104.09 0.454
+ own50    2  155  48.297       183     97.67 0.455
+ own50    3  129  41.704       153     73.26 0.441
+ own50    4  155  49.240       186     95.26 0.435
+ own50    5  150  32.147       173     72.15 0.449
+
+Parameters: the reference, and each fit (medians over the folds)
+           reference     same      own    own50
+ks          1.01e-02 9.92e-03 1.31e-02 0.014700
+c_inh       8.40e+00 9.20e+00 6.19e+00 5.900000
+lambda      1.73e-01 1.80e-01 9.83e-02 0.096500
+f_doc       8.84e-03 9.77e-03 1.10e-02 0.017500
+lambda_doc  1.18e+00 1.00e+00 8.68e-01 0.984000
+k_doc       4.68e-03 1.17e-02 6.46e-04 0.001240
+k_inh       3.69e-04 3.88e-04 5.20e-04 0.000568
+f14_inh     9.84e-01 9.91e-01 8.28e-01 0.919000
+f_min       2.23e-01 3.70e-01 4.37e-02 0.117000
+q_min       8.54e-03 8.47e-03 4.25e-03 0.014600
+k_min       5.36e-05 8.08e-05 3.18e-05 0.000209
+x_min       9.75e-01 9.97e-01 9.99e-01 0.967000
+
+capacity of the clay by fold:
+0.0068 0.0056 0.011 0.0085 0.014
+0.0025 0.002 0.015 0.0042 0.0082
+0.014 0.011 0.017 0.015 0.016
+
+sd of the log input found for the training pedons: 0.00 0.72 0.78 
+
+Response of the carbon to the input, median by depth
+      same   own own50
+[1,] 0.907 0.970 0.909
+[2,] 0.854 0.946 0.851
+[3,] 0.647 0.910 0.793
+[4,] 0.384 0.897 0.818
+[5,] 0.273 0.871 0.824
+```
+
+**In the package** (`package`, `packagetable`): `pg_topsoil_input()` and `pg_predict_dpl()` at their defaults, with one capacity and with `n_min` = 1.
+
+```
+ before after difference     low     high
+  0.744 0.728    -0.0154 -0.0249 -0.00503
+          one capacity n_min = 1
+(30,60]          0.622     0.591
+(60,100]         0.724     0.708
+(100,200]        0.836     0.830
+```
+
+**Reading**
+- **The first rule holds: the weakness is there** with the instrument (0.74, 0.59 to 0.90, at 60-100 cm; model 0.49), in both methods of the carbon and without the lowest values.
+- **The clay is the first cause and the inherited carbon the second.** The clay-held carbon is 61 % of what is missing at 60-100 cm and 44 % at 100-200 cm, where the inherited carbon is 56 %. Over the two depths together it passes the rule of one half by little.
+- **The clay-held carbon that follows the input passes both rules.** The carbon below 30 cm of the pedons told their topsoil goes from 0.744 to 0.728 (-0.025 to -0.005), better in every fold. The power of the input chosen on the other folds is 1 in four of them and 0.75 in one. The inherited carbon that follows it gains nothing firm.
+- **The radiocarbon rejects the full clay.** Where there is more deep carbon than expected, a full clay makes it much younger (+233 per mil by unit of log carbon); measured -21 (-62 to 81), with the clay following +27. The dated profiles alone say the same (-42, -93 to 101, against +251). A slower decay of the slow pool as the cause of the carbon would give +122, outside too.
+- **Carbon in proportion to what is supplied is a linear partition, not a filled capacity.** One input for all pedons cannot tell the two apart, so the fits took the capacity that gives the mean profile.
+- **The third rule fails: the fits do not find it with an input for each pedon.** The response at 60-100 cm goes to 0.82-0.90, now above the measured one, but the carbon told the topsoil is level (-0.006, -0.023 to 0.013), that of the pedons not told is worse (0.800 to 0.833), and so is the Delta-14C (123 to 137 per mil in the mean of the folds; 151 from the larger capacity). It is not a wrong level: without the bias by depth 0.830 remains. The free inputs take up errors of the pedon that are not input, and the depth of the input shrinks from 0.18 to 0.10 m.
+- **Limits.** The law was tried on top of the fits, not in them. The errors of the radiocarbon are those of profiles in training, from 30 sites. Without a topsoil sample the law changes nothing.
+- **Decision.** No full fits with an input for each pedon. The clay-held carbon in proportion to the input is the law to use where the input of a pedon differs from that of the fit. It is in the package as the parameter `n_min`, off by default.

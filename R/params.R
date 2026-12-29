@@ -155,6 +155,8 @@
   list("q_min", "carbon", "log", 0.05, "kg C kg-1", "Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away"),
   list("k_min", "carbon", "log", 1e-5, "yr-1", "Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr)"),
   list("x_min", "carbon", "logit", 0, "-", "Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay"),
+  list("n_min", "carbon", "log", 0, "-", "Power of the carbon input on the capacity of the clay, q_min (I_tot / I_ref)^n_min; 1: the held carbon is in proportion to the input; 0: one capacity whatever the input"),
+  list("I_ref", "carbon", "log", 0.3, "kg C m-2 yr-1", "Carbon input at which the capacity of the clay is q_min (with n_min)"),
   list("fi_par", "fine_clay", "logit", 0.35, "-", "Share of fine clay (below 0.2 micrometres) in the clay of the parent material"),
   list("fi_new", "fine_clay", "logit", 0.35, "-", "Share of fine clay in the clay formed by weathering"),
   list("r_kd", "fine_clay", "logit", 0.25, "-", "Mobility of the coarse clay relative to that of the fine clay (kd)"),

@@ -136,7 +136,8 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
 #'
 #' @param use Preset: `"native"` (no change), `"cropland"` (annual crops,
 #'   ploughed) or `"pasture"` (grazed grassland).
-#' @param input Multiplier of the carbon input (`I_tot`).
+#' @param input Multiplier of the carbon input (`I_tot`). The clay keeps the
+#'   capacity for carbon the soil formed with (`n_min`).
 #' @param input_depth Multiplier of the depth of the carbon input
 #'   (`lambda`).
 #' @param decay Multiplier of the decay rates of both carbon pools (`kf`,
@@ -296,6 +297,9 @@ pg_counterfactual <- function(params, grid, age, land_use = list(
   rep_b <- function(x) if (x$dim() == 2L) x$`repeat`(c(L, 1L)) else x$`repeat`(L)
   p2 <- structure(lapply(params, rep_b), class = class(params))
   p2$I_tot <- p2$I_tot * per_use("input")
+  # the clay keeps the capacity the soil formed with (n_min): that it follows
+  # the input was found between soils, not within one as its input changes
+  if (!is.null(p2$I_ref)) p2$I_ref <- p2$I_ref * per_use("input")
   p2$lambda <- p2$lambda * per_use("input_depth")
   p2$kf <- p2$kf * per_use("decay")
   p2$ks <- p2$ks * per_use("decay")

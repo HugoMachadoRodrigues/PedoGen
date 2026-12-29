@@ -24,7 +24,8 @@ pg_land_use(
 \item{use}{Preset: \code{"native"} (no change), \code{"cropland"} (annual crops,
 ploughed) or \code{"pasture"} (grazed grassland).}
 
-\item{input}{Multiplier of the carbon input (\code{I_tot}).}
+\item{input}{Multiplier of the carbon input (\code{I_tot}). The clay keeps the
+capacity for carbon the soil formed with (\code{n_min}).}
 
 \item{input_depth}{Multiplier of the depth of the carbon input
 (\code{lambda}).}

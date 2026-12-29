@@ -35,7 +35,8 @@ frame with one row per profile, columns as in the fit.}
 
 \item{fixed}{Parameters known for each profile, as in \code{\link[=pg_fit_dpl]{pg_fit_dpl()}}; the
 carbon input \code{I_tot} from \code{\link[=pg_topsoil_input]{pg_topsoil_input()}} where a topsoil was
-sampled.}
+sampled, with \code{n_min = 1} for a clay whose carbon follows it (\code{I_ref} is
+then the input of the fit unless given).}
 
 \item{sigma}{Standard deviation of the log clay of a horizon around the
 simulated one. It says how closely the start follows the horizons given.

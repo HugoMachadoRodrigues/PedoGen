@@ -61,3 +61,30 @@ test_that("pg_topsoil_input refuses a fit it cannot use", {
   expect_error(call(m, sigma = 0), "positive")
   expect_error(call(m, input_sd = NA), "positive")
 })
+
+test_that("a clay that follows the input gives the subsoil its part of a larger one", {
+  skip_if_no_torch()
+  g <- pg_grid(1, 0.1)
+  start <- pg_params(I_tot = 0.4, f_doc = 0.03, f_min = 0.2, q_min = 0.008)
+  obs <- data.frame(profile = rep(1:2, each = 3), top = c(0, 20, 60), bottom = c(20, 60, 100), soc = 5)
+  cov <- data.frame(temp = c(8, 14))
+  f <- pg_forcing(temp = cov$temp, B = 2)
+  m <- pg_fit_dpl(obs, g, age = c(1e4, 1e4), site = 1:2, covariates = cov, learn = "ks", forcing = f, start = start,
+                  processes = c("carbon", "weathering"), initial = list(clay = 200, primary = 300), steps = 20, iter = 1, verbose = FALSE)
+  say <- function(fixed = NULL) {
+    pg_predict_dpl(m, obs, g, age = c(1e4, 1e4), covariates = cov, initial_clay = 200, forcing = f, vars = "soc", fixed = fixed)$pred_soc
+  }
+  base <- say()
+  # the reference is the input of the fit, not the default of the parameter
+  expect_equal(say(list(n_min = 1)), base, tolerance = 1e-10)
+  expect_equal(say(list(n_min = 1, I_tot = 0.8)), 2 * base, tolerance = 1e-8)
+  expect_false(isTRUE(all.equal(say(list(n_min = 1, I_ref = 0.8)), base)))
+  full <- say(list(I_tot = 0.8))
+  expect_true(all(full < 2 * base))
+  # the input found from a topsoil in proportion to it is the true one
+  top <- obs[obs$top == 0, ]
+  top$soc <- 2 * base[obs$top == 0]
+  input <- pg_topsoil_input(m, top, g, age = c(1e4, 1e4), covariates = cov, initial_clay = 200, forcing = f,
+                            fixed = list(n_min = 1), sigma = 0.01, input_sd = 2)
+  expect_equal(input, c(0.8, 0.8), tolerance = 1e-3)
+})

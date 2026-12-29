@@ -307,7 +307,9 @@ The clay holds the first carbon it meets until it fills; then new carbon
 displaces the old, which keeps the held carbon young. With `x_min` above 0
 that share of the carbon meeting occupied sites is turned away instead
 (sorption hysteresis): the stocks stay the same and the held carbon gets
-older. Within the fast and slow pools, `f_lit` puts a share of the input on
+older. With `n_min` = 1 the capacity follows the carbon input (`I_tot` over
+`I_ref`): a soil with twice the input then holds twice the carbon on the same
+clay, where a full clay would hold no more. Within the fast and slow pools, `f_lit` puts a share of the input on
 the surface as litter, `kz` slows the decay with depth and `b_clay` slows
 that of the slow pool in clayey layers.
 

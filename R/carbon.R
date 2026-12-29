@@ -94,6 +94,11 @@ carbon_depth_factor <- function(p, grid) {
 #' turned away instead of displacing what is held (sorption hysteresis):
 #' the carbon is the same, but what is held leaves faster than by its decay
 #' only at `(1 - x_min) M / Q`, and its radiocarbon is older.
+#' With `n_min` above 0 the capacity follows the carbon input,
+#' `Q = q_min clay (I_tot / I_ref)^n_min`: with 1, a soil with twice the input
+#' holds twice the carbon on the same clay, as in a linear partition between
+#' the clay and the dissolved carbon, where a clay of one capacity, once full,
+#' holds no more.
 #'
 #' With `operator`, bioturbation mixes the pools while they decay: each layer
 #' also exchanges carbon with its neighbours, and the two are solved together
@@ -283,10 +288,13 @@ pg_carbon_operator <- function(p, grid, dt, depth = NULL, pools = c("Cf", "Cs"))
 # sites is turned away instead: the carbon is the same, but what is held is
 # displaced at `r14` = k_min + (1 - x_min) supply / capacity, the rate its
 # radiocarbon follows, and only the supply not turned away brings new
-# carbon (see mineral_occupied()).
+# carbon (see mineral_occupied()). With n_min the capacity follows the carbon
+# input: supply and capacity then grow together and the turnover is the same.
 mineral_rates <- function(p, decomposed, clay, dt) {
   supply <- p$f_min$unsqueeze(2) * decomposed / dt
-  capacity <- (p$q_min$unsqueeze(2) * clay)$clamp(min = 1e-12)
+  capacity <- p$q_min$unsqueeze(2) * clay
+  if (uses(p$n_min)) capacity <- capacity * (p$I_tot / p$I_ref)$pow(p$n_min)$unsqueeze(2)
+  capacity <- capacity$clamp(min = 1e-12)
   out <- list(supply = supply, capacity = capacity, r = p$k_min$unsqueeze(2) + supply / capacity)
   out$r14 <- out$r
   if (uses(p$x_min)) {

@@ -304,7 +304,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #' @param vars Variables to predict.
 #' @param fixed Parameters known for each profile, as in [pg_fit_dpl()]; the
 #'   carbon input `I_tot` from [pg_topsoil_input()] where a topsoil was
-#'   sampled.
+#'   sampled, with `n_min = 1` for a clay whose carbon follows it (`I_ref` is
+#'   then the input of the fit unless given).
 #' @param initial_iron Iron oxides inherited from the parent material of each
 #'   profile (as Fe, kg m-3), as `initial$iron` in [pg_fit_dpl()]; `NULL`
 #'   for none.
@@ -329,6 +330,10 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
                            vars = c("soc", "clay"), fixed = NULL, initial_iron = NULL) {
   B <- length(age)
   dpl_check_fixed(fixed, model$learn, model$shared, B)
+  # the capacity of the clay is that of the fit at the input of the fit
+  if (!is.null(fixed$n_min) && is.null(fixed$I_ref) && !any(c("I_tot", "I_ref") %in% c(model$learn, model$shared))) {
+    fixed$I_ref <- model$start$I_tot
+  }
   X <- as.matrix(covariates)
   if (nrow(X) == 1L && B > 1L) X <- X[rep(1L, B), , drop = FALSE]
   Xt <- dpl_tensor(sweep(sweep(X, 2, model$centre), 2, model$scale, "/"))
@@ -426,6 +431,12 @@ pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fi
 #' one value per profile. An input is the simplest reading of such an error and
 #' not a measurement of it: the bulk density or the laboratory can also raise
 #' the carbon of a whole profile.
+#'
+#' Where the fit has carbon held by the clay (`f_min`), its capacity came from
+#' soils that were all given one input, and a full clay takes up nothing of a
+#' larger one: the subsoil then follows the topsoil too little. With
+#' `fixed = list(n_min = 1)`, here and in [pg_predict_dpl()], the capacity
+#' follows the input of the profile.
 #'
 #' @inheritParams pg_predict_dpl
 #' @param obs Horizons that inform the estimate, with `soc` (kg m-3);
