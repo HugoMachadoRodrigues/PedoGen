@@ -165,6 +165,15 @@
 #            (process slow_minerals), held: 650 kg m-3 and the rate of the
 #            loss of sodium from the dated soils not left out by the fold
 #            (after dev/sci_clay_ceiling.R minerals) (2026-12-28)
+#            or _cm14xtgw: _cm14xtg with the grains counted (weatherable over
+#            resistant) in the pedons of uniform sediment of the training
+#            folds, as profiles of their own beside the training pedons, with
+#            neither carbon nor clay: only their change within the pedon is
+#            fitted, at a quarter of their spread, as the clay is
+#            (after dev/sci_parent_minerals.R grains) (2026-12-29)
+#            or _cm14xtgwh: _cm14xtgw with the grains at ten times that
+#            weight, so that they hold (h) the weathering and the clay is
+#            left to tell the stock of minerals (2026-12-29)
 #            or _chemcap: _chemnal with salts brought up from the water
 #            table (process capillary; the water table from the drainage
 #            class, pg_drainage_water_table()), the groundwater salts c_gw
@@ -173,7 +182,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 fold <- args[1]
 model <- args[2]
-base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|cm14xtgrp|cm14xtgrpf|cm14xtg2|cm14xtgm|cm14xtgs|dated|chemgw|chemwt)$", "", model)
+base_model <- sub("_(itot|chem|chemdep|chemfe|chemph|chemna|chemnal|chemcap|lam|cz|czs|cl|full|geo|clf|cd|cd14|cdz14|ci14|ci14f|ci14d|cj14|cm14|cm14k|cm14x|cm14h|cm14xh|cm14xs|cm14xt|cm14xsg|cm14xtg|cm14xtc|cm14xtgc|cm14xtgu|cm14xtgl|cm14xtgr|cm14xtgrp|cm14xtgrpf|cm14xtg2|cm14xtgm|cm14xtgs|cm14xtgw|cm14xtgwh|dated|chemgw|chemwt)$", "", model)
 # with the clay of the parent material estimated, a fit is otherwise that
 # of the name without the c
 latent_clay <- grepl("_cm14xtg?c$", model)
@@ -191,6 +200,11 @@ if (held_primary) kind <- sub("p$", "", kind)
 slow_minerals <- grepl("_cm14xtgs$", kind)
 marine_out <- grepl("_cm14xtg[ms]$", kind)
 if (marine_out) kind <- sub("[ms]$", "", kind)
+# the grains counted, as a witness of the weathering
+grains_hold <- grepl("_cm14xtgwh$", kind)
+if (grains_hold) kind <- sub("h$", "", kind)
+grains <- grepl("_cm14xtgw$", kind)
+if (grains) kind <- sub("w$", "", kind)
 # fine and coarse clay
 two_clays <- grepl("_cm14xtg2$", kind)
 if (two_clays) kind <- sub("2$", "", kind)
@@ -344,6 +358,14 @@ if (two_clays) {
   SIGMA$fine_clay_pct <- SETTINGS$sigma
 }
 
+if (grains) {
+  GR <- readRDS("dev/output/m5r_grains.rds")
+  VARS <- c(VARS, "weatherable")
+  # the clay has sigma 0.15 where its error is about 0.6: a quarter of it, as
+  # for the grains, so that each counts in proportion to its own error
+  SIGMA$weatherable <- GR$sd / 4 / if (grains_hold) sqrt(10) else 1
+}
+
 if (slow_minerals) {
   PROCESSES <- c(PROCESSES, "slow_minerals")
   r <- readRDS("dev/output/m5r_minerals.rds")$rate
@@ -447,11 +469,13 @@ if (cd14) {
   RC$pedons$age_group <- paste0("pm: ", RC$pedons$pm_group)
   tr$pedons$year <- NA_real_
   tr$obs$d14c <- NA_real_
+  if (grains) tr$obs$weatherable <- NA_real_
   # adds the profiles `use` of a source to the training set, numbered after
   # those already there
   join <- function(tr, pedons, obs, use) {
     obs <- obs[obs$profile %in% which(use), ]
     if (two_clays) obs$fine_clay_pct <- NA_real_
+    if (grains && is.null(obs$weatherable)) obs$weatherable <- NA_real_
     obs$profile <- match(obs$profile, which(use)) + nrow(tr$pedons)
     list(pedons = rbind(tr$pedons[, c(cols, "year")], pedons[use, c(cols, "year")]),
          obs = rbind(tr$obs[, c("profile", "top", "bottom", VARS)], obs[, c("profile", "top", "bottom", VARS)]))
@@ -465,6 +489,16 @@ if (cd14) {
     CT$obs$d14c <- NA_real_
     co <- CT$obs[!CT$obs$twice, ]
     tr <- join(tr, CT$pedons, co, seq_len(nrow(CT$pedons)) %in% co$profile & !CT$pedons$chrono %in% out_sites)
+  }
+  if (grains) {
+    pg <- d$pedons
+    pg$year <- NA_real_
+    og <- GR$obs
+    names(og)[names(og) == "i"] <- "profile"
+    og$soc <- og$clay <- og$d14c <- NA_real_
+    use <- seq_len(nrow(pg)) %in% og$profile & !pg$fold %in% suppressWarnings(as.integer(fold))
+    message("grains of ", sum(use), " pedons, sigma ", format(SIGMA$weatherable, digits = 3))
+    tr <- join(tr, pg, og, use)
   }
   age_prior <- tr$pedons$age_prior
   age_sd <- tr$pedons$age_sd_log
@@ -543,7 +577,7 @@ if (length(test_i)) {
   predict_test <- function(age) {
     pg_predict_dpl(fit, te$obs, GRID, age = age, covariates = covariates_of(te$pedons),
                    initial_clay = parent_clay(te$pedons, te$obs, age, fixed_of(te$pedons)),
-                   forcing = forcing_of(te$pedons), vars = setdiff(VARS, "d14c"), fixed = fixed_of(te$pedons),
+                   forcing = forcing_of(te$pedons), vars = setdiff(VARS, c("d14c", "weatherable")), fixed = fixed_of(te$pedons),
                    initial_iron = if (fe) te$pedons$iron0)
   }
   out$pred <- predict_test(te_age * age_factor(te$pedons$age_group))

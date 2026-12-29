@@ -232,6 +232,18 @@ independent and can go in parallel.
      on the marine terraces of Santa Cruz and Mattole. `predict <fold>` in
      parallel, then `table`; `why <fold>` (1, 3 and 4), then `whytable`, for what the
      new fits changed.
+   - `m5r_minerals_download.R` (needs the network), then
+     `sci_parent_minerals.R <part>` (after the `linear_cm14xtg`,
+     `linear_cm14xtgc` and `linear_cm14xtgs` fits and the geologic maps):
+     whether the minerals of the parent material set the clay formed.
+     `formed <fold>` in parallel, then `rock`, `counts` and `minerals`;
+     `left <fold>` in parallel, then `loss` (each a minute or less);
+     `grains` for the fits `linear_cm14xtgw`.
+   - `sci_grains_fit.R <part>` (after the `linear_cm14xtgw` fits): the grains
+     as a witness of the weathering in the fits. `predict <fold>` in
+     parallel, then `table`; `slower <fold>` in parallel, then `slowertable`;
+     with `PG_GRAINS=wh`, `predict` and `table` for the `linear_cm14xtgwh`
+     fits; `where` after both (each a minute or less).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

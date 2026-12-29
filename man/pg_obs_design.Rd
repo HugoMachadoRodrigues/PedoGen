@@ -16,7 +16,11 @@ Delta-14C of the organic carbon, per mil; \code{NA} allowed; values at or
 below 0, or for \code{d14c} at or below -1000, are treated as missing, since
 errors are on the log scale, of \code{1 + d14c / 1000} for \code{d14c};
 \code{fine_clay_pct}, fine clay, \% of the clay, with errors on the log odds:
-values at or above 100 are treated as missing too). \code{bs} and \code{ph} need
+values at or above 100 are treated as missing too; \code{weatherable}, the
+weatherable over the resistant grains, a ratio in any unit: only its
+changes within a profile are compared with those of the primary
+minerals, so that the parent material, a factor of the profile, does not
+matter, and a profile with one value says nothing). \code{bs} and \code{ph} need
 the exchangeable bases of the simulation (processes \code{"leaching"} or
 \code{"biocycling"}), \code{iron} its iron oxides (process \code{"iron_oxides"}), \code{esp}
 its exchangeable sodium (process \code{"sodium"}), \code{d14c} its radiocarbon

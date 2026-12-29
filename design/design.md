@@ -625,6 +625,18 @@ years and keep half their sodium for 60 to 150 kyr (section 6.3 item 35).
 - `primary` (horizons, observations) and the mineral mass count both stocks;
   `primary_slow` is the slow one.
 
+### 4.4.8 The grains as a witness of the weathering
+
+Counts of the sand or coarse silt give the weatherable over the resistant
+grains, observed as `weatherable`. Resistant grains stay, so the log of the
+ratio follows that of the primary minerals (both stocks), plus a constant of
+the profile, its parent material, which is not known. The errors of a profile
+are therefore taken less their mean: the sum of their squares is that with the
+best constant, the likelihood under a flat prior on it. What is left is the
+change with depth. It tells the weathering rate times the age; it tells
+neither the stock nor the yield, and a profile with one value says nothing.
+The sediment must be uniform with depth, which the silt-to-sand ratio shows.
+
 ### 4.5 Base-cation leaching (M6)
 
 State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
@@ -2917,6 +2929,42 @@ What it shows:
       four sites (0.691) and harms the terraces (0.777), whose clay is level
       from 90 to 226 kyr at Santa Cruz. One slow stock for every soil is not
       supported.
+37. **The minerals of the parent material, counted** (2026-12-29; section 40;
+    `dev/sci_parent_minerals.R`). The grains of 437 KSSL pedons were counted
+    and the total elements of 120 measured. No new fit.
+    - A stock that follows the weatherable silt and sand of the pedon does
+      not predict its clay: the power is -0.24 to 0.00 where 1 is in
+      proportion, and the error goes from 0.593 to 0.598. The rock of the
+      geologic map gives 1.1 %, not firm off the glacial soils and not in
+      the order of the minerals.
+    - On uniform sediment the weatherable grains fell by 0.05 in log (-0.07
+      to 0.16) from the deepest to the shallowest horizon; the reference has
+      0.33. If the loss falls with depth as in the model, its `kw` is at
+      least twice too high for the pedons, and may stand in for a start of
+      the clay that is not known (item 20).
+    - The loss of the grains is a witness of the weathering that does not
+      depend on the clay (item 38).
+38. **The grains in the fits: not the reference** (`_cm14xtgw`; 2026-12-29;
+    section 41; `dev/sci_grains_fit.R`; observation of section 4.4.8; the
+    test was set before the fits).
+    - The loss of the grains on the pedons left out goes from 0.33 to 0.24 in
+      log; measured 0.05 (-0.07 to 0.16). They do not hold the weathering
+      against the clay. Nothing else is lost, and the clay in time goes from
+      0.770 to 0.746.
+    - With nothing fitted again, half the rate and one and a half times the
+      stock agree with the grains, the pedons (0.555 against 0.559) and the
+      dated soils (0.702 against 0.746). The clay tells the product of the
+      two, the grains the rate. Read on the soils left out: a lead.
+39. **The weathering held by the grains: not the reference, by little**
+    (`_cm14xtgwh`, the grains at ten times the weight; 2026-12-29; section
+    42; the test was set before the fits).
+    - The loss of the grains goes to 0.18 where the measured one is at most
+      0.155. The clay and the SOC are level in space and in time (clay in
+      time 0.770 to 0.741, -0.079 to 0.030).
+    - `kw` falls by 46 to 75 %, the stock rises by 19 to 103 %, the ages get
+      older. The clay of new pedons does not need the faster weathering.
+    - The grains tell the size of the weathering and not which pedons
+      weathered more (rank correlation 0.06). No more weights are tried.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3797,3 +3845,15 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   state `Fi` that is part of `Cl` so that every other process reads the clay
   as before. In the regional fits it predicts the fine clay of new pedons
   but not the clay of the dated soils (section 6.3 item 33): not taken.
+- 2026-12-29 — No stock of primary minerals by parent material (section 6.3
+  item 37): the grains counted do not predict the clay. They show at most
+  half of the weathering of the reference, whose rates stay for predictions
+  and are not to be read as rates of weathering of the pedons.
+- 2026-12-29 — The grains counted are an observation of the fits
+  (`weatherable`, section 4.4.8), with the mean of each profile taken out.
+  The fits given them are not taken (section 6.3 item 38): the clay
+  outweighs them. The next fits hold the weathering rate with the grains and
+  leave the stock to the clay.
+- 2026-12-29 — The reference stays after the fits with the grains at ten
+  times the weight (section 6.3 item 39). They are the ones to read for the
+  rate of weathering; the `kw` of the reference is about twice too high.
