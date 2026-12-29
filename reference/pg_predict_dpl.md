@@ -72,7 +72,8 @@ pg_predict_dpl(
   [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md);
   the carbon input `I_tot` from
   [`pg_topsoil_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_topsoil_input.md)
-  where a topsoil was sampled.
+  where a topsoil was sampled, with `n_min = 1` for a clay whose carbon
+  follows it (`I_ref` is then the input of the fit unless given).
 
 - initial_iron:
 

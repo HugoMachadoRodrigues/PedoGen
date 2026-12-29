@@ -145,7 +145,12 @@ subsoil), turns over at about `k_min`: the old carbon of old soils. With
 `x_min` above 0, that share of the supply meeting occupied sites is
 turned away instead of displacing what is held (sorption hysteresis):
 the carbon is the same, but what is held leaves faster than by its decay
-only at `(1 - x_min) M / Q`, and its radiocarbon is older.
+only at `(1 - x_min) M / Q`, and its radiocarbon is older. With `n_min`
+above 0 the capacity follows the carbon input,
+`Q = q_min clay (I_tot / I_ref)^n_min`: with 1, a soil with twice the
+input holds twice the carbon on the same clay, as in a linear partition
+between the clay and the dissolved carbon, where a clay of one capacity,
+once full, holds no more.
 
 With `operator`, bioturbation mixes the pools while they decay: each
 layer also exchanges carbon with its neighbours, and the two are solved

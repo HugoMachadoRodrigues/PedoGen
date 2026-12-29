@@ -342,9 +342,12 @@ The clay holds the first carbon it meets until it fills; then new carbon
 displaces the old, which keeps the held carbon young. With `x_min` above
 0 that share of the carbon meeting occupied sites is turned away instead
 (sorption hysteresis): the stocks stay the same and the held carbon gets
-older. Within the fast and slow pools, `f_lit` puts a share of the input
-on the surface as litter, `kz` slows the decay with depth and `b_clay`
-slows that of the slow pool in clayey layers.
+older. With `n_min` = 1 the capacity follows the carbon input (`I_tot`
+over `I_ref`): a soil with twice the input then holds twice the carbon
+on the same clay, where a full clay would hold no more. Within the fast
+and slow pools, `f_lit` puts a share of the input on the surface as
+litter, `kz` slows the decay with depth and `b_clay` slows that of the
+slow pool in clayey layers.
 
 Stocks alone cannot tell a small input that stays long from a large one
 that leaves soon; the age of the carbon can. With the process
@@ -419,3 +422,5 @@ beside the carbon and the clay.
 | q_min | 0.05000 | kg C kg-1 | Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away |
 | k_min | 0.00001 | yr-1 | Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr) |
 | x_min | 0.00000 | \- | Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay |
+| n_min | 0.00000 | \- | Power of the carbon input on the capacity of the clay, q_min (I_tot / I_ref)^n_min; 1: the held carbon is in proportion to the input; 0: one capacity whatever the input |
+| I_ref | 0.30000 | kg C m-2 yr-1 | Carbon input at which the capacity of the clay is q_min (with n_min) |

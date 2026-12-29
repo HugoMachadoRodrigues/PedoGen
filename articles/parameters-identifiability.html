@@ -972,6 +972,25 @@ hysteresis): the same stocks, older held carbon; 0: full exchange; 1:
 what is held leaves only by its decay</td>
 </tr>
 <tr class="odd">
+<td align="left">n_min</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">0.00e+00</td>
+<td align="left">-</td>
+<td align="left">Power of the carbon input on the capacity of the clay,
+q_min (I_tot / I_ref)^n_min; 1: the held carbon is in proportion to the
+input; 0: one capacity whatever the input</td>
+</tr>
+<tr class="even">
+<td align="left">I_ref</td>
+<td align="left">carbon</td>
+<td align="left">log</td>
+<td align="right">3.00e-01</td>
+<td align="left">kg C m-2 yr-1</td>
+<td align="left">Carbon input at which the capacity of the clay is q_min
+(with n_min)</td>
+</tr>
+<tr class="odd">
 <td align="left">fi_par</td>
 <td align="left">fine_clay</td>
 <td align="left">logit</td>
@@ -1074,11 +1093,11 @@ set.</li>
 </tr>
 <tr class="odd">
 <td align="left">off</td>
-<td align="right">18</td>
+<td align="right">19</td>
 </tr>
 <tr class="even">
 <td align="left">order of magnitude</td>
-<td align="right">44</td>
+<td align="right">45</td>
 </tr>
 </tbody>
 </table>
@@ -2222,6 +2241,28 @@ profiles in design.md 6.3 item 15: 0.74 to 0.99 with ages fixed at their
 prior, 0.015 to 0.019 with latent ages.</td>
 <td align="left">old soils (carbon held by the clay, off by
 default)</td>
+</tr>
+<tr class="odd">
+<td align="left">n_min</td>
+<td align="left">carbon</td>
+<td align="right">0.00e+00</td>
+<td align="left">off</td>
+<td align="left">Default 0 (one capacity whatever the input, the model
+of the regional fits). Between the KSSL pedons left out of the fits, the
+carbon held by the clay follows the input with a power of 0.75 to 1
+(design.md 6.3 item 41); in a linear partition between the clay and the
+dissolved carbon it is 1.</td>
+<td align="left">soils whose carbon input differs from that of a fit
+(off by default)</td>
+</tr>
+<tr class="even">
+<td align="left">I_ref</td>
+<td align="left">carbon</td>
+<td align="right">3.00e-01</td>
+<td align="left">order of magnitude</td>
+<td align="left">The default of I_tot; for a fit, the carbon input of
+the fit, which pg_predict_dpl() takes by itself.</td>
+<td align="left">with n_min</td>
 </tr>
 <tr class="odd">
 <td align="left">fi_par</td>

@@ -35,7 +35,8 @@ pg_land_use(
 
 - input:
 
-  Multiplier of the carbon input (`I_tot`).
+  Multiplier of the carbon input (`I_tot`). The clay keeps the capacity
+  for carbon the soil formed with (`n_min`).
 
 - input_depth:
 

@@ -332,6 +332,13 @@ the KSSL pedons of the regional experiment below, left out of the fits,
 the horizons above 30 cm took the error of the carbon below 30 cm from
 0.82 to 0.75 (log), and the first horizon alone to 0.78. An input is the
 simplest reading of such an error, not a measurement of it.</p>
+<p>Where the fit has carbon held by the clay (<code>f_min</code>, as the
+regional one), add <code>n_min = 1</code> to <code>fixed</code> in both
+functions. The fit gave every soil the same input, so it could not tell
+a clay that is full from one with room, and a full clay takes up nothing
+of a larger input. With <code>n_min = 1</code> the capacity of the clay
+follows the input. On the same pedons this took the error below 30 cm
+from 0.74 to 0.73.</p>
 </div>
 <div class="section level2">
 <h2 id="real-data-five-usgs-chronosequences">Real data: five USGS chronosequences<a class="anchor" aria-label="anchor" href="#real-data-five-usgs-chronosequences"></a>
