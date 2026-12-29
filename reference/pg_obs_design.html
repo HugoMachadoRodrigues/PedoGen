@@ -17,7 +17,7 @@ the profile each horizon belongs to."><meta property="og:image" content="https:/
 
     <a class="navbar-brand me-2" href="../index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +94,11 @@ Delta-14C of the organic carbon, per mil; <code>NA</code> allowed; values at or
 below 0, or for <code>d14c</code> at or below -1000, are treated as missing, since
 errors are on the log scale, of <code>1 + d14c / 1000</code> for <code>d14c</code>;
 <code>fine_clay_pct</code>, fine clay, % of the clay, with errors on the log odds:
-values at or above 100 are treated as missing too). <code>bs</code> and <code>ph</code> need
+values at or above 100 are treated as missing too; <code>weatherable</code>, the
+weatherable over the resistant grains, a ratio in any unit: only its
+changes within a profile are compared with those of the primary
+minerals, so that the parent material, a factor of the profile, does not
+matter, and a profile with one value says nothing). <code>bs</code> and <code>ph</code> need
 the exchangeable bases of the simulation (processes <code>"leaching"</code> or
 <code>"biocycling"</code>), <code>iron</code> its iron oxides (process <code>"iron_oxides"</code>), <code>esp</code>
 its exchangeable sodium (process <code>"sodium"</code>), <code>d14c</code> its radiocarbon

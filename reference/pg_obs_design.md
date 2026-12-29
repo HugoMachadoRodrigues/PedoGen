@@ -25,9 +25,13 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
   treated as missing, since errors are on the log scale, of
   `1 + d14c / 1000` for `d14c`; `fine_clay_pct`, fine clay, % of the
   clay, with errors on the log odds: values at or above 100 are treated
-  as missing too). `bs` and `ph` need the exchangeable bases of the
-  simulation (processes `"leaching"` or `"biocycling"`), `iron` its iron
-  oxides (process `"iron_oxides"`), `esp` its exchangeable sodium
+  as missing too; `weatherable`, the weatherable over the resistant
+  grains, a ratio in any unit: only its changes within a profile are
+  compared with those of the primary minerals, so that the parent
+  material, a factor of the profile, does not matter, and a profile with
+  one value says nothing). `bs` and `ph` need the exchangeable bases of
+  the simulation (processes `"leaching"` or `"biocycling"`), `iron` its
+  iron oxides (process `"iron_oxides"`), `esp` its exchangeable sodium
   (process `"sodium"`), `d14c` its radiocarbon (process
   `"radiocarbon"`), `fine_clay_pct` its fine clay (process
   `"fine_clay"`).

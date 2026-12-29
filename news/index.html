@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PedoGen</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,6 +64,10 @@
       <small>Source: <a href="https://github.com/HugoMachadoRodrigues/PedoGen/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="pedogen-development-version">PedoGen (development version)<a class="anchor" aria-label="anchor" href="#pedogen-development-version"></a></h2>
+<ul><li>New observation <code>weatherable</code>, the weatherable over the resistant grains of the sand or silt, in <code><a href="../reference/pg_obs_design.html">pg_obs_design()</a></code>, <code><a href="../reference/pg_observe.html">pg_observe()</a></code>, <code><a href="../reference/pg_fit.html">pg_fit()</a></code> and <code><a href="../reference/pg_fit_dpl.html">pg_fit_dpl()</a></code>: a witness of the weathering that does not depend on the clay. Only the change within a profile is fitted, so that the parent material does not have to be known.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="pedogen-020">PedoGen 0.2.0<a class="anchor" aria-label="anchor" href="#pedogen-020"></a></h2>
 <p>Second release. The carbon model is new in depth and in time: a solution that does not depend on the length of the step, radiocarbon, and pools for dissolved, mineral-associated and inherited carbon. The clay can be split into fine and coarse, and the primary minerals into a bulk and a slow stock. Fits take more kinds of observation, ages known for some profiles and tied for others, and the clay each profile started from. Every new process and pool is off by default.</p>

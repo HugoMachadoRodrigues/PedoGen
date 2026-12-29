@@ -1,5 +1,18 @@
 # Changelog
 
+## PedoGen (development version)
+
+- New observation `weatherable`, the weatherable over the resistant
+  grains of the sand or silt, in
+  [`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md),
+  [`pg_observe()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md),
+  [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md)
+  and
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md):
+  a witness of the weathering that does not depend on the clay. Only the
+  change within a profile is fitted, so that the parent material does
+  not have to be known.
+
 ## PedoGen 0.2.0
 
 Second release. The carbon model is new in depth and in time: a solution
