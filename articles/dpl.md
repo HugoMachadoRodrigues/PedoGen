@@ -9,6 +9,7 @@ Functions covered:
 [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
 (with latent ages, `fit_age`, and latent parent material, `fit_clay`),
 [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md),
+[`pg_topsoil_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_topsoil_input.md),
 [`pg_parent_clay()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_parent_clay.md).
 
 Fitting one parameter set per site
@@ -144,6 +145,46 @@ The site rates implied by the learned function:
 |    4 |          17 | 0.00359 | 0.00359    |
 |    5 |          22 | 0.00485 | 0.00485    |
 |    6 |          26 | 0.00616 | 0.00617    |
+
+## A soil with a topsoil sample
+
+The factors do not tell all of the carbon of a soil. Where its topsoil
+has been sampled,
+[`pg_topsoil_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_topsoil_input.md)
+finds the carbon input with which the model comes near that sample, and
+the prediction below follows. Here the true soil, at 12 °C, gets twice
+the input of the fitted sites, and only its top 20 cm is known:
+
+\
+`profile`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``profile ``=`` ``1``, top ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``20``, ``50``)``, bottom ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``20``, ``50``, ``100``)``, soc ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``1``, ``1``)``)`\
+`f12`` ``<-`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``temp ``=`` ``12``)`\
+`s`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``ks ``=`` ``true_ks``(``12``)``, I_tot ``=`` ``0.6``)``, ``g``, years ``=`` ``1e4``, steps ``=`` ``20``, forcing ``=`` ``f12``)`\
+`true_soc`` ``<-`` ``num``(`[`pg_observe`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_observe.md)`(``s``, `[`pg_obs_design`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md)`(``profile``, ``g``)``)``$``soc``)`\
+`profile``$``soc`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``true_soc``[``1``]``, ``NA``, ``NA``)`\
+`input`` ``<-`` `[`pg_topsoil_input`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_topsoil_input.md)`(``m``, ``profile``, ``g``, age ``=`` ``1e4``, covariates ``=`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``temp ``=`` ``12``)``,`\
+`                          initial_clay ``=`` ``100``, forcing ``=`` ``f12``)`\
+`say`` ``<-`` ``function``(``fixed`` ``=`` ``NULL``)`` ``{`\
+`  `[`pg_predict_dpl`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md)`(``m``, ``profile``, ``g``, age ``=`` ``1e4``, covariates ``=`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``temp ``=`` ``12``)``, initial_clay ``=`` ``100``,`\
+`                 forcing ``=`` ``f12``, vars ``=`` ``"soc"``, fixed ``=`` ``fixed``)``$``pred_soc`\
+`}`\
+[`round`](https://rdrr.io/r/base/Round.html)`(``input``, ``2``)`\
+`#> [1] 0.47`\
+`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(`[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``depth ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"0-20"``, ``"20-50"``, ``"50-100"``)``, truth ``=`` ``true_soc``` , `factors alone`  ```=`` ``say``(``)``,`\
+``                         `with the topsoil`  ```=`` ``say``(`[`list`](https://rdrr.io/r/base/list.html)`(``I_tot ``=`` ``input``)``)``, check.names ``=`` ``FALSE``)``, digits ``=`` ``2``)`
+
+| depth  |  truth | factors alone | with the topsoil |
+|:-------|-------:|--------------:|-----------------:|
+| 0-20   | 112.19 |         56.06 |            88.75 |
+| 20-50  |  37.57 |         18.77 |            29.71 |
+| 50-100 |   2.63 |          1.32 |             2.08 |
+
+The input goes only part of the way to 0.6, because a horizon is not
+taken as exact: `sigma` is the error allowed for it and `input_sd` how
+much the input may differ between soils. On the KSSL pedons of the
+regional experiment below, left out of the fits, the horizons above 30
+cm took the error of the carbon below 30 cm from 0.82 to 0.75 (log), and
+the first horizon alone to 0.78. An input is the simplest reading of
+such an error, not a measurement of it.
 
 ## Real data: five USGS chronosequences
 

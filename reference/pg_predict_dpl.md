@@ -69,7 +69,10 @@ pg_predict_dpl(
 - fixed:
 
   Parameters known for each profile, as in
-  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md).
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md);
+  the carbon input `I_tot` from
+  [`pg_topsoil_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_topsoil_input.md)
+  where a topsoil was sampled.
 
 - initial_iron:
 

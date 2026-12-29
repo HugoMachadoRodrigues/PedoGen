@@ -294,6 +294,8 @@ Compare simulations with measured horizons and fit rates.
   : Predict profiles at new sites with a fitted dPL model
 - [`pg_parent_clay()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_parent_clay.md)
   : Clay of the parent material of new profiles
+- [`pg_topsoil_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_topsoil_input.md)
+  : Carbon input of new profiles from their measured carbon
 
 ## Classification and taxonomic trajectories
 
