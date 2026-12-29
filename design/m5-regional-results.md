@@ -4241,3 +4241,154 @@ Loss of the grains (log) in 123 pedons; measured mean -0.046 , median -0.128 ; R
 - The stock with the yield held at 0.5 is 378 to 690 kg m-3. With the 428 counted the yield would be 0.44 to 0.81, within what the weathering of feldspars to clay gives.
 - **Limits.** Those of section 41. The pedons left out have been read for both weights.
 - **Decision.** The reference stays `linear_cm14xtg` for predictions. No more weights are tried: that would be choosing until the test is passed. Where the rate of weathering is the question, the fits of this section are the ones to read, and the `kw` of the reference should be taken as about twice too high.
+
+## 43. Does the carbon input differ between pedons?
+
+The error of the SOC belongs to the pedon (section 30), and the fits give every pedon the same carbon input. An input that follows the climate gains nothing (sections 9 and 31); what the vegetation and the use of the land do to it had not been looked at. `dev/sci_carbon_input.R`; 2026-12-29; no new fit. The rules of `factor` and `witness` were written before the results; `carry` and `topsoil` came after them.
+
+**One factor by pedon** (`factor`). The error above 30 cm, taken as one factor for the whole profile, against the error below:
+
+```
+ model : RMSLE 0.799 ; without the mean error of each pedon (a bound) 0.491
+                     what value   low  high
+                    slope 0.611 0.529 0.684
+ slope, noise allowed for 0.786 0.654 0.933
+              correlation 0.580 0.526 0.630
+      cm before after difference     low    high
+  30-200  0.823 0.728    -0.0954 -0.1211 -0.0698
+   30-60  0.771 0.597    -0.1739 -0.2091 -0.1425
+  60-100  0.802 0.709    -0.0928 -0.1242 -0.0592
+ 100-200  0.876 0.825    -0.0514 -0.0817 -0.0215
+
+ forest : RMSLE 0.744 ; without the mean error of each pedon (a bound) 0.471
+                     what value   low  high
+                    slope 0.578 0.504 0.648
+ slope, noise allowed for 0.771 0.655 0.906
+              correlation 0.555 0.502 0.600
+      cm before after difference     low     high
+  30-200  0.769 0.690    -0.0788 -0.1019 -0.05839
+   30-60  0.710 0.561    -0.1482 -0.1719 -0.12399
+  60-100  0.740 0.659    -0.0810 -0.1050 -0.05697
+ 100-200  0.832 0.794    -0.0380 -0.0683 -0.00822
+```
+
+Set beside what the model does when only the input differs (`response`, `carry`):
+
+```
+Change of the log carbon by that of the log input: median, 5 and 95 % by depth (cm)
+            50%    5%   95%
+(0,10]    0.903 0.666 0.969
+(10,30]   0.849 0.504 0.954
+(30,60]   0.640 0.289 0.906
+(60,100]  0.400 0.208 0.758
+(100,200] 0.330 0.126 0.742
+
+        cm pedons measured   low  high input_in_the_model r_with_topsoil_CN
+   (30,60]   1602    0.997 0.859 1.167              0.753            0.0784
+  (60,100]   1587    0.774 0.624 0.932              0.488            0.0365
+ (100,200]   1480    0.600 0.442 0.774              0.383            0.0680
+```
+
+**What could tell it** (`witness`): a ploughed layer (557 pedons), litter sampled on top (196), a national forest (180) and the land resource area (MLRA; 36 areas, 1450 pedons).
+
+```
+1. One factor by profile, learned on the other folds, against a correction by depth alone (RMSLE of the held-out SOC)
+    of         witness before after difference       low     high
+ model        ploughed  0.799 0.800   0.000980 -2.33e-03 0.004126
+ model          litter  0.799 0.800   0.000606 -7.88e-04 0.001908
+ model national forest  0.799 0.799   0.000472 -2.51e-05 0.000903
+ model            MLRA  0.799 0.784  -0.015356 -4.43e-02 0.008849
+ model     first three  0.799 0.802   0.002766 -6.15e-04 0.005837
+ model             all  0.799 0.788  -0.011081 -4.15e-02 0.013766
+     of         witness before after difference      low     high
+ forest        ploughed  0.735 0.735  -4.39e-04 -0.00354 0.002459
+ forest          litter  0.735 0.735   7.61e-05 -0.00111 0.001301
+ forest national forest  0.735 0.735  -5.62e-06 -0.00051 0.000466
+ forest            MLRA  0.735 0.735   7.58e-05 -0.00756 0.008687
+ forest     first three  0.735 0.735   2.00e-04 -0.00279 0.003143
+ forest             all  0.735 0.735  -3.35e-04 -0.00815 0.007970
+
+Mean error of the pedons (log, less that by depth): with the witness and without
+         witness pedons    with   without     low  high
+        ploughed    557  0.0480 -0.018062 -0.0606 0.208
+          litter    196 -0.0774  0.014609 -0.2175 0.059
+ national_forest    180  0.0296  0.000766 -0.0986 0.159
+
+2. The witnesses among the predictors of the random forest
+without the witnesses, 3 predictors at each split and 4: 0.743 0.734
+         witness before after difference       low    high
+        ploughed  0.734 0.732  -0.001431 -4.21e-03 0.00131
+          litter  0.734 0.734   0.000635 -1.27e-03 0.00265
+ national forest  0.734 0.735   0.001655 -7.71e-06 0.00371
+            MLRA  0.734 0.734   0.000144 -9.52e-03 0.00949
+     first three  0.734 0.734   0.000759 -2.37e-03 0.00368
+             all  0.734 0.736   0.002231 -7.42e-03 0.01107
+
+C:N (not a predictor): the error against its log, by depth
+ depth horizons slope     r
+     6     1038 0.459 0.309
+    20     1177 0.380 0.252
+    44     1253 0.368 0.257
+    79     1016 0.448 0.361
+   136      985 0.479 0.411
+```
+
+**A measured topsoil** (`topsoil`). The input of each held-out pedon, or the decay of its slow carbon, or both, moved until the model has a share of the error above 30 cm; the share is learned on the other folds. The elevations are in metres.
+
+```
+Carbon below 30 cm of the held-out pedons (RMSLE), against the model without the topsoil; 7216 horizons
+             told before after difference     low    high
+            input  0.824 0.744    -0.0800 -0.1000 -0.0629
+            decay  0.824 0.775    -0.0486 -0.0619 -0.0347
+             both  0.824 0.740    -0.0836 -0.1026 -0.0661
+ forest, not told  0.824 0.769    -0.0547 -0.0857 -0.0271
+     forest, told  0.824 0.684    -0.1399 -0.1702 -0.1135
+share of the topsoil error taken, input : 0.75 0.75 1 1 1
+share of the topsoil error taken, decay : 0.75 0.75 1 0.75 0.75
+share of the topsoil error taken, both : 1 1 1 1 1
+by depth
+          model input decay  both forest forest_told
+(30,60]   0.771 0.597 0.644 0.590  0.710       0.579
+(60,100]  0.803 0.722 0.759 0.720  0.740       0.662
+(100,200] 0.876 0.852 0.871 0.848  0.832       0.768
+```
+
+**In the package** (`package`): `pg_topsoil_input()` finds the most probable input of a profile, with a prior of sd `input_sd` on its log and an error `sigma` of the log carbon of each horizon. Only their ratio matters for what it finds.
+
+```
+Told the above 30 cm : carbon below 30 cm (RMSLE); 7216 horizons
+ sigma / input_sd rmsle
+             0.35 0.745
+             0.70 0.743
+             1.00 0.756
+             1.50 0.775
+             2.50 0.798
+chosen on the other folds: 0.7 0.7 0.35 0.7 0.35
+ before after difference     low    high
+  0.824 0.752    -0.0716 -0.0893 -0.0573
+input found at the defaults of the package (kg C m-2 yr-1), 5, 25, 50, 75, 95 %: 0.11 0.22 0.3 0.41 0.73
+
+Told the first horizon : carbon below 30 cm (RMSLE); 7216 horizons
+ sigma / input_sd rmsle
+             0.35 0.781
+             0.70 0.780
+             1.00 0.787
+             1.50 0.798
+             2.50 0.812
+chosen on the other folds: 0.7 0.35 0.7 0.7 0.35
+ before after difference     low    high
+  0.824 0.784    -0.0401 -0.0573 -0.0234
+input found at the defaults of the package (kg C m-2 yr-1), 5, 25, 50, 75, 95 %: 0.15 0.25 0.32 0.41 0.71
+```
+
+The error at one ratio (0.743) was read on the pedons it is scored on; with the ratio chosen on the other folds it is 0.752. Folds 3 and 5 do best at 0.7 and the others at 0.35, so that each gets the choice of the others. The defaults are 0.5 and 0.7, a ratio of 0.71.
+
+**Reading**
+- **The first rule holds: most of the error of a pedon is one factor of its profile.** The slope of the error below 30 cm on that above is 0.79 (0.65 to 0.93). The forest has the same (0.77), so this is what the factors do not tell, not a fault of the model.
+- **It looks more like the input than the decay.** The input moved by the topsoil takes the error below 30 cm from 0.824 to 0.744, the decay to 0.775. The two together (0.740) add little.
+- **The second rule fails: none of the witnesses tells the factor.** The plough, the litter and the forest change the error by less than 0.003. The MLRA takes off 0.015 with an interval that reaches zero, and nothing in the forest. The C:N ratio follows the error only in its own sample, where the carbon is in both; that of the topsoil does not tell the error below (r 0.04 to 0.08).
+- **A gain that was not one.** At the default of ranger the forest with three witnesses seemed better by 0.009. It draws 4 predictors at each split from 16 predictors on and 3 below; at 4 for all the gain is gone. The baseline forest would have 0.734 instead of 0.743 with 4.
+- **The model spreads a larger input less deep than the soils do.** At 60-100 cm it gives 0.49 of the change of the topsoil, the soils 0.77 (0.62 to 0.93); at 100-200 cm 0.38 against 0.60 (0.44 to 0.77). Its deep and clay-held carbon follow the input too little.
+- **A topsoil sample is worth more than any map tried.** With it the model is ahead of the forest without it below 30 cm (0.744 against 0.769); the forest given the same sample has 0.684.
+- **Limits.** One factor by profile can also be the bulk density filled in, the laboratory or the year of sampling. The witnesses are coarse: a pedon without an O horizon may have had one that was not sampled.
+- **Decision.** The fits keep one input for all pedons. The input of a profile can be set from a measured topsoil with `pg_topsoil_input()`, which needs no new fit.

@@ -36,7 +36,7 @@ pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 ```
 
 Functions covered: `pg_fit_dpl()` (with latent ages, `fit_age`, and latent parent
-material, `fit_clay`), `pg_predict_dpl()`, `pg_parent_clay()`.
+material, `fit_clay`), `pg_predict_dpl()`, `pg_topsoil_input()`, `pg_parent_clay()`.
 
 Fitting one parameter set per site (`vignette("inversion")`) cannot predict
 a site that was not fitted. Differentiable parameter learning (dPL; Tsai et
@@ -145,6 +145,38 @@ knitr::kable(data.frame(site = seq_len(S), temperature = temps,
                         learned_ks = sprintf("%.3g", est$ks[match(seq_len(S), est$site)])),
              row.names = FALSE)
 ```
+
+# A soil with a topsoil sample
+
+The factors do not tell all of the carbon of a soil. Where its topsoil has
+been sampled, `pg_topsoil_input()` finds the carbon input with which the model
+comes near that sample, and the prediction below follows. Here the true soil,
+at 12 °C, gets twice the input of the fitted sites, and only its top 20 cm is
+known:
+
+```{r topsoil}
+profile <- data.frame(profile = 1, top = c(0, 20, 50), bottom = c(20, 50, 100), soc = c(1, 1, 1))
+f12 <- pg_forcing(temp = 12)
+s <- pg_simulate(pg_params(ks = true_ks(12), I_tot = 0.6), g, years = 1e4, steps = 20, forcing = f12)
+true_soc <- num(pg_observe(s, pg_obs_design(profile, g))$soc)
+profile$soc <- c(true_soc[1], NA, NA)
+input <- pg_topsoil_input(m, profile, g, age = 1e4, covariates = data.frame(temp = 12),
+                          initial_clay = 100, forcing = f12)
+say <- function(fixed = NULL) {
+  pg_predict_dpl(m, profile, g, age = 1e4, covariates = data.frame(temp = 12), initial_clay = 100,
+                 forcing = f12, vars = "soc", fixed = fixed)$pred_soc
+}
+round(input, 2)
+knitr::kable(data.frame(depth = c("0-20", "20-50", "50-100"), truth = true_soc, `factors alone` = say(),
+                        `with the topsoil` = say(list(I_tot = input)), check.names = FALSE), digits = 2)
+```
+
+The input goes only part of the way to 0.6, because a horizon is not taken as
+exact: `sigma` is the error allowed for it and `input_sd` how much the input
+may differ between soils. On the KSSL pedons of the regional experiment below,
+left out of the fits, the horizons above 30 cm took the error of the carbon
+below 30 cm from 0.82 to 0.75 (log), and the first horizon alone to 0.78. An
+input is the simplest reading of such an error, not a measurement of it.
 
 # Real data: five USGS chronosequences
 

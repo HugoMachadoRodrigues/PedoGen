@@ -244,6 +244,11 @@ independent and can go in parallel.
      parallel, then `table`; `slower <fold>` in parallel, then `slowertable`;
      with `PG_GRAINS=wh`, `predict` and `table` for the `linear_cm14xtgwh`
      fits; `where` after both (each a minute or less).
+   - `sci_carbon_input.R <part>`: does the carbon input differ between
+     pedons? `data`, then `response`, `factor` and `witness` in parallel,
+     then `carry` (each a minute or less); `topsoil <fold>` in parallel (five
+     minutes), then `topsoiltable`; `package <fold>` in parallel (four
+     minutes), then `packagetable`, for `pg_topsoil_input()`.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

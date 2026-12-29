@@ -302,7 +302,9 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #'   or from [pg_parent_clay()].
 #' @param forcing A [pg_forcing()] list for the profiles.
 #' @param vars Variables to predict.
-#' @param fixed Parameters known for each profile, as in [pg_fit_dpl()].
+#' @param fixed Parameters known for each profile, as in [pg_fit_dpl()]; the
+#'   carbon input `I_tot` from [pg_topsoil_input()] where a topsoil was
+#'   sampled.
 #' @param initial_iron Iron oxides inherited from the parent material of each
 #'   profile (as Fe, kg m-3), as `initial$iron` in [pg_fit_dpl()]; `NULL`
 #'   for none.
@@ -399,39 +401,84 @@ pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fi
   prior <- log(reference) + as.numeric(torch::as_array(dpl_clay_mean(net, Xt)$cpu()))
   obs <- obs[!is.na(obs$clay) & obs$clay > 0, ]
   if (!nrow(obs)) return(exp(prior))
-  id <- factor(obs$profile, seq_len(B))
-  by_profile <- function(x) {
-    out <- as.numeric(tapply(x, id, sum))
-    ifelse(is.na(out), 0, out)
-  }
   # log misfit of each horizon at the log initial clay `y`
   miss <- function(y) {
     p <- pg_predict_dpl(model, obs, grid, age = age, covariates = X, initial_clay = exp(y), forcing = forcing,
                         vars = "clay", fixed = fixed)$pred_clay
     log(p) - log(obs$clay)
   }
-  loss <- function(y, r) by_profile(r^2) / sigma^2 + ((y - prior) / model$clay_sd)^2
-  y <- prior
-  r <- miss(y)
-  best <- loss(y, r)
-  damp <- rep(1, B) # halved in a profile whose step made its loss worse
-  h <- 0.05
-  for (i in seq_len(iter)) {
-    J <- (miss(y + h) - r) / h
-    step <- -(by_profile(J * r) / sigma^2 + (y - prior) / model$clay_sd^2) /
-      (by_profile(J^2) / sigma^2 + 1 / model$clay_sd^2)
-    if (max(abs(step)) < 1e-3) break
-    y_new <- y + damp * pmin(pmax(step, -2), 2)
-    r_new <- miss(y_new)
-    l <- loss(y_new, r_new)
-    better <- is.finite(l) & l <= best
-    y[better] <- y_new[better]
-    best[better] <- l[better]
-    j <- better[obs$profile]
-    r[j] <- r_new[j]
-    damp <- ifelse(better, 1, damp / 2)
+  exp(dpl_profile_value(miss, prior, model$clay_sd, sigma, obs$profile, iter))
+}
+
+#' Carbon input of new profiles from their measured carbon
+#'
+#' The regional factors of a [pg_fit_dpl()] fit do not tell all of the carbon
+#' of a soil: much of what they miss is common to the whole profile, as an
+#' input that differs from soil to soil would make it. Given the carbon of some
+#' horizons of a profile, a topsoil sample as a rule, this is the most probable
+#' carbon input of the profile, with which [pg_predict_dpl()] predicts the
+#' horizons below.
+#'
+#' The input has a log-normal prior around that of the fit, with sd `input_sd`,
+#' and each horizon a log-normal error `sigma`. With `n` horizons, about
+#' `input_sd^2 / (input_sd^2 + sigma^2 / n)` of their mean error is given to the
+#' input and the rest is taken as noise. The estimate is by Gauss-Newton steps,
+#' one value per profile. An input is the simplest reading of such an error and
+#' not a measurement of it: the bulk density or the laboratory can also raise
+#' the carbon of a whole profile.
+#'
+#' @inheritParams pg_predict_dpl
+#' @param obs Horizons that inform the estimate, with `soc` (kg m-3);
+#'   `profile` indexes `age`. A profile without carbon keeps the input of the
+#'   fit.
+#' @param fixed Parameters known for each profile, as in [pg_fit_dpl()]. An
+#'   `I_tot` given here is the centre of the prior instead of that of the fit.
+#' @param sigma Standard deviation of the log carbon of a horizon around the
+#'   simulated one.
+#' @param input_sd Prior standard deviation of the log input.
+#' @param iter Steps.
+#' @return The carbon input of each profile (kg C m-2 yr-1), for
+#'   `fixed = list(I_tot = )` of [pg_predict_dpl()].
+#' @export
+#' @examplesIf torch::torch_is_installed()
+#' g <- pg_grid(1, 0.1)
+#' ages <- c(2000, 8000)
+#' cov <- data.frame(temp = c(20, 5))
+#' f <- pg_forcing(temp = cov$temp, B = 2)
+#' sim <- pg_simulate(pg_params(B = 2), g, years = ages, steps = 20, forcing = f)
+#' h <- pg_as_horizons(sim, spc = FALSE)
+#' obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top,
+#'                   bottom = h$bottom, soc = h$soc)
+#' m <- pg_fit_dpl(obs, g, age = ages, site = 1:2, covariates = cov, learn = "ks", forcing = f,
+#'                 steps = 20, iter = 10)
+#' # a new soil at 12 degrees, sampled to 20 cm
+#' new <- data.frame(profile = 1, top = c(0, 20, 50), bottom = c(20, 50, 100), soc = c(40, NA, NA))
+#' forcing <- pg_forcing(temp = 12)
+#' input <- pg_topsoil_input(m, new, g, age = 5000, covariates = data.frame(temp = 12),
+#'                           initial_clay = 100, forcing = forcing)
+#' pg_predict_dpl(m, new, g, age = 5000, covariates = data.frame(temp = 12), initial_clay = 100,
+#'                forcing = forcing, vars = "soc", fixed = list(I_tot = input))
+pg_topsoil_input <- function(model, obs, grid, age, covariates, initial_clay, forcing = NULL, fixed = NULL,
+                             sigma = 0.5, input_sd = 0.7, iter = 10) {
+  if ("I_tot" %in% c(model$learn, model$shared)) {
+    stop("`model` learned its carbon input (`I_tot`): it cannot be set by profile.", call. = FALSE)
   }
-  exp(y)
+  if (!"carbon" %in% model$processes) stop("`model` does not simulate the carbon.", call. = FALSE)
+  if (!all(is.finite(c(sigma, input_sd))) || sigma <= 0 || input_sd <= 0) {
+    stop("`sigma` and `input_sd` must be positive.", call. = FALSE)
+  }
+  B <- length(age)
+  prior <- log(rep_len(if (is.null(fixed$I_tot)) model$start$I_tot else as.numeric(fixed$I_tot), B))
+  obs <- obs[!is.na(obs$soc) & obs$soc > 0, ]
+  if (!nrow(obs)) return(exp(prior))
+  # log misfit of each horizon at the log input `y`
+  miss <- function(y) {
+    fixed$I_tot <- exp(y)
+    p <- pg_predict_dpl(model, obs, grid, age = age, covariates = covariates, initial_clay = initial_clay,
+                        forcing = forcing, vars = "soc", fixed = fixed)$pred_soc
+    log(p) - log(obs$soc)
+  }
+  exp(dpl_profile_value(miss, prior, input_sd, sigma, obs$profile, iter))
 }
 
 #' @export
@@ -446,6 +493,40 @@ print.pg_dpl <- function(x, ...) {
 }
 
 # ---- internals --------------------------------------------------------------
+
+# Most probable value of one unknown per profile, by damped Gauss-Newton steps:
+# prior N(`prior`, `prior_sd`), and an error N(0, `sigma`) of the horizons,
+# whose misfit at `y` (one value per profile) is `miss(y)`.
+dpl_profile_value <- function(miss, prior, prior_sd, sigma, profile, iter) {
+  B <- length(prior)
+  id <- factor(profile, seq_len(B))
+  by_profile <- function(x) {
+    out <- as.numeric(tapply(x, id, sum))
+    ifelse(is.na(out), 0, out)
+  }
+  loss <- function(y, r) by_profile(r^2) / sigma^2 + ((y - prior) / prior_sd)^2
+  y <- prior
+  r <- miss(y)
+  best <- loss(y, r)
+  damp <- rep(1, B) # halved in a profile whose step made its loss worse
+  h <- 0.05
+  for (i in seq_len(iter)) {
+    J <- (miss(y + h) - r) / h
+    step <- -(by_profile(J * r) / sigma^2 + (y - prior) / prior_sd^2) /
+      (by_profile(J^2) / sigma^2 + 1 / prior_sd^2)
+    if (max(abs(step)) < 1e-3) break
+    y_new <- y + damp * pmin(pmax(step, -2), 2)
+    r_new <- miss(y_new)
+    l <- loss(y_new, r_new)
+    better <- is.finite(l) & l <= best
+    y[better] <- y_new[better]
+    best[better] <- l[better]
+    j <- better[profile]
+    r[j] <- r_new[j]
+    damp <- ifelse(better, 1, damp / 2)
+  }
+  y
+}
 
 # Copy R data into a new float64 tensor (never share R memory: the R object
 # may be garbage-collected while the tensor is alive).
