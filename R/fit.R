@@ -1,4 +1,4 @@
-.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron", "esp", "d14c", "fine_clay_pct")
+.pg_vars <- c("soc", "clay", "primary", "bs", "ph", "iron", "esp", "d14c", "fine_clay_pct", "weatherable")
 
 # Scale of the errors: log for every variable; log(1 + d14c / 1000), the
 # log of the fraction modern (minus the radiocarbon age / 8267 yr), for
@@ -11,11 +11,25 @@ obs_scale <- function(v, x) {
   )
 }
 
+# `r` less its mean over each profile, for a variable known up to a factor of
+# the profile: the sum of the squares is then that of the residuals with the
+# best factor (its likelihood with a flat prior on the log factor). `profile`:
+# the profile of each value.
+centre_by_profile <- function(r, profile) {
+  if (!length(profile)) return(r)
+  k <- match(profile, unique(profile))
+  M <- matrix(0, max(k), length(k))
+  M[cbind(k, seq_along(k))] <- 1 / tabulate(k)[k]
+  r - new_tensor(M, dtype = r$dtype, device = r$device)$matmul(r)[k]
+}
+
 state_var <- function(state, var) {
   switch(var,
     soc = soc_of(state),
     clay = state$Cl,
     primary = primary_of(state),
+    # up to a factor of the profile, see centre_by_profile()
+    weatherable = primary_of(state),
     iron = state$Fo,
     stop("Unknown variable: ", var, call. = FALSE)
   )
@@ -36,7 +50,11 @@ state_var <- function(state, var) {
 #'   below 0, or for `d14c` at or below -1000, are treated as missing, since
 #'   errors are on the log scale, of `1 + d14c / 1000` for `d14c`;
 #'   `fine_clay_pct`, fine clay, % of the clay, with errors on the log odds:
-#'   values at or above 100 are treated as missing too). `bs` and `ph` need
+#'   values at or above 100 are treated as missing too; `weatherable`, the
+#'   weatherable over the resistant grains, a ratio in any unit: only its
+#'   changes within a profile are compared with those of the primary
+#'   minerals, so that the parent material, a factor of the profile, does not
+#'   matter, and a profile with one value says nothing). `bs` and `ph` need
 #'   the exchangeable bases of the simulation (processes `"leaching"` or
 #'   `"biocycling"`), `iron` its iron oxides (process `"iron_oxides"`), `esp`
 #'   its exchangeable sodium (process `"sodium"`), `d14c` its radiocarbon
@@ -156,7 +174,7 @@ log_residuals <- function(pred, design, sigma) {
     obs <- design$values[[v]]
     ok <- !torch::torch_isnan(obs)
     r <- (obs_scale(v, pred[[v]][ok]) - obs_scale(v, obs[ok])) / sigma[[v]]
-    r
+    if (v == "weatherable") centre_by_profile(r, design$profile[as.logical(torch::as_array(ok$cpu()))]) else r
   })
   torch::torch_cat(out)
 }
@@ -391,7 +409,10 @@ pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
   sim <- pg_simulate(p, grid, years = torch::torch_exp(log_age), steps = steps,
                      forcing = forcing, processes = processes)
   pred <- pg_observe(sim, design, vars)
-  y <- torch::torch_cat(lapply(names(pred), function(v) obs_scale(v, pred[[v]])))
+  y <- torch::torch_cat(lapply(names(pred), function(v) {
+    r <- obs_scale(v, pred[[v]])
+    if (v == "weatherable") centre_by_profile(r, design$profile) else r
+  }))
 
   col_names <- c(which, if (include_age) sprintf("log_age[%d]", seq_len(B)))
   J <- matrix(0, y$numel(), length(col_names), dimnames = list(NULL, col_names))

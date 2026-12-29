@@ -3909,3 +3909,335 @@ The marine terraces: mean clay of the horizons with clay (kg m-3), measured and 
 - **The marine terraces weigh on the reference.** Without them the bulk stock of fold 3 goes from 340 to 481 kg m-3, that of fold 4 from 334 to 365, and the four sites from 0.770 to 0.743 (Merced 0.812 to 0.720, Ventura 0.500 to 0.481). They ask for less clay than the four sites do.
 - **Limits.** Sixteen profiles at two sites, 14 of them with clay, four at Santa Cruz; the interval at Mattole is 0.31 wide. Their clay has now been read, so they cannot be an unseen test again. Only one set of held values was fitted.
 - **Decision.** The reference stays `linear_cm14xtg`. `slow_minerals` stays in the package, off by default, for soils whose minerals are known.
+
+## 40. The minerals of the parent material, counted
+
+Sections 38 and 39 left a question: does the parent material set how much clay a soil can form? The KSSL laboratory counted the grains of 437 of the regional pedons and measured the total elements of 120, tables that the snapshot used until now does not have. `dev/m5r_minerals_download.R` (USDA Soil Data Access, 2026-12-29) and `dev/sci_parent_minerals.R`, no new fit. The pedons are held out, started by layer, at the rates of `linear_cm14xtg`.
+
+Weathering, movement and mixing are linear in the minerals, so a stock `f` times that of the fit gives the clay of the fit plus `f - 1` times the clay formed. Every `f` is chosen on the other folds.
+
+**By the rock of the geologic map** (`rock`; the test was set before the errors were seen by rock: better than one factor for all, the interval below zero, by 1 % or more):
+
+```
+Clay of the held-out pedons (RMSLE), against one factor for all; the row `by rock` is the test
+                           stock rmsle difference       low      high per_cent
+                       reference 0.559    0.00594 -0.006889  0.019147    1.075
+                      one factor 0.553    0.00000  0.000000  0.000000    0.000
+                         by rock 0.547   -0.00627 -0.011891 -0.000816   -1.134
+ by parent material of the pedon 0.557    0.00429  0.000201  0.008909    0.776
+                         by both 0.550   -0.00252 -0.008783  0.004020   -0.455
+
+By rock: the factor from all the folds, the clay formed over that predicted, and the mean log error of the reference
+                     pedons horizons factor formed error rmsle
+alluvium and other      643     4258   0.73   0.30  0.04 0.579
+andesite to rhyolite    115      660   0.53   0.26  0.12 0.609
+eolian                   66      480   0.53   0.31  0.06 0.604
+felsic plutonic         134      767   0.57   0.30  0.11 0.548
+glacial                  90      529   0.32   0.44  0.30 0.791
+mafic                   220     1352   0.89   0.20  0.04 0.490
+mudstone and slate      147      881   0.91   0.20 -0.01 0.438
+sandstone               263     1624   1.12   0.25 -0.05 0.490
+
+Not part of the test: factors by landform, and by rock on top of them (against the landform alone)
+                stock rmsle difference      low    high per_cent
+            reference 0.559   0.006305 -0.00589 0.01939   1.1412
+           one factor 0.553   0.000363 -0.00727 0.00754   0.0657
+          by landform 0.552   0.000000  0.00000 0.00000   0.0000
+ by landform and rock 0.552  -0.000237 -0.00611 0.00595  -0.0430
+
+Not part of the test: the pedons off the glacial units
+      stock rmsle difference      low    high per_cent
+  reference 0.544   0.000215 -0.01214 0.01308   0.0395
+ one factor 0.544   0.000000  0.00000 0.00000   0.0000
+    by rock 0.539  -0.004100 -0.00921 0.00136  -0.7543
+
+A stock fitted to each pedon itself (a bound): RMSLE 0.471; factor, quantiles 5, 25, 50, 75, 95 %: 0.54 0.85 0.98 1.14 1.69
+```
+
+The test is passed, by 1.1 %, but the gain is not firm and does not look like the minerals. Off the glacial units it is 0.8 % and its interval reaches above zero. On top of factors by landform, which give nothing by themselves (0.1 %), the rock adds nothing either (0.552). And the order is not that of the minerals: the sandstones ask for more stock than the granites. A stock fitted to each pedon itself would give 0.471, the most that any measure of it could.
+
+**What was counted** (`counts`): the share of the grains of coarse silt or sand that can weather. It tells the materials apart: 73 % on granitic rocks, 38 % on sandstone, 35 % on the marine terraces. Between pedons its sd is 21, and the median range within a pedon is 7.
+
+```
+1415 horizons of 437 pedons; 84 horizons not placed on the prepared depths, 158 shifted
+by fold: 99 122 70 74 72
+
+Weatherable grains (%) of the deepest horizon counted
+                     pedons 10% 50% 90%
+alluvium and other      156  30  49  83
+andesite to rhyolite     24  35  54  91
+eolian                    5  41  43  61
+felsic plutonic          31  30  73  92
+glacial                  12  35  49  66
+mafic                    56  21  44  82
+mudstone and slate       63  16  43  79
+sandstone                90  18  38  68
+               pedons 10% 50% 90%
+alluvial fan       27  31  55  81
+dune                4  24  52  64
+fan remnant         9  41  55  76
+flood plain        42  38  58  82
+glacial            10  17  60  83
+hillslope         168  19  43  85
+lake plain          1  45  45  45
+marine terrace     10   5  35  53
+other              25  33  55  87
+plateau             2  54  58  63
+pm: alluvial       11  28  42  82
+pm: eolian          4  30  41  52
+pm: glacial         1  25  25  25
+pm: residual       11  32  43  80
+pm: unknown        39  21  47  78
+pm: volcanic        4  55  71  93
+terrace            69  31  45  75
+
+Top of the deepest horizon counted (cm), quantiles: 0 51 80 118 290
+Silt and sand of the deepest horizon (kg m-3), quantiles: 162 680 937 1181 1652
+Weatherable silt and sand of the deepest horizon (kg m-3), quantiles: 0 252 428 625 1338 ; mean 469
+Its median, 95 % bootstrap over the blocks: 362 472
+```
+
+**The test of the stock** (`minerals`), set after reading the counts and before comparing them with any clay error. The stock of a pedon is the weatherable share of its deepest horizon counted times its silt and sand; the model gets a stock c x^g. It is supported if the clay is better than with c alone (interval below zero, 1 % or more) and g is above zero in every fold; in proportion to the minerals, g is 1.
+
+```
+Clay of the held-out pedons (RMSLE); x the weatherable silt and sand (kg m-3). `c x^g` against `one factor` is the test
+
+437 pedons, 2751 horizons; c by fold 0.74 0.77 0.97 0.83 0.83; g by fold -0.24 0 -0.04 -0.06 -0.07
+      stock rmsle difference      low    high per_cent
+  reference 0.586   -0.00643 -0.02094 0.00786   -1.085
+ one factor 0.593    0.00000  0.00000 0.00000    0.000
+      c x^g 0.598    0.00559 -0.00205 0.01671    0.943
+        c x 0.622    0.02914 -0.00523 0.06324    4.918
+
+Not part of the test: x the weatherable share of the grains
+
+437 pedons, 2751 horizons; c by fold 0.74 0.73 0.96 0.78 0.81; g by fold -0.08 0.38 0.1 0.21 0.17
+      stock rmsle difference       low    high per_cent
+  reference 0.586   -0.00643 -2.09e-02 0.00786   -1.085
+ one factor 0.593    0.00000  0.00e+00 0.00000    0.000
+      c x^g 0.595    0.00285  8.96e-06 0.00574    0.482
+        c x 0.598    0.00543 -1.30e-02 0.02237    0.916
+
+Not part of the test: x the silt and sand, on the same pedons
+
+437 pedons, 2751 horizons; c by fold 0.71 0.78 0.96 0.82 0.82; g by fold -0.69 -0.19 -0.18 -0.31 -0.3
+      stock rmsle difference      low    high per_cent
+  reference 0.586   -0.00643 -0.02094 0.00786    -1.09
+ one factor 0.593    0.00000  0.00000 0.00000     0.00
+      c x^g 0.600    0.00783 -0.00769 0.02533     1.32
+        c x 0.617    0.02390  0.00296 0.04615     4.03
+
+Not part of the test: the pedons of an age prior of 50 kyr or more
+
+90 pedons, 616 horizons; c by fold 0.82 0.87 0.92 0.66 0.88; g by fold 0.08 0.13 0.12 0.63 0.12
+      stock rmsle difference      low   high per_cent
+  reference 0.589   0.000472 -0.01761 0.0191   0.0801
+ one factor 0.589   0.000000  0.00000 0.0000   0.0000
+      c x^g 0.613   0.024255 -0.00215 0.0604   4.1190
+        c x 0.631   0.042644 -0.01093 0.1105   7.2419
+
+Total elements: clay the sodium could form, median 98 kg m-3 (quartiles 36 to 128); with K and Ca 276
+Not part of the test: x the clay the sodium could form
+
+120 pedons, 733 horizons; c by fold 0.43 0.63 0.55 0.46 0.66; g by fold -0.25 -0.54 -0.24 -0.27 -0.2
+      stock rmsle difference       low   high per_cent
+  reference 0.587  -0.000116 -0.045658 0.0442  -0.0198
+ one factor 0.588   0.000000  0.000000 0.0000   0.0000
+      c x^g 0.618   0.030122 -0.000454 0.0673   5.1262
+        c x 0.631   0.043149  0.020599 0.0704   7.3431
+```
+
+**The loss within the pedon** (`loss`). The second question set beforehand was whether the grains show the loss of minerals that the fits give: the log of weatherable over resistant grains, shallowest horizon counted less the deepest, 40 cm or more apart. The parent material cancels where the sediment is uniform (silt-to-sand ratio changing by less than 0.4 in log). The comparison with the other two fits, and the sodium over zirconium and titanium, were added after seeing that result.
+
+```
+Log of the weatherable over resistant grains, shallowest horizon less deepest, and the log of the minerals left in the fits
+                 pedons measured   low high reference start estimated slow minerals
+all                 266    -0.08 -0.19 0.03     -0.37           -0.06         -0.05
+uniform sediment    123    -0.05 -0.16 0.07     -0.33           -0.04         -0.04
+15 kyr or less       29    -0.02 -0.23 0.24     -0.29           -0.12         -0.05
+to 30 kyr            70    -0.03 -0.19 0.15     -0.22           -0.01         -0.04
+over 30 kyr          24    -0.12 -0.30 0.05     -0.71           -0.07         -0.03
+  uniform: measured over reference 0.14 (-0.22 to 0.48)
+  uniform: measured over start estimated 1.05 (-1.88 to 4.26)
+  uniform: measured over slow minerals 1.14 (-1.76 to 3.90)
+
+Log of the sodium over zirconium, shallowest horizon less deepest, and the log of the minerals left in the fits
+                 pedons measured   low  high reference start estimated slow minerals
+all                 103     0.20  0.05  0.35     -0.54           -0.11         -0.06
+uniform sediment     43     0.12 -0.08  0.35     -0.44           -0.07         -0.05
+15 kyr or less       11    -0.11 -0.37  0.08     -0.45           -0.20         -0.06
+to 30 kyr            27     0.28 -0.01  0.59     -0.35           -0.01         -0.05
+over 30 kyr           5    -0.27 -0.42 -0.06     -0.89           -0.11         -0.04
+  uniform: measured over reference -0.27 (-0.85 to 0.19)
+  uniform: measured over start estimated -1.65 (-6.82 to 1.42)
+  uniform: measured over slow minerals -2.20 (-6.62 to 1.72)
+
+Log of the sodium over titanium, shallowest horizon less deepest, and the log of the minerals left in the fits
+                 pedons measured   low high reference start estimated slow minerals
+all                 103     0.23  0.09 0.38     -0.54           -0.11         -0.06
+uniform sediment     43     0.15 -0.04 0.36     -0.44           -0.07         -0.05
+15 kyr or less       11    -0.09 -0.38 0.13     -0.45           -0.20         -0.06
+to 30 kyr            27     0.30  0.03 0.60     -0.35           -0.01         -0.05
+over 30 kyr           5    -0.10 -0.37 0.15     -0.89           -0.11         -0.04
+  uniform: measured over reference -0.34 (-0.89 to 0.09)
+  uniform: measured over start estimated -2.13 (-7.21 to 0.60)
+  uniform: measured over slow minerals -2.84 (-6.85 to 0.78)
+```
+
+**Reading**
+- **The stock counted does not tell the clay.** The power is about zero or below it (-0.24 to 0.00), not 1, and the clay gets no better (0.593 to 0.598); a stock in proportion to the minerals is 5 % worse, though the interval is wide. The sodium says the same on 120 pedons, and so do the pedons on old landforms. The slow stock of section 39 is not mended by letting it follow the parent material.
+- **The pedons did not weather as the reference says.** On uniform sediment the grains lost 0.05 in log (-0.07 to 0.16) where the reference has 0.33 lost: at most half of it. The sodium, over zirconium or titanium, shows no loss at all. This agrees with section 38, where the sodium of the dated soils leaves 50 to 120 times more slowly than the minerals of the fits.
+- **Two fits agree with the grains**: the one that estimates the clay each pedon started from (`linear_cm14xtgc`, section 23; `kw` 4 to 12 times lower) and the one with slow minerals. The first predicts new pedons worse (clay 0.601 to 0.664, or 0.636 with its best `sigma`). The second is not told apart from it here, since most of its minerals are the slow ones it was given.
+- So half or more of the clay the reference calls formed in the KSSL pedons (20 to 44 % of their clay by class of rock) is probably something else: clay that came with the sediment, or moved. `kw` would then stand in for a start that is not known, and that may be why the minerals do not explain what it gives.
+- **Limits.** The intervals of the loss are over the pedons, not over the blocks. The grains are one size fraction, coarse silt or sand, mostly of the subsoil; what weathered in finer sizes is not seen. A loss equal at all depths leaves no difference within the pedon, and the counts do not exclude it. Dust and erosion can hide a loss. Elements: 43 pedons on uniform sediment, five on old landforms. A pedon with few weatherable grains may have had few or lost them; the deepest horizon lessens this and does not remove it.
+- **Elevations.** The 16 pedons with elevations in feet (section 31) are now converted in `dev/m5r_prepare.R`; nothing else in the prepared data changes. The data in use keep the old values until the next fits, so that fits and predictions stay on the same factors.
+- **Decision.** No stock by parent material. The reference stays for predictions. The loss of the grains is an observation of the weathering that does not depend on the clay: the next fit should be given it, so that `kw` is set by the minerals and the start of the clay by the clay.
+
+## 41. The grains as a witness of the weathering in the fits
+
+Section 40 found that the grains of the KSSL pedons lost at most half of what the reference says. Here the fits are given the grains (`linear_cm14xtgw`; observation `weatherable`, section 4.4.8 of the design): only the change of the ratio within a pedon counts, not its level, which is the parent material. `dev/sci_grains_fit.R`; 2026-12-29.
+
+**What changes from the reference.** The 173 pedons of uniform sediment with two horizons counted or more (610 horizons) enter as profiles of their own, those of the training folds (124 to 156 by fold), with neither carbon nor clay. The clay is fitted with a sigma of 0.15 where its error is about 0.6; the grains get a quarter of their spread within the pedon too (0.097 of 0.388), so that each counts in proportion to its own error. The 16 elevations in feet are now in metres in `m5r_data.rds`, and both models are predicted with these.
+
+**The test**, set before the fits were started: (1) the grains hold the weathering, if the mean loss on the pedons left out is inside the interval of the measured one and its error is smaller than that of the reference; (2) the fit becomes the reference if (1) holds and nothing is lost, by the rule of section 39.
+
+```
+Fitted values, median of the KSSL training pedons (primary and start: of the region), and the Delta-14C of all the profiles (RMSE, per mil)
+ fold       model  loss      ks       kw       kd       D0  phi primary start age_kyr d14c
+    1   reference 84358 0.00959 9.95e-05 0.000225 1.82e-05 2.89     304 0.786    5.78  128
+    1 with grains 87526 0.00984 7.26e-05 0.000229 2.50e-05 3.16     335 0.802    6.10  126
+    2   reference 95354 0.00985 6.81e-05 0.000210 2.57e-05 3.43     356 0.815    7.43  127
+    2 with grains 98624 0.00988 5.41e-05 0.000195 3.41e-05 3.64     383 0.827    7.86  127
+    3   reference 82313 0.00916 5.64e-05 0.000245 2.94e-05 3.83     340 0.828    8.31  124
+    3 with grains 85387 0.00932 2.78e-05 0.000282 2.89e-05 3.68     475 0.848   10.29  125
+    4   reference 88281 0.00765 9.88e-05 0.000254 2.58e-05 3.01     334 0.794    5.94  130
+    4 with grains 91767 0.00765 7.50e-05 0.000264 2.55e-05 2.87     374 0.818    6.03  129
+    5   reference 81846 0.00951 6.59e-05 0.000297 5.02e-05 3.07     375 0.813    6.76  116
+    5 with grains 84909 0.00928 5.41e-05 0.000291 4.72e-05 2.92     416 0.825    7.17  117
+
+The grains of the 123 pedons left out (log, shallowest less deepest): measured -0.046 (-0.155 to 0.067)
+  reference: -0.330, RMSE 0.773
+  with grains: -0.239, RMSE 0.717
+  RMSE with grains less reference: -0.056 (-0.092 to -0.023)
+  1. the grains hold the weathering: FALSE
+
+2. RMSLE (the pedons all together; mean of the sites), difference with its 95 % bootstrap interval
+            what  var horizons units reference with grains difference      low     high verdict
+ held-out pedons clay    10551    97     0.599       0.600   0.001373 -0.00311 0.005720   level
+ held-out pedons  soc    10551    97     0.800       0.799  -0.000834 -0.00332 0.001436   level
+      four sites clay      350    61     0.770       0.746  -0.024575 -0.04571 0.000846   level
+      four sites  soc      298    60     0.650       0.652   0.001604 -0.00748 0.010071   level
+The new fit becomes the reference: FALSE
+
+Not part of the test: the held-out pedons started by layer, and the clay by site
+            what           var horizons units reference with grains difference      low     high verdict
+ held-out pedons clay by layer    10551    97     0.560       0.559  -0.000675 -0.00572  0.00397   level
+   Cowlitz River          clay       58    11     1.242       1.201  -0.041333 -0.10109  0.03599   level
+          Honcut          clay      126    18     0.528       0.508  -0.020184 -0.04001  0.00251   level
+          Merced          clay      119    23     0.812       0.799  -0.012619 -0.07616  0.04528   level
+         Ventura          clay       47     9     0.500       0.476  -0.024162 -0.03483 -0.00934  better
+```
+
+**Not the reference.** The grains pull the weathering down in every fold (`kw` by 18 to 51 %) and the loss goes from 0.33 to 0.24, closer to them in error too, but the measured one is 0.05 and at most 0.16. The clay pulls the other way. Nothing is lost for it: the held-out pedons and the SOC are level and the clay of the dated sites is a little better (0.770 to 0.746, the interval just reaching zero).
+
+**Slower, with more minerals** (`slower`, after the result and not part of the test; nothing fitted again). The clay of a young soil tells the product of the stock and the rate, as section 32 found; the grains tell the rate alone. The new fits with `kw` and the stock multiplied:
+
+```
+Stock of the new fits (kg m-3): 335 383 475 374 416
+RMSLE of the clay (the pedons started by layer); measured loss of the grains -0.046 (-0.155 to 0.067)
+ rate stock loss of the grains held-out pedons four sites Cowlitz River Honcut Merced Ventura
+ 1.00   1.0            -0.2385           0.559      0.746         1.201  0.508  0.799   0.476
+ 1.00   1.5            -0.2385           0.596      0.647         1.012  0.442  0.745   0.389
+ 1.00   2.0            -0.2385           0.647      0.638         0.953  0.439  0.782   0.380
+ 1.00   3.0            -0.2385           0.760      0.737         1.001  0.529  0.935   0.484
+ 0.70   1.0            -0.1674           0.554      0.782         1.246  0.519  0.862   0.503
+ 0.70   1.5            -0.1674           0.566      0.670         1.031  0.449  0.793   0.406
+ 0.70   2.0            -0.1674           0.595      0.642         0.944  0.438  0.810   0.377
+ 0.70   3.0            -0.1674           0.674      0.710         0.951  0.512  0.929   0.447
+ 0.50   1.0            -0.1197           0.560      0.825         1.311  0.529  0.923   0.539
+ 0.50   1.5            -0.1197           0.555      0.702         1.072  0.456  0.844   0.434
+ 0.50   2.0            -0.1197           0.566      0.656         0.958  0.438  0.844   0.385
+ 0.50   3.0            -0.1197           0.613      0.690         0.918  0.497  0.933   0.411
+ 0.35   1.0            -0.0839           0.573      0.881         1.404  0.542  0.989   0.587
+ 0.35   1.5            -0.0839           0.557      0.748         1.145  0.467  0.901   0.479
+ 0.35   2.0            -0.0839           0.555      0.686         1.004  0.442  0.886   0.412
+ 0.35   3.0            -0.0839           0.573      0.681         0.909  0.485  0.945   0.384
+ 0.25   1.0            -0.0600           0.590      0.941         1.517  0.556  1.054   0.639
+ 0.25   1.5            -0.0600           0.569      0.803         1.243  0.479  0.957   0.534
+ 0.25   2.0            -0.0600           0.558      0.729         1.081  0.448  0.929   0.459
+ 0.25   3.0            -0.0600           0.557      0.689         0.935  0.474  0.961   0.387
+```
+
+- With the rate halved and the stock 1.5 times as large, the loss of the grains (0.12) is inside the measured interval, the clay of the pedons is level (0.555 against 0.559) and that of the dated sites is better (0.702 against 0.746). At a third of the rate and twice the stock: 0.084, 0.555 and 0.686. One change serves the three.
+- These values were read on the soils left out, so they show that the three can agree and are not a choice of a model.
+- The stock itself is not free to double. The weatherable silt and sand counted are 428 kg m-3 (median; 362 to 472), what the fits have (335 to 475). One and a half times the clay from that stock asks for a yield near 0.7 kg of clay per kg of mineral where the fits hold 0.5: possible for calcic plagioclase or for smectite, more than albite or potassium feldspar give as kaolinite (0.5). What is left in an old soil is less than what it started with, which goes the same way.
+
+**Reading**
+- The weight of the grains is a choice. In proportion to its error, the clay of 600 pedons outweighs the grains of 140, and the fits put into `kw` what they lack elsewhere (section 40).
+- The clay cannot separate the stock from the rate; sections 33 and 34 held the stock and left the rate to the clay, and lost in time. The grains make the other way possible: the rate from the minerals, the stock from the clay.
+- **Limits.** The loss is told by its change with depth, with the depth dependence of the model (`zw`, 2 m, not fitted): a loss equal at all depths would not be seen. One seed per fit.
+- **Decision.** The reference stays `linear_cm14xtg`. The next fits should hold the rate with the grains and leave the stock, times its yield, to the clay.
+
+## 42. The weathering held by the grains, the stock left to the clay
+
+Section 41 gave the fits the grains at a weight in proportion to their error, and the clay outweighed them. Here they weigh ten times more (`linear_cm14xtgwh`) and nothing else changes. The weight comes from the grains alone: at the first one the loss went 0.09 of the 0.28 between the reference and the measured value, and a pull that grows as weight / (weight + c) would take it 0.83 of the way with ten times as much. `PG_GRAINS=wh dev/sci_grains_fit.R`; the test is that of section 41, set again before the fits were started.
+
+```
+Fitted values, median of the KSSL training pedons (primary and start: of the region), and the Delta-14C of all the profiles (RMSE, per mil)
+ fold       model   loss      ks       kw       kd       D0  phi primary start age_kyr d14c
+    1   reference  84358 0.00959 9.95e-05 0.000225 1.82e-05 2.89     304 0.786    5.78  128
+    1 with grains 109299 0.00947 4.31e-05 0.000184 2.82e-05 4.31     378 0.818    7.81  128
+    2   reference  95354 0.00985 6.81e-05 0.000210 2.57e-05 3.43     356 0.815    7.43  127
+    2 with grains 124509 0.00963 3.67e-05 0.000181 2.20e-05 3.69     424 0.849    8.32  128
+    3   reference  82313 0.00916 5.64e-05 0.000245 2.94e-05 3.83     340 0.828    8.31  124
+    3 with grains 110059 0.00940 1.39e-05 0.000272 2.84e-05 3.44     690 0.864   12.29  130
+    4   reference  88281 0.00765 9.88e-05 0.000254 2.58e-05 3.01     334 0.794    5.94  130
+    4 with grains 116511 0.00755 4.91e-05 0.000247 1.65e-05 2.59     452 0.845    6.40  129
+    5   reference  81846 0.00951 6.59e-05 0.000297 5.02e-05 3.07     375 0.813    6.76  116
+    5 with grains 111827 0.00872 3.45e-05 0.000246 3.33e-05 2.97     486 0.850   10.24  120
+Yield that the 428 kg m-3 counted would need for the clay of the stock, by fold: 0.44 0.5 0.81 0.53 0.57
+
+The grains of the 123 pedons left out (log, shallowest less deepest): measured -0.046 (-0.155 to 0.067)
+  reference: -0.330, RMSE 0.773
+  with grains: -0.179, RMSE 0.681
+  RMSE with grains less reference: -0.092 (-0.155 to -0.035)
+  1. the grains hold the weathering: FALSE
+
+2. RMSLE (the pedons all together; mean of the sites), difference with its 95 % bootstrap interval
+            what  var horizons units reference with grains difference      low    high verdict
+ held-out pedons clay    10551    97     0.599       0.600   0.000650 -0.00727 0.00731   level
+ held-out pedons  soc    10551    97     0.800       0.799  -0.000597 -0.00575 0.00463   level
+      four sites clay      350    61     0.770       0.741  -0.029673 -0.07852 0.03020   level
+      four sites  soc      298    60     0.650       0.649  -0.000592 -0.02155 0.02046   level
+The new fit becomes the reference: FALSE
+
+Not part of the test: the held-out pedons started by layer, and the clay by site
+            what           var horizons units reference with grains difference     low     high verdict
+ held-out pedons clay by layer    10551    97     0.560       0.558   -0.00196 -0.0104  0.00542   level
+   Cowlitz River          clay       58    11     1.242       1.191   -0.05134 -0.2139  0.15531   level
+          Honcut          clay      126    18     0.528       0.485   -0.04356 -0.0930  0.01240   level
+          Merced          clay      119    23     0.812       0.836    0.02449 -0.0758  0.12247   level
+         Ventura          clay       47     9     0.500       0.452   -0.04828 -0.0729 -0.01475  better
+```
+
+**The test is not passed, by little.** The loss goes from 0.33 to 0.18; the interval of the measured one ends at 0.155. The error is smaller than that of the reference, and nothing is lost on the clay or the SOC. The rule asked for the mean inside the interval, and it is outside.
+
+**Where it stopped** (`where`, after the test):
+
+```
+Loss of the grains (log) in 123 pedons; measured mean -0.046 , median -0.128 ; RMSE of no loss at all 0.655
+             model training, mean left out, mean left out, median most, 10 %  rmse   rank       kw age_kyr
+         reference         -0.309         -0.330           -0.234     -0.607 0.773 0.1081 9.71e-05    7.43
+  grains, weight 1         -0.207         -0.239           -0.170     -0.442 0.717 0.0760 6.59e-05    7.86
+ grains, weight 10         -0.158         -0.179           -0.130     -0.386 0.681 0.0581 4.21e-05    8.32
+```
+
+**Reading**
+- **The pedons do not need the fast weathering of the reference.** With `kw` 46 to 75 % lower the stock rises by 19 to 103 %, the clay formed falls (the product of `kw`, age and stock is 16 to 27 % lower) and the clay of new pedons is predicted as well as before (0.560 to 0.558 started by layer).
+- It is slower weathering and not more mixing that lowers the loss: `D0` rises in one fold and falls in four. Part of the fall is given back by the ages, which get older in all five folds (5.8-8.3 to 6.4-12.3 kyr, the median of the training pedons).
+- The pull was 0.54 of the way and not 0.83. In the training pedons it is 0.16, so little of the gap is a matter of new pedons.
+- The median loss of the pedons left out is that measured (0.130 and 0.128); the mean is not, for the model gives a tenth of the pedons a loss of 0.39 or more.
+- **The grains tell the size of the weathering, not where it is stronger.** The loss of the fits does not rank the pedons (0.06 to 0.11), and no loss at all has a smaller error (0.655) than any fit. A larger weight would only push the mean, and could fit the noise of the counts.
+- The stock with the yield held at 0.5 is 378 to 690 kg m-3. With the 428 counted the yield would be 0.44 to 0.81, within what the weathering of feldspars to clay gives.
+- **Limits.** Those of section 41. The pedons left out have been read for both weights.
+- **Decision.** The reference stays `linear_cm14xtg` for predictions. No more weights are tried: that would be choosing until the test is passed. Where the rate of weathering is the question, the fits of this section are the ones to read, and the `kw` of the reference should be taken as about twice too high.

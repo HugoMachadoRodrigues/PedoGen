@@ -235,6 +235,12 @@ par(op)
 
 Measured ratios enter a fit as `fine_clay_pct`, beside the clay.
 
+Counts of the grains tell the weathering without the clay. The weatherable
+over the resistant grains of the sand or coarse silt enter a fit as
+`weatherable`: only their change within a profile is compared with that of the
+primary minerals, so the parent material does not have to be known, but the
+sediment must be uniform with depth.
+
 # Weathering and illuviation together
 
 Weathering supplies clay, illuviation moves it, bioturbation mixes it back.

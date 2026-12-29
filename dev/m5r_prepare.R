@@ -1,6 +1,7 @@
 # M5 regional: KSSL pedons of California, Oregon and Washington, harmonised
 # for learning process rates from soil-forming factors with a latent soil age
-# (design.md, section 6.3). Writes dev/output/m5r_data.rds.
+# (design.md, section 6.3). Writes dev/output/m5r_data.rds, or the file named in
+# the variable PG_DATA.
 # Usage (from the package root):
 #   Rscript dev/m5r_prepare.R
 # Needs labtaxa (KSSL laboratory and morphology snapshots, release 2026.07,
@@ -86,6 +87,14 @@ s$pmkind <- m$pmkind
 s$drainage <- m$drainagecl
 s$hillslope_position <- m$hillslopeprof
 s$elevation <- ifelse(is.na(m$elev) | m$elev < -100 | m$elev > 5000, s$elev_wc, m$elev)
+# some are recorded in feet (section 31 of design/m5-regional-results.md): more
+# than 600 m above the WorldClim cell, and at less than half the distance when
+# read as feet; not the metres that are a round number of feet, converted
+# already
+whole <- s$elevation %% 1 != 0 & abs(s$elevation / 0.3048 - round(s$elevation / 0.3048, -1)) < 0.2
+feet <- !is.na(s$elev_wc) & s$elevation - s$elev_wc > 600 & !whole &
+  abs(s$elevation * 0.3048 - s$elev_wc) < abs(s$elevation - s$elev_wc) / 2
+s$elevation[feet] <- s$elevation[feet] * 0.3048
 s$slope <- ifelse(is.na(m$slope) | m$slope > 150, NA, m$slope)
 counts["with_climate"] <- nrow(s)
 
@@ -166,7 +175,7 @@ pedons <- s[, c("pedon_key", "peiid", "upedonid", "state", "lat", "lon", "order"
 obs <- hz[, c("profile", "top", "bottom", "soc", "clay", "hzn_desgn", "oc", "clay_total", "bd_used", "bd_filled")]
 saveRDS(list(pedons = pedons, obs = obs, age_prior = AGE_PRIOR, counts = counts,
              source = "labtaxa 0.0.4, KSSL snapshot release 2026.07; WorldClim 2.1 10 arc-minutes"),
-        "dev/output/m5r_data.rds")
+        Sys.getenv("PG_DATA", "dev/output/m5r_data.rds"))
 print(counts)
 print(table(pedons$state))
 print(table(pedons$age_group))
