@@ -4973,3 +4973,158 @@ The model with the errors of the pedons around; range and noise chosen on the ot
 - **The model cannot be given it as an error of the place.** Its errors below 60 cm are alike within 2 km (correlation 0.37) and hardly beyond 10 km (0.06); corrected by those of the pedons of the other folds it gains nothing (+0.001, -0.003 to 0.005). The folds are made of whole blocks, so that few pedons have another fold within 10 km: a map with measured pedons nearby is not tested here.
 - **Limits.** The forest told here knows the horizons above the lowest too, which the function does not use. The rate of each pedon is not tested: the regression only sees what is linear in one thing.
 - **Decision.** Nothing changes in the model or in the package. The rest of the lead below 60 cm (about 0.02) is not firm, and no process was found behind it.
+
+## 47. What tells a sodic soil from its neighbour?
+
+Within a class of rain the simulated ESP hardly ranks the pedons (section 28). Here each sodic pedon (largest ESP 15 or more) is set beside the non-sodic ones closer than 25 km with rain within 25 % of its own: 414 pairs, of 132 sodic and 177 other pedons. `dev/sci_sodic_pairs.R`; 2026-12-30; no new fit. The rules stand at the top of the script, with what was added after a result was seen: the silt over silt and sand, the interval of the rain and the comparison with the rain alone.
+
+**The pairs** (`pairs`): the chance that the sodic pedon has the larger value (0.5: no information), with the 99 % bootstrap over the blocks; the candidates, the controls, and what comes with the sodium.
+
+```
+         what sodic pairs chance   low  high chance_10km pairs_10km median_sodic median_other tells
+    elevation   132   414  0.461 0.317 0.609       0.508        185     2.76e+02     4.36e+02      
+        slope   132   414  0.452 0.365 0.542       0.480        185     1.00e+00     2.00e+00      
+      bottoms    85   237  0.522 0.452 0.610       0.522         99     0.00e+00     0.00e+00      
+       wetted    11    11  0.591 0.500 0.667       0.500          9     1.00e+00     0.00e+00      
+     drainage   132   414  0.600 0.505 0.704       0.598        185     3.00e+00     3.00e+00   yes
+   wet_months   132   414  0.543 0.459 0.638       0.580        185     0.00e+00     0.00e+00      
+  water_table   132   414  0.451 0.342 0.550       0.463        185     2.53e+00     6.22e+00      
+        salts   106   328  0.468 0.348 0.619       0.488        147     2.19e+00     1.70e+00      
+ sodium_share    94   307  0.500 0.335 0.648       0.429        136     5.42e-01     2.94e-01      
+  clay_parent   132   414  0.586 0.449 0.692       0.608        185     2.18e+02     1.22e+02      
+  clay_50_100   131   405  0.659 0.543 0.773       0.695        184     2.04e+01     1.24e+01   yes
+  fine_50_100   131   405  0.690 0.560 0.795       0.699        184     7.13e+01     4.39e+01   yes
+         rain   132   414  0.380 0.289 0.505       0.436        185     3.00e+02     3.90e+02      
+  temperature   132   414  0.489 0.379 0.616       0.461        185     1.55e+01     1.40e+01      
+        coast   132   414  0.452 0.333 0.588       0.469        185     1.64e+02     1.84e+02      
+          age   132   414  0.512 0.401 0.634       0.495        185     2.00e+04     2.00e+04      
+ silt_of_sand   131   405  0.683 0.548 0.795       0.691        184     5.72e-01     3.50e-01   yes
+
+        what sodic pairs chance   low  high chance_10km pairs_10km median_sodic median_other tells
+ deepest_esp   132   414   0.53 0.373 0.660       0.505        185          160          152      
+        year   123   377   0.49 0.379 0.622       0.519        179         1987         1987      
+
+          what sodic pairs chance   low  high chance_10km pairs_10km median_sodic median_other tells
+            ph   131   411  0.853 0.776 0.926       0.859        184         8.80        8.100   yes
+      paste_ec    92   215  0.840 0.698 0.932       0.823         88         7.58        1.930   yes
+     carbonate   122   308  0.600 0.440 0.747       0.610        128         3.80        2.000      
+ clay_contrast   131   405  0.588 0.444 0.707       0.601        184         1.04        0.954      
+```
+
+**The model** (`model`): the chance that the sodic pedon is given the larger ESP. The forests are learned on the other folds.
+
+```
+Chance that the sodic pedon of a pair is given the larger ESP, and over all the pedons (all: any sodic against any other)
+                               by sodic pairs chance   low  high chance_10km   all r_all
+             linear_chemgw single   132   414  0.505 0.417 0.595       0.480 0.817 0.524
+           linear_chemgw averaged   132   414  0.504 0.426 0.584       0.456 0.817 0.530
+             linear_chemwt single   132   414  0.535 0.469 0.608       0.533 0.836 0.560
+           linear_chemwt averaged   132   414  0.524 0.419 0.624       0.467 0.834 0.558
+       forest, what the model has   132   414  0.535 0.423 0.637       0.538 0.890 0.664
+ forest, and the other candidates   132   414  0.565 0.469 0.667       0.591 0.894 0.675
+```
+
+**The error of the ESP averaged over the uncertainty of its inputs** (`correct`), by regressions learned on the other folds.
+
+```
+ linear_chemgw : regressions learned on the other folds, against the rain alone
+                      on rmsle difference     low    high
+              rain alone  1.06    0.00000  0.0000 0.00000
+          rain and model  1.06   -0.00105 -0.0174 0.01619
+        rain and texture  1.06   -0.00157 -0.0114 0.00907
+ rain, model and texture  1.06   -0.00244 -0.0208 0.01699
+
+ linear_chemgw : the rain added to the line -0.077 ( -0.11 -0.04 )
+        rain pedons measured averaged  line with_rain r_within rmsle_line rmsle_rain
+     (0,150]     31    2.196    2.750 1.968     2.901  -0.1266      1.779      1.649
+   (150,250]     92    2.303    2.302 1.752     2.232   0.0917      1.471      1.293
+   (250,400]    183    1.798    1.990 1.564     1.662   0.2431      1.399      1.371
+   (400,600]    203    1.058    1.113 1.134     1.156   0.1955      1.137      1.094
+  (600,1000]    154    0.714    0.349 0.779     0.703   0.1291      0.803      0.780
+ (1000,5000]    340    0.427    0.321 0.754     0.424   0.0444      0.751      0.616
+
+ linear_chemgw : RMSLE of the averaged ESP 1.27 , on the line 1.14 , line and rain 1.06 ; one candidate more, against the last
+         what rmsle difference      low    high
+    elevation  1.08    0.01934 -0.00148 0.04256
+        slope  1.04   -0.01381 -0.03001 0.00319
+      bottoms  1.07    0.01177 -0.01949 0.04745
+       wetted  1.06   -0.00152 -0.01863 0.01798
+     drainage  1.03   -0.03271 -0.07316 0.00706
+   wet_months  1.05   -0.01337 -0.03490 0.01030
+  water_table  1.03   -0.02576 -0.06319 0.01370
+        salts  1.06    0.00273 -0.01553 0.01722
+ sodium_share  1.04   -0.01930 -0.05379 0.00681
+  clay_parent  1.04   -0.01650 -0.03987 0.00924
+  clay_50_100  1.05   -0.00992 -0.03214 0.01262
+  fine_50_100  1.04   -0.01707 -0.04720 0.01495
+  temperature  1.08    0.02408  0.00172 0.05007
+        coast  1.08    0.01702  0.00376 0.03139
+          age  1.06    0.00299 -0.00941 0.01537
+ silt_of_sand  1.04   -0.01659 -0.04810 0.01787
+          all  1.04   -0.02088 -0.09011 0.03572
+
+ linear_chemwt : regressions learned on the other folds, against the rain alone
+                      on rmsle difference     low    high
+              rain alone  1.06   0.000000  0.0000 0.00000
+          rain and model  1.06   0.002203 -0.0122 0.01654
+        rain and texture  1.06  -0.001570 -0.0114 0.00907
+ rain, model and texture  1.06   0.000811 -0.0143 0.01742
+
+ linear_chemwt : the rain added to the line -0.057 ( -0.090 -0.023 )
+        rain pedons measured averaged  line with_rain r_within rmsle_line rmsle_rain
+     (0,150]     31    2.196    3.189 2.028     2.780 -0.13452      1.659      1.554
+   (150,250]     92    2.303    3.331 2.176     2.381  0.18392      1.292      1.284
+   (250,400]    183    1.798    2.101 1.523     1.637  0.18291      1.441      1.392
+   (400,600]    203    1.058    1.150 1.057     1.136  0.15041      1.162      1.103
+  (600,1000]    154    0.714    0.338 0.688     0.705  0.15607      0.795      0.781
+ (1000,5000]    340    0.427    0.368 0.704     0.419  0.00682      0.750      0.624
+
+ linear_chemwt : RMSLE of the averaged ESP 1.32 , on the line 1.12 , line and rain 1.06 ; one candidate more, against the last
+         what rmsle difference       low    high
+    elevation  1.08    0.01655  0.001616 0.03583
+        slope  1.05   -0.00909 -0.021821 0.00580
+      bottoms  1.09    0.02843 -0.005058 0.07624
+       wetted  1.06   -0.00284 -0.018848 0.01247
+     drainage  1.03   -0.03080 -0.066452 0.00447
+   wet_months  1.06   -0.00504 -0.026198 0.02147
+  water_table  1.04   -0.02023 -0.053506 0.01811
+        salts  1.07    0.01268 -0.004234 0.02751
+ sodium_share  1.05   -0.01325 -0.045751 0.01145
+  clay_parent  1.05   -0.01119 -0.031520 0.00791
+  clay_50_100  1.06   -0.00490 -0.023108 0.01217
+  fine_50_100  1.05   -0.01138 -0.035131 0.01360
+  temperature  1.08    0.01836 -0.000800 0.03977
+        coast  1.08    0.01320  0.002375 0.02653
+          age  1.07    0.00877 -0.000126 0.01760
+ silt_of_sand  1.05   -0.01147 -0.035795 0.01526
+          all  1.05   -0.00946 -0.087040 0.05634
+```
+
+**The distance** (`scale`):
+
+```
+Largest ESP (log) of 1003 pedons: sd 1.32 , without the rain and the temperature 1.01 
+alike: correlation between two pedons by the distance, of what is left, and of the error of the averaged model; sodic: of the pairs with one sodic
+or more, those with both
+        km  pairs     left   error with_a_sodic sodic
+  (-1,0.5]    162  0.94918  0.9925           38 0.737
+   (0.5,1]     62  0.37257  0.5027           14 0.643
+     (1,2]    106  0.44657  0.5935           26 0.385
+     (2,5]    387  0.31040  0.3861          113 0.496
+    (5,10]    938  0.27486  0.4061          197 0.457
+   (10,25]   3099  0.11059  0.2765          474 0.378
+   (25,50]   6252  0.05090  0.1803         1229 0.237
+  (50,100]  15797 -0.00216  0.1632         3649 0.158
+ (100,200]  44691  0.00565  0.1509        14136 0.144
+ (200,400] 109992 -0.01832 -0.0398        36773 0.108
+```
+
+**Reading**
+- **The model does not tell a sodic soil from its neighbour.** The chance is 0.50 to 0.54, that of a coin, against 0.82 to 0.84 over the whole region. A forest with the same inputs does no better in the pairs (0.54).
+- **Once the rain is known, the simulated ESP adds nothing.** A curve on the rain alone, learned on the other folds, has RMSLE 1.06 on the held-out horizons, and with the simulated ESP beside it 1.06 (-0.001 and +0.002, intervals from -0.017 to 0.017). The model on its line has 1.14 and 1.12. The ranking of section 27 (0.41 to 0.48) is that of the rain.
+- **The texture of the subsoil tells the pairs apart.** At 50-100 cm the sodic soils have more clay and silt (71 against 44 % in the median; chance 0.69, 0.56 to 0.80). It is not clay moved by the sodium: the silt over silt and sand does as well (0.68). In the model the percolation follows the rain and the temperature, and the capillary rise is the same for all textures.
+- **The drainage class is on the edge** (0.60, 0.505 to 0.70), and may follow from the sodium, which closes the pores. The elevation, the slope, the landform, the water table, the salts of the wells, the distance to the sea and the age tell nothing within the pairs.
+- **The texture does not mend the prediction.** Added to the regression it changes the RMSLE by -0.002 to -0.017, no interval below zero; the forest with all the candidates has 0.57 in the pairs (0.47 to 0.67). No candidate meets the rule.
+- **Much of it is local.** Without the rain and the temperature the largest ESP of two pedons 0.5 to 5 km apart correlates at 0.31 to 0.45, at 10-25 km at 0.11. The wells (within 3 and 10 km) and the climate cannot see that.
+- **Limits.** The irrigation is not in the files used here, the shape of the ground is recorded for none of the pedons and flooding for both of a pair in 11 cases. The pairs share pedons, which the bootstrap over the blocks allows for.
+- **Decision.** No change of the model. The simulated ESP of a new pedon of the region is not to be used to tell sodic soils from others under the same rain.

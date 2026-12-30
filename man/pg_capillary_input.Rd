@@ -36,6 +36,11 @@ the water table is shallow and the rain too little to wash them out: the
 saline and sodic soils of valley floors and basins. See
 \code{design/design.md}, section 4.9.
 }
+\details{
+The rise is the same for all textures. With water tables and salts read
+from maps and wells the simulated sodium does not tell which soils of a
+region are sodic: see \code{\link[=pg_predict_dpl]{pg_predict_dpl()}}.
+}
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(2, 0.25)
