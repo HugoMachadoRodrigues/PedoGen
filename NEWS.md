@@ -18,6 +18,9 @@
   of it, which a full clay did not take: on the same KSSL pedons the error
   below 30 cm goes on from 0.74 to 0.71. A land use changes the input and
   not the capacity.
+* The documentation now says what the simulated sodium cannot do: at new sites
+  it does not tell sodic soils from others under the same rain
+  (`pg_predict_dpl()`, `vignette("bases-ph")`).
 
 # PedoGen 0.2.0
 

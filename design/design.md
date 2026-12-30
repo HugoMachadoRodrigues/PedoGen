@@ -3037,6 +3037,20 @@ What it shows:
       0.022 and is not firm any more: about half of it is knowledge of the
       place, and 0.014 the larger number of pedons it learns on (the two
       overlap).
+44. **What tells a sodic soil from its neighbour** (2026-12-30; section 47;
+    `dev/sci_sodic_pairs.R`; no new fit). 414 pairs of a sodic and another
+    pedon within 25 km under the same rain.
+    - The model gives the sodic one the larger ESP in 50 to 54 % of them:
+      no better than a coin.
+    - Once the rain is known the simulated ESP adds nothing to the
+      prediction of new pedons (RMSLE 1.06 with and without it).
+    - The texture at 50-100 cm tells them apart (chance 0.69; the silt over
+      silt and sand 0.68), and the model does not use it: percolation and
+      capillary rise do not depend on it. As a correction it gains nothing
+      firm (-0.002 to -0.017).
+    - The relief, the landform, the water table, the salts of the wells and
+      the age do not. Half or more of what the rain leaves differs within
+      five kilometres.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3107,6 +3121,8 @@ What it shows:
   in log) but is spread too wide (item 24). Averaged over the uncertainty
   of its inputs its error is that of the mean, not less: within a rain
   class the model hardly tells the sodic soils from the others (item 25).
+  Of neighbours under the same rain it does not tell the sodic one, and
+  it adds nothing to the rain alone (item 44).
 
 **Next.**
 - What tells where the moving clay stops (`phi`): neither the clay nor the
@@ -3118,9 +3134,9 @@ What it shows:
   subsoils became too old.
 - Inherited carbon that changes with depth (the stratified carbon of
   floodplains, buried A horizons) instead of one value for the column.
-- What tells the sodic soils from their neighbours under the same rain
-  (item 25): position in the relief and run-on, irrigation, the texture of
-  the subsoil.
+- Percolation and capillary rise that depend on the texture, the one thing
+  found to tell sodic soils from their neighbours (item 44); irrigation is
+  not tested yet.
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
   which no machine-readable compilation of the region holds yet.
 
@@ -3943,3 +3959,5 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   `horizons = "all"` suits the sample as a whole.
 - 2026-12-30 — The carbon below 60 cm stays as it is: no process was found
   behind what is left to the forest (section 6.3 item 43).
+- 2026-12-30 — The simulated ESP is not to be used to tell sodic soils from
+  others under the same rain (section 6.3 item 44). No change of the model.

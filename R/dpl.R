@@ -287,6 +287,15 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 
 #' Predict profiles at new sites with a fitted dPL model
 #'
+#' The network of the fit gives each site its parameters from its covariates,
+#' and the profiles are simulated to their ages with them.
+#'
+#' The exchangeable sodium (`esp`) predicted for a new site is not to be used
+#' to tell sodic soils from others under the same rain. On 1003 pedons of
+#' California, Oregon and Washington left out of the fits it did no better
+#' than chance between neighbours, and added nothing to a prediction from the
+#' rain alone (`design/m5-regional-results.md`, section 47).
+#'
 #' @param model A [pg_fit_dpl()] result.
 #' @param obs Horizons to predict, see [pg_obs_design()]; `profile` indexes
 #'   `age`.

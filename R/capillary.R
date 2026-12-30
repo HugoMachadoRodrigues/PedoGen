@@ -16,6 +16,10 @@
 #' saline and sodic soils of valley floors and basins. See
 #' `design/design.md`, section 4.9.
 #'
+#' The rise is the same for all textures. With water tables and salts read
+#' from maps and wells the simulated sodium does not tell which soils of a
+#' region are sodic: see [pg_predict_dpl()].
+#'
 #' @param p A `pg_params` list.
 #' @param forcing A [pg_forcing()] list with a water table (`wt`).
 #' @param grid A [pg_grid()].
