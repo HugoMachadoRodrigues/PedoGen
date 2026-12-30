@@ -4605,3 +4605,196 @@ Response of the carbon to the input, median by depth
 - **The third rule fails: the fits do not find it with an input for each pedon.** The response at 60-100 cm goes to 0.82-0.90, now above the measured one, but the carbon told the topsoil is level (-0.006, -0.023 to 0.013), that of the pedons not told is worse (0.800 to 0.833), and so is the Delta-14C (123 to 137 per mil in the mean of the folds; 151 from the larger capacity). It is not a wrong level: without the bias by depth 0.830 remains. The free inputs take up errors of the pedon that are not input, and the depth of the input shrinks from 0.18 to 0.10 m.
 - **Limits.** The law was tried on top of the fits, not in them. The errors of the radiocarbon are those of profiles in training, from 30 sites. Without a topsoil sample the law changes nothing.
 - **Decision.** No full fits with an input for each pedon. The clay-held carbon in proportion to the input is the law to use where the input of a pedon differs from that of the fit. It is in the package as the parameter `n_min`, off by default.
+
+## 45. Told the same topsoil, why is the forest still ahead?
+
+With the input found from the horizons above 30 cm and a clay that follows it, the reference has RMSLE 0.728 below 30 cm on the held-out pedons, the forest given the mean of the same horizons 0.684 to 0.690 (section 43 and here, with other settings of the forest). `dev/sci_told_forest.R`; 2026-12-29; no new fit. The rules stand at the top of the script; each was written before the results of its part.
+
+**What the forest knows** (`who`):
+
+```
+7216 horizons below 30 cm. The model told, and a forest told, on the same predictors
+              of before after difference     low    high
+     forest told  0.728 0.690    -0.0381 -0.0580 -0.0196
+ mean of the two  0.728 0.684    -0.0447 -0.0574 -0.0336
+
+The error of the model corrected by a forest: depth alone, against the model
+ before after difference    low   high
+  0.728  0.75     0.0217 0.0136 0.0305
+
+with a group, against depth alone
+           group before after difference      low     high
+         topsoil   0.75 0.749   -0.00116 -0.00858  0.00715
+         climate   0.75 0.755    0.00511 -0.01394  0.02197
+          relief   0.75 0.746   -0.00420 -0.01841  0.00900
+ parent material   0.75 0.729   -0.02079 -0.02498 -0.01666
+            clay   0.75 0.747   -0.00316 -0.00974  0.00406
+             age   0.75 0.739   -0.01114 -0.01857 -0.00342
+             all   0.75 0.717   -0.03265 -0.04590 -0.01913
+
+by depth
+          model forest depth topsoil climate relief parent material  clay   age   all
+(30,60]   0.591  0.589 0.600   0.599   0.605  0.620           0.587 0.607 0.592 0.576
+(60,100]  0.708  0.667 0.718   0.730   0.733  0.725           0.709 0.721 0.718 0.699
+(100,200] 0.830  0.773 0.866   0.856   0.865  0.841           0.833 0.854 0.846 0.819
+
+The forest told without a group, against the forest
+         without before after difference      low     high
+         topsoil   0.69 0.762    0.07197  0.05924  0.08554
+         climate   0.69 0.694    0.00390 -0.00697  0.01653
+          relief   0.69 0.693    0.00326 -0.00413  0.01119
+ parent material   0.69 0.681   -0.00890 -0.01341 -0.00356
+            clay   0.69 0.707    0.01687  0.00816  0.02547
+             age   0.69 0.696    0.00590  0.00113  0.01074
+```
+
+A forest with depth alone follows the noise and makes the model worse (0.728 to 0.750), so that a group can beat it and be worth nothing: the comparison of the first rule was a bad one. The same groups with a regression, against the model itself (`linear`; `gradient`: how fast the error of the model changes with depth above 30 cm):
+
+```
+The error of the model told, corrected by a regression learned on the other folds
+                group before after difference      low     high
+          depth alone  0.728 0.727   -0.00167 -0.00888  0.00611
+              topsoil  0.728 0.727   -0.00158 -0.00878  0.00632
+              climate  0.728 0.733    0.00461 -0.00379  0.01541
+               relief  0.728 0.736    0.00817 -0.00212  0.02211
+      parent material  0.728 0.731    0.00227 -0.00498  0.00994
+                 clay  0.728 0.724   -0.00419 -0.01202  0.00522
+                  age  0.728 0.726   -0.00255 -0.00897  0.00417
+             gradient  0.728 0.706   -0.02182 -0.02984 -0.01232
+                  all  0.728 0.739    0.01049 -0.00155  0.02580
+ all and the gradient  0.728 0.717   -0.01136 -0.02196  0.00306
+          model depth topsoil climate relief parent material  clay   age gradient   all all and the gradient
+(30,60]   0.591 0.586   0.586   0.583  0.593           0.588 0.583 0.586    0.543 0.590                0.547
+(60,100]  0.708 0.707   0.708   0.713  0.714           0.710 0.707 0.705    0.687 0.718                0.697
+(100,200] 0.830 0.829   0.829   0.840  0.843           0.835 0.825 0.828    0.820 0.847                0.835
+```
+
+The gradient (`gradient`):
+
+```
+Pedons with two horizons or more above 30 cm: 1303 of 1674 ; sd of the gradient (log per 10 cm) 0.18 
+                                         of before after difference     low     high
+ model, corrected by depth and the gradient   0.75 0.733    -0.0169 -0.0277 -0.00651
+               forest told the gradient too   0.69 0.671    -0.0189 -0.0234 -0.01371
+
+Error of the model below for one unit of the gradient, by depth
+        cm slope   low high     r
+   (30,60] 1.236 1.026 1.41 0.374
+  (60,100] 0.986 0.747 1.21 0.242
+ (100,200] 0.771 0.456 1.07 0.166
+```
+
+**A second value for each pedon** (`shape`, `model`): the depth of the input beside the input, found from the same horizons; the bioturbation as the control.
+
+```
+
+ lambda : RMSLE below 30 cm by the sd of its prior
+     0    0.1    0.2   0.35    0.5    0.7      1 
+0.7298 0.7296 0.7278 0.7229 0.7217 0.7207 0.7263 
+chosen on the other folds: 0.7 0.7 0.7 0.7 0.5 
+
+ D0 : RMSLE below 30 cm by the sd of its prior
+     0    0.1    0.2   0.35    0.5    0.7      1 
+0.7298 0.7298 0.7298 0.7297 0.7295 0.7289 0.7281 
+chosen on the other folds: 1 1 1 1 1 
+
+against the input alone (on this grid; at the function of the package 0.728 )
+ second before after difference      low      high
+ lambda   0.73 0.723   -0.00697 -0.01260 -0.001689
+     D0   0.73 0.728   -0.00170 -0.00327 -0.000263
+          input lambda    D0
+(30,60]   0.593  0.580 0.591
+(60,100]  0.709  0.703 0.707
+(100,200] 0.831  0.827 0.830
+
+log factor found at sd 0.5, quantiles 5, 50, 95 %: lambda -0.3 0 0.2 ; D0 -0.1 0 0
+```
+
+**An error that changes with depth by small steps** (`near`): horizons near each other share more of it, and the horizons below follow from those above as in kriging.
+
+```
+chosen on the other folds
+ near   L noise
+    1 120   0.1
+    1  60   0.1
+    1 120   0.1
+    1  60   0.1
+    1  60   0.1
+noise with the input alone: 0.5 0.5 0.5 0.5 0.5 
+
+                                              of before after difference     low     high
+                input alone, against the package  0.728 0.735    0.00672 -0.0097  0.03446
+       lowest horizon alone, against the package  0.728 0.703   -0.02491 -0.0397 -0.00618
+              near horizons, against the package  0.728 0.705   -0.02323 -0.0378 -0.00456
+          near horizons, against the input alone  0.735 0.705   -0.02995 -0.0421 -0.01922
+ forest told the gradient, against near horizons  0.705 0.671   -0.03371 -0.0545 -0.01404
+          package input lowest  near forest
+(30,60]     0.591 0.583  0.544 0.542  0.548
+(60,100]    0.708 0.718  0.686 0.692  0.654
+(100,200]   0.830 0.842  0.814 0.814  0.762
+
+by fold
+  package  near forest
+1   0.692 0.685  0.672
+2   0.676 0.649  0.631
+3   0.742 0.736  0.647
+4   0.720 0.702  0.698
+5   0.840 0.786  0.708
+```
+
+**With the function of the package** (`package`, `packagetable`):
+
+```
+pg_topsoil_input() with n_min = 1: told the lowest horizon above 30 cm, against all of them
+               told before after difference     low     high
+  lowest, sigma 0.5  0.728 0.710    -0.0188 -0.0259 -0.01210
+ lowest, sigma 0.35  0.728 0.706    -0.0227 -0.0300 -0.01533
+  lowest, sigma 0.2  0.728 0.709    -0.0191 -0.0289 -0.00695
+            all lowest, sigma 0.5 lowest, sigma 0.35 lowest, sigma 0.2
+(30,60]   0.591             0.561              0.545             0.543
+(60,100]  0.708             0.690              0.688             0.693
+(100,200] 0.830             0.816              0.817             0.822
+pedons with more than one:
+ before after difference     low    high
+  0.727 0.702    -0.0245 -0.0333 -0.0155
+middle of the lowest horizon (cm), 5, 50, 95 %: 9 20.5 29
+```
+
+**The default of the function** (`default`, `defaulttable`; the rule is at the top of the script): the sample down to 30 and to 60 cm, with and without `n_min` = 1. The horizons told are among those of the sample, so its error is not one of prediction, but for those above the lowest when only this one is told. A few pedons have two analyses of the lowest horizon: the function uses both, the table before was made with one of them, hence 0.709 here and 0.710 there.
+
+```
+RMSLE told all the horizons of the sample (before) and the lowest (after)
+   sample n_min                 horizons    n before after difference     low      high
+ to 30 cm     0         below the sample 7216  0.744 0.737   -0.00664 -0.0123 -0.000441
+ to 30 cm     0                   sample 3325  0.403 0.495    0.09246  0.0750  0.111446
+ to 30 cm     0 sample, above its lowest 1647  0.398 0.586    0.18809  0.1651  0.210587
+ to 30 cm     0     lowest of the sample 1678  0.407 0.385   -0.02179 -0.0427 -0.001077
+ to 30 cm     1         below the sample 7216  0.728 0.709   -0.01917 -0.0267 -0.012489
+ to 30 cm     1                   sample 3325  0.349 0.442    0.09212  0.0743  0.112516
+ to 30 cm     1 sample, above its lowest 1647  0.352 0.554    0.20245  0.1778  0.229839
+ to 30 cm     1     lowest of the sample 1678  0.347 0.291   -0.05600 -0.0754 -0.036254
+
+   sample n_min                 horizons    n before after difference     low     high
+ to 60 cm     0         below the sample 5101  0.765 0.757   -0.00829 -0.0198  0.00217
+ to 60 cm     0                   sample 5446  0.445 0.571    0.12578  0.1028  0.15195
+ to 60 cm     0 sample, above its lowest 3764  0.407 0.601    0.19411  0.1678  0.22436
+ to 60 cm     0     lowest of the sample 1682  0.521 0.498   -0.02334 -0.0495  0.00496
+ to 60 cm     1         below the sample 5101  0.737 0.718   -0.01864 -0.0310 -0.00787
+ to 60 cm     1                   sample 5446  0.403 0.517    0.11371  0.0940  0.13817
+ to 60 cm     1 sample, above its lowest 3764  0.378 0.574    0.19608  0.1684  0.22781
+ to 60 cm     1     lowest of the sample 1682  0.453 0.355   -0.09830 -0.1185 -0.07846
+
+largest difference from `package`, n_min = 1, all: 0.027
+```
+
+**Reading**
+- **None of the factors corrects the model told.** The climate, the relief, the parent material, the clay and the age change the RMSLE by -0.004 to 0.008, no interval below zero. The gains of the parent material and of the age in the first table are those of a bad comparison.
+- **The sample itself tells more than the model takes from it.** How the carbon falls above 30 cm takes the error from 0.728 to 0.706 in a regression, and the forest told it from 0.690 to 0.671.
+- **It is not the depth of the input.** Found for each pedon it gives -0.0070 where the rule asks for 0.0073: not taken. The bioturbation gives -0.002.
+- **The horizons near the subsoil tell more of it.** With an error shared by near horizons the RMSLE is 0.705, and the lowest horizon above 30 cm alone does as well: 0.703. The input found from the mean of all of them gives the first centimetres, whose carbon is their own, the same weight.
+- **It needs no change of the model.** `pg_topsoil_input()` told the lowest horizon alone has 0.710 at its defaults (-0.026 to -0.012 against all horizons) and 0.706 at `sigma` 0.35, a value read on the pedons it is scored on.
+- **What is left** to the forest told the gradient is 0.034 (0.014 to 0.055), below 60 cm and in folds 3 and 5, those of section 31.
+- **Limits.** The chosen distance and noise are at the end of the values tried. The middle of the lowest horizon is at 20 cm in the median (9 to 29). A sample from 0-10 cm alone is still worth less (section 43).
+- **The gain below has a price above.** Told the lowest horizon alone, the sample down to 30 cm is simulated with 0.442 instead of 0.349, and its horizons above the lowest with 0.554 instead of 0.352. They are measured, so that their simulated value is seldom needed.
+- **It holds without `n_min` and for deeper samples.** With `n_min` = 0 the gain below 30 cm is 0.007 and only just firm (-0.0123 to -0.0004). With samples to 60 cm it is 0.019 below them with `n_min` = 1 (-0.031 to -0.008), and not firm with 0.
+- **Decision.** The regional fits stay. `pg_topsoil_input()` takes the input from the lowest horizon of the sample by default; `horizons = "all"` is the one before, for the sample as a whole.

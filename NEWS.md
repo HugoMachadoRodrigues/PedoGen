@@ -8,13 +8,15 @@
 * New function `pg_topsoil_input()`: the carbon input of a new profile from
   its measured topsoil, for `fixed = list(I_tot = )` of `pg_predict_dpl()`. On
   KSSL pedons left out of the fits, a sampled topsoil takes the error of the
-  carbon below 30 cm from 0.82 to 0.75 (RMSLE).
+  carbon below 30 cm from 0.82 to 0.74 (RMSLE). It is told by the lowest
+  horizon of the sample, the nearest to the subsoil; `horizons = "all"` gives
+  all of them the same weight, for a better topsoil and a worse subsoil.
 * New parameters `n_min` and `I_ref`: the capacity of the clay for carbon can
   follow the carbon input, `q_min (I_tot / I_ref)^n_min`. Off by default
   (`n_min` = 0). With `fixed = list(n_min = 1)` in `pg_topsoil_input()` and
   `pg_predict_dpl()` the subsoil of a soil with a larger input gets its part
   of it, which a full clay did not take: on the same KSSL pedons the error
-  below 30 cm goes on from 0.74 to 0.73. A land use changes the input and
+  below 30 cm goes on from 0.74 to 0.71. A land use changes the input and
   not the capacity.
 
 # PedoGen 0.2.0

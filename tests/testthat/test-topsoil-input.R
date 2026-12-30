@@ -49,6 +49,38 @@ test_that("pg_topsoil_input finds the carbon input of a profile from its topsoil
   expect_equal(pg_topsoil_input(m, none, g, age = ages, covariates = cov, initial_clay = 100, forcing = f), rep(0.3, 4))
 })
 
+test_that("pg_topsoil_input is told by the lowest horizon of the sample, or by all", {
+  skip_if_no_torch()
+  g <- pg_grid(1, 0.1)
+  ages <- c(5000, 5000, 5000)
+  cov <- data.frame(temp = c(8, 14, 20))
+  f <- pg_forcing(temp = cov$temp, B = 3)
+  obs <- data.frame(profile = rep(1:3, each = 3), top = c(0, 10, 50), bottom = c(10, 30, 100), soc = 5)
+  m <- pg_fit_dpl(obs, g, age = ages, site = 1:3, covariates = cov, learn = "ks", forcing = f,
+                  initial = list(clay = 100, primary = 300), steps = 20, iter = 1, verbose = FALSE)
+  say <- function(input) {
+    pg_predict_dpl(m, obs, g, age = ages, covariates = cov, initial_clay = 100, forcing = f, vars = "soc",
+                   fixed = list(I_tot = input))$pred_soc
+  }
+  find <- function(sample, ...) {
+    pg_topsoil_input(m, sample, g, age = ages, covariates = cov, initial_clay = 100, forcing = f, sigma = 0.01, input_sd = 2, ...)
+  }
+  # first horizon of an input of 0.6, second of 0.2; the third profile lacks the second
+  sample <- obs[obs$top < 50, ]
+  sample$soc <- ifelse(sample$top == 0, say(rep(0.6, 3))[obs$top < 50], say(rep(0.2, 3))[obs$top < 50])
+  sample$soc[sample$profile == 3 & sample$top == 10] <- NA
+  expect_equal(find(sample), c(0.2, 0.2, 0.6), tolerance = 0.01)
+  # whatever the order of the rows
+  expect_equal(find(sample[rev(seq_len(nrow(sample))), ]), find(sample), tolerance = 1e-6)
+  all <- find(sample, horizons = "all")
+  expect_true(all(all[1:2] > 0.25 & all[1:2] < 0.55))
+  expect_equal(all[3], 0.6, tolerance = 0.01)
+  # two analyses of the lowest horizon are both used
+  twice <- rbind(sample, transform(sample[sample$top == 10, ], soc = say(rep(0.4, 3))[obs$top == 10]))
+  expect_equal(find(twice)[1:2], rep(sqrt(0.2 * 0.4), 2), tolerance = 0.02)
+  expect_error(find(sample, horizons = "first"), "should be one of")
+})
+
 test_that("pg_topsoil_input refuses a fit it cannot use", {
   m <- structure(list(learn = "I_tot", shared = character(0), processes = "carbon"), class = "pg_dpl")
   obs <- data.frame(profile = 1, top = 0, bottom = 20, soc = 20)

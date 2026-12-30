@@ -255,6 +255,12 @@ independent and can go in parallel.
      `radiocarbon` (each a minute or less); `refit <fold> <same|own|own50>`
      in parallel (15 minutes each), then `refittable`; `package <fold>` in
      parallel (two minutes), then `packagetable`, for `n_min`.
+   - `sci_told_forest.R <part>` (after the parts `pools` and `package` of
+     `sci_deep_input.R`): what the random forest does better with the same
+     topsoil. `who`, `linear`, `gradient` and `near`; `shape <fold>` in
+     parallel, then `model`; `package <fold>` in parallel, then
+     `packagetable`; `default <fold>` in parallel, then `defaulttable` (each
+     a minute or two).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,
