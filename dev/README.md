@@ -268,6 +268,10 @@ independent and can go in parallel.
    - `sci_sodic_pairs.R <pairs|model|correct|scale>` (after
      `sci_esp_uncertainty.R`): what tells a sodic soil from its neighbour
      under the same rain (in parallel, under a minute each).
+   - `sci_texture_water.R` (after `sci_esp_uncertainty.R`): percolation and
+     capillary rise that depend on the texture, and the sodic soils.
+     `water`; `run <fold> <model>` in parallel, for both models (a minute in
+     all); `table` and `why`.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

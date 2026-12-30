@@ -5128,3 +5128,100 @@ or more, those with both
 - **Much of it is local.** Without the rain and the temperature the largest ESP of two pedons 0.5 to 5 km apart correlates at 0.31 to 0.45, at 10-25 km at 0.11. The wells (within 3 and 10 km) and the climate cannot see that.
 - **Limits.** The irrigation is not in the files used here, the shape of the ground is recorded for none of the pedons and flooding for both of a pair in 11 cases. The pairs share pedons, which the bootstrap over the blocks allows for.
 - **Decision.** No change of the model. The simulated ESP of a new pedon of the region is not to be used to tell sodic soils from others under the same rain.
+
+## 48. Water that depends on the texture, and the sodic soils
+
+The texture of the subsoil tells the sodic soils from their neighbours, and the water of the model does not depend on it (section 47). Here the percolation is that of a bucket filled by daily storms, with the available water of the first metre as its size, and the height of the capillary rise follows the texture. `dev/sci_texture_water.R`; 2026-12-30; no new fit, the rates of `linear_chemgw` and `linear_chemwt`. The two rules stand at the top of the script. `why` and the runs with one share of sodium for all (`_even`) were added after the first results.
+
+**The water** (`water`): `turc` is the percolation of the fits, `same` the bucket with one size for all.
+
+```
+Texture known for 1678 of 1678 pedons
+Available water of 4060 horizons, estimated and measured: r 0.42 ; medians 0.136 0.14 
+Size of the bucket (mm), 5, 50, 95 %: 59 134 197 
+Percolation (mm yr-1), medians by rain; the last three by the size of the bucket
+        rain   n  pet  turc     same small middle large
+     (0,150]  39 1640   0.0   0.0000   0.3    0.0   0.0
+   (150,250] 125 1441   0.0   0.0652   1.5    0.1   0.0
+   (250,400] 291 1086  22.9  12.7520  24.0   10.1  10.3
+   (400,600] 347 1210  81.6  73.2631  99.2   71.4  60.9
+  (600,1000] 260 1091 297.5 328.5985 383.7  331.5 272.9
+ (1000,5000] 616  964 793.1 816.4193 933.8  809.9 791.2
+```
+
+**The sodium** (`table`): `own` the bucket of each soil, `rise` with the capillary rise of its texture too.
+
+```
+What the water itself tells in the pairs: chance that the sodic pedon has the larger value
+   what chance   low  high
+   size  0.602 0.482 0.710
+   same  0.447 0.359 0.538
+    own  0.375 0.285 0.467
+ height  0.638 0.544 0.726
+
+ linear_chemgw 
+The pairs: chance that the sodic pedon is given the larger ESP, and against `same`
+     water sodic chance   low  high against_same    low2  high2
+      turc   132  0.488 0.389 0.584     -0.01227 -0.0472 0.0244
+      same   132  0.500 0.416 0.588      0.00000  0.0000 0.0000
+       own   132  0.503 0.417 0.599      0.00255 -0.0704 0.0795
+      rise   132  0.503 0.417 0.599      0.00255 -0.0704 0.0795
+ same_even   132  0.492 0.394 0.592     -0.00766 -0.0803 0.0545
+  own_even   132  0.523 0.415 0.649      0.02305 -0.0555 0.1066
+ rise_even   132  0.521 0.413 0.645      0.02116 -0.0565 0.1054
+The held-out horizons: RMSLE as simulated, on a line, and beside the rain; the last against the rain alone ( 1.06 )
+     water rmsle     r line with_rain difference      low   high
+      turc  1.36 0.449 1.14      1.06   -0.00192 -0.01780 0.0137
+      same  1.37 0.462 1.13      1.05   -0.00782 -0.02865 0.0150
+       own  1.38 0.438 1.14      1.05   -0.00587 -0.02793 0.0155
+      rise  1.38 0.440 1.14      1.05   -0.00627 -0.02886 0.0153
+ same_even  1.38 0.518 1.12      1.07    0.01316 -0.00715 0.0316
+  own_even  1.37 0.513 1.13      1.07    0.01272 -0.00772 0.0326
+ rise_even  1.36 0.515 1.13      1.07    0.01323 -0.00794 0.0337
+
+ linear_chemwt 
+The pairs: chance that the sodic pedon is given the larger ESP, and against `same`
+     water sodic chance   low  high against_same    low2  high2
+      turc   132  0.536 0.471 0.603     -0.00878 -0.0372 0.0299
+      same   132  0.545 0.469 0.615      0.00000  0.0000 0.0000
+       own   132  0.564 0.482 0.650      0.01984 -0.0440 0.0948
+      rise   132  0.552 0.472 0.633      0.00695 -0.0486 0.0789
+ same_even   132  0.588 0.491 0.680      0.04351 -0.0460 0.1293
+  own_even   132  0.569 0.462 0.669      0.02432 -0.0870 0.1344
+ rise_even   132  0.559 0.464 0.654      0.01446 -0.0877 0.1174
+The held-out horizons: RMSLE as simulated, on a line, and beside the rain; the last against the rain alone ( 1.06 )
+     water rmsle     r line with_rain difference      low   high
+      turc  1.40 0.482 1.12      1.06    0.00242 -0.01283 0.0179
+      same  1.41 0.493 1.11      1.05   -0.00549 -0.02262 0.0137
+       own  1.40 0.485 1.11      1.05   -0.00691 -0.02658 0.0119
+      rise  1.40 0.493 1.11      1.05   -0.00776 -0.02766 0.0119
+ same_even  1.36 0.494 1.13      1.07    0.00790 -0.00372 0.0193
+  own_even  1.35 0.487 1.13      1.07    0.00703 -0.00472 0.0193
+ rise_even  1.36 0.489 1.13      1.07    0.00667 -0.00502 0.0188
+```
+
+**What moves the simulated ESP in the pairs** (`why`): `slope` in the simulation, `measured` in the data.
+
+```
+ linear_chemgw : difference of the simulated log ESP in 414 pairs, for one sd of the difference of each (r2 0.21 )
+        what    sd   slope measured
+ percolation 0.692 -0.3919 -0.11641
+        clay 1.436  0.0212 -0.00805
+  wet_months 5.033  0.0262 -0.03174
+       share 0.948  0.2671 -0.11954
+
+ linear_chemwt : difference of the simulated log ESP in 414 pairs, for one sd of the difference of each (r2 0.24 )
+        what    sd   slope measured
+ percolation 0.692 -0.3765  -0.1453
+        clay 1.436 -0.0143  -0.0230
+  wet_months 5.033 -0.0314  -0.0375
+       share 1.431  0.2213   0.0283
+```
+
+**Reading**
+- **The water itself points the right way.** With one size for all the bucket gives about the percolation of the fits; a coarse soil lets more through (384 against 273 mm at 600-1000 mm of rain). In the pairs the sodic soil has the smaller percolation: chance 0.375 for the larger one (0.29 to 0.47).
+- **The sodium does not follow.** The sodic soil of a pair is given the larger ESP with a chance of 0.50 and 0.56, no interval above 0.5 and none above the bucket with one size. The first rule fails.
+- **Nor does the prediction.** Beside the rain the simulated ESP changes the RMSLE by -0.006 and -0.007, intervals across zero. The second rule fails. The capillary rise of the texture adds nothing to either.
+- **Why.** The share of sodium the factors give a soil moves the simulated ESP of the pairs about two thirds as much as the percolation, and in the data it tells nothing or points the other way. The percolation itself moves the simulated ESP about three times as much as the measured one. With one share for all the chances are 0.52 and 0.57, still no better than a coin, and the prediction is not better.
+- **Limits.** The rates were fitted with the other percolation; new fits could use this one better, but the rule asked for a sign of it first. The months are rebuilt from annual means and the seasonality, the texture is that measured in the pedon, and the estimated available water follows the measured one loosely (r 0.42).
+- **Decision.** No percolation by texture in the package and no new fits for the sodium. The warning of section 47 stands.

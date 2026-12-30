@@ -3051,6 +3051,17 @@ What it shows:
     - The relief, the landform, the water table, the salts of the wells and
       the age do not. Half or more of what the rain leaves differs within
       five kilometres.
+45. **Water that depends on the texture** (2026-12-30; section 48;
+    `dev/sci_texture_water.R`; no new fit). The percolation of a bucket the
+    size of the available water of each soil, and a capillary rise by
+    texture, at the rates of the sodium fits.
+    - The percolation is smaller in the sodic soil of a pair (chance 0.375
+      for the larger one), but the simulated ESP does not follow: 0.50 and
+      0.56, no better than a coin.
+    - Beside the rain the simulated ESP still adds nothing (-0.006 and
+      -0.007, intervals across zero).
+    - The share of sodium that the factors give a soil (`f_na`) hides part
+      of it, but one share for all does not help either.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3134,9 +3145,9 @@ What it shows:
   subsoils became too old.
 - Inherited carbon that changes with depth (the stratified carbon of
   floodplains, buried A horizons) instead of one value for the column.
-- Percolation and capillary rise that depend on the texture, the one thing
-  found to tell sodic soils from their neighbours (item 44); irrigation is
-  not tested yet.
+- Irrigation, not tested yet for the sodic soils. Percolation and capillary
+  rise that depend on the texture did not tell them from their neighbours
+  (item 45).
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
   which no machine-readable compilation of the region holds yet.
 
@@ -3961,3 +3972,5 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   behind what is left to the forest (section 6.3 item 43).
 - 2026-12-30 — The simulated ESP is not to be used to tell sodic soils from
   others under the same rain (section 6.3 item 44). No change of the model.
+- 2026-12-30 — No percolation or capillary rise by texture in the package
+  (section 6.3 item 45): neither rule set beforehand is met.
