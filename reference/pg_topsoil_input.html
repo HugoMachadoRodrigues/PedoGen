@@ -95,6 +95,7 @@ horizons below.</p>
 <span>  <span class="va">initial_clay</span>,</span>
 <span>  forcing <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  horizons <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lowest"</span>, <span class="st">"all"</span><span class="op">)</span>,</span>
 <span>  sigma <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  input_sd <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>  iter <span class="op">=</span> <span class="fl">10</span></span>
@@ -146,6 +147,11 @@ or from <code><a href="pg_parent_clay.html">pg_parent_clay()</a></code>.</p></dd
 <code>I_tot</code> given here is the centre of the prior instead of that of the fit.</p></dd>
 
 
+<dt id="arg-horizons">horizons<a class="anchor" aria-label="anchor" href="#arg-horizons"></a></dt>
+<dd><p>Which of the horizons of <code>obs</code> with carbon inform the input:
+the <code>"lowest"</code> of each profile, or <code>"all"</code> of them with the same weight.</p></dd>
+
+
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
 <dd><p>Standard deviation of the log carbon of a horizon around the
 simulated one.</p></dd>
@@ -173,6 +179,13 @@ input and the rest is taken as noise. The estimate is by Gauss-Newton steps,
 one value per profile. An input is the simplest reading of such an error and
 not a measurement of it: the bulk density or the laboratory can also raise
 the carbon of a whole profile.</p>
+<p>Only the lowest horizon with carbon of each profile is used
+(<code>horizons = "lowest"</code>): it is the nearest to the horizons to be predicted
+and tells more of them than those above it. On KSSL pedons left out of the
+regional fits this gave a smaller error below the sample than all horizons
+with the same weight, for samples down to 30 and to 60 cm. The horizons above
+the lowest are then simulated with a larger error: keep their measured
+carbon, or use <code>horizons = "all"</code> for an input that suits the whole sample.</p>
 <p>Where the fit has carbon held by the clay (<code>f_min</code>), its capacity came from
 soils that were all given one input, and a full clay takes up nothing of a
 larger one: the subsoil then follows the topsoil too little. With
