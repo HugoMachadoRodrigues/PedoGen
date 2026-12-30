@@ -261,6 +261,10 @@ independent and can go in parallel.
      parallel, then `model`; `package <fold>` in parallel, then
      `packagetable`; `default <fold>` in parallel, then `defaulttable` (each
      a minute or two).
+   - `sci_deep_rest.R <part>` (after the part `default` of
+     `sci_told_forest.R`): what is left to the random forest below 60 cm.
+     `where`, `causes` and `ladder` (under a minute each); `space <50|100|200>`
+     in parallel (three minutes), then `spacetable`.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

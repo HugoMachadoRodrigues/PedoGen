@@ -3025,6 +3025,18 @@ What it shows:
       gives 0.744 to 0.737 (-0.012 to -0.0004), with samples to 60 cm 0.737
       to 0.718 below them. The sample itself is simulated worse, 0.349 to
       0.442: `horizons = "all"` is there for it.
+43. **What is left to the forest below 60 cm** (2026-12-30; section 46;
+    `dev/sci_deep_rest.R`; no new fit). Told the same topsoil it has 0.715
+    there, the reference 0.763.
+    - The lead is spread over the pedons, and no one thing corrects the
+      model: not the mean profile, the inherited carbon, the dryness, nor
+      the clay, even as measured in the horizon (0.004, not firm).
+    - A forest told the topsoil and the depth alone is no better than the
+      model (0.781): it is not the shape of the profile.
+    - Without the pedons closer than 200 km the lead falls from 0.047 to
+      0.022 and is not firm any more: about half of it is knowledge of the
+      place, and 0.014 the larger number of pedons it learns on (the two
+      overlap).
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3929,3 +3941,5 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   beside its input (section 6.3 item 42). `pg_topsoil_input()` takes the
   input from the lowest horizon of the sample by default, for the subsoil;
   `horizons = "all"` suits the sample as a whole.
+- 2026-12-30 — The carbon below 60 cm stays as it is: no process was found
+  behind what is left to the forest (section 6.3 item 43).
