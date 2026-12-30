@@ -432,6 +432,14 @@ pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fi
 #' not a measurement of it: the bulk density or the laboratory can also raise
 #' the carbon of a whole profile.
 #'
+#' Only the lowest horizon with carbon of each profile is used
+#' (`horizons = "lowest"`): it is the nearest to the horizons to be predicted
+#' and tells more of them than those above it. On KSSL pedons left out of the
+#' regional fits this gave a smaller error below the sample than all horizons
+#' with the same weight, for samples down to 30 and to 60 cm. The horizons above
+#' the lowest are then simulated with a larger error: keep their measured
+#' carbon, or use `horizons = "all"` for an input that suits the whole sample.
+#'
 #' Where the fit has carbon held by the clay (`f_min`), its capacity came from
 #' soils that were all given one input, and a full clay takes up nothing of a
 #' larger one: the subsoil then follows the topsoil too little. With
@@ -442,6 +450,8 @@ pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fi
 #' @param obs Horizons that inform the estimate, with `soc` (kg m-3);
 #'   `profile` indexes `age`. A profile without carbon keeps the input of the
 #'   fit.
+#' @param horizons Which of the horizons of `obs` with carbon inform the input:
+#'   the `"lowest"` of each profile, or `"all"` of them with the same weight.
 #' @param fixed Parameters known for each profile, as in [pg_fit_dpl()]. An
 #'   `I_tot` given here is the centre of the prior instead of that of the fit.
 #' @param sigma Standard deviation of the log carbon of a horizon around the
@@ -470,7 +480,8 @@ pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fi
 #' pg_predict_dpl(m, new, g, age = 5000, covariates = data.frame(temp = 12), initial_clay = 100,
 #'                forcing = forcing, vars = "soc", fixed = list(I_tot = input))
 pg_topsoil_input <- function(model, obs, grid, age, covariates, initial_clay, forcing = NULL, fixed = NULL,
-                             sigma = 0.5, input_sd = 0.7, iter = 10) {
+                             horizons = c("lowest", "all"), sigma = 0.5, input_sd = 0.7, iter = 10) {
+  horizons <- match.arg(horizons)
   if ("I_tot" %in% c(model$learn, model$shared)) {
     stop("`model` learned its carbon input (`I_tot`): it cannot be set by profile.", call. = FALSE)
   }
@@ -482,6 +493,10 @@ pg_topsoil_input <- function(model, obs, grid, age, covariates, initial_clay, fo
   prior <- log(rep_len(if (is.null(fixed$I_tot)) model$start$I_tot else as.numeric(fixed$I_tot), B))
   obs <- obs[!is.na(obs$soc) & obs$soc > 0, ]
   if (!nrow(obs)) return(exp(prior))
+  if (horizons == "lowest") {
+    mid <- (obs$top + obs$bottom) / 2
+    obs <- obs[mid == stats::ave(mid, obs$profile, FUN = max), ]
+  }
   # log misfit of each horizon at the log input `y`
   miss <- function(y) {
     fixed$I_tot <- exp(y)

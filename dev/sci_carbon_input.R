@@ -387,7 +387,7 @@ if (part == "package") {
   }
   out <- lapply(TOLD, function(x) {
     lapply(RATIO, function(q) {
-      I <- pg_topsoil_input(fit, x[, c("profile", "top", "bottom", "soc")], GRID, age = age, covariates = factors(s$pedons),
+      I <- pg_topsoil_input(fit, x[, c("profile", "top", "bottom", "soc")], GRID, horizons = "all", age = age, covariates = factors(s$pedons),
                             initial_clay = s$pedons$clay0, forcing = forcing_of(s$pedons), sigma = 0.7 * q, input_sd = 0.7, iter = 6)
       list(input = I, pred = say(list(I_tot = I)))
     })

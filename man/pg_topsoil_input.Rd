@@ -13,6 +13,7 @@ pg_topsoil_input(
   initial_clay,
   forcing = NULL,
   fixed = NULL,
+  horizons = c("lowest", "all"),
   sigma = 0.5,
   input_sd = 0.7,
   iter = 10
@@ -44,6 +45,9 @@ or from \code{\link[=pg_parent_clay]{pg_parent_clay()}}.}
 \item{fixed}{Parameters known for each profile, as in \code{\link[=pg_fit_dpl]{pg_fit_dpl()}}. An
 \code{I_tot} given here is the centre of the prior instead of that of the fit.}
 
+\item{horizons}{Which of the horizons of \code{obs} with carbon inform the input:
+the \code{"lowest"} of each profile, or \code{"all"} of them with the same weight.}
+
 \item{sigma}{Standard deviation of the log carbon of a horizon around the
 simulated one.}
 
@@ -71,6 +75,14 @@ input and the rest is taken as noise. The estimate is by Gauss-Newton steps,
 one value per profile. An input is the simplest reading of such an error and
 not a measurement of it: the bulk density or the laboratory can also raise
 the carbon of a whole profile.
+
+Only the lowest horizon with carbon of each profile is used
+(\code{horizons = "lowest"}): it is the nearest to the horizons to be predicted
+and tells more of them than those above it. On KSSL pedons left out of the
+regional fits this gave a smaller error below the sample than all horizons
+with the same weight, for samples down to 30 and to 60 cm. The horizons above
+the lowest are then simulated with a larger error: keep their measured
+carbon, or use \code{horizons = "all"} for an input that suits the whole sample.
 
 Where the fit has carbon held by the clay (\code{f_min}), its capacity came from
 soils that were all given one input, and a full clay takes up nothing of a

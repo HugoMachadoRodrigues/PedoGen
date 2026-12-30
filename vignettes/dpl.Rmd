@@ -174,16 +174,21 @@ knitr::kable(data.frame(depth = c("0-20", "20-50", "50-100"), truth = true_soc, 
 The input goes only part of the way to 0.6, because a horizon is not taken as
 exact: `sigma` is the error allowed for it and `input_sd` how much the input
 may differ between soils. On the KSSL pedons of the regional experiment below,
-left out of the fits, the horizons above 30 cm took the error of the carbon
-below 30 cm from 0.82 to 0.75 (log), and the first horizon alone to 0.78. An
-input is the simplest reading of such an error, not a measurement of it.
+left out of the fits, a sample of the horizons above 30 cm took the error of
+the carbon below 30 cm from 0.82 to 0.74 (log). An input is the simplest
+reading of such an error, not a measurement of it.
+
+With more than one horizon in the sample, only the lowest of each profile is
+used, because it tells more of the subsoil than those above it. The horizons
+above it are then simulated with a larger error, so keep their measured carbon.
+`horizons = "all"` gives all of them the same weight.
 
 Where the fit has carbon held by the clay (`f_min`, as the regional one), add
 `n_min = 1` to `fixed` in both functions. The fit gave every soil the same
 input, so it could not tell a clay that is full from one with room, and a full
 clay takes up nothing of a larger input. With `n_min = 1` the capacity of the
 clay follows the input. On the same pedons this took the error below 30 cm from
-0.74 to 0.73.
+0.74 to 0.71.
 
 # Real data: five USGS chronosequences
 

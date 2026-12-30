@@ -3011,6 +3011,20 @@ What it shows:
     - In the package as `n_min` (section 4.1), off by default:
       `pg_topsoil_input()` and `pg_predict_dpl()` with `n_min` = 1 give the
       0.728 of the test.
+42. **What the forest does with the same topsoil** (2026-12-29; section 45;
+    `dev/sci_told_forest.R`; no new fit).
+    - None of the factors corrects the error of the model told its topsoil.
+      How the carbon falls above 30 cm does (0.728 to 0.706).
+    - A depth of the input found for each pedon beside the input gives
+      0.0070, under the 1 % set beforehand.
+    - The horizons near the subsoil tell more of it: `pg_topsoil_input()`
+      told the lowest horizon above 30 cm alone has 0.710 instead of 0.728
+      (-0.026 to -0.012). The forest has 0.690, or 0.671 told how the carbon
+      falls.
+    - The default of the package (`horizons = "lowest"`). With `n_min` = 0 it
+      gives 0.744 to 0.737 (-0.012 to -0.0004), with samples to 60 cm 0.737
+      to 0.718 below them. The sample itself is simulated worse, 0.349 to
+      0.442: `horizons = "all"` is there for it.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3911,3 +3925,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   41). Where the input of a pedon differs from that of the fit, the carbon
   held by the clay can follow it in proportion (`n_min` = 1). Off by
   default: the test was made on one set of fits and one region.
+- 2026-12-29 — No second value for each pedon (the depth of the input)
+  beside its input (section 6.3 item 42). `pg_topsoil_input()` takes the
+  input from the lowest horizon of the sample by default, for the subsoil;
+  `horizons = "all"` suits the sample as a whole.

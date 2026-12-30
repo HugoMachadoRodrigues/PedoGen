@@ -283,7 +283,7 @@ if (part == "package") {
   o <- s$obs[, c("profile", "top", "bottom", "soc")]
   up <- (o$top + o$bottom) / 2 <= 30 & is.finite(log(o$soc))
   out <- lapply(list("one capacity" = NULL, "n_min = 1" = list(n_min = 1)), function(fixed) {
-    I <- pg_topsoil_input(fit, o[up, ], GRID, age = age, covariates = factors(s$pedons), initial_clay = s$pedons$clay0, forcing = forcing_of(s$pedons), fixed = fixed)
+    I <- pg_topsoil_input(fit, o[up, ], GRID, horizons = "all", age = age, covariates = factors(s$pedons), initial_clay = s$pedons$clay0, forcing = forcing_of(s$pedons), fixed = fixed)
     log(pg_predict_dpl(fit, o, GRID, age = age, covariates = factors(s$pedons), initial_clay = s$pedons$clay0, forcing = forcing_of(s$pedons),
                        vars = "soc", fixed = c(fixed, list(I_tot = I)))$pred_soc)
   })
