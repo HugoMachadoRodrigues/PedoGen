@@ -49,6 +49,13 @@ pg_capillary_input(p, forcing, grid, dt)
 A list of `[B, N]` tensors, molc m-3 added in one step: `total` (all
 cations, sodium included) and `sodium`.
 
+## Details
+
+The rise is the same for all textures. With water tables and salts read
+from maps and wells the simulated sodium does not tell which soils of a
+region are sodic: see
+[`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md).
+
 ## Examples
 
 ``` r

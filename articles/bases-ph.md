@@ -560,6 +560,19 @@ the example is an illustration: fitted on pedons of California, Oregon
 and Washington, the rise is much smaller (`design/design.md`, section
 6.3).
 
+**Do not use the simulated sodium to tell sodic soils from others under
+the same rain.** It was tested on 1003 pedons of the three states left
+out of the fits, with the climate, the water table and the salts of the
+groundwater read from maps and wells. Of a sodic soil (ESP of 15 % or
+more) and another within 25 km under similar rain, the sodic one was
+given the larger ESP in 50 to 54 % of the pairs, no better than a coin.
+Once the rain was known, the simulated ESP added nothing to the
+prediction. What did tell such soils apart is the texture of the
+subsoil, finer in the sodic ones, and the percolation and the capillary
+rise of the model do not depend on it. Sodium shows here how a profile
+responds to its water; whether a given soil is sodic has to be measured
+(`design/m5-regional-results.md`, section 47).
+
 ## Parameters of this vignette
 
 | name | process | default | unit | description |
