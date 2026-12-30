@@ -4798,3 +4798,178 @@ largest difference from `package`, n_min = 1, all: 0.027
 - **The gain below has a price above.** Told the lowest horizon alone, the sample down to 30 cm is simulated with 0.442 instead of 0.349, and its horizons above the lowest with 0.554 instead of 0.352. They are measured, so that their simulated value is seldom needed.
 - **It holds without `n_min` and for deeper samples.** With `n_min` = 0 the gain below 30 cm is 0.007 and only just firm (-0.0123 to -0.0004). With samples to 60 cm it is 0.019 below them with `n_min` = 1 (-0.031 to -0.008), and not firm with 0.
 - **Decision.** The regional fits stay. `pg_topsoil_input()` takes the input from the lowest horizon of the sample by default; `horizons = "all"` is the one before, for the sample as a whole.
+
+## 46. What is left to the forest below 60 cm
+
+Told the lowest horizon above 30 cm, the reference has RMSLE 0.709 below 30 cm and the forest told the same 0.668. The lead is firm below 60 cm only (0.763 against 0.715). `dev/sci_deep_rest.R`; 2026-12-30; no new fit. The rules stand at the top of the script; those of `ladder` and `space` were written after the results of `where` and `causes` and before their own.
+
+**Where** (`where`):
+
+```
+7216 horizons below 30 cm, of them 5097 below 60 cm
+       depth before after difference     low     high
+ below 30 cm  0.709 0.668    -0.0416 -0.0606 -0.02346
+ below 60 cm  0.763 0.715    -0.0476 -0.0688 -0.02777
+    30-60 cm  0.560 0.537    -0.0233 -0.0458  0.00172
+
+Below 60 cm: share of the horizons and of the lead of the forest
+ class pedons    n horizons   lead model forest bias_model bias_forest
+     1    352 1165    0.229 0.0926 0.720  0.700    0.04343     0.00599
+     2    445 1261    0.247 0.1140 0.698  0.674   -0.00582    -0.00811
+     3    211  625    0.123 0.2338 0.767  0.674   -0.10052    -0.09250
+     4    351 1181    0.232 0.1047 0.775  0.755   -0.13842    -0.09100
+     5    292  865    0.170 0.4549 0.879  0.764   -0.02416    -0.07869
+
+     class pedons    n horizons  lead model forest bias_model bias_forest
+   (60,80]   1135 1175    0.231 0.159 0.644  0.605     0.0041     -0.0266
+  (80,100]   1047 1076    0.211 0.161 0.736  0.699    -0.0530      0.0371
+ (100,130]   1202 1299    0.255 0.312 0.798  0.743    -0.0198     -0.0176
+ (130,200]   1039 1547    0.304 0.368 0.830  0.776    -0.0815     -0.1438
+
+       class pedons    n horizons   lead model forest bias_model bias_forest
+     (0,150]     36   93   0.0182 0.0633 0.926  0.783    -0.3307     -0.1749
+   (150,200]     70  257   0.0504 0.0720 0.844  0.783    -0.0623      0.1023
+   (200,300]    127  427   0.0838 0.0785 0.726  0.679    -0.1198     -0.0836
+   (300,600]    552 1758   0.3449 0.3001 0.778  0.738     0.0274     -0.0354
+  (600,1000]    258  700   0.1373 0.3513 0.869  0.759    -0.0401     -0.0531
+ (1000,5000]    608 1862   0.3653 0.1348 0.689  0.669    -0.0678     -0.0599
+
+by the carbon measured (%): what is below the reach of the method has a large error in the log
+      class pedons    n horizons      lead model forest bias_model bias_forest
+  (-1,0.05]    239  418   0.0820  0.114481 1.329  1.291     -1.101      -1.127
+ (0.05,0.1]    539  813   0.1595  0.093607 0.761  0.733     -0.539      -0.564
+  (0.1,0.2]    820 1263   0.2478  0.203943 0.539  0.482     -0.166      -0.165
+  (0.2,0.5]   1030 1792   0.3516  0.454508 0.576  0.490      0.186       0.172
+    (0.5,1]    418  580   0.1138  0.133653 0.795  0.741      0.533       0.554
+    (1,100]    143  231   0.0453 -0.000191 1.362  1.362      1.137       1.173
+
+blocks (latitude, longitude) with the largest lead
+      class pedons    n horizons   lead model forest bias_model bias_forest
+    39 -121     33  102  0.02001 0.1280 1.187  0.980    -0.6306     -0.3848
+    34 -121      9   29  0.00569 0.0859 1.328  0.837    -0.7904     -0.4841
+    37 -123     16   52  0.01020 0.0778 0.913  0.544    -0.4168     -0.1461
+    38 -122     50  183  0.03590 0.0770 0.976  0.896     0.3550      0.1624
+    45 -124    109  301  0.05905 0.0614 0.596  0.531    -0.0938      0.0570
+    36 -119     20   55  0.01079 0.0535 0.922  0.708    -0.4039     -0.2995
+    34 -117     20   63  0.01236 0.0515 0.848  0.653    -0.3393     -0.1874
+    43 -125     12   37  0.00726 0.0472 1.043  0.794     0.4296      0.1065
+    41 -124     31   95  0.01864 0.0468 0.799  0.680    -0.1700     -0.0752
+    48 -124     18   46  0.00902 0.0452 1.001  0.806    -0.4077     -0.3942
+ the others   1333 4134  0.81107 0.3256 0.730  0.711    -0.0167     -0.0418
+
+lead without the first blocks (RMSLE of the model, of the forest)
+ without    n before after difference     low     high
+       0 5097  0.763 0.715    -0.0476 -0.0688 -0.02777
+       1 4995  0.751 0.709    -0.0429 -0.0655 -0.01952
+       2 4966  0.747 0.708    -0.0390 -0.0585 -0.01752
+       3 4914  0.745 0.709    -0.0356 -0.0540 -0.01549
+       5 4430  0.743 0.711    -0.0317 -0.0527 -0.01195
+      10 4134  0.730 0.711    -0.0196 -0.0382 -0.00198
+```
+
+**One thing at a time** (`causes`): the error of the model below 60 cm, corrected by a regression learned on the other folds.
+
+```
+5097 of 5097 horizons below 60 cm with all of them
+ corrected_by before after difference      low    high
+        depth  0.763 0.764   1.70e-03 -0.00247 0.00621
+          own  0.763 0.761  -1.12e-03 -0.00951 0.00706
+        floor  0.763 0.763   1.91e-04 -0.00867 0.00861
+          dry  0.763 0.763  -4.29e-05 -0.00481 0.00526
+         clay  0.763 0.762  -4.92e-04 -0.00712 0.00716
+     measured  0.763 0.759  -3.67e-03 -0.01291 0.00696
+          all  0.763 0.754  -8.08e-03 -0.02133 0.00658
+
+the forest, against the model
+ before after difference     low    high
+  0.763 0.715    -0.0476 -0.0688 -0.0278
+
+by fold
+  model depth   own floor   dry  clay measured   all forest
+1 0.720 0.726 0.723 0.735 0.727 0.724    0.722 0.727  0.700
+2 0.698 0.701 0.696 0.702 0.700 0.704    0.708 0.699  0.674
+3 0.767 0.765 0.752 0.751 0.760 0.758    0.765 0.719  0.674
+4 0.775 0.773 0.783 0.773 0.770 0.767    0.758 0.778  0.755
+5 0.879 0.881 0.872 0.871 0.879 0.880    0.867 0.855  0.764
+
+measured on predicted (log), below 60 cm: slope of the model 0.91 , of the forest 1.1 ; sd measured 0.99 , model 0.69 , forest 0.61 
+```
+
+**The forest with less** (`ladder`): `line` is a regression on the depth and the lowest horizon above 30 cm; the groups are added to the topsoil and the depth one at a time.
+
+```
+Below 60 cm, against the model told
+                                 forest before after difference      low    high
+                                   line  0.763 0.756   -0.00673 -0.03771  0.0184
+                      topsoil and depth  0.763 0.781    0.01873 -0.01348  0.0458
+                                climate  0.763 0.768    0.00550 -0.02540  0.0318
+                                 relief  0.763 0.753   -0.00916 -0.03851  0.0179
+                        parent material  0.763 0.771    0.00891 -0.02061  0.0324
+                                   clay  0.763 0.755   -0.00770 -0.03634  0.0182
+                                    age  0.763 0.760   -0.00255 -0.03190  0.0218
+                                    all  0.763 0.715   -0.04764 -0.06877 -0.0278
+               all, pedons of the model  0.763 0.729   -0.03349 -0.05872 -0.0112
+ topsoil and depth, pedons of the model  0.763 0.784    0.02155 -0.00895  0.0476
+
+by fold
+  model  line topsoil and depth   all all, pedons of the model
+1 0.720 0.740             0.768 0.700                    0.702
+2 0.698 0.700             0.720 0.674                    0.685
+3 0.767 0.700             0.737 0.674                    0.698
+4 0.775 0.810             0.839 0.755                    0.769
+5 0.879 0.814             0.832 0.764                    0.790
+```
+
+**The forest without the pedons around** (`space`, `spacetable`): for each block of one degree the forest is learned without the pedons closer than 50, 100 or 200 km, and without as many pedons drawn from the others (the control).
+
+```
+Without the pedons closer than 50 km ( 28 in the median ), below 60 cm
+                                of before after difference      low    high
+ forest without, against the model  0.763 0.725    -0.0375 -0.06246 -0.0159
+        control, against the model  0.763 0.714    -0.0487 -0.07132 -0.0279
+      without, against the control  0.714 0.725     0.0112  0.00424  0.0186
+
+Without the pedons closer than 100 km ( 92 in the median ), below 60 cm
+                                of before after difference      low     high
+ forest without, against the model  0.763 0.736    -0.0268 -0.05461 -0.00131
+        control, against the model  0.763 0.715    -0.0479 -0.07037 -0.02694
+      without, against the control  0.715 0.736     0.0211  0.00962  0.03209
+
+Without the pedons closer than 200 km ( 236 in the median ), below 60 cm
+                                of before after difference     low     high
+ forest without, against the model  0.763 0.741    -0.0216 -0.0493  0.00462
+        control, against the model  0.763 0.716    -0.0466 -0.0701 -0.02395
+      without, against the control  0.716 0.741     0.0250  0.0134  0.03799
+
+The errors of the model below 60 cm at two pedons, by the distance between them
+        km  pairs correlation
+    (-1,2]    619     0.36736
+    (2,10]   3252     0.16326
+   (10,25]   8449     0.06217
+   (25,50]  17134     0.05076
+  (50,100]  45422    -0.00857
+ (100,200] 120042    -0.00894
+ (200,400] 290398     0.00447
+ (400,800] 479398    -0.00138
+
+The model with the errors of the pedons around; range and noise chosen on the other folds
+ range noise
+    10     4
+    10     4
+    10     4
+    10     4
+    10     4
+                                        of before after difference      low     high
+ with the errors around, against the model  0.763 0.763   0.000599 -0.00342  0.00521
+                        forest, against it  0.763 0.715  -0.048235 -0.07116 -0.02754
+```
+
+**Reading**
+- **The lead is spread.** Folds 3 and 5 hold 69 % of it with 29 % of the horizons, but no group of pedons meets the rule. The desert (less than 150 mm), which made it for all horizons (section 31), holds 6 % below 60 cm once the topsoil is told. The ten blocks with the largest lead hold two thirds; they were picked for it, so that this says little.
+- **No one thing corrects the model.** The mean profile, its own prediction, the carbon that does not follow the input, the dryness and the clay change the RMSLE by -0.001 to 0.002. The clay measured in the horizon, which the forest does not know either, would give 0.004, not firm: a better clay would not close the gap.
+- **It is not the shape of the profile.** A forest told the topsoil and the depth alone is no better than the model (0.781 against 0.763), and with any one group of factors more it is not firmly better (0.753 to 0.771). The lead needs all the factors together.
+- **Part of it is the number of pedons.** Learned on the 600 pedons of the model the forest has 0.729 instead of 0.715, 0.014 of its lead of 0.048.
+- **About half of it comes from the pedons around.** Without those closer than 100 km the lead over the model is 0.027 where the control has 0.048, without those closer than 200 km 0.022 where it has 0.047, no longer firm (-0.049 to 0.005). The rule asked for half: met at 200 km, just missed at 100 km. The factors together tell the forest which place it is in. Taking the neighbours away also takes away climates like that of the block, and the test does not tell the two apart. The number of pedons and the pedons around overlap, so that their parts do not add up.
+- **The model cannot be given it as an error of the place.** Its errors below 60 cm are alike within 2 km (correlation 0.37) and hardly beyond 10 km (0.06); corrected by those of the pedons of the other folds it gains nothing (+0.001, -0.003 to 0.005). The folds are made of whole blocks, so that few pedons have another fold within 10 km: a map with measured pedons nearby is not tested here.
+- **Limits.** The forest told here knows the horizons above the lowest too, which the function does not use. The rate of each pedon is not tested: the regression only sees what is linear in one thing.
+- **Decision.** Nothing changes in the model or in the package. The rest of the lead below 60 cm (about 0.02) is not firm, and no process was found behind it.
