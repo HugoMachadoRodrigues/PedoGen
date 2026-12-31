@@ -1,4 +1,5 @@
 test_that("pg_topsoil_input finds the carbon input of a profile from its topsoil", {
+  skip_if_no_torch()
   g <- pg_grid(1, 0.1)
   ages <- c(3000, 8000, 8000, 5000)
   cov <- data.frame(temp = c(20, 5, 12, 12))

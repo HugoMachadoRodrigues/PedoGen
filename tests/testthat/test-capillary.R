@@ -94,5 +94,6 @@ test_that("the drainage class gives a water-table depth", {
 })
 
 test_that("the capillary rise needs a water table", {
+  skip_if_no_torch()
   expect_error(pg_capillary_input(pg_params(), pg_forcing(), pg_grid(1, 0.1), dt = 10), "no water table")
 })
