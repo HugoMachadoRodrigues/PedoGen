@@ -39,6 +39,7 @@ code of the clone. `PG_THREADS` sets the torch threads of a run (default 2).
 | Cosmogenic exposure ages, expage-202610 (Heyman; expage.github.io, CC0), `expage-202610.txt` | `m5r_dated_ages.R` (the `_dated` variant) | from expage.github.io, into `dev/output/expage/` | 4 MB |
 | SSURGO through Soil Data Access (USDA-NRCS, sdmdataaccess.sc.egov.usda.gov): the map unit under each pedon, its components, their monthly soil moisture (`comonth`, `cosoilmoist`) and the map-unit water-table aggregates (`muaggatt`) | `m5r_seasonal_wt.R` (the `_chemwt` variant) | queried by the script into `dev/output/ssurgo/` (csv) | 1 MB |
 | International Soil Radiocarbon Database (Lawrence et al. 2020), `ISRaD_extra.rda`; atmospheric 14C `Graven_2017.rda` and `future14C.rda` | `m5r_radiocarbon.R` (the `_cd14` variant), `data-raw/atm14c.R` | from github.com/International-Soil-Radiocarbon-Database/ISRaD, branch main (`ISRaD_data_files/database/`, `Rpkg/data/`), into `dev/output/israd/` | 3 MB |
+| Irrigated land of the United States, MIrAD-US version 4 (USGS, doi:10.5066/P9NA3EO8), `mirad250m_02v4.zip`, `_07v4`, `_12v4`, `_17v4` | `sci_sodic_irrigation.R` | from the ScienceBase item 5db08e84e4b0b0c58b56e04f, unzipped into `dev/output/irrigation/m02`, `m07`, `m12` and `m17` | 8 MB |
 | Siuslaw River terraces: Table A1 of Hunter et al. (2023, Geoderma 436, 116531; NSF PAR 10493769) and the supplement of Obeidy and Polizzotto (2024, PMC10919350; CC BY-NC-ND), `NIHMS1967015-supplement-1.docx` | `sci_siuslaw.R` | by hand in a browser; the horizons typed into `dev/output/siuslaw/siuslaw.csv` (terrace, age_kyr, elevation, top, bottom, bd, soc_pct, clay_pct), not in the repository | 4 MB |
 | NADP/NTN rain chemistry, 17 stations | `m6_deposition_fit.R` | the station means are written in the script (read from nadp.slh.wisc.edu) | none to download |
 
@@ -281,6 +282,9 @@ independent and can go in parallel.
    - `sci_subsoil_rain.R` (after `sci_deep_input.R pools`): the error of the
      subsoil radiocarbon and the rain. `lead`; `run <fold>` in parallel (3
      minutes); `table`.
+   - `sci_sodic_irrigation.R` (after `sci_esp_uncertainty.R`, with the
+     irrigation maps): irrigation and the sodic soils. `maps` and `test`
+     (under a minute each).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

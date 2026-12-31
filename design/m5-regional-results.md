@@ -5550,3 +5550,68 @@ Every law: loss, change of the RMSE of the Delta-14C below 60 cm, of the RMSLE o
 - **That law is right for these profiles and wrong for the region.** On them it lowers the loss by 15 % and the RMSLE of the carbon below 60 cm by 0.08 (-0.12 to 0.01). The clay holds more carbon at the wet sites of the radiocarbon profiles, not at the wet KSSL pedons: perhaps the minerals of those sites and not the rain, which is not tested here.
 - **Limits.** 32 sites, only 5 of them with none but soils older than 30 kyr: an effect of some 100 per mil by unit of log rain cannot be told from none. The law is put on top of the fits.
 - **Decision.** No rate of the subsoil carbon follows the rain, and no new fits. With these profiles the error of the subsoil radiocarbon is a matter of single sites; more dated profiles, not another law, would say more.
+
+## 52. Irrigation and the sodic soils
+
+Irrigation was the one candidate of section 47 that could not be tested. The maps are those of the USGS (MIrAD-US version 4, 250 m, 2002, 2007, 2012 and 2017; doi:10.5066/P9NA3EO8). `dev/sci_sodic_irrigation.R`; 2026-12-31; no new fit. The rules stand at the top of the script and were written before the maps were set beside the sodium. `here` is the share of the four maps with the pedon irrigated, `km1` and `km5` the share of the land irrigated within 1 km and 5 km.
+
+**The maps** (`maps`)
+
+```
+mirad250_02v4.tif : values 0 1 
+mirad250_07v4.tif : values 0 1 
+mirad250_12v4.tif : values 0 1 
+mirad250_17v4.tif : values 0 1 
+missing: 0 0 0 
+Pedons in irrigated land by rain (mean of each)
+        rain pedons   here      km1     km5
+     (0,150]     39 0.0000 0.000897 0.00356
+   (150,250]    125 0.4340 0.471241 0.45596
+   (250,400]    291 0.1546 0.156500 0.12785
+   (400,600]    347 0.1888 0.179627 0.16031
+  (600,1000]    260 0.0375 0.038213 0.03256
+ (1000,5000]    616 0.0609 0.060192 0.05466
+Share irrigated within 5 km of Five Points (San Joaquin Valley), the Mojave and the Cascades: 0.63 0.00 0.00 
+```
+
+**The test** (`test`)
+
+```
+1. The pairs (alike: share of the pairs with the same value in both)
+ what sodic pairs chance   low  high chance_10km alike mean_sodic mean_other tells
+ here   132   414  0.493 0.439 0.557       0.508 0.691      0.258      0.203      
+  km1   132   414  0.537 0.432 0.655       0.566 0.432      0.268      0.205      
+  km5   132   414  0.495 0.379 0.624       0.569 0.232      0.267      0.196      
+
+2. The held-out horizons, against the rain alone
+                         on rmsle difference      low    high
+                 rain alone  1.06   0.000000  0.00000 0.00000
+                   and here  1.06  -0.000597 -0.00820 0.00552
+                   and 1 km  1.06   0.001285 -0.00996 0.01029
+                   and 5 km  1.06   0.001847 -0.01145 0.01285
+           5 km by the rain  1.11   0.051384  0.00973 0.10234
+ model and 5 km by the rain  1.11   0.053849  0.00440 0.10464
+
+3. By the year of sampling of the sodic pedon
+     sampled what sodic pairs chance   low  high
+ before 1990 here    69   200  0.455 0.352 0.551
+   from 1990 here    54   182  0.528 0.440 0.612
+ before 1990  km1    69   200  0.506 0.380 0.641
+   from 1990  km1    54   182  0.574 0.389 0.766
+ before 1990  km5    69   200  0.465 0.324 0.629
+   from 1990  km5    54   182  0.512 0.324 0.757
+
+Within the pairs: the difference of the log ESP for one sd of the difference of each, together (95 % interval over the blocks)
+         what pairs   slope     low   high
+    irrigated   405 -0.0688 -0.1990 0.0751
+ silt_of_sand   405  0.0787 -0.0803 0.2184
+    elevation   405  0.0379 -0.2934 0.1848
+        slope   405 -0.0802 -0.1828 0.0572
+```
+
+**Reading**
+- **Irrigation does not tell the sodic soil of a pair:** chance 0.49 to 0.54, every interval across 0.5, in the pairs closer than 10 km 0.51 to 0.57. The first rule fails.
+- **Nor does it add to the rain** in the prediction of new pedons: -0.001 to +0.002 of 1.06, intervals across zero. Let to change with the rain it predicts worse (+0.05). The second rule fails.
+- **The year of sampling does not change it:** 0.51 to 0.57 for the sodic pedons sampled from 1990, nearer to the years of the maps, 0.46 to 0.51 for the older ones.
+- **Limits.** The maps show where water is given from 2002 to 2017, not how much, since when, of what quality, nor gypsum and drains. The USGS calls them provisional. A finer map (LANID, 30 m) is not worth its 593 MB: the share within 1 km tells no more than the point.
+- **Decision.** No irrigation in the model of the sodium. Of the candidates of section 47 only the texture tells the pairs apart, and in the water of the model it does not help (section 48). The warning on the simulated ESP stands.
