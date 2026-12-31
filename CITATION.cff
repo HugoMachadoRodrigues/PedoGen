@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use PedoGen, please cite it as below."
 type: software
 title: "PedoGen: Differentiable Soil Formation Models"
-version: 0.2.0
-date-released: 2026-12-28
+version: 0.3.0
+date-released: 2026-12-31
 license: MIT
 doi: 10.5281/zenodo.25297646
 identifiers:

@@ -4,7 +4,7 @@
 [![R-CMD-check](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/HugoMachadoRodrigues/PedoGen/actions/workflows/R-CMD-check.yaml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25297646.svg)](https://doi.org/10.5281/zenodo.25297646)
 [![r-universe](https://hugomachadorodrigues.r-universe.dev/badges/PedoGen)](https://hugomachadorodrigues.r-universe.dev/PedoGen)
-[![coverage](https://img.shields.io/badge/coverage-95.4%25-brightgreen)](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R)
+[![coverage](https://img.shields.io/badge/coverage-95.7%25-brightgreen)](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R)
 <!-- badges: end -->
 
 **Differentiable models of soil formation in R.**
@@ -113,7 +113,7 @@ vignette and help page:
 | [Hillslope](https://hugomachadorodrigues.github.io/PedoGen/articles/hillslope.html) | Soils along a catena |
 | [Parameters and identifiability](https://hugomachadorodrigues.github.io/PedoGen/articles/parameters-identifiability.html) | All parameters and their sources, gradients, the rate-age symmetry |
 | [Inversion](https://hugomachadorodrigues.github.io/PedoGen/articles/inversion.html) | Fitting rates to the USGS chronosequences |
-| [Learning rates](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.html) | Rates from climate across sites |
+| [Learning rates](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.html) | Rates from climate across sites; the carbon of a new soil from its topsoil sample |
 | [Classification](https://hugomachadorodrigues.github.io/PedoGen/articles/classification.html) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
 | [Land use](https://hugomachadorodrigues.github.io/PedoGen/articles/land-use.html) | Counterfactuals under cropland, pasture, liming, fertiliser and erosion |
 
@@ -137,5 +137,5 @@ cites all versions, and each version has its own DOI, listed there.
 
 ## Status
 
-Version 0.2.0. The interface may still change; [NEWS](https://hugomachadorodrigues.github.io/PedoGen/news/)
-lists what is new and what alters the results of 0.1.0.
+Version 0.3.0. The interface may still change; [NEWS](https://hugomachadorodrigues.github.io/PedoGen/news/)
+lists what is new. The results of 0.2.0 do not change; those of 0.1.0 do.
