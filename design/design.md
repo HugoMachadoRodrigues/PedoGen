@@ -3092,6 +3092,11 @@ What it shows:
       the clay: better for the carbon of the radiocarbon profiles, worse
       for the held-out KSSL pedons (+0.031, 0.005 to 0.052).
     - The error of the subsoil radiocarbon is a matter of single sites.
+49. **Irrigation and the sodic soils** (2026-12-31; section 52;
+    `dev/sci_sodic_irrigation.R`; maps MIrAD-US of the USGS; no new fit).
+    - It does not tell a sodic soil from its neighbour under the same rain
+      (chance 0.49 to 0.54), whatever the year of sampling.
+    - Beside the rain it adds nothing to the prediction (-0.001 to +0.002).
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3173,9 +3178,9 @@ What it shows:
   so that groups of a few pedons are held by the others.
 - More radiocarbon profiles of the subsoil, above all on dated surfaces: with
   32 sites no law of the subsoil carbon can be told from none (items 47, 48).
-- Irrigation, not tested yet for the sodic soils. Percolation and capillary
-  rise that depend on the texture did not tell them from their neighbours
-  (item 45).
+- What makes one soil sodic and its neighbour not: neither percolation and
+  capillary rise by texture (item 45) nor irrigation (item 49) tells. The
+  history of gypsum, drains and water quality is in no map found.
 - Radiocarbon and luminescence ages of alluvial and eolian surfaces,
   which no machine-readable compilation of the region holds yet.
 
@@ -4008,3 +4013,5 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   6.3 item 47): a slower filling misses the rules set beforehand.
 - 2026-12-31 — No rate of the subsoil carbon follows the rain (section 6.3
   item 48): the lead does not hold by site.
+- 2026-12-31 — No irrigation in the model of the sodium (section 6.3 item 49):
+  neither rule set beforehand is met.
