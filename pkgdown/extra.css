@@ -22,3 +22,8 @@ p.caption, figcaption { font-size: .92rem; color: var(--bs-secondary-color); mar
 
 /* A unit in a table header stays on one line */
 .unit { white-space: nowrap; }
+
+/* Tables of a hundred rows scroll in a box of their own */
+.long-table { max-height: 34rem; overflow: auto; border: 1px solid rgba(138, 74, 28, .25); border-radius: .4rem; padding: 0 .8rem; margin: 1rem 0 1.6rem; }
+.long-table table.pedo { font-size: .86rem; margin-bottom: 0; }
+.long-table thead th { position: sticky; top: 0; background: var(--bs-body-bg); }

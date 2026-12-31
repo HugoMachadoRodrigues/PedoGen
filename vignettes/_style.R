@@ -27,14 +27,14 @@ theme_pedo <- function(size = 12) {
   theme_minimal(base_size = size, base_family = FONT) +
     theme(
       text = element_text(colour = INK),
-      plot.title = element_text(face = "bold", size = rel(1.15), margin = margin(b = 3)),
-      plot.subtitle = element_text(colour = SOFT, size = rel(0.95), lineheight = 1.15, margin = margin(b = 10)),
-      plot.title.position = "plot", plot.caption = element_text(colour = SOFT, size = rel(0.78), hjust = 0),
-      axis.title = element_text(colour = SOFT, size = rel(0.9)), axis.text = element_text(colour = SOFT, size = rel(0.85)),
+      plot.title = element_text(face = "bold", size = ggplot2::rel(1.15), margin = margin(b = 3)),
+      plot.subtitle = element_text(colour = SOFT, size = ggplot2::rel(0.95), lineheight = 1.15, margin = margin(b = 10)),
+      plot.title.position = "plot", plot.caption = element_text(colour = SOFT, size = ggplot2::rel(0.78), hjust = 0),
+      axis.title = element_text(colour = SOFT, size = ggplot2::rel(0.9)), axis.text = element_text(colour = SOFT, size = ggplot2::rel(0.85)),
       panel.grid.major = element_line(colour = RULE, linewidth = 0.35), panel.grid.minor = element_blank(),
-      strip.text = element_text(face = "bold", hjust = 0, size = rel(0.95), colour = INK),
-      legend.position = "top", legend.justification = "left", legend.title = element_text(colour = SOFT, size = rel(0.9)),
-      legend.text = element_text(size = rel(0.88)), legend.key.width = grid::unit(20, "pt"), legend.margin = margin(0, 0, 2, 0),
+      strip.text = element_text(face = "bold", hjust = 0, size = ggplot2::rel(0.95), colour = INK),
+      legend.position = "top", legend.justification = "left", legend.title = element_text(colour = SOFT, size = ggplot2::rel(0.9)),
+      legend.text = element_text(size = ggplot2::rel(0.88)), legend.key.width = grid::unit(20, "pt"), legend.margin = margin(0, 0, 2, 0),
       panel.spacing = grid::unit(16, "pt"), plot.background = element_rect(fill = "white", colour = NA),
       plot.margin = margin(10, 20, 8, 10))
 }
@@ -54,7 +54,7 @@ matrix_plot <- function(M, z, xlab = "To the layer at (cm)", ylab = "From the la
   ggplot(d, aes(col, row, fill = v)) + geom_raster() + coord_equal(expand = FALSE) + scale_y_reverse() +
     labs(x = xlab, y = ylab) + theme(panel.grid = element_blank())
 }
-kyr <- function(x) vapply(x, function(v) if (v >= 1e6) paste(format(v / 1e6), "Myr") else if (v >= 1e3) paste(format(v / 1e3), "kyr") else paste(v, "yr"), "", USE.NAMES = FALSE)
+kyr <- function(x) vapply(x, function(v) if (is.na(v)) NA_character_ else if (v >= 1e6) paste(format(v / 1e6), "Myr") else if (v >= 1e3) paste(format(v / 1e3), "kyr") else paste(v, "yr"), "", USE.NAMES = FALSE)
 num <- function(x) torch::as_array(x$detach()$cpu())
 
 # Tables: a short caption, right-aligned numbers, the style in pkgdown/extra.css
@@ -62,7 +62,7 @@ tab <- function(x, caption, digits = 2, align = NULL, names = NULL, ...) {
   if (is.null(align)) align <- ifelse(vapply(x, is.numeric, NA), "r", "l")
   if (!is.null(names)) names(x) <- names
   # a unit in parentheses stays on one line
-  names(x) <- sub("(\\([^()$]*\\))$", '<span class="unit">\\1</span>', names(x))
+  names(x) <- base::sub("(\\([^()$]*\\))$", '<span class="unit">\\1</span>', names(x))
   knitr::kable(x, "html", caption = caption, digits = digits, align = align, row.names = FALSE, escape = FALSE,
                table.attr = 'class="table pedo"', ...)
 }
@@ -99,7 +99,12 @@ refs <- function(...) {
   url <- vapply(d$doi, utils::URLencode, "", reserved = TRUE)
   knitr::asis_output(paste0("- ", d$text, ifelse(nzchar(d$doi), sprintf(" <a href=\"https://doi.org/%s\">doi</a>", url), ""), collapse = "\n"))
 }
-REFS <- "bellman1961 | Bellman R (1961). On the approximation of curves by line segments using dynamic programming. *Communications of the ACM* 4, 284. | 10.1145/366573.366611
+REFS <- "cao2024 | Cao F, Li W, Jiang Y, Gan X, Zhao C, Ma J (2024). Effects of grazing on grassland biomass and biodiversity: a global synthesis. *Field Crops Research* 306, 109204. | 10.1016/j.fcr.2023.109204
+abdalla2016 | Abdalla K, Chivenge P, Ciais P, Chaplot V (2016). No-tillage lessens soil CO2 emissions the most under arid and sandy soil conditions: results from a meta-analysis. *Biogeosciences* 13, 3619–3633. | 10.5194/bg-13-3619-2016
+betancur2024 | Betancur-Corredor B, Zaitsev A, Russell DJ (2024). The impact of multiple agricultural land uses in sustaining earthworm communities in agroecosystems: a global meta-analysis. *Scientific Reports* 14, 30160. | 10.1038/s41598-024-81676-5
+jacobs2020 | Jacobs A, Poeplau C, Weiser C, Fahrion-Nitschke A, Don A (2020). Exports and inputs of organic carbon on agricultural soils in Germany. *Nutrient Cycling in Agroecosystems* 118, 249–271. | 10.1007/s10705-020-10087-5
+tan2002 | Tan CS, Drury CF, Reynolds WD, Groenevelt PH, Dadfar H (2002). Water and nitrate loss through tiles under a clay loam soil in Ontario after 42 years of consistent fertilization and crop rotation. *Agriculture, Ecosystems & Environment* 93, 121–130. | 10.1016/S0167-8809(01)00359-0
+bellman1961 | Bellman R (1961). On the approximation of curves by line segments using dynamic programming. *Communications of the ACM* 4, 284. | 10.1145/366573.366611
 fisher1958 | Fisher WD (1958). On grouping for maximum homogeneity. *Journal of the American Statistical Association* 53, 789–798. | 10.1080/01621459.1958.10501479
 soilkey2026 | Rodrigues H (2026). *soilKey: Automated soil profile classification per WRB 2022, SiBCS 5, and USDA Soil Taxonomy 13*. R package. |
 tarantola2005 | Tarantola A (2005). *Inverse Problem Theory and Methods for Model Parameter Estimation*. SIAM, Philadelphia. | 10.1137/1.9780898717921

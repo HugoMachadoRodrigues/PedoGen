@@ -24,15 +24,15 @@ has_torch <- backend_files() &&
   isTRUE(tryCatch({torch::torch_tensor(1); TRUE}, error = function(e) FALSE))
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
+has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
+  requireNamespace("patchwork", quietly = TRUE)
+if (has_torch) source("_style.R")
 has_soilkey <- has_torch && requireNamespace("soilKey", quietly = TRUE)
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
-                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
-                      out.width = "100%", fig.align = "center")
+knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
 ```{r library, message = FALSE}
 library(PedoGen)
-pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 ```
 
 Functions covered: `pg_horizonate()`, `pg_as_pedons()`, `pg_classify()`,
@@ -41,7 +41,7 @@ Functions covered: `pg_horizonate()`, `pg_as_pedons()`, `pg_classify()`,
 A simulated profile can be classified at any age, which gives its
 taxonomic trajectory: when did this soil become a Luvisol, an Alfisol, an
 Argissolo? Classification uses the keys of the
-[soilKey](https://github.com/HugoMachadoRodrigues/soilKey) package (WRB
+[soilKey](https://github.com/HugoMachadoRodrigues/soilKey) package (Rodrigues 2026; WRB
 2022, SiBCS and USDA Soil Taxonomy), which is suggested, not required.
 `r if (!has_soilkey) "**soilKey is not installed, so the classification chunks below are not run.**"`
 
@@ -50,34 +50,45 @@ Argissolo? Classification uses the keys of the
 A key reads genetic horizons, not a stack of thin layers: the WRB argic
 horizon, for example, needs its clay increase within 15 cm of transition,
 so a smooth gradient cut into 5-cm layers never passes. `pg_horizonate()`
-cuts each profile into `k` contiguous horizons of at least `min_thickness`
-cm by optimal one-dimensional segmentation. With $y_i$ the standardised log
-clay and log organic carbon of layer $i$, it chooses the boundaries
+cuts each profile into $k$ contiguous horizons of at least `min_thickness`
+cm by optimal one-dimensional segmentation (Fisher 1958; Bellman 1961). With $y_i$ the standardised log
+clay and log organic carbon of layer $i$, $\bar y_j$ their mean in horizon
+$j$ and $N$ the number of layers, it chooses the boundaries
 $0 = b_0 < b_1 < \dots < b_k = N$ that minimise
 
 $$
 \sum_{j=1}^{k}\ \sum_{i = b_{j-1}+1}^{b_j} \left\lVert y_i - \bar y_j \right\rVert^2,
 $$
 
-by dynamic programming (exact, $O(kN^2)$). Each horizon takes the mean of
-its layers, so stocks are conserved.
+by dynamic programming (exact, $O(kN^2)$): with $c(i, j)$ the inner sum over
+layers $i$ to $j$, the best cost of cutting the first $j$ layers into $m$
+horizons is
 
-```{r horizonate, fig.cap = "Figure 1. Clay of a 100 kyr profile (thin line) and its horizons for k = 3, 5 and 7."}
+$$
+D_m(j) = \min_{i < j}\left[D_{m-1}(i) + c(i + 1, j)\right], \qquad D_1(j) = c(1, j).
+$$
+
+Each horizon takes the mean of its layers, so stocks are conserved.
+
+```{r horizonate}
 g <- pg_grid(2, 0.05)
 sim <- pg_simulate(pg_params(), g, years = 1e5, steps = 100)
+hz <- pg_horizonate(sim, k = 5)
+```
+
+```{r horizonate-figure, echo = FALSE, fig.height = 4.8, fig.cap = "Figure 1. Clay of one 100 kyr soil, by layer and by horizon."}
 layers <- pg_as_horizons(sim, spc = FALSE)
-op <- par(mfrow = c(1, 3), mar = c(4, 0.6, 2, 0.6), oma = c(0, 3.6, 0, 0), las = 1)
-for (k in c(3, 5, 7)) {
-  hz <- pg_horizonate(sim, k = k)
-  plot(layers$clay_pct, (layers$top + layers$bottom) / 2, type = "l", col = "grey50",
-       ylim = c(200, 0), xlim = c(0, max(layers$clay_pct)), xlab = "Clay (%)", ylab = "",
-       yaxt = if (k == 3) "s" else "n", main = paste("k =", k), font.main = 1)
-  rect(0, hz$bottom, hz$clay_pct, hz$top, col = adjustcolor(pal[2], 0.35), border = pal[2])
-}
-mtext("Depth (cm)", side = 2, outer = TRUE, line = 2.4, las = 0)
-par(op)
-knitr::kable(pg_horizonate(sim, k = 5)[, c("horizon", "top", "bottom", "clay_pct", "soc_pct")],
-             digits = 2)
+name_k <- function(k) factor(sprintf("k = %d horizons", k), sprintf("k = %d horizons", c(3, 5, 7)))
+H <- do.call(rbind, lapply(c(3, 5, 7), function(k) data.frame(k = name_k(k), pg_horizonate(sim, k = k)[, c("horizon", "top", "bottom", "clay_pct")])))
+ggplot(H) + geom_rect(aes(xmin = 0, xmax = clay_pct, ymin = top, ymax = bottom, fill = clay_pct), colour = "white", linewidth = 0.8) +
+  geom_path(data = layers, aes(clay_pct, (top + bottom) / 2), colour = INK, linewidth = 0.8) + facet_wrap(~k) + depth_axis() +
+  scale_fill_gradientn(colours = c("#F3E6CB", EARTH[1:3]), guide = "none") + scale_x_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(x = "Clay (%)", title = "Five horizons already hold the shape of the clay profile", subtitle = "Line: 5-cm layers. Bars: the horizons a key reads")
+```
+
+```{r horizonate-table, echo = FALSE}
+tab(hz[, c("horizon", "top", "bottom", "clay_pct", "soc_pct")], "The five horizons of this soil.",
+    names = c("Horizon", "Top (cm)", "Bottom (cm)", "Clay (%)", "Organic carbon (%)"))
 ```
 
 `k = 5` is the default; results should be checked for several `k`.
@@ -90,15 +101,15 @@ Al and bases, calcite, sodium, iron and kaolinite come from the model and
 are recorded with provenance `inferred_prior`. Anything else a key reads
 must be given in `static` (a value, one per horizon, or a function of the
 horizon table) and is recorded as `user_assumed`, so that the evidence
-grade of the classification shows it. Site attributes, such as the moisture
+grade of the classification shows it. The model does not simulate clay
+films: `films` below is an assumption, and it decides when the argic horizon
+appears (see the last table of the trajectories). Site attributes, such as the moisture
 and temperature regimes of Soil Taxonomy, go in `site`.
 
 ```{r assumptions}
-static <- list(
-  silt_pct = 30,
-  # clay films where illuviation has enriched a horizon in clay
-  clay_films_amount = function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)
-)
+# assumed: clay films where a horizon has 1.2 times the clay of the surface
+films <- function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)
+static <- list(silt_pct = 30, clay_films_amount = films)
 site <- list(soil_moisture_regime = "udic", soil_temperature_regime = "mesic")
 ```
 
@@ -108,12 +119,19 @@ site <- list(soil_moisture_regime = "udic", soil_temperature_regime = "mesic")
 and evaluates named diagnostics:
 
 ```{r classify, eval = has_soilkey}
-proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
-ages <- c(1e3, 1e4, 3e5)
-sim_b <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = 3), g, years = ages, steps = 100,
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
+          "bioturbation")
+sim_b <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = 3), g,
+                     years = c(1e3, 1e4, 3e5), steps = 100,
                      forcing = pg_forcing(B = 3), processes = proc)
-cl <- pg_classify(sim_b, systems = c("wrb2022", "usda", "sibcs"), static = static, site = site)
-knitr::kable(cl[, c("age", "wrb2022", "usda", "sibcs", "argic")])
+cl <- pg_classify(sim_b, systems = c("wrb2022", "usda", "sibcs"), static = static,
+                  site = site)
+```
+
+```{r classify-table, echo = FALSE, eval = has_soilkey}
+sibcs <- ifelse(is.na(cl$sibcs_order), "not determined", cl$sibcs_order)
+tab(data.frame(sub(" ", "\u00a0", kyr(cl$age)), cl$wrb2022, cl$usda, sibcs, ifelse(cl$argic, "yes", "no")), "One soil at three ages, in three systems.",
+    names = c("Age", "WRB 2022", "Soil Taxonomy", "SiBCS (order)", "Argic horizon"))
 ```
 
 # Taxonomic trajectories
@@ -126,44 +144,127 @@ the age range of each class.
 ages <- 10^seq(2.5, 5.75, by = 0.25)
 tr <- pg_trajectory(pg_params(kb = 1e-4, cb = 0.0562), g, ages = ages,
                     forcing = pg_forcing(), steps = 100, processes = proc,
-                    systems = c("wrb2022", "usda", "sibcs"), static = static, site = site)
-knitr::kable(pg_onset(tr, by = "usda_order"), row.names = FALSE)
+                    systems = c("wrb2022", "usda", "sibcs"), static = static,
+                    site = site)
+on <- pg_onset(tr, by = "usda_order")
 ```
 
-```{r timeline, eval = has_soilkey, fig.height = 3.4, fig.cap = "Figure 2. Taxonomic trajectory of one profile in three systems: the age ranges of its classes. Colours mark the stage: no B horizon (blue), argic horizon (orange), argic and acid (green); grey where the key returns no class. The argic horizon appears after 2-5 kyr; the base saturation of the subsoil falls below the Alisol and Ultisol limits between 56 and 100 kyr."}
+```{r onset-table, echo = FALSE, eval = has_soilkey}
+tab(data.frame(on$value, on$first_age / 1000, on$last_age / 1000), "Age range of each order, Soil Taxonomy.", digits = 1,
+    names = c("Order", "First seen (kyr)", "Last seen (kyr)"))
+```
+
+```{r subsoil, include = FALSE, eval = has_soilkey}
+sim_t <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = length(ages)), g, years = ages, steps = 100, forcing = pg_forcing(B = length(ages)), processes = proc)
+ht <- pg_horizonate(sim_t)
+ht$t <- ages[match(ht$id, unique(ht$id))]
+q <- do.call(rbind, lapply(split(ht, ht$t), function(d) {
+  o <- pmax(0, pmin(d$bottom, 100) - pmax(d$top, 50))
+  sat <- 100 * d$al_cmol / (d$bases_cmol + d$al_cmol)
+  # the Al saturation that half of the thickness from 50 to 100 cm reaches: above 50 is the rule
+  k <- order(-sat)
+  data.frame(t = d$t[1], al = sat[k][which(cumsum(o[k]) >= 25)[1]], bs100 = sum(o * d$bs_pct) / 50, bs = d$bs_pct[d$top < 180 & d$bottom >= 180])
+}))
+```
+
+```{r sk, include = FALSE, eval = TRUE}
+sk <- function(x) if (has_soilkey) x else "(not computed)"
+```
+
+Two quantities of the subsoil decide the last step. With $B$ the
+exchangeable bases, $\mathrm{Al}$ the exchangeable aluminium and
+$\mathrm{CEC}$ the exchange capacity (cmol~c~ kg⁻¹), a Luvisol becomes an
+Alisol when there is more aluminium than bases (left) in at least
+half of the thickness between 50 and 100 cm, and an Alfisol becomes an
+Ultisol when the base saturation of the deep subsoil is low (right):
+
+$$
+\frac{\mathrm{Al}}{B + \mathrm{Al}} > 0.50
+\qquad\qquad
+\frac{B}{\mathrm{CEC}} < 0.35 .
+$$
+
+The WRB rule compares aluminium with the bases, not the bases with the CEC: this soil is
+still a Luvisol at 56 kyr, when its base saturation between 50 and 100 cm
+is `r sk(round(q$bs100[q$t > 5e4 & q$t < 6e4]))` %.
+
+```{r timeline, echo = FALSE, eval = has_soilkey, fig.height = 6.8, fig.cap = "Figure 2. The classes one soil goes through, and what decides the last step."}
 # one colour per stage of development, the same in every system
-stage <- c(Regosols = 1, Entisols = 1, Cambisols = 4, Inceptisols = 4, Luvisols = 2,
-           Alfisols = 2, Argissolos = 2, Alisols = 3, Acrisols = 3, Ultisols = 3)
-colour_of <- function(v) ifelse(v %in% names(stage), pal[stage[v]], pal[5])
-rows <- c(WRB = "wrb2022_rsg", USDA = "usda_order", SiBCS = "sibcs_order")
+stage <- c(Regosols = 1, Entisols = 1, Cambisols = 2, Inceptisols = 2, Luvisols = 3, Alfisols = 3, Argissolos = 3, Alisols = 4, Acrisols = 4, Ultisols = 4)
+stages <- c("Regosol or Entisol", "weak B horizon", "argic horizon", "argic and acid", "not determined")
 la <- log10(tr$age)
 edges <- c(la[1] - 0.125, (la[-1] + la[-length(la)]) / 2, la[length(la)] + 0.125)
-op <- par(mar = c(4, 5, 1, 1), las = 1)
-plot(NA, xlim = range(edges), ylim = c(0.5, 3.5), axes = FALSE, xlab = "Age (yr)", ylab = "")
-for (r in seq_along(rows)) {
-  v <- tr[[rows[r]]]
-  for (i in seq_along(v)) {
-    col <- if (is.na(v[i])) "grey92" else colour_of(v[i])
-    rect(edges[i], r - 0.38, edges[i + 1], r + 0.38, col = col, border = NA)
-  }
-  runs <- rle(ifelse(is.na(v), "", v))
-  ends <- cumsum(runs$lengths); starts <- ends - runs$lengths + 1
-  for (j in seq_along(runs$values)) {
-    if (nzchar(runs$values[j])) {
-      text((edges[starts[j]] + edges[ends[j] + 1]) / 2, r, runs$values[j], col = "white", cex = 0.85)
-    }
-  }
-}
-axis(1, at = 3:5, labels = c("1 kyr", "10 kyr", "100 kyr"))
-axis(2, at = 1:3, labels = names(rows), tick = FALSE)
-par(op)
+rows <- c("SiBCS" = "sibcs_order", "Soil\nTaxonomy" = "usda_order", "WRB" = "wrb2022_rsg")
+bands <- do.call(rbind, lapply(seq_along(rows), function(i) {
+  r <- rle(ifelse(is.na(tr[[rows[i]]]), "not determined", tr[[rows[i]]]))
+  end <- cumsum(r$lengths)
+  data.frame(y = i, class = r$values, from = edges[end - r$lengths + 1], to = edges[end + 1])
+}))
+bands$stage <- factor(ifelse(bands$class %in% names(stage), stages[stage[bands$class]], stages[5]), stages)
+p1 <- ggplot(bands) + geom_rect(aes(xmin = from, xmax = to, ymin = y - 0.4, ymax = y + 0.4, fill = stage), colour = "white", linewidth = 0.8) +
+  geom_text(aes((from + to) / 2, y, label = sub("s$", "", class), colour = stage, size = to - from > 0.4), fontface = "bold") +
+  scale_size_manual(values = c(2.7, 3.5), guide = "none") +
+  scale_fill_manual(values = stats::setNames(c("#EBCF97", "#CF9A4C", "#A8602A", "#4A2612", "#EFEBE5"), stages), name = NULL, drop = TRUE) +
+  scale_colour_manual(values = stats::setNames(c(INK, INK, "white", "white", SOFT), stages), guide = "none") +
+  scale_x_continuous(breaks = 3:5, labels = kyr(10^(3:5)), limits = range(edges), expand = c(0, 0)) + scale_y_continuous(breaks = 1:3, labels = names(rows)) +
+  theme(panel.grid = element_blank(), axis.text.y = element_text(size = 11, colour = INK)) +
+  labs(x = NULL, y = NULL, title = "The argic horizon comes first, acidity much later", subtitle = "Class at 14 ages, with assumed clay films")
+Q <- data.frame(t = rep(log10(q$t), 2), v = c(q$al, q$bs), who = rep(c("al", "bs"), each = nrow(q)))
+p2 <- ggplot(Q, aes(t, v, colour = who)) + geom_hline(yintercept = 50, colour = CAT[1], linetype = 2, linewidth = 0.5) + geom_hline(yintercept = 35, colour = CAT[2], linetype = 2, linewidth = 0.5) +
+  geom_line() + geom_point(size = 2) + scale_colour_manual(values = c(al = CAT[1], bs = CAT[2]), guide = "none") +
+  annotate("text", x = edges[1] + 0.03, y = c(55, 30), hjust = 0, label = c("Alisol: Al above 50 %", "Ultisol: bases below 35 %"), colour = CAT[1:2]) +
+  annotate("text", x = c(4.12, 5.05), y = c(90, 62), hjust = 0, label = c("B / CEC at 180 cm", "Al / (B + Al), 50 to 100 cm"), colour = CAT[2:1]) +
+  scale_x_continuous(breaks = 3:5, labels = kyr(10^(3:5)), limits = range(edges), expand = c(0, 0)) + scale_y_continuous(limits = c(0, 100)) +
+  labs(x = "Age (log scale)", y = "Share (%)", title = "Aluminium takes the place of the bases", subtitle = "Dashed lines: the limits of the keys. Al: value reached in half of the thickness")
+p1 / p2 + plot_layout(heights = c(1, 1.1))
 ```
 
-The profile goes from a Regosol (Entisol) to a Luvisol (Alfisol) when its
-argic horizon forms, and to an Alisol (Ultisol) when leaching takes the
-base saturation of its subsoil below 50 % (WRB) and 35 % (USDA). The SiBCS
-key needs more than the simulated attributes for the youngest stages;
-there the class is missing.
+```{r onset-numbers, include = FALSE, eval = has_soilkey}
+k1 <- function(x) format(signif(x / 1000, 2), trim = TRUE)
+argic <- c(max(tr$age[!tr$argic]), min(tr$age[tr$argic]))
+acid <- c(max(tr$age[tr$usda_order == "Alfisols"]), min(tr$age[tr$usda_order == "Ultisols"]))
+alf <- c(max(tr$age[tr$usda_order == "Entisols"]), min(tr$age[tr$usda_order == "Alfisols"]))
+```
+
+With the assumed clay films, the profile goes from a Regosol to a Luvisol
+between `r sk(k1(argic[1]))` and `r sk(k1(argic[2]))` kyr and from an Entisol to an Alfisol between
+`r sk(k1(alf[1]))` and `r sk(k1(alf[2]))` kyr. It becomes an Alisol and an Ultisol when leaching has
+taken the bases of its subsoil, between
+`r sk(k1(acid[1]))` and `r sk(k1(acid[2]))` kyr. At the last age the WRB class is a Regosol
+again: the argic horizon then starts below 100 cm, too deep for an Alisol.
+The SiBCS key needs more than the simulated attributes for the youngest
+stages; there the class is missing.
+
+The early dates rest on the clay films. The same soil, classified without
+them from 32 kyr on (before that it has no argic horizon either):
+
+```{r no-films, eval = has_soilkey}
+bare <- pg_trajectory(pg_params(kb = 1e-4, cb = 0.0562), g, ages = ages[ages > 3e4],
+                      forcing = pg_forcing(), steps = 100, processes = proc,
+                      systems = c("wrb2022", "usda"), static = list(silt_pct = 30),
+                      site = site)
+```
+
+```{r films-table, echo = FALSE, eval = has_soilkey}
+late <- c(max(bare$age[!bare$argic]), min(bare$age[bare$argic]))
+seen <- function(x, col, class) {
+  a <- x$age[x[[col]] %in% class]
+  if (length(a)) k1(min(a)) else "never"
+}
+cls <- data.frame(col = rep(c("wrb2022_rsg", "usda_order"), each = 2), class = c("Luvisols", "Alisols", "Alfisols", "Ultisols"))
+tab(data.frame(rep(c("WRB", "Soil Taxonomy"), each = 2), sub("s$", "", cls$class), mapply(function(a, b) seen(tr, a, b), cls$col, cls$class), mapply(function(a, b) seen(bare, a, b), cls$col, cls$class)),
+    "First age of each class (kyr).", align = c("l", "l", "r", "r"), names = c("System", "Class", "With assumed films", "Without films"))
+```
+
+Without films, WRB accepts the argic horizon only once the clay increase
+alone is large and sharp enough, between `r sk(k1(late[1]))` and `r sk(k1(late[2]))` kyr, and
+Soil Taxonomy, which asks for films as evidence of illuviation, keeps the
+soil an Entisol to the last age, `r sk(k1(max(ages)))` kyr. The date of the Alisol
+does not depend on them.
+
+```{r late, include = FALSE, eval = has_soilkey}
+stopifnot(all(bare$usda_order == "Entisols"), seen(tr, "wrb2022_rsg", "Alisols") == seen(bare, "wrb2022_rsg", "Alisols"))
+```
 
 # How it compares with the field
 
@@ -171,6 +272,21 @@ On three USGS chronosequences with published Alfisols and Ultisols
 (Honcut, Merced, Cowlitz River), with the rates fitted in
 `vignette("inversion")` and the exchange complex of `vignette("bases-ph")`,
 the simulated profiles fall on the published side of the Alfisol-Ultisol
-boundary for 24 of 25 profiles (Honcut 10 of 10, Merced 9 of 9, Cowlitz
-River 5 of 6). The scripts are `dev/m6_bases.R` and `dev/m6_kb.R` in the
-repository; the report is `design/m6-kb-results.md`.
+boundary for 24 of 25 profiles. Clay films were assumed there by the same
+rule:
+
+```{r field, echo = FALSE}
+tab(data.frame(c("Honcut", "Merced", "Cowlitz River", "All"), c(10, 9, 6, 25), c(10, 9, 5, 24)), "Profiles on the published side.",
+    names = c("Chronosequence", "Profiles", "Order as published"))
+```
+
+The scripts are `dev/m6_bases.R` and `dev/m6_kb.R` in the
+repository; the report is `design/m6-kb-results.md`. The options of the
+trajectory are in the article of
+[`pg_trajectory()`](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_trajectory.html).
+
+# References
+
+```{r refs, echo = FALSE}
+refs("fisher1958", "bellman1961", "soilkey2026", "wrb2022", "taxonomy2014", "sibcs2018")
+```

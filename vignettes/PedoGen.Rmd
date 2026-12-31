@@ -25,39 +25,118 @@ has_torch <- backend_files() &&
   isTRUE(tryCatch({torch::torch_tensor(1); TRUE}, error = function(e) FALSE))
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
-                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
-                      out.width = "100%", fig.align = "center")
+has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
+  requireNamespace("patchwork", quietly = TRUE)
+if (has_torch) source("_style.R")
+knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
 PedoGen simulates how a soil profile forms. It follows a one-dimensional
 column of soil from fresh parent material through thousands to millions of
-years: organic carbon builds up, primary minerals weather into clay, clay
+years. Organic carbon builds up, primary minerals weather into clay, clay
 moves down into a textural B horizon, bases are leached and the profile
-acidifies, iron oxides redden it. The model is written in
-[torch](https://torch.mlverse.org/), so every simulated property is a
-differentiable function of the rates, the climate and the age. That is what
-lets the package fit process rates to observed profiles by gradient descent,
-learn them from soil-forming factors, and ask what a profile would look like
-under another land use.
-
-This vignette runs the model end to end. The other vignettes take one theme
-each, with its equations:
-
-| Vignette | Topic |
-|---|---|
-| `vignette("carbon-bioturbation")` | Carbon input and decay, mixing by soil fauna |
-| `vignette("weathering-clay")` | Weathering, clay formation and illuviation, kaolinite and gibbsite |
-| `vignette("bases-ph")` | Exchange complex, leaching, biocycling, pH, calcite and sodium |
-| `vignette("iron-colour")` | Iron oxides, hematite and goethite, Munsell hue |
-| `vignette("parameters-identifiability")` | Parameters, gradients and what profiles can tell |
-| `vignette("inversion")` | Fitting rates to measured chronosequences |
-| `vignette("dpl")` | Learning rates from climate across sites |
-| `vignette("classification")` | Horizons, soil classification and taxonomic trajectories |
-| `vignette("land-use")` | Land-use counterfactuals |
+acidifies, iron oxides redden it.
 
 ```{r library}
 library(PedoGen)
+```
+
+```{r helpers, include = FALSE}
+has_aqp <- requireNamespace("aqp", quietly = TRUE)
+# the screen colour of a Munsell notation, interpolated between the chips of aqp
+screen_colour <- function(hue, value, chroma) {
+  utils::data("munsell", package = "aqp", envir = environment())
+  chips <- munsell[munsell$hue %in% hue & munsell$value %in% 2:6 & munsell$chroma %in% 1:8, ]
+  key <- paste(chips$hue, chips$value, chips$chroma)
+  v <- pmin(pmax(value, 2), 5.99)
+  ch <- pmin(pmax(chroma, 1), 7.99)
+  lab <- 0
+  for (i in 0:1) for (j in 0:1) {
+    corner <- match(paste(hue, floor(v) + i, floor(ch) + j), key)
+    lab <- lab + abs(1 - i - v %% 1) * abs(1 - j - ch %% 1) * as.matrix(chips[corner, c("L", "A", "B")])
+  }
+  grDevices::rgb(pmin(pmax(grDevices::convertColor(lab, "Lab", "sRGB"), 0), 1))
+}
+# labels of ages, in the order of the ages
+age_factor <- function(a) {
+  u <- sort(unique(a))
+  factor(a, u, vapply(u, kyr, ""))
+}
+# small multiples: one panel per variable, one line per age
+profiles_plot <- function(h, vars, labels, titles, note = "", at = c(0, 0)) {
+  one <- function(k) {
+    d <- data.frame(x = h[[vars[k]]], z = (h$top + h$bottom) / 2, age = age_factor(h$age))
+    ggplot(d, aes(x, z, colour = age)) + geom_path() + depth_axis() +
+      scale_colour_manual(values = earth(nlevels(d$age)), name = "Age") +
+      (if (k == 1) annotate("text", x = at[1], y = at[2], label = note, hjust = 0, colour = SOFT, lineheight = 1)) +
+      labs(x = labels[[k]], title = titles[k]) + if (k > 1) theme(axis.title.y = element_blank())
+  }
+  wrap_plots(lapply(seq_along(vars), one), nrow = 1, guides = "collect") &
+    theme(legend.position = "top", legend.justification = "left")
+}
+```
+
+A soil through time takes one call. Five profiles start from the same
+parent material and differ only in age:
+
+```{r soil}
+ages <- c(1e3, 1e4, 1e5, 3e5, 1e6)
+soil <- pg_simulate(
+  pg_params(B = 5, kb = 1e-4, cb = 0.0562),       # rates; B profiles
+  pg_grid(depth = 2, dz = 0.025),                 # 2 m in layers of 2.5 cm
+  years = ages, steps = 200,
+  forcing = pg_forcing(temp = 20, B = 5),         # climate
+  processes = c("carbon", "weathering", "iron_oxides", "illuviation", "biocycling",
+                "leaching", "bioturbation", "colour"))
+```
+
+```{r soil-plot, echo = FALSE, eval = has_torch && has_aqp, fig.height = 5, fig.cap = "Figure 1. Under a dark topsoil, clay moves down and the subsoil reddens."}
+h <- pg_as_horizons(soil, spc = FALSE)
+h$colour <- screen_colour(h$munsell_hue_moist, h$value_moist, h$chroma_moist)
+h$panel <- age_factor(h$age)
+cream <- "#FFF6E3"
+note <- data.frame(panel = factor(levels(h$panel)[c(1, 4)], levels(h$panel)), x = c(10, 31),
+                   y = c(120, 100), text = c("clay (%)", "Bt"))
+ggplot(h) +
+  geom_rect(aes(xmin = 0, xmax = 50, ymin = top, ymax = bottom + 0.2, fill = colour)) +
+  geom_path(aes(clay_pct, (top + bottom) / 2), colour = cream, linewidth = 1.1) +
+  geom_text(data = note, aes(x, y, label = text), colour = cream, hjust = 0, size = 3.8) +
+  facet_wrap(~panel, nrow = 1) + scale_fill_identity() +
+  scale_y_reverse(name = "Depth (cm)", expand = c(0, 0)) +
+  scale_x_continuous(breaks = c(0, 20, 40), expand = c(0, 0)) +
+  labs(x = "Clay (%)", title = "One parent material, five ages",
+       subtitle = "Each profile in the moist Munsell colour of its simulated carbon and iron oxides") +
+  theme(panel.grid.major = element_blank(), strip.text = element_text(size = 13, hjust = 0.5),
+        panel.spacing = grid::unit(14, "pt"))
+```
+
+The hue follows the hematite (Torrent et al. 1983), the value and the chroma
+follow the carbon and the oxides (`vignette("iron-colour")`).
+
+The model is written in [torch](https://torch.mlverse.org/), so every
+simulated property is a differentiable function of the rates, the climate
+and the age (automatic differentiation, Baydin et al. 2015). That lets the package fit process rates to observed profiles by
+gradient descent, learn them from soil-forming factors, and ask what a
+profile would look like under another land use.
+
+This vignette runs the model end to end. The others take one theme each,
+with its equations:
+
+```{r topics, echo = FALSE}
+topics <- c(
+  "own-profiles" = "From your tables to a fitted model",
+  "carbon-bioturbation" = "Carbon input and decay, mixing by soil fauna",
+  "weathering-clay" = "Weathering, clay formation and illuviation, kaolinite and gibbsite",
+  "bases-ph" = "Exchange complex, leaching, biocycling, pH, calcite and sodium",
+  "iron-colour" = "Iron oxides, hematite and goethite, Munsell colour",
+  "hillslope" = "Profiles chained down a slope",
+  "parameters-identifiability" = "Parameters, gradients and what profiles can tell",
+  "inversion" = "Fitting rates to measured chronosequences",
+  "dpl" = "Learning rates from climate across sites",
+  "classification" = "Horizons, soil classification and taxonomic trajectories",
+  "land-use" = "Land-use counterfactuals")
+tab(data.frame(sprintf("`vignette(\"%s\")`", names(topics)), topics), "The other vignettes.",
+    names = c("Vignette", "Topic"))
 ```
 
 # The soil column
@@ -72,33 +151,42 @@ g <- pg_grid(depth = 2, dz = 0.05)
 g
 ```
 
-```{r schematic, echo = FALSE, fig.height = 4.6, fig.cap = "Figure 1. The processes of the column model, numbered in the order a time step applies them."}
-op <- par(mar = c(0.2, 0.2, 0.2, 0.2))
-plot(NA, xlim = c(0, 10), ylim = c(-2.1, 0.4), axes = FALSE, xlab = "", ylab = "")
-cols <- colorRampPalette(c("#3B2A1A", "#8C510A", "#BF812D", "#DFC27D", "#F6E8C3"))(40)
-x0 <- 2.9; x1 <- 4.1
-for (i in 1:40) rect(x0, -(i - 1) * 0.05, x1, -i * 0.05, col = cols[i], border = NA)
-rect(x0, -2, x1, 0, border = "grey30")
-for (d in c(0, 0.5, 1, 1.5, 2)) {
-  segments(x0 - 0.08, -d, x0, -d); text(x0 - 0.12, -d, paste(d, "m"), adj = 1, cex = 0.75)
-}
-lab <- function(x, y, txt, col, adj = 0) text(x, y, txt, adj = adj, cex = 0.85, col = col)
-arrows(3.5, 0.32, 3.5, 0.03, length = 0.08, lwd = 2, col = "#1B7837")
-lab(4.45, 0.2, "1  carbon input I(z); decay of a fast and a slow pool", "#1B7837")
-arrows(4.3, -0.35, 4.3, -0.75, length = 0.06, lwd = 2, col = "#762A83")
-lab(4.45, -0.45, "2  weathering: primary minerals become clay,", "#762A83")
-lab(4.7, -0.62, "iron oxides, kaolinite and gibbsite", "#762A83")
-arrows(4.3, -0.95, 4.3, -1.35, length = 0.06, lwd = 2, col = "#B35806")
-lab(4.45, -1.08, "3  illuviation: clay mobilised near the surface,", "#B35806")
-lab(4.7, -1.25, "filtered by the layers below", "#B35806")
-arrows(4.3, -1.5, 4.3, -1.95, length = 0.06, lwd = 2, col = "#2166AC")
-lab(4.45, -1.62, "5  leaching of bases (with biocycling),", "#2166AC")
-lab(4.7, -1.79, "calcite and sodium", "#2166AC")
-arrows(2.2, -0.95, 2.2, -0.08, length = 0.08, lwd = 2, col = "#2166AC")
-lab(2.05, -0.5, "5  roots take up bases\nand return them\nto the surface", "#2166AC", adj = 1)
-arrows(2.2, -1.25, 2.2, -1.75, length = 0.06, lwd = 2, col = "#5A3A1A", code = 3)
-lab(2.05, -1.5, "4  bioturbation\nmixes every\nstate variable", "#5A3A1A", adj = 1)
-par(op)
+```{r schematic, echo = FALSE, fig.height = 5.4, fig.cap = "Figure 2. The processes, numbered in the order a time step applies them."}
+column <- data.frame(y = seq(0, 1.98, 0.02))
+P <- data.frame(
+  n = c(1, 2, 3, 4, 5, 5), side = c(1, 1, 1, -1, 1, -1),
+  y0 = c(-0.32, 0.36, 0.88, 1.1, 1.4, 0.88), y1 = c(-0.03, 0.72, 1.24, 1.72, 1.9, 0.04),
+  col = c(CAT[3], CAT[4], CAT[1], INK, CAT[2], CAT[2]),
+  name = c("Carbon", "Weathering", "Illuviation", "Bioturbation", "Leaching", "Biocycling"),
+  what = c("Roots and litter feed a fast and a slow pool,\nwhich decay and are mixed",
+           "Primary minerals become clay, iron oxides,\nkaolinite and gibbsite",
+           "Water carries clay down from the topsoil;\nthe layers below filter it",
+           "Soil fauna mix\nevery state variable",
+           "Water carries bases, calcite and\nsodium down and out",
+           "Roots take up bases,\nlitter returns them\nto the surface"))
+P$x <- ifelse(P$side > 0, 0.72, -0.72)
+P$x[1] <- 0
+P$tx <- ifelse(P$side > 0, 1.28, -1.28)
+P$ty <- c(-0.2, 0.42, 0.94, 1.3, 1.5, 0.34)
+ends <- ifelse(P$name == "Bioturbation", "both", "last")
+arrows <- lapply(seq_len(nrow(P)), function(i) {
+  geom_segment(data = P[i, ], aes(x = x, xend = x, y = y0, yend = y1), colour = P$col[i], linewidth = 1.3,
+               arrow = grid::arrow(length = grid::unit(8, "pt"), type = "closed", ends = ends[i]))
+})
+ggplot(column) +
+  geom_rect(aes(xmin = -0.5, xmax = 0.5, ymin = y, ymax = pmin(y + 0.021, 2), fill = y)) +
+  scale_fill_gradientn(colours = c("#3A2A1C", "#7A5230", "#A8703A", "#C9A26B", "#DCCBAE"), guide = "none") +
+  arrows +
+  geom_point(data = P, aes(tx, ty), colour = P$col, size = 7) +
+  geom_text(data = P, aes(tx, ty, label = n), colour = "white", fontface = "bold", size = 3.8) +
+  geom_text(data = P, aes(tx + 0.17 * side, ty, label = name, hjust = ifelse(side > 0, 0, 1)),
+            colour = P$col, fontface = "bold", size = 4.4) +
+  geom_text(data = P, aes(tx + 0.17 * side, ty + 0.1, label = what, hjust = ifelse(side > 0, 0, 1)),
+            colour = SOFT, size = 3.6, vjust = 1, lineheight = 1.1) +
+  scale_y_reverse(limits = c(2, -0.36), breaks = seq(0, 2, 0.5), expand = c(0, 0)) +
+  scale_x_continuous(limits = c(-3.1, 4.1), expand = c(0, 0)) +
+  labs(x = NULL, y = "Depth (m)") +
+  theme(panel.grid.major = element_blank(), axis.text.x = element_blank())
 ```
 
 Within a step the model applies, in order: carbon input and decay,
@@ -106,63 +194,104 @@ weathering (with iron oxides, kaolinite and gibbsite when requested), clay
 illuviation, bioturbation, then biocycling and leaching of bases. The
 carbon pools and the exchangeable bases turn over fast, so bioturbation
 mixes them within their own process, solved together with it. Reactions
-are integrated exactly over the step, and transport implicitly, so the step
-can be decades to thousands of years long without the scheme becoming
-unstable.
+are integrated exactly over the step, and transport implicitly, so a step
+can last decades to thousands of years without the scheme becoming unstable.
 
 ## State variables
 
-| State | Unit | Meaning | Process |
-|---|---|---|---|
-| `Cf`, `Cs` | kg C m⁻³ | Fast and slow organic carbon | carbon |
-| `Cd`, `Cm`, `Ci` | kg C m⁻³ | Deep carbon, carbon held by the clay, inherited carbon | carbon (`f_doc`, `f_min`, `c_inh` above 0) |
-| `Rf`, `Rs`, `Rd`, `Rm`, `Ri` | kg C m⁻³ | Carbon of each pool times its fraction modern | radiocarbon |
-| `P` | kg m⁻³ | Weatherable primary minerals | weathering |
-| `Ps` | kg m⁻³ | Slow primary minerals (beside `P`) | slow_minerals |
-| `Cl` | kg m⁻³ | Clay (all clay minerals) | weathering, illuviation |
-| `Fi` | kg m⁻³ | Fine clay (part of the clay) | fine_clay |
-| `Kc`, `Gb` | kg m⁻³ | Kaolinite and gibbsite (part of the clay) | kaolinisation, gibbsite |
-| `Fo`, `Fp`, `Fg` | kg Fe m⁻³ | Iron oxides; iron of resistant and of fast-weathering minerals | iron_oxides |
-| `Fm` | kg Fe m⁻³ | Iron oxides in redox concentrations (part of `Fo`) | redox |
-| `Bx` | molc m⁻³ | Exchangeable bases (Ca, Mg, K, Na) | leaching, biocycling |
-| `Cc`, `Ns` | molc m⁻³ | Calcite; sodium salts (part of `Cc`) | carbonates, sodium |
-| `Na` | molc m⁻³ | Exchangeable sodium (part of `Bx`) | sodium |
+```{r states, echo = FALSE}
+S <- c(
+  "`Cf`, `Cs` | kg C m⁻³ | Fast and slow organic carbon | carbon",
+  "`Cd`, `Cm`, `Ci` | kg C m⁻³ | Deep carbon, carbon held by the clay, inherited carbon | carbon (`f_doc`, `f_min`, `c_inh` above 0)",
+  "`Rf`, `Rs`, `Rd`, `Rm`, `Ri` | kg C m⁻³ | Carbon of each pool times its fraction modern | radiocarbon",
+  "`P` | kg m⁻³ | Weatherable primary minerals | weathering",
+  "`Ps` | kg m⁻³ | Slow primary minerals (beside `P`) | slow_minerals",
+  "`Cl` | kg m⁻³ | Clay (all clay minerals) | weathering, illuviation",
+  "`Fi` | kg m⁻³ | Fine clay (part of the clay) | fine_clay",
+  "`Kc`, `Gb` | kg m⁻³ | Kaolinite and gibbsite (part of the clay) | kaolinisation, gibbsite",
+  "`Fo`, `Fp`, `Fg` | kg Fe m⁻³ | Iron oxides; iron of resistant and of fast-weathering minerals | iron_oxides",
+  "`Fm` | kg Fe m⁻³ | Iron oxides in redox concentrations (part of `Fo`) | redox",
+  "`Bx` | mol<sub>c</sub> m⁻³ | Exchangeable bases (Ca, Mg, K, Na) | leaching, biocycling",
+  "`Cc`, `Ns` | mol<sub>c</sub> m⁻³ | Calcite; sodium salts (part of `Cc`) | carbonates, sodium",
+  "`Na` | mol<sub>c</sub> m⁻³ | Exchangeable sodium (part of `Bx`) | sodium")
+S <- as.data.frame(do.call(rbind, strsplit(S, " | ", fixed = TRUE)))
+S[[2]] <- gsub(" ", "&nbsp;", S[[2]])
+tab(S, "What the model follows in each layer.",
+    names = c("State", "Unit", "Meaning", "Process"))
+```
 
 # Parameters and climate
 
-`pg_params()` returns every parameter at its default, as a tensor with one
-value per profile. Any of them can be set, with one value or one per
-profile. `pg_param_table()` lists them with their units; the full table is
-in `vignette("parameters-identifiability")`.
+[`pg_params()`](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_params.html)
+returns every parameter at its default, as a tensor with one value per
+profile. Any of them can be set, with one value or one per profile.
 
 ```{r params}
 p <- pg_params(kd = c(2e-4, 4e-4), B = 2)
 p$kd
-head(pg_param_table()[, c("name", "process", "default", "unit")], 8)
+```
+
+`pg_param_table()` lists them with their units; the full table is in
+`vignette("parameters-identifiability")`. The first ones:
+
+```{r param-table, echo = FALSE}
+d <- head(pg_param_table()[, c("name", "description", "process", "default", "unit")], 8)
+d$name <- sprintf("`%s`", d$name)
+d$description <- gsub("degC", "°C", d$description)
+d$default <- vapply(d$default, function(x) format(x, scientific = x < 1e-3), "")
+d$unit <- gsub("-1", "⁻¹", gsub("m2", "m²", gsub("m-2", "m⁻²", d$unit)))
+d$unit[d$unit == "-"] <- "–"
+d$unit <- gsub(" ", "&nbsp;", d$unit)
+tab(d, "Eight of the parameters.", align = c("l", "l", "l", "r", "l"),
+    names = c("Name", "Meaning", "Process", "Default", "Unit"))
 ```
 
 The climate of a profile is its mean annual temperature (°C) and the water
 that percolates below the root zone (m yr⁻¹). `pg_percolation()` estimates
-percolation (m yr⁻¹) from precipitation `P` (mm) and temperature `T` with
-Turc's actual evapotranspiration:
+percolation from precipitation $P$ (mm) and temperature $T$ (°C) with Turc's
+actual evapotranspiration (AET):
 
 $$
 \mathrm{AET} = \frac{P}{\sqrt{0.9 + P^2 / L^2}}, \qquad
-L = 300 + 25\,T + 0.05\,T^3, \qquad q = P - \mathrm{AET} \quad (\mathrm{mm}).
+L = 300 + 25\,T + 0.05\,T^3, \qquad q(P) = \max(P - \mathrm{AET},\ 0) \quad (\mathrm{mm}).
 $$
 
-With `cv > 0` the precipitation of a year varies around its mean
-(lognormal), and the mean percolation is integrated over that spread: wet
-years percolate far more than dry years compensate.
+With `cv > 0` the precipitation of a year is $mP$, with $m$ lognormal of
+mean 1 and coefficient of variation `cv`, and the percolation is the mean
+over the years:
 
-```{r percolation, fig.height = 3.6, fig.cap = "Figure 2. Annual percolation from Turc's evapotranspiration, for a constant climate and for precipitation that varies between years."}
-map <- seq(200, 2000, by = 50)
-plot(map, 1000 * pg_percolation(map, 15), type = "l", lwd = 2, col = "#0072B2",
-     xlab = "Mean annual precipitation (mm)", ylab = "Percolation (mm/yr)", las = 1)
-lines(map, 1000 * pg_percolation(map, 15, cv = 0.3), lwd = 2, col = "#D55E00", lty = 2)
-lines(map, 1000 * pg_percolation(map, 25), lwd = 2, col = "#009E73")
-legend("topleft", c("15 °C", "15 °C, cv 0.3", "25 °C"), lwd = 2, bty = "n",
-       col = c("#0072B2", "#D55E00", "#009E73"), lty = c(1, 2, 1))
+$$
+\bar q = \mathrm{E}\left[q(mP)\right], \qquad
+\ln m \sim \mathcal{N}\!\left(-\tfrac{s^2}{2},\ s^2\right), \qquad s^2 = \ln(1 + \mathrm{cv}^2).
+$$
+
+Percolation curves upwards with precipitation, so wet years add more than dry
+years take away, and $\bar q > q(P)$.
+
+```{r percolation, echo = FALSE, fig.height = 4.2, fig.cap = "Figure 3. Turc's water balance, and what warmth and variable rain do to it."}
+map <- seq(200, 2000, by = 25)
+q <- 1000 * pg_percolation(map, 15)
+rain <- "Precipitation (mm/yr)"
+W <- data.frame(map = map, mm = c(map - q, q), part = rep(c("e", "q"), each = length(map)))
+W$part <- factor(W$part, c("q", "e"))
+a1 <- ggplot(W, aes(map, mm, fill = part)) + geom_area() +
+  scale_fill_manual(values = c(q = CAT[2], e = "#E3D5BC"), guide = "none") +
+  annotate("text", x = 1950, y = 330, label = "evapotranspiration", hjust = 1, size = 3.8) +
+  annotate("text", x = 1950, y = 1150, label = "percolation", colour = "white", hjust = 1, size = 3.8) +
+  scale_x_continuous(expand = c(0, 0)) + scale_y_continuous(expand = c(0, 0)) +
+  labs(x = rain, y = "Water (mm/yr)", title = "Evaporation has a limit", subtitle = "Where the rain goes, at 15 °C")
+two <- function(map, q1, q2, names, col) {
+  d <- data.frame(map = map, q = c(q1, q2), who = factor(rep(names, each = length(map)), names))
+  ggplot(d, aes(map, q, colour = who)) + geom_line() + scale_colour_manual(values = col, name = NULL) +
+    labs(x = rain, y = "Percolation (mm/yr)")
+}
+a2 <- two(map, q, 1000 * pg_percolation(map, 25), c("15 °C", "25 °C"), CAT[c(2, 1)]) +
+  labs(title = "Warm soils are leached less", subtitle = "Constant rain")
+dry <- seq(200, 700, by = 10)
+a3 <- two(dry, 1000 * pg_percolation(dry, 15), 1000 * pg_percolation(dry, 15, cv = 0.3),
+          c("constant", "cv 0.3"), CAT[c(2, 3)]) +
+  labs(title = "Variable rain leaches more", subtitle = "Dry climates, 15 °C")
+a1 | a2 | a3
 ```
 
 `pg_forcing()` holds the climate of each profile:
@@ -185,51 +314,78 @@ sim <- pg_simulate(pg_params(B = 4), g, years = ages, steps = 200,
 sim
 ```
 
-```{r chrono-plot, fig.cap = "Figure 3. Organic carbon and clay of the four profiles. Clay grows with age, is washed out of the topsoil and accumulates as a textural B horizon."}
-plot(sim, vars = c("soc_pct", "clay_pct", "primary"))
-```
-
 `pg_as_horizons()` turns a simulation into a horizon table in centimetres,
 the convention of `aqp` (with `spc = TRUE` it returns a
-`SoilProfileCollection`):
+`SoilProfileCollection`), ready to plot. `plot(sim)` draws the profiles
+directly.
 
 ```{r horizons}
 h <- pg_as_horizons(sim, spc = FALSE)
-knitr::kable(head(h[h$id == "p004", c("id", "top", "bottom", "soc_pct", "clay_pct", "age")], 6),
-             digits = 2)
 ```
 
-Summaries of the whole profile are tensors with one value per profile:
+```{r chrono-plot, echo = FALSE, fig.cap = "Figure 4. Carbon settles in about a thousand years; clay keeps moving."}
+profiles_plot(h, c("soc_pct", "clay_pct", "primary"),
+              c("Organic carbon (%)", "Clay (%)", "Primary minerals (kg m⁻³)"),
+              c("Carbon settles early", "Clay moves into a Bt", "Primary minerals run out"),
+              note = "the four ages\noverlap", at = c(1.2, 70))
+```
+
+Clay grows with age, is washed out of the topsoil and accumulates as a
+textural B horizon. Six layers of the oldest profile:
+
+```{r horizon-table, echo = FALSE}
+d <- h[h$id == "p004", ][c(1, 5, 10, 20, 30, 40), c("top", "bottom", "soc_pct", "clay_pct", "primary")]
+tab(d, "The 300 kyr profile by depth.",
+    names = c("Top (cm)", "Bottom (cm)", "Organic carbon (%)", "Clay (%)", "Primary minerals (kg m⁻³)"))
+```
+
+Summaries of the whole profile are tensors with one value per profile
+(`pg_stock()`, `pg_mineral_mass()`, `pg_textural_ratio()`), and the
+simulation keeps the cumulative mass budgets. The mineral budget closes: the
+mass lost since the start is what weathering dissolved plus the clay leached
+below the column.
+
+$$
+\underbrace{\sum_i (P_i + C_{l,i})\,\Delta z}_{\text{at age } t}
+\;=\; \underbrace{\sum_i (P_i + C_{l,i})\,\Delta z}_{\text{at age } 0} \;-\; \text{dissolved} \;-\; \text{clay leached}
+$$
 
 ```{r summaries}
-data.frame(age = ages,
-           soc_stock = as.numeric(pg_stock(sim)),
-           mineral_mass = as.numeric(pg_mineral_mass(sim)),
-           textural_ratio = as.numeric(pg_textural_ratio(sim)))
+budget <- data.frame(
+  age = ages / 1000,
+  soc_stock = as.numeric(pg_stock(sim)),
+  textural_ratio = as.numeric(pg_textural_ratio(sim)),
+  mineral_mass = as.numeric(pg_mineral_mass(sim)),
+  dissolved = as.numeric(sim$dissolved),
+  clay_leached = as.numeric(sim$leached),
+  carbon_input = as.numeric(sim$input),
+  carbon_respired = as.numeric(sim$respired))
 ```
 
-and the simulation keeps the cumulative mass budgets (kg m⁻²): carbon put in
-and respired, mineral mass dissolved by weathering, clay leached below the
-column.
-
-```{r budget}
-data.frame(age = ages,
-           input = as.numeric(sim$input), respired = as.numeric(sim$respired),
-           dissolved = as.numeric(sim$dissolved), clay_leached = as.numeric(sim$leached))
+```{r summary-table, echo = FALSE}
+tab(budget, "Summaries and mass budgets (kg m⁻²).", digits = c(0, 2, 1, 0, 0, 0, 0, 0),
+    names = c("Age (kyr)", "Carbon stock", "Textural ratio (–)", "Mineral mass", "Dissolved", "Clay leached",
+              "Carbon input", "Carbon respired"))
 ```
 
 # More processes
 
 The default run has four processes. The exchange complex, the soil reaction,
 clay mineralogy, iron oxides, soil colour, redox, calcite, decalcification,
-sodium and the hillslope catena are opt-in. With leaching
-and biocycling the profile acidifies from the top down:
+sodium and the hillslope catena are opt-in. With leaching and biocycling the
+profile acidifies from the top down:
 
-```{r acid, fig.cap = "Figure 4. Base saturation and pH once bases are leached and cycled by roots. A depletion front moves down with age."}
-proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
-sim_b <- pg_simulate(pg_params(B = 4, kb = 1e-4, cb = 0.0562), g, years = ages, steps = 200,
-                     forcing = pg_forcing(B = 4), processes = proc)
-plot(sim_b, vars = c("bs_pct", "ph_h2o", "cec_cmol"))
+```{r acid}
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
+          "bioturbation")
+sim_b <- pg_simulate(pg_params(B = 4, kb = 1e-4, cb = 0.0562), g, years = ages,
+                     steps = 200, forcing = pg_forcing(B = 4), processes = proc)
+```
+
+```{r acid-plot, echo = FALSE, fig.cap = "Figure 5. A front of base depletion moves down, and the pH follows it."}
+profiles_plot(pg_as_horizons(sim_b, spc = FALSE), c("bs_pct", "ph_h2o", "cec_cmol"),
+              list("Base saturation (%)", "pH (water)", expression("CEC (" * cmol[c] ~ kg^-1 * ")")),
+              c("Bases are leached", "The soil acidifies", "CEC follows clay and carbon"))
 ```
 
 The values of `kb` and `cb` here are the ones chosen on four USGS
@@ -237,21 +393,31 @@ chronosequences (`vignette("bases-ph")`).
 
 # Following one profile through time
 
-`record_every` keeps the state every so many years; `time` picks which one
-to read.
+`record_every` keeps the state every so many years, and `time` picks which
+one to read. One profile, recorded every 1000 years for 100 kyr:
 
-```{r history, fig.cap = "Figure 5. One profile recorded every 25 kyr: clay of each recorded time."}
-one <- pg_simulate(pg_params(), g, years = 1e5, dt = 500, record_every = 25000)
-one$times[, 1]
-cols <- hcl.colors(nrow(one$times) + 1, "YlOrBr", rev = TRUE)[-1]
-op <- par(mar = c(4, 4, 1, 1))
-plot(NA, xlim = c(0, 30), ylim = c(200, 0), xlab = "Clay (%)", ylab = "Depth (cm)", las = 1)
-for (k in seq_len(nrow(one$times))) {
-  d <- pg_as_horizons(one, time = k, spc = FALSE)
-  lines(d$clay_pct, (d$top + d$bottom) / 2, col = cols[k], lwd = 2)
-}
-legend("bottomright", paste(one$times[, 1] / 1000, "kyr"), col = cols, lwd = 2, bty = "n")
-par(op)
+```{r history}
+one <- pg_simulate(pg_params(), g, years = 1e5, dt = 500, record_every = 1000)
+dim(one$times)
+clay_20 <- pg_as_horizons(one, time = 20, spc = FALSE)$clay_pct   # at 20 kyr
+```
+
+```{r history-plot, echo = FALSE, fig.cap = "Figure 6. The layer richest in clay fills up and sinks."}
+H <- do.call(rbind, lapply(seq_len(nrow(one$times)), function(k) {
+  data.frame(t = one$times[k, 1] / 1000, z = g$mid * 100, clay = 100 * as.numeric(one$history[[k]]$Cl) / 1400)
+}))
+peak <- do.call(rbind, lapply(split(H, H$t), function(d) d[which.max(d$clay), ]))
+b1 <- ggplot(H, aes(t, z)) + geom_raster(aes(fill = clay), interpolate = TRUE) +
+  geom_line(data = peak[peak$t >= 5, ], colour = "white", linewidth = 0.8, linetype = "22") +
+  annotate("text", x = 60, y = 78, label = "most clay", colour = "white", size = 3.6) +
+  scale_fill_soil(name = "Clay (%)") + scale_x_continuous(expand = c(0, 0)) +
+  scale_y_reverse(name = "Depth (cm)", expand = c(0, 0)) +
+  labs(x = "Time (kyr)", title = "A Bt horizon grows and sinks", subtitle = "Clay of one profile, every 1000 years")
+D <- H[H$t %in% c(1, 25, 50, 100), ]
+b2 <- ggplot(D, aes(clay, z, colour = age_factor(t * 1000))) + geom_path() + depth_axis() +
+  scale_colour_manual(values = earth(4), name = NULL) +
+  labs(x = "Clay (%)", title = "The same, at four times", subtitle = "Clay by depth")
+b1 | b2
 ```
 
 # Gradients
@@ -263,8 +429,7 @@ simulate, and call `$backward()`:
 
 ```{r gradient}
 raw <- pg_unconstrain(pg_params())
-raw$kd$requires_grad_(TRUE)
-raw$kw$requires_grad_(TRUE)
+for (k in c("kd", "kw")) raw[[k]]$requires_grad_(TRUE)
 s <- pg_simulate(pg_constrain(raw), g, years = 1e5, steps = 100)
 tr <- pg_textural_ratio(s)
 tr$backward()
@@ -272,40 +437,83 @@ c(textural_ratio = as.numeric(tr),
   d_dlog_kd = as.numeric(raw$kd$grad), d_dlog_kw = as.numeric(raw$kw$grad))
 ```
 
-Doubling `kd` (clay mobilisation) raises the textural ratio by about
-`log(2)` times its derivative; doubling `kw` (weathering) by less. These
-gradients are what `pg_fit()` descends.
+The rates are positive and fitted as logarithms, so these are
+$\partial\,\mathrm{TR} / \partial \ln k$. One backward pass gives them all; a
+finite difference needs two more runs for each parameter,
+
+$$
+\frac{\partial\,\mathrm{TR}}{\partial \ln k} \approx
+\frac{\mathrm{TR}(k\,e^{\epsilon}) - \mathrm{TR}(k\,e^{-\epsilon})}{2\epsilon},
+\qquad \epsilon = 10^{-3},
+$$
+
+and agrees:
+
+```{r gradient-check, echo = FALSE}
+e <- 1e-3
+kd <- 3e-4 * exp(c(e, -e, 0, 0))
+kw <- 2e-5 * exp(c(0, 0, e, -e))
+fd <- as.numeric(pg_textural_ratio(pg_simulate(pg_params(kd = kd, kw = kw, B = 4), g, years = 1e5, steps = 100)))
+tab(data.frame(c("`kd`, clay mobilisation", "`kw`, weathering"),
+               c(as.numeric(raw$kd$grad), as.numeric(raw$kw$grad)), c(fd[1] - fd[2], fd[3] - fd[4]) / (2 * e)),
+    "Gradient of the textural ratio, two ways.", digits = 4,
+    names = c("Parameter", "Backpropagation", "Finite difference"))
+```
+
+A small increase of `kd` raises the textural ratio more than the same
+relative increase of `kw`. These gradients are what `pg_fit()` descends.
 
 # Time step
 
 Illuviation and the mixing of the clay take the step in turn (operator
-splitting), which is first-order in the step: the error falls in
-proportion to `1 / steps`. The figure compares the textural ratio at
-100 kyr with a run of 3200 steps.
+splitting), which is first-order in the step $\Delta t$: the error falls in
+proportion to $1/n$, with $n$ the number of steps,
 
-```{r convergence, fig.height = 3.8, fig.cap = "Figure 6. Error of the textural ratio against the number of steps (log scales). The dashed line has slope -1."}
-ref <- as.numeric(pg_textural_ratio(pg_simulate(pg_params(), g, years = 1e5, steps = 3200)))
+$$
+\varepsilon(n) = \frac{\left|\mathrm{TR}_n - \mathrm{TR}_{3200}\right|}{\mathrm{TR}_{3200}} \;\propto\; \frac{1}{n} .
+$$
+
+```{r convergence}
+ratio <- function(n) {
+  as.numeric(pg_textural_ratio(pg_simulate(pg_params(), g, years = 1e5, steps = n)))
+}
+ref <- ratio(3200)
 n <- c(25, 50, 100, 200, 400, 800)
-err <- sapply(n, function(k) {
-  abs(as.numeric(pg_textural_ratio(pg_simulate(pg_params(), g, years = 1e5, steps = k))) - ref) / ref
-})
-op <- par(mar = c(4, 4.5, 1, 1))
-plot(n, 100 * err, log = "xy", pch = 19, col = "#0072B2", las = 1,
-     xlab = "Number of steps", ylab = "Relative error (%)")
-lines(n, 100 * err[1] * n[1] / n, lty = 2)
-par(op)
+err <- abs(sapply(n, ratio) - ref) / ref
 ```
 
-200 steps are within a few per cent of the converged answer for clay; the
+```{r convergence-plot, echo = FALSE, fig.height = 3.8, fig.width = 7, out.width = "78%", fig.cap = "Figure 7. Twice the steps, half the error."}
+E <- data.frame(n = n, err = 100 * err)
+ggplot(E, aes(n, err)) +
+  geom_line(data = data.frame(n = n, err = 100 * err[4] * n[4] / n), colour = SOFT, linetype = "22", linewidth = 0.7) +
+  geom_point(colour = CAT[1], size = 3.2) +
+  geom_text(aes(label = sprintf("%.1f %%", err)), hjust = -0.2, vjust = -0.7) +
+  annotate("text", x = 33, y = 100 * err[4] * n[4] / 33 * 0.55, label = "slope −1", colour = SOFT) +
+  scale_x_log10(breaks = n, expand = expansion(mult = c(0.05, 0.12))) + scale_y_log10() +
+  labs(x = "Number of steps", y = "Relative error (%)", title = "The time step is first-order",
+       subtitle = "Textural ratio at 100 kyr, against 3200 steps") +
+  theme(panel.grid.minor = element_blank())
+```
+
+200 steps are within `r iv(sprintf("%.0f %%", 100 * err[4]))` of the converged answer for clay; the
 exchange complex, with its own coupled step, converges faster
 (`vignette("bases-ph")`).
 
 # Where to go next
 
+- Your own data, from a table to a fitted model: `vignette("own-profiles")`.
 - The equations of each process: the process vignettes, including
   `vignette("hillslope")` for profiles chained down a slope.
 - Fitting the model to measured profiles: `vignette("inversion")`.
 - Classifying simulated profiles: `vignette("classification")`.
+- One article for each function:
+  [the list on the website](https://hugomachadorodrigues.github.io/PedoGen/articles/index.html).
 - The design document, `design/design.md` in the source repository, is the
   contract between the equations and the code, with every calibration
   decision and its evidence.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("turc1954", "torrent1983", "baydin2018")
+```

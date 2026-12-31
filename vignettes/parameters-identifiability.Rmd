@@ -24,15 +24,16 @@ has_torch <- backend_files() &&
   isTRUE(tryCatch({torch::torch_tensor(1); TRUE}, error = function(e) FALSE))
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
-                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
-                      out.width = "100%", fig.align = "center")
+has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
+  requireNamespace("patchwork", quietly = TRUE)
+if (has_torch) source("_style.R")
+knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
 ```{r library, message = FALSE}
 library(PedoGen)
-num <- function(x) as.numeric(torch::as_array(x$detach()))
-pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#8C510A", "grey30")
+# a tensor as an R vector or matrix
+num <- function(x) torch::as_array(x$detach()$cpu())
 ```
 
 Functions covered: `pg_params()`, `pg_param_table()`, `pg_param_sources()`, `pg_unconstrain()`,
@@ -43,10 +44,23 @@ Functions covered: `pg_params()`, `pg_param_table()`, `pg_param_sources()`, `pg_
 `pg_param_table()` lists every parameter with its process, the transform
 used to fit it, its default and unit.
 
-```{r table}
-tab <- pg_param_table()
-knitr::kable(tab, row.names = FALSE)
+::: {.long-table}
+```{r table, echo = FALSE}
+spec <- pg_param_table()
+code <- function(x) sprintf("`%s`", x)
+value <- function(x) vapply(x, function(v) format(v, digits = 3, scientific = v != 0 && abs(v) < 1e-3), "")
+sup <- c("1" = "⁻¹", "2" = "⁻²", "3" = "⁻³")
+unit <- function(x) {
+  for (k in names(sup)) x <- gsub(sprintf("\\b(cm|m|yr|kg|ha|mol|s|h)-%s\\b", k), paste0("\\1", sup[k]), x, perl = TRUE)
+  x <- gsub("\\b(c?m)2\\b", "\\1²", x, perl = TRUE)
+  x[x == "-"] <- "–"
+  gsub("degC", "°C", x)
+}
+tab(data.frame(code(spec$name), spec$process, unit(spec$description), value(spec$default), unit(spec$unit), spec$transform),
+    "All parameters, with their defaults.", align = c("l", "l", "l", "r", "l", "l"),
+    names = c("Parameter", "Process", "Meaning", "Default", "Unit", "Transform"))
 ```
+:::
 
 # Where the defaults come from
 
@@ -65,40 +79,55 @@ and for which soils it is appropriate:
   source, to be fitted or set for a site;
 - **off**: 0 or neutral, the option is off unless set.
 
-```{r sources}
+```{r sources, echo = FALSE, fig.height = 3.4, fig.cap = "Figure 1. How many defaults rest on each kind of source."}
 src <- pg_param_sources()
-knitr::kable(as.data.frame(table(Basis = src$basis)), col.names = c("Basis", "Parameters"))
+n_basis <- as.data.frame(table(basis = src$basis), responseName = "n")
+n_basis$basis <- factor(n_basis$basis, n_basis$basis[order(n_basis$n)])
+ggplot(n_basis, aes(n, basis, fill = basis == "order of magnitude")) + geom_col(width = 0.68) +
+  geom_text(aes(label = n), hjust = -0.5, fontface = "bold") + scale_fill_manual(values = c("#CDBFAE", CAT[1]), guide = "none") +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.08))) + theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 11, colour = INK)) +
+  labs(x = "Number of parameters", y = NULL, title = "Orders of magnitude are the largest group", subtitle = "Parameters by the basis of their default")
 ```
 
-Most defaults are orders of magnitude: they make a plausible soil, and the
-rates that matter for a site are fitted (vignettes *Fitting rates to
-measured profiles* and *Learning rates from soil-forming factors*). Several defaults differ
+`r iv(sum(src$basis == "order of magnitude"))` of the `r iv(nrow(src))` defaults are orders of
+magnitude: they make a plausible soil, and the rates that matter for a site are fitted (`vignette("inversion")` and
+`vignette("dpl")`). Several defaults differ
 from the values the chronosequence scenarios use, such as the uptake of
-bases `kb` and the leaching concentration `cb`; the `source` column says so.
+bases `kb` and the leaching concentration `cb`; the source column says so.
 The orders of magnitude were checked against the literature: most lie
-within a published range, which `source` gives; `ks` and `yb` lie outside
+within a published range, which the source gives; `ks` and `yb` lie outside
 (the turnover of stable carbon is a factor 1.5 slower than in ICBM and
 Century, and the bases of the parent material lower than in an average
 granite); the rates per unit of soil volume (weathering, illuviation,
 biocycling) have no published equivalent.
 
-```{r sources-table}
-knitr::kable(src[, c("name", "process", "default", "basis", "source", "valid_for")],
-             row.names = FALSE, col.names = c("Parameter", "Process", "Default", "Basis",
-                                              "Source", "Appropriate for"))
+::: {.long-table}
+```{r sources-table, echo = FALSE}
+# addresses and DOIs as short links
+link <- function(x) {
+  x <- gsub("doi (10\\.[^ ;,]*[^ ;,.])", "https://doi.org/\\1", gsub("doi https", "https", x))
+  x <- gsub("(https://doi\\.org/[^ ;,]*[^ ;,.])", '<a href="\\1">doi</a>', x)
+  gsub('(^|[ (])(https?://[^ ;,)]*[^ ;,.)])', '\\1<a href="\\2">link</a>', x)
+}
+tab(data.frame(code(src$name), value(src$default), src$basis, link(unit(src$source)), unit(src$valid_for)),
+    "Source of every default.", align = c("l", "r", "l", "l", "l"),
+    names = c("Parameter", "Default", "Basis", "Source", "Appropriate for"))
 ```
+:::
 
 # Two scales
 
-Parameters are stored on their physical scale, but fitted on an
-unconstrained one, so that gradient descent and the network of
+Parameters are stored on their physical scale $\theta$, but fitted on an
+unconstrained one, $u$, so that gradient descent and the network of
 `vignette("dpl")` never step out of the valid range:
 
-| Transform | Physical | Unconstrained |
-|---|---|---|
-| `log` (rates, depths, positive values) | $\theta = e^{u}$ | $u = \ln\theta$ |
-| `logit` (fractions) | $\theta = 1/(1 + e^{-u})$ | $u = \ln\dfrac{\theta}{1-\theta}$ |
-| `identity` (either sign) | $\theta = u$ | $u = \theta$ |
+```{r transforms, echo = FALSE}
+tab(data.frame(c("`log`", "`logit`", "`identity`"), c("rates, depths, positive values", "fractions", "values of either sign"),
+               c("$\\theta = e^{u}$", "$\\theta = 1/(1 + e^{-u})$", "$\\theta = u$"),
+               c("$u = \\ln\\theta$", "$u = \\ln\\dfrac{\\theta}{1-\\theta}$", "$u = \\theta$"),
+               as.vector(table(spec$transform)[c("log", "logit", "identity")])),
+    "The three transforms.", names = c("Transform", "Used for", "Physical", "Unconstrained", "Parameters"))
+```
 
 `pg_unconstrain()` and `pg_constrain()` move between them, and both are
 differentiable:
@@ -106,9 +135,10 @@ differentiable:
 ```{r scales}
 p <- pg_params(kf = 0.4, h = 0.2)
 raw <- pg_unconstrain(p)
+back <- pg_constrain(raw)
 data.frame(parameter = c("kf", "h"), physical = c(num(p$kf), num(p$h)),
            unconstrained = c(num(raw$kf), num(raw$h)),
-           back = c(num(pg_constrain(raw)$kf), num(pg_constrain(raw)$h)))
+           back = c(num(back$kf), num(back$h)))
 ```
 
 A step of size 1 on the unconstrained scale multiplies a rate by
@@ -118,8 +148,15 @@ optimiser can fit rates from 10⁻⁶ to 1 yr⁻¹ with one learning rate.
 # Gradients of anything
 
 Mark unconstrained parameters with `requires_grad_()`, simulate, reduce to
-a number, and call `$backward()`. The gradient on the log scale is an
-elasticity: the change of the output for a relative change of the rate.
+a number $Y$, and call `$backward()` (reverse-mode automatic
+differentiation; Baydin et al. 2015). The gradient on the log scale is an
+elasticity, the relative change of the output for a relative change of the
+parameter:
+
+$$
+E_k = \frac{\partial \ln Y}{\partial \ln \theta_k} = \frac{1}{Y}\,\frac{\partial Y}{\partial u_k},
+\qquad u_k = \ln \theta_k .
+$$
 
 ```{r elasticity}
 g <- pg_grid(1.5, 0.05)
@@ -129,14 +166,24 @@ elasticity <- function(fun) {
   for (w in which) raw[[w]]$requires_grad_(TRUE)
   out <- fun(pg_simulate(pg_constrain(raw), g, years = 2e4, steps = 100))
   out$backward()
-  # a parameter the output does not depend on has no gradient: its elasticity is 0
+  # a parameter the output does not depend on has no gradient: 0
   grad <- function(x) if (torch::is_undefined_tensor(x$grad)) 0 else num(x$grad)
   sapply(which, function(w) grad(raw[[w]])) / num(out)
 }
-el <- rbind(carbon_stock = elasticity(pg_stock),
-            textural_ratio = elasticity(pg_textural_ratio),
-            mineral_mass = elasticity(pg_mineral_mass))
-knitr::kable(round(el, 3), caption = "Elasticities d log(output) / d log(parameter) at 20 kyr.")
+el <- rbind("Carbon stock" = elasticity(pg_stock),
+            "Textural ratio" = elasticity(pg_textural_ratio),
+            "Mineral mass" = elasticity(pg_mineral_mass))
+```
+
+```{r elasticity-figure, echo = FALSE, fig.height = 3.3, fig.cap = "Figure 2. Elasticity of three outputs to eight parameters, at 20 kyr."}
+E <- data.frame(out = factor(rownames(el)[row(el)], rev(rownames(el))), par = factor(which[col(el)], which), e = as.vector(el))
+ggplot(E, aes(par, out, fill = e)) + geom_tile(colour = "white", linewidth = 1.4) +
+  geom_text(aes(label = ifelse(abs(e) < 5e-4, "0", sprintf("%+.3f", e)), colour = abs(e) > 0.6), size = 3.7) +
+  scale_fill_sign(limits = c(-1, 1), oob = scales::squish, guide = "none") + scale_colour_manual(values = c(INK, "white"), guide = "none") +
+  scale_x_discrete(position = "top") + coord_cartesian(expand = FALSE) +
+  theme(panel.grid = element_blank(), axis.text = element_text(size = 11, colour = INK)) +
+  labs(x = NULL, y = NULL, title = "Input and decay set the carbon; transport sets the texture",
+       subtitle = "Per cent change of the output for 1 % more of the parameter")
 ```
 
 The carbon stock responds one-for-one to the input and almost minus
@@ -148,46 +195,67 @@ to the eluvial horizon.
 # What a profile can tell
 
 `pg_sensitivity()` computes the Jacobian $J$ of the log observations with
-respect to the unconstrained parameters (and optionally the log ages), the
-Fisher information $J^\top J/\sigma^2$, its eigen-decomposition, the
-collinearity index of Brun et al. (2001),
+respect to the unconstrained parameters (and optionally the log ages) and,
+from it, the Fisher information $F$, its eigen-decomposition, the
+posterior covariance $\Sigma$ under a Gaussian prior and the collinearity
+index $\gamma$ of Brun et al. (2001):
+
+$$
+J_{jk} = \frac{\partial \ln \hat y_j}{\partial u_k}, \qquad
+F = \frac{J^\top J}{\sigma^2}, \qquad
+\Sigma = \left(F + \frac{I}{\sigma_\mathrm{prior}^2}\right)^{-1},
+$$
 
 $$
 \gamma = \frac{1}{\sqrt{\lambda_\mathrm{min}\left(\tilde J^\top \tilde J\right)}},
-\qquad \tilde J_{\cdot k} = \frac{J_{\cdot k}}{\lVert J_{\cdot k} \rVert},
+\qquad \tilde J_{\cdot k} = \frac{J_{\cdot k}}{\lVert J_{\cdot k} \rVert}.
 $$
 
-and the posterior standard deviations and correlations under a Gaussian
-prior. A collinearity index above 10-15 means the parameters cannot all be
+```{r symbols, echo = FALSE}
+f <- formals(pg_sensitivity)
+symbols_table(
+  "$\\hat y_j$ | simulated value of observation $j$ (a horizon and a variable) | kg m⁻³ | carbon, clay",
+  "$u_k$ | parameter $k$, unconstrained | log or logit | `which`",
+  paste("$\\sigma$ | error of the log observations, `sigma` | log units |", f$sigma),
+  "$\\sigma_\\mathrm{prior}$ | width of the prior, `prior_sd` | log or logit | none",
+  "$\\lambda_\\mathrm{min}$ | smallest eigenvalue | 1 | computed")
+```
+
+With an index of $\gamma$, a change in one parameter can be undone by the
+others down to $1/\gamma$ of its effect on the observations: at 1 the
+parameters act independently, and the larger $\gamma$, the less they can be
 told apart.
 
 The columns of $J$ are sensitivity profiles: how the carbon and clay of
 each horizon respond to each parameter.
 
-```{r jacobian, fig.cap = "Figure 1. Sensitivity of log carbon (left) and log clay (right) of each 10-cm horizon to the log of each parameter, at 20 kyr."}
-obs <- data.frame(profile = 1, top = seq(0, 140, by = 10), bottom = seq(10, 150, by = 10),
-                  soc = 1, clay = 1)
+```{r jacobian}
+obs <- data.frame(profile = 1, top = seq(0, 140, by = 10),
+                  bottom = seq(10, 150, by = 10), soc = 1, clay = 1)
 s <- pg_sensitivity(pg_params(), obs, g, which = which, age = 2e4, include_age = FALSE,
                     steps = 100)
-J <- s$jacobian
-n <- nrow(obs)
-depth <- (obs$top + obs$bottom) / 2
-op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1.5, 1), las = 1)
-matplot(J[1:n, ], depth, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0),
-        xlab = "d log carbon / d log parameter", ylab = "Depth (cm)", main = "Carbon",
-        font.main = 1, cex.main = 0.95)
-abline(v = 0, col = "grey80")
-legend("topright", which, col = pal, lwd = 2, bty = "n", cex = 0.8, ncol = 2)
-matplot(J[n + 1:n, ], depth, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0),
-        xlab = "d log clay / d log parameter", ylab = "", main = "Clay", font.main = 1,
-        cex.main = 0.95)
-abline(v = 0, col = "grey80")
-par(op)
+dim(s$jacobian)
 ```
 
-`kf` has no curve: the fast pool turns over in two years and holds a few
+```{r jacobian-figure, echo = FALSE, fig.height = 6.8, fig.cap = "Figure 3. How each parameter moves the carbon and the clay of each horizon."}
+J <- s$jacobian
+n <- nrow(obs)
+means <- c(I_tot = "carbon input", lambda = "input depth", kf = "decay, fast pool", ks = "decay, slow pool",
+           D0 = "bioturbation", kw = "weathering", kd = "clay mobilisation", phi = "clay filter")
+S <- data.frame(z = rep((obs$top + obs$bottom) / 2, 2 * length(which)), what = rep(rep(c("Carbon", "Clay"), each = n), length(which)),
+                par = factor(rep(sprintf("%s: %s", which, means[which]), each = 2 * n), sprintf("%s: %s", which, means[which])), v = as.vector(J))
+S$what <- factor(S$what, c("Carbon", "Clay"))
+ggplot(S, aes(v, z, colour = what)) + geom_vline(xintercept = 0, colour = SOFT, linewidth = 0.4) + geom_path() + facet_wrap(~par, nrow = 2) +
+  depth_axis() + scale_colour_manual(values = CAT, name = NULL) + coord_cartesian(xlim = c(-1.3, 2.3)) +
+  geom_text(data = data.frame(par = factor(levels(S$par)[2], levels(S$par)), what = factor("Carbon", levels(S$what))), aes(x = 2.3, y = 95),
+            label = sprintf("to %.1f\nat %.0f cm", max(J[1:n, "lambda"]), max(S$z)), hjust = 1, lineheight = 1, show.legend = FALSE) +
+  labs(x = "Change of ln(carbon) or ln(clay) per unit of ln(parameter)", title = "Input and slow decay mirror each other; the fast decay hardly shows",
+       subtitle = "Sensitivity by depth, one profile of 20 kyr")
+```
+
+`kf` has almost no curve: the fast pool turns over in two years and holds a few
 per cent of the carbon, so a profile says nothing about it. `I_tot` and
-`ks` have curves of the same shape and opposite sign: a profile constrains
+`ks` have carbon curves of nearly the same shape and opposite sign: a profile constrains
 their ratio, not each.
 
 # Rate and time cannot be told apart
@@ -199,10 +267,14 @@ by $1/c$ leaves every profile unchanged, exactly, also in the discrete
 scheme, because each step depends on $k\,\Delta t$ only:
 
 $$
-\left(\ln I_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln k_d,\ \ln t\right)
-\ \to\
-\left(\ln I_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln k_w, \ln k_d,\ \ln t\right) + \epsilon\,(1, 1, 1, 1, 1, 1, -1).
+x\!\left(z;\ c\,k,\ \tfrac{t}{c}\right) = x(z;\ k,\ t)
+\quad\Longrightarrow\quad
+J\,v = 0, \qquad
+v = \frac{(1, 1, 1, 1, 1, 1, -1)}{\sqrt 7},
 $$
+
+with $v$ in the order $(\ln I_\mathrm{tot}, \ln k_f, \ln k_s, \ln D_0, \ln
+k_w, \ln k_d, \ln t)$.
 
 ```{r symmetry}
 rates <- c("I_tot", "kf", "ks", "D0", "kw", "kd")
@@ -213,7 +285,8 @@ s1 <- pg_simulate(p1, g, years = 3e4, steps = 100)
 s2 <- pg_simulate(p2, g, years = 1e4, steps = 100)
 h1 <- pg_as_horizons(s1, spc = FALSE)
 h2 <- pg_as_horizons(s2, spc = FALSE)
-c(max_difference_soc = max(abs(h1$soc - h2$soc)), max_difference_clay = max(abs(h1$clay - h2$clay)))
+c(max_difference_soc = max(abs(h1$soc - h2$soc)),
+  max_difference_clay = max(abs(h1$clay - h2$clay)))
 ```
 
 The fast profile at 10 kyr is the slow profile at 30 kyr, to rounding.
@@ -223,7 +296,8 @@ the eigenvector of the smallest eigenvalue is that direction:
 
 ```{r null}
 obs3 <- do.call(rbind, lapply(1:3, function(k) transform(obs, profile = k)))
-s_u <- pg_sensitivity(pg_params(B = 3), obs3, g, which = c(rates, "lambda", "zb", "phi"),
+unknowns <- c(rates, "lambda", "zb", "phi")
+s_u <- pg_sensitivity(pg_params(B = 3), obs3, g, which = unknowns,
                       age = c(3e3, 3e4, 3e5), include_age = TRUE, steps = 100)
 v <- s_u$eigen$vectors[, ncol(s_u$eigen$vectors)]
 sym <- pg_time_symmetry(colnames(s_u$jacobian))
@@ -238,27 +312,67 @@ rate (carbon input from net primary production), or a clock in the profile
 direction disappears:
 
 ```{r anchored}
-s_k <- pg_sensitivity(pg_params(B = 3), obs3, g, which = c(rates, "lambda", "zb", "phi"),
-                      age = c(3e3, 3e4, 3e5), include_age = FALSE, steps = 100, prior_sd = 2)
-data.frame(case = c("ages unknown", "ages known"),
-           smallest_eigenvalue = signif(c(min(s_u$eigen$values), min(s_k$eigen$values)), 3),
-           collinearity = signif(c(s_u$collinearity, s_k$collinearity), 3))
+s_k <- pg_sensitivity(pg_params(B = 3), obs3, g, which = unknowns,
+                      age = c(3e3, 3e4, 3e5), include_age = FALSE, steps = 100,
+                      prior_sd = 2)
 ```
 
-Posterior standard deviations with the ages known, relative to the prior
-(1: the profiles say nothing):
+```{r anchored-table, echo = FALSE}
+sci <- function(x) sub("e([+-])0?", "e\\1", formatC(x, format = "g", digits = 3))
+tab(data.frame(c("Unknown", "Known"), c(ncol(s_u$fim), ncol(s_k$fim)), sci(c(min(s_u$eigen$values), min(s_k$eigen$values))),
+               sci(c(s_u$collinearity, s_k$collinearity))), "Three profiles, ages unknown or known.", align = c("l", "r", "r", "r"),
+    names = c("Ages", "Unknowns", "Smallest eigenvalue of F", "Collinearity index"))
+```
 
-```{r posterior}
-knitr::kable(t(round(s_k$posterior_sd / 2, 2)))
+```{r null-figure, echo = FALSE, fig.cap = "Figure 4. One direction carries no information until the ages are known."}
+A <- rbind(data.frame(who = "slow", h1[, c("top", "bottom", "clay")]), data.frame(who = "fast", h2[, c("top", "bottom", "clay")]))
+A$z <- (A$top + A$bottom) / 2
+p1 <- ggplot(mapping = aes(clay, z)) + geom_path(data = A[A$who == "slow", ], colour = "#DDC9A8", linewidth = 4.5) +
+  geom_path(data = A[A$who == "fast", ], colour = CAT[1], linewidth = 0.9, linetype = 2) +
+  annotate("text", x = min(A$clay), y = 116, hjust = 0, label = "wide: default rates, 30 kyr", colour = "#8F6B33") +
+  annotate("text", x = min(A$clay), y = 127, hjust = 0, label = "dashed: rates x 3, 10 kyr", colour = CAT[1]) +
+  depth_axis() + labs(x = expression("Clay (kg " * m^-3 * ")"), title = "Two histories, one profile", subtitle = "Clay by depth")
+eig <- rbind(data.frame(who = "ages unknown", k = seq_along(s_u$eigen$values), l = s_u$eigen$values),
+             data.frame(who = "ages known", k = seq_along(s_k$eigen$values), l = s_k$eigen$values))
+p2 <- ggplot(eig, aes(k, l, colour = who)) + geom_line(linewidth = 0.5) + geom_point(size = 2.4) + scale_y_log10(labels = scales::label_log()) +
+  scale_colour_manual(values = c(CAT[2], CAT[1]), name = NULL) + scale_x_continuous(breaks = seq(2, 12, 2)) +
+  annotate("text", x = 11.6, y = min(eig$l), hjust = 1, label = "the time symmetry", colour = CAT[1]) +
+  labs(x = "Direction, from best to worst known", y = "Eigenvalue of F", title = "Unknown ages leave a blind direction", subtitle = "Three profiles: 3, 30 and 300 kyr")
+p1 | p2
+```
+
+How much the profiles add to the prior, with the ages known, is
+$\sqrt{\Sigma_{kk}}/\sigma_\mathrm{prior}$: 1 says nothing, 0 everything.
+
+```{r posterior, echo = FALSE, fig.height = 5, fig.cap = "Figure 5. What three dated profiles say about nine parameters."}
+q <- data.frame(par = factor(unknowns, rev(unknowns)), sd = s_k$posterior_sd / 2)
+p1 <- ggplot(q, aes(sd, par, fill = sd > 0.5)) + geom_vline(xintercept = 1, colour = SOFT, linetype = 2, linewidth = 0.5) + geom_col(width = 0.68) +
+  geom_text(aes(label = sprintf("%.2f", sd), hjust = ifelse(sd > 0.5, 1.2, -0.3), colour = sd > 0.5)) + scale_colour_manual(values = c(INK, "white"), guide = "none") + scale_fill_manual(values = c("#C9A15E", CAT[1]), guide = "none") +
+  scale_x_continuous(limits = c(0, 1.18), breaks = c(0, 0.5, 1), expand = c(0, 0)) + theme(panel.grid.major.y = element_blank()) +
+  labs(x = "Posterior sd / prior sd", y = NULL, title = "The fast decay stays at its prior", subtitle = "Dashed line: nothing learned")
+C <- s_k$posterior_cor
+cr <- data.frame(a = factor(unknowns[col(C)], unknowns), b = factor(unknowns[row(C)], rev(unknowns)), r = as.vector(C))
+cr <- cr[row(C) > col(C), ]
+p2 <- ggplot(cr, aes(a, b, fill = r)) + geom_tile(colour = "white", linewidth = 1) +
+  geom_text(aes(label = sprintf("%.1f", round(r, 1) + 0), colour = abs(r) > 0.7), size = 3) + scale_colour_manual(values = c(INK, "white"), guide = "none") +
+  scale_fill_sign(limits = c(-1, 1), guide = "none") + coord_equal() + theme(panel.grid = element_blank()) +
+  labs(x = NULL, y = NULL, title = "Some parameters still trade off", subtitle = "Posterior correlation")
+p1 + p2 + plot_layout(widths = c(1, 1.25))
 ```
 
 `kf` stays at its prior, as the sensitivity profiles predicted; the other
-rates are informed once the three ages are known. This is why the package
+rates are informed once the three ages are known. Three pairs still
+trade off: `I_tot` with `ks` (correlation `r iv(sprintf("%.2f", s_k$posterior_cor["I_tot", "ks"]))`), `kd` with
+`phi` (`r iv(sprintf("%.2f", s_k$posterior_cor["kd", "phi"]))`) and `D0` with `zb`
+(`r iv(sprintf("%.2f", s_k$posterior_cor["D0", "zb"]))`); of the first two, the ratio is known better than each
+rate. This is why the package
 calibrates on chronosequences (`vignette("inversion")`) and learns shared
-rates across many sites (`vignette("dpl")`).
+rates across many sites (`vignette("dpl")`). More on the indices is in the
+article of
+[`pg_sensitivity()`](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_sensitivity.html).
 
 # References
 
-Brun, R., Reichert, P., Künsch, H. R. (2001). Practical identifiability
-analysis of large environmental simulation models. Water Resources Research
-37, 1015-1030.
+```{r refs, echo = FALSE}
+refs("brun2001", "baydin2018")
+```
