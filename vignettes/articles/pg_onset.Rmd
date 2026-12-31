@@ -1,0 +1,137 @@
+---
+title: "pg_onset(): when a class first appears"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It reads a trajectory and gives, for each class, the first and the last age at which it was seen.
+
+```{r use, eval = FALSE}
+pg_onset(trajectory, by = "wrb2022_rsg")   # or "argic", "usda_order", ...
+# value, first_age, last_age
+```
+
+# The equation
+
+The class $\kappa$ is known only at the ages $t_1 < \dots < t_A$ of the trajectory. For a class $c$:
+
+$$
+\hat\tau_c = \min\{\,t_i : \kappa(t_i) = c\,\}, \qquad \hat\omega_c = \max\{\,t_i : \kappa(t_i) = c\,\}.
+$$
+
+The true onset $\tau_c$ lies between that age and the one before it. The estimate is never early, and is late by at most one step of the grid. With ages in geometric progression, of ratio $r$:
+
+$$
+t_{i-1} < \tau_c \le \hat\tau_c = t_i
+\quad\Longrightarrow\quad
+1 \le \frac{\hat\tau_c}{\tau_c} < r .
+$$
+
+If the onset can fall anywhere in the step on the log scale, $\ln(\hat\tau_c/\tau_c)$ is uniform on $[0, \ln r)$. Its mean is $\tfrac12\ln r$ and its standard deviation $\ln r/\sqrt{12}$, so the geometric mean of the two ages removes the bias:
+
+$$
+\tilde\tau_c = \sqrt{t_{i-1}\,t_i}, \qquad r^{-1/2} \le \frac{\tilde\tau_c}{\tau_c} < r^{1/2} .
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$\\kappa(t)$ | class at age $t$ | – | column `by`",
+  "$\\tau_c$, $\\hat\\tau_c$ | true and estimated onset of class $c$ | yr | `first_age`",
+  "$\\hat\\omega_c$ | last age with class $c$ | yr | `last_age`",
+  "$r$ | ratio of one age to the one before | – | from the trajectory",
+  paste0("`by` | column to read | – | ", eval(formals(pg_onset)$by)), caption = "Symbols.")
+```
+
+# What it looks like
+
+```{r example}
+g <- pg_grid(2, 0.05)
+p <- pg_params(kb = 1e-4, cb = 0.0562)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
+          "bioturbation")
+path <- function(ages) {
+  pg_trajectory(p, g, ages = ages, steps = 50, processes = proc, systems = "wrb2022",
+                static = list(silt_pct = 30), diagnostics = "argic")
+}
+fine <- path(10^seq(4, 5.4, length.out = 57))
+pg_onset(fine)
+```
+
+```{r figure, echo = FALSE, fig.cap = "A coarse grid sees the Luvisol late, never early."}
+q <- fine$age[2] / fine$age[1]
+cls <- "Luvisols"
+first <- function(tr) { o <- pg_onset(tr); o$first_age[o$value == cls] }
+tau <- first(fine)
+gridlab <- function(m) sprintf("%.2f", q^m)
+ms <- c(8, 4, 2, 1)
+S <- do.call(rbind, lapply(seq_along(ms), function(i) data.frame(y = i, m = ms[i], fine[seq(1, nrow(fine), ms[i]), c("age", "wrb2022_rsg")])))
+S$class <- factor(S$wrb2022_rsg, unique(fine$wrb2022_rsg))
+E1 <- do.call(rbind, lapply(split(S, S$y), function(d) data.frame(y = d$y[1], t = min(d$age[d$class == cls]))))
+p1 <- ggplot(S, aes(age, y)) + geom_vline(xintercept = tau, colour = INK, linetype = 2, linewidth = 0.4) + geom_point(aes(colour = class), size = 2.1) +
+  geom_point(data = E1, aes(t, y), shape = 21, size = 5, stroke = 0.9, colour = INK) + scale_x_log10(labels = kyr) +
+  scale_colour_manual(values = c("#C9B48C", CAT[1], "#4A2612"), name = NULL) + scale_y_continuous(breaks = seq_along(ms), labels = gridlab(ms), limits = c(0.6, 4.4)) +
+  labs(x = "Age", y = "Ratio between ages, r", title = "The first point of a new class", subtitle = "Circles: the onset read on each grid")
+W <- do.call(rbind, lapply(2:10, function(m) do.call(rbind, lapply(1:m, function(o) data.frame(r = q^m, late = first(fine[seq(o, nrow(fine), m), ]) / tau)))))
+rr <- seq(1, max(W$r) * 1.01, length.out = 50)
+p2 <- ggplot(W, aes(r, 100 * (late - 1))) + geom_ribbon(data = data.frame(r = rr), aes(x = r, ymin = 0, ymax = 100 * (r - 1)), fill = "#EFE4D3", inherit.aes = FALSE) +
+  geom_line(data = data.frame(r = rr), aes(r, 100 * (sqrt(r) - 1)), colour = CAT[2]) + geom_point(colour = CAT[1], size = 1.6, alpha = 0.8) +
+  annotate("text", x = 1.05, y = 68, label = "limit: r - 1", hjust = 0, size = 3.5, colour = SOFT) + annotate("text", x = 1.05, y = 60, label = "line: middle of the step", hjust = 0, size = 3.5, colour = CAT[2]) +
+  labs(x = "Ratio between ages, r", y = "Onset read too late (%)", title = "Late by at most one step", subtitle = "Points: every coarser grid. Band: the limit")
+p1 | p2
+```
+
+# In numbers
+
+How many ages per factor of ten in time, for the error you accept:
+
+```{r table, echo = FALSE}
+n <- c(2, 4, 8, 16, 32)
+r <- 10^(1 / n)
+tab(data.frame(n, r, 100 * (r - 1), 100 * (sqrt(r) - 1)),
+    "Error of the onset by time grid.", digits = c(0, 2, 0, 0),
+    names = c("Ages per decade", "Ratio $r$", "`first_age`, late by at most (%)", "Geometric mean, off by at most (%)"))
+```
+
+It is cheaper to look twice than to use a fine grid. Take the step where the class changes and divide it again:
+
+```{r refine}
+bracket <- c(1e4, 1e5)
+for (round in 1:3) {
+  tr <- path(10^seq(log10(bracket[1]), log10(bracket[2]), length.out = 7))
+  i <- which(tr$argic)[1]
+  bracket <- tr$age[c(i - 1, i)]
+}
+bracket
+```
+
+Eighteen new ages narrow a decade to a ratio of $10^{1/216}$, about 1 %.
+
+# Checked
+
+```{r check, echo = FALSE}
+set.seed(1)
+known <- 10^runif(500, 3.2, 4.8)
+grid <- 10^seq(3, 5, length.out = 17)
+rg <- grid[2] / grid[1]
+got <- vapply(known, function(k) pg_onset(data.frame(age = grid, class = ifelse(grid >= k, "B", "A")), by = "class")$first_age[2], 0)
+e <- log(got / known)
+checks("500 known onsets: outside the bound" = as.character(sum(e < 0 | e >= log(rg))),
+       "Mean log error, found and $\\tfrac12\\ln r$" = sprintf("%.3f, %.3f", mean(e), log(rg) / 2),
+       "Its standard deviation, found and $\\ln r/\\sqrt{12}$" = sprintf("%.3f, %.3f", sd(e), log(rg) / sqrt(12)),
+       "Simulated soil, coarser grids outside the bound" = sprintf("%d of %d", sum(W$late < 1 | W$late >= W$r * (1 - 1e-9)), nrow(W)),
+       "Fine grid, onset between (yr)" = sprintf("%.0f and %.0f", tau / q, tau),
+       "Refined search, onset between (yr)" = sprintf("%.0f and %.0f", bracket[1], bracket[2]),
+       "The two agree" = if (max(tau / q, bracket[1]) < min(tau, bracket[2])) "yes, they overlap" else "no")
+```
+
+# Limits
+
+`first_age` and `last_age` are the ends of a range, not a promise that the class held all the way: a class that goes and comes back has a range that covers the others. A class that lasts less than one step of the grid can be missed. Ages at which the key gives no class have a row of their own, `NA`. A grid that starts too late gives its first age as the onset of the first class.
+
+# Where next
+
+`pg_trajectory()` makes the table. `pg_classify()` shows how much an onset depends on the assumed attributes, for this soil more than on the grid. `vignette("classification")` has the three systems.

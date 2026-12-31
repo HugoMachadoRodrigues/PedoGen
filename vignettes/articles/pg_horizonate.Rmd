@@ -1,0 +1,120 @@
+---
+title: "pg_horizonate(): from thin layers to horizons"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It cuts a simulated profile into a few genetic horizons, at the depths that lose the least of its clay and carbon.
+
+```{r use, eval = FALSE}
+pg_horizonate(sim, k = 5, min_thickness = 10)
+# one row per horizon: id, horizon, top, bottom, clay_pct, soc_pct, ...
+```
+
+# The equations
+
+Each layer $i$ is a point $y_i$ with two coordinates, its log clay and its log organic carbon, both standardised over the profile. The boundaries $0 = b_0 < b_1 < \dots < b_k = N$ are those with the smallest scatter inside the horizons:
+
+$$
+\min_{b}\ \sum_{j=1}^{k} c(b_{j-1}+1,\, b_j),
+\qquad
+c(p, q) = \sum_{i=p}^{q} \lVert y_i - \bar y_{p:q} \rVert^2,
+\qquad
+b_j - b_{j-1} \ge n_{\min}.
+$$
+
+Trying every cut is slow. The best cut of the first $j$ layers into $m$ horizons contains the best cut of a shorter part into $m-1$, which gives a recursion with an exact answer:
+
+$$
+D_1(j) = c(1, j), \qquad D_m(j) = \min_{i}\ \big[\,D_{m-1}(i) + c(i+1,\, j)\,\big].
+$$
+
+A horizon then takes the mean of its layers. What is not additive is computed again from those means: the base saturation is $100\,\bar B/\overline{\mathrm{CEC}}$, and the pH follows from it.
+
+```{r symbols, echo = FALSE}
+v <- function(k) format(eval(formals(pg_horizonate)[[k]]))
+symbols_table(
+  paste("$k$ | number of horizons | – |", v("k")),
+  paste("`min_thickness` | thinnest horizon allowed, which sets $n_{\\min}$ | cm |", v("min_thickness")),
+  "$y_i$ | standardised log clay and log carbon of layer $i$ | – | from `sim`",
+  "$N$ | number of layers | – | from the grid")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "A soil of 100 kyr, from 40 layers of 5 cm to its horizons."}
+g <- pg_grid(2, 0.05)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562), g, years = 1e5, steps = 100, processes = proc)
+L <- pg_as_horizons(sim, spc = FALSE)
+ks <- c(3, 5, 7)
+lab <- function(k) factor(paste("k =", k), paste("k =", ks))
+H <- do.call(rbind, lapply(ks, function(k) data.frame(pg_horizonate(sim, k = k), k = lab(k))))
+p1 <- ggplot(H) + geom_rect(aes(xmin = 0, xmax = clay_pct, ymin = top + 0.8, ymax = bottom - 0.8), fill = "#E0CDB4") +
+  geom_path(data = data.frame(z = (L$top + L$bottom) / 2, v = L$clay_pct), aes(v, z), colour = CAT[1]) + facet_wrap(~k) + depth_axis() +
+  labs(x = "Clay (%)", title = "A few horizons keep the shape", subtitle = "Bars: horizons. Line: the simulated layers")
+Y <- scale(cbind(log(L$clay_pct), log(L$soc_pct)))
+left <- function(h) sum(mapply(function(a, b) { y <- Y[L$top >= a & L$bottom <= b, , drop = FALSE]; sum(sweep(y, 2, colMeans(y))^2) }, h$top, h$bottom))
+K <- 1:10
+E <- 100 * vapply(K, function(k) left(pg_horizonate(sim, k = k)), 0) / sum(Y^2)
+p2 <- ggplot(data.frame(K, E), aes(K, E)) + geom_line(colour = CAT[2]) + geom_point(colour = CAT[2], size = 2.2) +
+  annotate("point", x = 5, y = E[5], colour = CAT[1], size = 3.5) + annotate("text", x = 5.2, y = E[5] + 7, label = sprintf("default, %.1f %%", E[5]), hjust = 0, size = 3.5, colour = CAT[1]) +
+  scale_x_continuous(breaks = seq(1, 10, 2)) + labs(x = "Number of horizons, k", y = "Scatter left inside the horizons (%)", title = "Five are enough here", subtitle = "Share of the total, clay and carbon")
+(p1 | p2) + plot_layout(widths = c(1.7, 1))
+```
+
+# In numbers
+
+```{r example}
+h <- pg_horizonate(sim, k = 5)
+round(h[, c("top", "bottom", "clay_pct", "soc_pct", "bs_pct", "ph_h2o")], 2)
+```
+
+A classification key compares horizons, so their number can matter. The WRB argic horizon asks for a clay increase over a short transition:
+
+```{r table, echo = FALSE}
+step <- function(h) { i <- which.max(diff(h$clay_pct)); c(h$clay_pct[i], h$clay_pct[i + 1]) }
+tk <- c(3, 4, 5, 6, 7)
+S <- t(vapply(tk, function(k) step(pg_horizonate(sim, k = k)), c(0, 0)))
+thin <- vapply(tk, function(k) { h <- pg_horizonate(sim, k = k); min(h$bottom - h$top) }, 0)
+five <- diff(L$clay_pct)
+tab(data.frame(c("layers of 5 cm", tk), c(5, thin), c(L$clay_pct[which.max(five)], S[, 1]), c(L$clay_pct[which.max(five) + 1], S[, 2]), c(max(five), S[, 2] - S[, 1])),
+    "Largest clay step between neighbours.", digits = 1, align = rep("r", 5),
+    names = c("Horizons", "Thinnest (cm)", "Clay above (%)", "Clay below (%)", "Step (points)"))
+```
+
+Cut into thin layers the same soil shows only small steps. Report results for more than one $k$.
+
+# Checked
+
+```{r check, echo = FALSE}
+h4 <- pg_horizonate(sim, k = 4)
+cuts <- utils::combn(39, 3)
+cuts <- cuts[, apply(rbind(0, cuts, 40), 2, function(b) all(diff(b) >= 2))]
+cs <- rbind(0, apply(Y, 2, cumsum))
+cs2 <- c(0, cumsum(rowSums(Y^2)))
+cost <- function(p, q) cs2[q + 1] - cs2[p] - rowSums((cs[q + 1, , drop = FALSE] - cs[p, , drop = FALSE])^2) / (q - p + 1)
+b <- rbind(0, cuts, 40)
+all_cuts <- Reduce(`+`, lapply(1:4, function(j) cost(b[j, ] + 1, b[j + 1, ])))
+th <- h$bottom - h$top
+checks(setNames(rel(left(h4), min(all_cuts)), sprintf("Against the best of all %s cuts into 4", format(ncol(cuts), big.mark = ","))),
+       "Clay stock, horizons and layers" = rel(sum(h$clay * th), sum(L$clay * 5)),
+       "Carbon stock, horizons and layers" = rel(sum(h$soc * th), sum(L$soc * 5)),
+       "Base saturation against bases over CEC" = rel(h$bs_pct, 100 * h$bases / h$cec))
+```
+
+The means give every layer the same weight, so the stocks are conserved for layers of equal thickness, which is what a simulation has.
+
+# Where next
+
+`pg_as_pedons()` makes the horizons readable by the classification keys and `pg_classify()` runs them; `vignette("classification")` goes from the simulation to the name. The opposite step, a smooth depth function from horizons, is the equal-area spline of Bishop et al. (1999).
+
+# References
+
+```{r refs, echo = FALSE}
+refs("wrb2022", "bishop1999", "fisher1958", "bellman1961")
+```

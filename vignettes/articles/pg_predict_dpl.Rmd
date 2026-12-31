@@ -1,0 +1,144 @@
+---
+title: "pg_predict_dpl(): predict soils at new sites"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It gives a new site its rates from its climate, with the function that `pg_fit_dpl()` learned, and simulates its soil to the age you say.
+
+```{r use, eval = FALSE}
+pg_predict_dpl(model, obs, grid, age, covariates, initial_clay, forcing)
+# `obs` (profile, top, bottom) with the columns pred_soc and pred_clay
+```
+
+# The equations
+
+The covariates $x$ of the new site are scaled with the mean $\bar x$ and the standard deviation $s_x$ of the sites of the fit, not with their own:
+
+$$
+\hat\theta(x) = \ell^{-1}\!\left(u_0 + g\!\left(\frac{x - \bar x}{s_x}\right)\right),
+\qquad
+\hat y_h = \sum_{i} w_{hi}\; \mathcal{S}_i\!\left(\hat\theta(x),\, t,\, \text{forcing},\, C_0\right),
+\qquad
+C_0 = e^{\gamma}\,C_\mathrm{parent} .
+$$
+
+$\mathcal{S}_i$ is the simulated content of layer $i$, and $w_{hi}$ the share of horizon $h$ that lies in it. The deviation $\delta$ of a site is unknown for a new one, so it takes its prior mean, zero.
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$x$ | covariates of the new site, as in the fit | as given | from `covariates`",
+  "$\\ell^{-1}$ | the inverse link: exponential for rates, logistic for fractions | – | of the fit",
+  "$g$, $u_0$ | the learned function and its intercept | – | from `model`",
+  "$t$ | age of the soil | yr | from `age`",
+  "$C_\\mathrm{parent}$ | clay of the parent material | kg m⁻³ | from `initial_clay`",
+  "$e^{\\gamma}$ | factor on that clay; 1 if it was not fitted | – | from `model`")
+```
+
+# What it looks like
+
+Eight synthetic sites from 6 to 24 °C, where the decay of the slow carbon is multiplied by 1.8 for every 10 °C more. The soil to predict is at 12 °C and was not in the fit.
+
+```{r fit, echo = FALSE}
+g <- pg_grid(1, 0.1)
+S <- 8
+temp <- seq(6, 24, length.out = S)
+f <- pg_forcing(temp = temp, B = S)
+true_ks <- function(t) 0.003 * exp(0.06 * (t - 14))
+sim <- pg_simulate(pg_params(ks = true_ks(temp), B = S), g, years = 5000, steps = 15, forcing = f)
+h <- pg_as_horizons(sim, spc = FALSE)
+set.seed(1)
+obs <- data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom, soc = h$soc * exp(rnorm(nrow(h), 0, 0.15)))
+learn <- function(climate = TRUE, keep = 1:S, iter = 50) {
+  o <- obs[obs$profile %in% keep, ]
+  o$profile <- match(o$profile, keep)
+  n <- length(keep)
+  pg_fit_dpl(o, g, age = rep(5000, n), site = 1:n, covariates = data.frame(temp = temp[keep]), learn = "ks", shared = character(),
+             fit_initial = character(), climate = climate, forcing = pg_forcing(temp = temp[keep], B = n), steps = 15,
+             sigma = 0.15, iter = iter, lr = 0.1)
+}
+model <- learn()
+base <- learn(climate = FALSE)
+```
+
+```{r example}
+new <- data.frame(profile = 1, top = c(0, 10, 30, 60), bottom = c(10, 30, 60, 100))
+p <- pg_predict_dpl(model, new, g, age = 5000, covariates = data.frame(temp = 12),
+                    initial_clay = 100, forcing = pg_forcing(temp = 12),
+                    vars = "soc")
+p
+```
+
+```{r figure, echo = FALSE, fig.cap = "Without a learned effect of climate, every site gets the average rate."}
+truth <- function(t, o) num(pg_observe(pg_simulate(pg_params(ks = true_ks(t), B = length(t)), g, years = 5000, steps = 15,
+                                                   forcing = pg_forcing(temp = t, B = length(t))), pg_obs_design(transform(o, soc = 1), g))$soc)
+say <- function(m, t, o) pg_predict_dpl(m, o, g, age = rep(5000, length(t)), covariates = data.frame(temp = t), initial_clay = 100,
+                                        forcing = pg_forcing(temp = t, B = length(t)), vars = "soc")$pred_soc
+lay <- data.frame(profile = 1, top = seq(0, 90, 10), bottom = seq(10, 100, 10))
+who <- c("learned from climate", "one rate for all")
+A <- data.frame(z = rep(lay$top + 5, 2), v = c(say(model, 12, lay), say(base, 12, lay)), who = factor(rep(who, each = 10), who))
+bars <- data.frame(lay, v = as.vector(truth(12, lay)))
+p1 <- ggplot(A) + geom_rect(data = bars, aes(xmin = 0, xmax = v, ymin = top + 0.6, ymax = bottom - 0.6), fill = "#E6DCCD") +
+  geom_path(aes(v, z, colour = who)) + depth_axis() + scale_colour_manual(values = CAT, name = NULL) +
+  labs(x = "Organic carbon (kg/m³)", title = "A soil the fit never saw", subtitle = "At 12 °C. Bars: the true profile")
+tt <- seq(0, 30, 1)
+top <- data.frame(profile = seq_along(tt), top = 0, bottom = 20)
+y <- as.vector(truth(tt, top))
+B <- data.frame(t = rep(tt, 2), v = c(say(model, tt, top), say(base, tt, top)), who = factor(rep(who, each = length(tt)), who))
+p2 <- ggplot(B, aes(t, v)) + geom_line(data = data.frame(t = tt, v = y), colour = "#D9D0C4", linewidth = 4) +
+  geom_line(aes(colour = who), show.legend = FALSE) +
+  geom_rug(data = data.frame(t = temp, v = NA_real_), aes(x = t), sides = "b", colour = INK, inherit.aes = FALSE) +
+  scale_colour_manual(values = CAT) + expand_limits(y = 0) +
+  labs(x = "Mean annual temperature (°C)", y = "Carbon, 0 to 20 cm (kg/m³)", title = "And every other temperature",
+       subtitle = "Pale band: truth. Ticks: sites of the fit")
+(p1 | p2) + plot_layout(guides = "collect") & theme(legend.position = "top", legend.justification = "left")
+```
+
+# In numbers
+
+Leave one site out: fit the other seven, predict the eighth, and compare with its measured carbon. The error is $\sqrt{\operatorname{mean}(\ln\hat y - \ln y)^2}$.
+
+```{r table, echo = FALSE}
+out <- c(1, 4, 8)
+err <- sapply(out, function(s) {
+  o <- obs[obs$profile == s, ]
+  o$profile <- 1
+  sapply(c(TRUE, FALSE), function(cl) sqrt(mean((log(say(learn(cl, setdiff(1:S, s), 40), temp[s], o)) - log(o$soc))^2)))
+})
+tab(data.frame(sprintf("%.1f", temp[out]), c("outside the others", "among the others", "outside the others"), err[1, ], err[2, ]), "Error of a site left out (log).", digits = 2,
+    align = c("r", "l", "r", "r"), names = c("Site (°C)", "Its temperature is", "Learned from climate", "One rate for all"))
+```
+
+The measurements carry an error of 0.15, so no model can do better than about that.
+
+# Checked
+
+```{r check, echo = FALSE}
+k <- exp(model$net$intercept + model$net$W[1] * (12 - model$centre) / model$scale)
+hand <- num(pg_observe(pg_simulate(pg_params(ks = k), g, years = 5000, steps = 15, forcing = pg_forcing(temp = 12)),
+                       pg_obs_design(transform(new, soc = 1), g))$soc)
+site <- data.frame(profile = 1:S, top = 0, bottom = 20)
+fitted <- num(pg_observe(pg_simulate(pg_params(ks = model$estimates$ks, B = S), g, years = 5000, steps = 15, forcing = f),
+                         pg_obs_design(transform(site, soc = 1), g))$soc)
+checks("New site, against the equation and the simulator" = rel(p$pred_soc, hand),
+       "Fitted sites, against the rates of the fit" = rel(say(model, temp, site), fitted),
+       "Rate at 12 °C, true and predicted (10⁻³ yr⁻¹)" = sprintf("%.2f, %.2f", 1000 * true_ks(12), 1000 * k))
+```
+
+# Limits
+
+The function is learned between the coldest and the warmest site. Outside them the prediction rests on its shape alone. Here the truth has that shape; a real soil need not. Do not use the predicted exchangeable sodium to tell sodic soils from their neighbours: on 1003 soils left out of the regional fits it did no better than chance.
+
+# Where next
+
+`pg_fit_dpl()` makes the model. `pg_topsoil_input()` and `pg_parent_clay()` correct a prediction with a sample of the soil. `vignette("dpl")` predicts real soils of the western United States.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("tsai2021", "shen2023")
+```

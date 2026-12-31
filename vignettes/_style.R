@@ -99,7 +99,11 @@ refs <- function(...) {
   url <- vapply(d$doi, utils::URLencode, "", reserved = TRUE)
   knitr::asis_output(paste0("- ", d$text, ifelse(nzchar(d$doi), sprintf(" <a href=\"https://doi.org/%s\">doi</a>", url), ""), collapse = "\n"))
 }
-REFS <- "golub1969 | Golub GH, Welsch JH (1969). Calculation of Gauss quadrature rules. *Mathematics of Computation* 23, 221–230. | 10.1090/S0025-5718-69-99647-1
+REFS <- "bellman1961 | Bellman R (1961). On the approximation of curves by line segments using dynamic programming. *Communications of the ACM* 4, 284. | 10.1145/366573.366611
+fisher1958 | Fisher WD (1958). On grouping for maximum homogeneity. *Journal of the American Statistical Association* 53, 789–798. | 10.1080/01621459.1958.10501479
+soilkey2026 | Rodrigues H (2026). *soilKey: Automated soil profile classification per WRB 2022, SiBCS 5, and USDA Soil Taxonomy 13*. R package. |
+tarantola2005 | Tarantola A (2005). *Inverse Problem Theory and Methods for Model Parameter Estimation*. SIAM, Philadelphia. | 10.1137/1.9780898717921
+golub1969 | Golub GH, Welsch JH (1969). Calculation of Gauss quadrature rules. *Mathematics of Computation* 23, 221–230. | 10.1090/S0025-5718-69-99647-1
 leveque2002 | LeVeque RJ (2002). *Finite Volume Methods for Hyperbolic Problems*. Cambridge University Press. | 10.1017/CBO9780511791253
 strang1968 | Strang G (1968). On the construction and comparison of difference schemes. *SIAM Journal on Numerical Analysis* 5, 506–517. | 10.1137/0705041
 schaetzl1994 | Schaetzl RJ, Barrett LR, Winkler JA (1994). Choosing models for soil chronofunctions and fitting them to data. *European Journal of Soil Science* 45, 219–232. | 10.1111/j.1365-2389.1994.tb00503.x
