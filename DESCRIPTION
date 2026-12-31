@@ -25,6 +25,7 @@ Suggests:
     knitr,
     patchwork,
     rmarkdown,
+    scales,
     soilKey (>= 0.9.310),
     testthat (>= 3.0.0)
 VignetteBuilder: knitr

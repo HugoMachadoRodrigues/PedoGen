@@ -14,6 +14,9 @@ This is a new submission.
 
 * New submission.
 
+The local machine adds a note on its own copy of HTML Tidy, too old to validate
+the manual.
+
 ## The 'torch' backend
 
 The models run on the 'torch' package, whose backend (libtorch) is
