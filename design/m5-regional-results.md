@@ -5333,3 +5333,220 @@ Buried A horizons below 60 cm: 57 in 42 pedons and 22 blocks; medians (kg m-3): 
 - **Where the buried horizon is known,** its carbon can be added: the RMSLE of those horizons goes from 1.58 to 1.14 with the whole carbon times 2.4 to 3.7, and to 1.19 with 4 to 8 kg m-3 more, whose interval crosses zero. They are 57 horizons in 22 blocks.
 - **Limits.** The factor is put on the pool at the end of the simulation, so the mixing of a carbon that starts uneven is left out; the other pools keep the rates found with one value. Few pedons are described as buried, and the older descriptions may not say so.
 - **Decision.** `c_inh` stays one value for the column, and no new fits. Who has a described buried soil can give `pg_simulate()` its own inherited carbon by layer: `Ci` added to the list of `pg_initial_state()`, with `c_inh` above 0 (tried; the function already takes it).
+
+## 50. Does the clay fill too fast on young soils?
+
+Below 60 cm the carbon of the soils younger than 30 kyr is predicted too old, and the clay of the model has all its capacity from the start. Here the capacity opens with time, `q_min` s (1 - exp(-t / tau)), against one that is open from the start (`control`, the same s). `dev/sci_clay_filling.R`; 2026-12-31; no new fit, the rates of `linear_cm14xtg`, the radiocarbon profiles and the held-out KSSL pedons. The rules stand at the top of the script; they were written after a first look at the error by age and before any other result. The life of the soil is simulated in 20 pieces, which gives the reference again to 1e-12.
+
+**The error by age** (`where`)
+
+```
+Below 60 cm. Delta-14C (per mil) and carbon (kg m-3), means; error: measured less predicted; missing: the measured carbon less the predicted, and its Delta-14C
+                 age horizons sites d14c  error log_carbon carbon predicted missing missing_d14c on_clay clay_d14c error_low error_high carbon_low carbon_high
+            to 5 kyr        9     3 -220  -5.54      -0.26   4.91      6.76   -1.85         -284    0.92      -223    -65.91       13.1    -0.5127       0.400
+            5-30 kyr       51    22 -224  69.58       0.36   9.43      4.88    4.55         -138    1.52      -390      8.88      135.8     0.0793       0.699
+     5-30 kyr, dated       13     4 -188 116.39       0.44  11.71      4.92    6.80         -166    1.65      -496     34.66      185.5    -0.2664       1.043
+ 5-30 kyr, not dated       38    18 -236  53.56       0.34   8.66      4.87    3.78         -122    1.48      -350    -20.53      131.4     0.0287       0.698
+          30-100 kyr       30     3 -327 -13.79       0.26   8.02      5.42    2.60         -379    1.94      -540    -80.19      181.7     0.1489       0.451
+               older       90     9 -415 -44.62       0.33  12.31      5.83    6.49         -416    2.54      -598    -98.37      163.6    -0.6277       0.719
+
+Error of the Delta-14C (per mil) for one sd of each, 5-30 kyr and older soils
+         what  alone together    low  high
+          age -55.04 -51.8858 -124.0  25.8
+         rain -69.67 -98.8658 -189.8 -19.5
+  temperature   6.86 -38.8358  -90.2  33.3
+         clay  -4.90  17.8627  -43.4  77.1
+ carbon_error -23.98  -0.0466  -38.1  73.8
+        depth -20.95  16.2414  -13.3  78.3
+```
+
+**The laws** (`table`)
+
+```
+Chosen on the other sites (s; tau in yr)
+control  :  1.7; 0  1.7; 0  1.7; 0  1.7; 0  0.6; 0  
+opens  :  1.7; 3000  1.7; 3000  1.7; 3000  1.7; 3000  0.6; 3000  
+
+Below 60 cm, by age: Delta-14C (RMSE, bias, per mil) and carbon (RMSLE, bias); half: the undated profiles at half their age
+        age       law rmse   bias rmsle carbon_bias
+   to 5 kyr reference  151  -3.01 0.606    -0.27881
+   to 5 kyr   control  149  -4.44 0.566    -0.24936
+   to 5 kyr     opens  148  -7.66 0.557    -0.18938
+   to 5 kyr      half  151  -3.01 0.606    -0.27881
+   5-30 kyr reference  178  78.76 0.947     0.38551
+   5-30 kyr   control  180  84.32 0.989     0.31559
+   5-30 kyr     opens  173  68.70 1.000     0.36047
+   5-30 kyr      half  162  40.79 0.937     0.00787
+ 30-100 kyr reference  128 -16.53 0.473     0.27637
+ 30-100 kyr   control  154  20.82 0.504     0.10091
+ 30-100 kyr     opens  154  20.82 0.504     0.10091
+ 30-100 kyr      half  128 -16.53 0.473     0.27637
+      older reference  178 -49.30 0.896     0.34645
+      older   control  214 -59.73 1.075     0.31550
+      older     opens  214 -59.73 1.075     0.31550
+      older      half  178 -49.30 0.896     0.34645
+
+The rules: against the control, below 60 cm
+                     of     law   against  before difference       low      high
+    Delta-14C, 5-30 kyr   opens   control 180.195   -7.27024 -13.02353 -2.07e+00
+       Delta-14C, older   opens   control 200.704   -0.00101  -0.00393 -2.42e-07
+ carbon of the profiles   opens   control   0.951    0.00287  -0.00249  1.45e-02
+    Delta-14C, 5-30 kyr   opens reference 177.503   -4.57823 -11.17303  2.10e+00
+       Delta-14C, older   opens reference 166.601   34.10177   2.38733  4.68e+01
+ carbon of the profiles   opens reference   0.841    0.11361   0.05471  1.39e-01
+    Delta-14C, 5-30 kyr control reference 177.503    2.69202  -2.61806  8.85e+00
+       Delta-14C, older control reference 166.601   34.10278   2.38872  4.68e+01
+ carbon of the profiles control reference   0.841    0.11074   0.05184  1.36e-01
+    Delta-14C, 5-30 kyr    half reference 177.503  -15.21536 -34.82227  2.39e+00
+       Delta-14C, older    half reference 166.601    0.00000   0.00000  0.00e+00
+ carbon of the profiles    half reference   0.841   -0.00331  -0.06808  5.65e-02
+
+Every law: s, tau; RMSE of the Delta-14C below 60 cm by age, RMSLE of the carbon of the profiles below 60 cm, loss; RMSLE of the held-out KSSL pedons below 60 cm and its change
+    s   tau to30 older carbon  loss  kssl  change       low    high
+ 0.35 0e+00  172   236  1.022 79495 0.895 0.04678  0.023742 0.07392
+ 0.60 0e+00  174   196  0.917 68248 0.857 0.00823 -0.004792 0.02293
+ 1.00 0e+00  178   167  0.841 61241 0.848 0.00000  0.000000 0.00000
+ 1.70 0e+00  186   162  0.813 61080 0.877 0.02887  0.012420 0.04299
+ 3.00 0e+00  199   193  0.872 73744 0.950 0.10142  0.068265 0.13053
+ 0.35 3e+03  169   236  1.027 80142 0.909 0.06117  0.035335 0.09219
+ 0.60 3e+03  169   196  0.922 68874 0.867 0.01863  0.001833 0.03838
+ 1.00 3e+03  171   167  0.845 61679 0.850 0.00179 -0.003267 0.00803
+ 1.70 3e+03  177   162  0.814 61017 0.866 0.01748  0.007424 0.02690
+ 3.00 3e+03  188   193  0.868 72598 0.922 0.07379  0.046645 0.09750
+ 0.35 1e+04  170   236  1.044 82143 0.966 0.11769  0.084432 0.15740
+ 0.60 1e+04  168   196  0.941 70967 0.914 0.06583  0.039135 0.09878
+ 1.00 1e+04  168   167  0.862 63534 0.875 0.02707  0.007940 0.04939
+ 1.70 1e+04  170   161  0.826 62063 0.857 0.00824 -0.000389 0.01776
+ 3.00 1e+04  177   192  0.869 71812 0.870 0.02175  0.012497 0.03009
+ 0.35 3e+04  173   238  1.074 85455 1.045 0.19712  0.154698 0.24478
+ 0.60 3e+04  171   198  0.977 74648 0.997 0.14843  0.111672 0.19124
+ 1.00 3e+04  169   167  0.900 67208 0.948 0.09943  0.068199 0.13677
+ 1.70 3e+04  168   159  0.859 65090 0.901 0.05296  0.027855 0.08283
+ 3.00 3e+04  169   187  0.887 73024 0.868 0.01930  0.003862 0.03682
+ 0.35 1e+05  178   257  1.145 93558 1.118 0.27015  0.219852 0.32765
+ 0.60 1e+05  176   218  1.057 83115 1.087 0.23918  0.192218 0.29210
+ 1.00 1e+05  173   183  0.981 75061 1.050 0.20137  0.158445 0.24950
+ 1.70 1e+05  171   162  0.925 70813 1.003 0.15479  0.117112 0.19808
+ 3.00 1e+05  169   170  0.917 74204 0.950 0.10126  0.069583 0.13870
+```
+
+**Reading**
+- **The error is there.** The soils of 5-30 kyr are 70 per mil too old below 60 cm (9 to 136; 51 horizons, 22 sites), the dated ones too (116, 35 to 185, only 4 sites).
+- **They hold too little carbon, not too much:** 1.4 times more is measured than predicted. What is missing has a Delta-14C near -140 per mil, against -390 for the carbon on the clay: the young soils lack young carbon. In the older soils what is missing is as old as what is there (-416).
+- **A capacity that opens with time does little.** Against the control the RMSE of the Delta-14C of the soils of 5-30 kyr falls by 7 per mil (-13 to -2), less than the 10 of the rule. Over all the laws tried it is 168 to 199, the reference 178. The first rule fails.
+- **And it costs carbon elsewhere.** Every law with a slower filling predicts the carbon of the held-out KSSL pedons below 60 cm worse, from +0.002 (3 kyr) to +0.27 (100 kyr), most of them firmly.
+- **The age is an answer as good.** With half the age for the undated profiles the RMSE falls by 15 per mil (-35 to +2) and the bias of the carbon goes from 0.39 to 0.01, that of the Delta-14C from 79 to 41. The dated ones are not touched by it, so it is not the whole answer.
+- **A lead, found by looking (it does not hold, section 51):** in the soils of 5-30 kyr and the older ones together the error follows the rain, not firmly the age. Under more rain the measured carbon is older against the prediction (-99 per mil by sd, -190 to -20, the other factors held). The mean life of the subsoil carbon may depend on the water in a way the model does not have.
+- **Limits.** The radiocarbon profiles are in the training of the fits, so the reference has an advantage over a law put on top of it. The choice of s goes from 1.7 to 0.6 when one group of sites is left out: the old terraces are few.
+- **Decision.** The capacity of the clay stays open from the start, and no new fits.
+
+## 51. The life of the subsoil carbon and the rain
+
+Section 50 found, by looking, that the error of the Delta-14C below 60 cm follows the rain. `dev/sci_subsoil_rain.R`; 2026-12-31; no new fit, the rates of `linear_cm14xtg`. The rules stand at the top of the script and were written before the results here. In the model the rain acts on the decay of the slow pool only.
+
+**Does the lead hold?** (`lead`)
+
+```
+Error of the Delta-14C (measured less predicted, per mil) for one unit of the log rain, one value per site
+                          of sites   slope    low    high    rank
+                 below 60 cm    32  -54.47 -180.7   105.0 -0.2028
+ with age, temperature, clay    32 -105.98 -266.1    21.3 -0.2028
+                   to 30 kyr    23  -73.11 -238.8   135.1 -0.0594
+                       older     5  -44.84 -372.5 59769.5  0.1539
+                    30-60 cm    32  -58.68 -122.9    10.1 -0.3359
+                     0-30 cm    39    3.06  -17.6    27.4  0.1106
+
+The measured Delta-14C itself, and the error of the log carbon, below 60 cm
+                  of sites slope    low    high  rank
+  Delta-14C measured    32 73.95 -64.91 236.280 0.118
+ error of the carbon    29  0.27  -0.64   0.975 0.259
+
+RMSE of the Delta-14C below 60 cm with a line learned without the site; the reference 167.2 
+             line rmse difference     low high
+          e14 ~ 1  182      15.21   0.872 29.1
+       e14 ~ rain  181      13.83 -12.363 31.5
+ e14 ~ rain + age  173       5.84  -9.129 18.3
+        e14 ~ age  179      11.37 -10.939 23.9
+
+Mean error by rain and by land cover, below 60 cm
+        rain horizons sites  error  carbon
+     (0,400]       11     4  94.21 -0.9528
+   (400,800]       53     7   9.65  0.0201
+  (800,1500]       43    18 132.61  0.3904
+ (1500,5000]       81     5 -82.45  0.5943
+               cover horizons error rain
+              forest       58  96.0 1217
+ rangeland/grassland      129 -40.7 1133
+           shrubland        1 250.5  912
+```
+
+**Rates that follow the rain** (`table`): one rate at a time times (rain / median rain)^b; the rate and b chosen together without the site predicted.
+
+```
+Rate and power chosen without the site: how many of 39 sites
+
+q_min 0.5   q_min 1 
+        1        38 
+
+The rules: the law chosen without the site, against the reference, below 60 cm
+                     of  before difference      low    high
+    Delta-14C (per mil) 169.414    -5.6339 -20.7256 15.0842
+        soils to 30 kyr 174.221     7.9299  -1.1163 16.7863
+            older soils 166.601   -14.3261 -34.4461 23.4172
+ carbon of the profiles   0.841    -0.0766  -0.1229  0.0138
+  carbon, KSSL held out   0.848     0.0310   0.0051  0.0517
+
+Each rate, its power chosen without the site (0 allowed)
+       rate    b   d14c     low  high    carbon      kssl kssl_low kssl_high
+     lambda  0.5  4.499 -13.170 14.06 -0.040194  0.020701  0.00389   0.03439
+      f_doc  1.0  3.502  -8.671 10.70 -0.031967  0.015571 -0.00758   0.03536
+ lambda_doc -0.5  0.375  -0.291  1.43  0.000971  0.001669 -0.00212   0.00553
+      k_doc -1.0  0.529  -6.924  4.64 -0.030327 -0.001470 -0.01266   0.00728
+      f_min  0.0 12.337   0.000 24.43 -0.004676  0.000000  0.00000   0.00000
+      q_min  1.0 -5.634 -20.726 15.08 -0.076640  0.030961  0.00510   0.05172
+      k_min -1.0 -3.129 -14.448 10.38 -0.013991 -0.000385 -0.00790   0.00643
+      k_inh  0.0 -0.165  -0.671  0.00  0.004322  0.000000  0.00000   0.00000
+
+Every law: loss, change of the RMSE of the Delta-14C below 60 cm, of the RMSLE of the carbon, of the held-out KSSL pedons; slope of the error of the Delta-14C on the log rain
+       rate    b  loss    d14c    carbon      kssl  slope
+       none  0.0 61241  0.0000  0.000000  0.000000 -109.6
+     lambda -1.0 66558  4.3030  0.050783  0.033176  -75.9
+      f_doc -1.0 63353  0.8636  0.025421  0.045055  -92.1
+ lambda_doc -1.0 61516  0.8439  0.005491  0.007207 -105.4
+      k_doc -1.0 58979  0.5288 -0.030327 -0.001470 -125.9
+      f_min -1.0 62291 -3.9869  0.018655  0.009971  -85.5
+      q_min -1.0 79579 36.3996  0.168817  0.041975 -199.2
+      k_min -1.0 60116 -3.1295 -0.013991 -0.000385  -64.2
+      k_inh -1.0 66194 18.3282  0.028449  0.122738  -88.2
+     lambda -0.5 63675  1.7682  0.030102  0.010619  -88.8
+      f_doc -0.5 62296  0.2110  0.013221  0.013820 -100.0
+ lambda_doc -0.5 61181  0.1771  0.000446  0.001669 -108.6
+      k_doc -0.5 60237  0.0790 -0.013021 -0.002523 -117.4
+      f_min -0.5 61584 -2.9049  0.008345  0.003320  -95.5
+      q_min -0.5 69927 17.3413  0.085646  0.014722 -160.0
+      k_min -0.5 60437 -2.7536 -0.008041 -0.000650  -85.0
+      k_inh -0.5 62733  7.4620  0.006270  0.038764  -99.3
+     lambda  0.5 60162  4.4994 -0.040194  0.020701 -145.0
+      f_doc  0.5 60179  0.7927 -0.014912  0.001191 -121.8
+ lambda_doc  0.5 61578 -0.0585  0.003405 -0.001057 -107.7
+      k_doc  0.5 62051  0.1989  0.009729  0.008783 -102.8
+      f_min  0.5 61265  5.2072 -0.006755  0.002480 -126.3
+      q_min  0.5 54713 -8.4777 -0.076972  0.004717  -50.1
+      k_min  0.5 62764  6.5426  0.011481  0.000885 -138.3
+      k_inh  0.5 61548 -3.4750  0.009792  0.044934 -117.5
+     lambda  1.0 62367 19.3596 -0.073686  0.063562 -186.7
+      f_doc  1.0 59139  3.5017 -0.031967  0.015571 -137.7
+ lambda_doc  1.0 62060  0.0735  0.008814  0.013268 -104.5
+      k_doc  1.0 62743  0.4779  0.017385  0.028775  -97.0
+      f_min  1.0 61586 12.4821 -0.012118  0.011825 -144.1
+      q_min  1.0 52042 -2.0626 -0.126080  0.030961   13.5
+      k_min  1.0 65214 17.9090  0.028417  0.002390 -170.2
+      k_inh  1.0 62492 -4.7403  0.023179  0.127796 -121.0
+```
+
+**Reading**
+- **The lead does not hold.** With one value for each of the 32 sites the slope on the log rain is -54 per mil (-181 to 105), with the age, the temperature and the clay -106 (-266 to 21). Learned without the site, a line on the rain predicts worse than nothing (+14 per mil, -12 to 32). The interval of section 50 came from a few sites with many horizons: 5 sites above 1500 mm hold 81 of the 188 horizons. The first rule fails.
+- **No rate that follows the rain passes.** The law chosen is a capacity of the clay in proportion to the rain, in 38 of 39 sites. It changes the RMSE of the Delta-14C by -6 per mil (-21 to 15) and predicts the carbon of the held-out KSSL pedons below 60 cm worse (+0.031, 0.005 to 0.052). The second rule fails too.
+- **That law is right for these profiles and wrong for the region.** On them it lowers the loss by 15 % and the RMSLE of the carbon below 60 cm by 0.08 (-0.12 to 0.01). The clay holds more carbon at the wet sites of the radiocarbon profiles, not at the wet KSSL pedons: perhaps the minerals of those sites and not the rain, which is not tested here.
+- **Limits.** 32 sites, only 5 of them with none but soils older than 30 kyr: an effect of some 100 per mil by unit of log rain cannot be told from none. The law is put on top of the fits.
+- **Decision.** No rate of the subsoil carbon follows the rain, and no new fits. With these profiles the error of the subsoil radiocarbon is a matter of single sites; more dated profiles, not another law, would say more.

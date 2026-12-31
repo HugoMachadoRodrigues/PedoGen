@@ -3072,6 +3072,26 @@ What it shows:
       +0.007 below 60 cm) and leaves the radiocarbon as it is.
     - For a profile with a described buried horizon `pg_simulate()` takes
       the inherited carbon by layer (`Ci` added to `pg_initial_state()`).
+47. **A clay that fills more slowly** (2026-12-31; section 50;
+    `dev/sci_clay_filling.R`; no new fit).
+    - Below 60 cm the soils of 5-30 kyr are predicted 70 per mil too old
+      (9 to 136), but they hold 1.4 times the carbon predicted: they lack
+      young carbon, not a slower clay.
+    - A capacity that opens with time lowers the RMSE of their Delta-14C by
+      7 per mil, less than the 10 set beforehand, and predicts the carbon
+      of the held-out pedons worse.
+    - Half the age for the undated profiles does as much (-15, -35 to +2).
+    - Found by looking: the error of the Delta-14C follows the rain (it
+      does not hold, item 48).
+48. **The subsoil carbon and the rain** (2026-12-31; section 51;
+    `dev/sci_subsoil_rain.R`; no new fit).
+    - By site (32) the error of the Delta-14C does not follow the rain
+      firmly (-54 per mil by unit of log rain, -181 to 105), and a line on
+      the rain predicts new sites worse than none.
+    - Of eight rates that could follow the rain, the best is the capacity of
+      the clay: better for the carbon of the radiocarbon profiles, worse
+      for the held-out KSSL pedons (+0.031, 0.005 to 0.052).
+    - The error of the subsoil radiocarbon is a matter of single sites.
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3151,8 +3171,8 @@ What it shows:
   held are the fit to try, judged on dated soils not seen yet.
 - A shift of the age of each landform drawn from one shift of the region,
   so that groups of a few pedons are held by the others.
-- A capacity of the clay that fills more slowly on young soils, whose
-  subsoils became too old.
+- More radiocarbon profiles of the subsoil, above all on dated surfaces: with
+  32 sites no law of the subsoil carbon can be told from none (items 47, 48).
 - Irrigation, not tested yet for the sodic soils. Percolation and capillary
   rise that depend on the texture did not tell them from their neighbours
   (item 45).
@@ -3984,3 +4004,7 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   (section 6.3 item 45): neither rule set beforehand is met.
 - 2026-12-30 — `c_inh` stays one value for the column (section 6.3 item 46):
   no law by depth, clay or parent material passes the rules set beforehand.
+- 2026-12-31 — The capacity of the clay stays open from the start (section
+  6.3 item 47): a slower filling misses the rules set beforehand.
+- 2026-12-31 — No rate of the subsoil carbon follows the rain (section 6.3
+  item 48): the lead does not hold by site.
