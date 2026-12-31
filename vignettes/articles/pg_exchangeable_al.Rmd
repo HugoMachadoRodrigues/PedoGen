@@ -1,0 +1,122 @@
+---
+title: "pg_exchangeable_al(): aluminium in acid soils"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The exchangeable aluminium of each layer: the part of the acidity that is aluminium and not hydrogen, from the pH.
+
+```{r use, eval = FALSE}
+pg_exchangeable_al(sim)             # final state of a simulation, a tensor in molc/m3
+pg_exchangeable_al(state, params)   # any state with exchangeable bases, Bx
+```
+
+# The equation
+
+The sites without bases hold the exchangeable acidity. A logistic function of the pH gives aluminium its share:
+
+$$
+\mathrm{Al} = \underbrace{(\mathrm{CEC} - B_x)^{+}}_{\text{acidity}}\;\underbrace{\frac{1}{1 + \exp\!\left[(\mathrm{pH} - \mathrm{pH}_\mathrm{Al})/0.25\right]}}_{\text{share of aluminium}},
+\qquad
+m = \frac{\mathrm{Al}}{\mathrm{Al} + B_x}.
+$$
+
+The aluminium saturation $m$ is not returned by the function. It is computed here from its result.
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "CEC | exchange capacity | mol<sub>c</sub> m⁻³ | from `pg_cec()`",
+  "$B_x$ | exchangeable bases | mol<sub>c</sub> m⁻³ | state `Bx`",
+  "pH | pH in water | none | from `pg_ph()`",
+  paste("$\\mathrm{pH}_\\mathrm{Al}$ | pH at which half of the acidity is aluminium | none |", v("ph_al")),
+  "$m$ | aluminium saturation | none | computed here")
+```
+
+# What it looks like
+
+```{r data, echo = FALSE}
+ten <- function(x) torch::torch_tensor(matrix(x, 1), dtype = torch::torch_float64())$clone()
+layers <- function(bs) list(Cf = ten(0 * bs), Cs = ten(0 * bs), Cl = ten(0 * bs + 250), Bx = ten(100 * bs))  # CEC 100 molc/m3
+al_of <- function(bs, p = d) num(pg_exchangeable_al(layers(bs), p))[1, ]   # % of the CEC
+bs <- seq(0.005, 1, 0.005)
+al <- al_of(bs)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Aluminium takes over the exchange complex as the bases leave."}
+A <- data.frame(bs = rep(bs, 3) * 100, share = c(100 * bs, al, 100 - 100 * bs - al),
+                ion = factor(rep(c("Bases", "Aluminium", "Hydrogen"), each = length(bs)), c("Hydrogen", "Aluminium", "Bases")))
+p1 <- ggplot(A, aes(bs, share, fill = ion)) + geom_area(alpha = 0.9) + scale_fill_manual(values = c(Hydrogen = "#D9D2C7", Aluminium = CAT[1], Bases = CAT[2]), name = NULL) +
+  coord_cartesian(expand = FALSE) + labs(x = "Base saturation (%)", y = "Share of the CEC (%)", title = "Who sits on the exchange sites", subtitle = "Default parameters")
+g <- pg_grid(2, 0.1)
+ages <- c(2e4, 5e4, 1e5, 3e5)
+sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = 4), g, years = ages, steps = 200, forcing = pg_forcing(perc = 0.6, B = 4),
+                   processes = c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation"))
+B <- data.frame(age = rep(ages, g$n), z = rep(g$mid * 100, each = 4), al = as.vector(num(pg_exchangeable_al(sim))) * 100 / 1400)
+p2 <- ggplot(B, aes(al, z, colour = factor(age, ages, kyr(ages)))) + geom_path() + depth_axis() + scale_colour_manual(values = earth(4), name = NULL) +
+  guides(colour = guide_legend(nrow = 1, keywidth = 0.8)) + coord_cartesian(xlim = c(0, NA)) +
+  labs(x = expression("Exchangeable Al (" * cmol[c] ~ kg^-1 * ")"), title = "Aluminium follows the leaching down", subtitle = "Simulated, 600 mm of percolation a year")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+b <- c(0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75)
+x <- al_of(b)
+ph <- num(pg_ph(layers(b), d))[1, ]
+tab(data.frame(100 * b, sprintf("%.2f", ph), 100 * x / (100 - 100 * b), x / 10, 100 * x / (x + 100 * b)), "A layer with a CEC of 10 cmol<sub>c</sub> kg⁻¹.", digits = 1,
+    align = rep("r", 5), names = c("Base saturation (%)", "pH", "Al in the acidity (%)", "Al (cmol<sub>c</sub> kg⁻¹)", "$m$ (%)"))
+half <- uniroot(function(b) al_of(b) - 100 * b, c(0.02, 0.6), tol = 1e-10)$root
+```
+
+With the defaults, aluminium and bases are equal ($m$ = 50 %) at a base saturation of `r round(100 * half)` %. The width of 0.25 pH units is fixed in the code. This is an empirical split: it does not compute the exchange between calcium and aluminium itself, as Reuss (1983) does. The USGS data shipped with the package hold no exchangeable aluminium, so this split has not been compared with measurements here.
+
+# Try it
+
+A lower `ph_al` leaves less aluminium at the same base saturation:
+
+```{r example}
+s <- pg_initial_state(pg_grid(1, 0.5), clay = 250)           # CEC of 100 molc/m3
+s$Bx <- pg_cec(s, pg_params()) * 0.15                        # 15 % base saturation
+sapply(c(4.5, 5, 5.5), function(x) {
+  as.numeric(pg_exchangeable_al(s, pg_params(ph_al = x))[1, 1])   # molc/m3
+})
+```
+
+# Checked
+
+The equation has a gradient in closed form. With $\sigma$ the share of aluminium,
+
+$$
+\frac{\partial\,\mathrm{Al}}{\partial\,\mathrm{pH}_\mathrm{Al}} = \frac{(\mathrm{CEC} - B_x)\,\sigma\,(1 - \sigma)}{0.25}.
+$$
+
+```{r check, echo = FALSE}
+p <- pg_params()
+invisible(p$ph_al$requires_grad_(TRUE))
+pg_exchangeable_al(layers(0.15), p)$sum()$backward()
+ph15 <- num(d$ph50) + num(d$ph_slope) * log10(0.15 / 0.85)
+sg <- plogis((num(d$ph_al) - ph15) / 0.25)
+at <- 1 / (1 + 10^(-(num(d$ph_al) - num(d$ph50)) / num(d$ph_slope)))   # base saturation where pH = ph_al
+y <- num(pg_ph(layers(b), d))[1, ]
+checks("Values against the equation" = rel(x, 100 * (1 - b) * plogis((num(d$ph_al) - y) / 0.25)),
+       "Share of aluminium where the pH is pH_Al" = sprintf("%.6f", al_of(at) / (100 - 100 * at)),
+       "Gradient for pH_Al, autograd against the formula" = rel(num(p$ph_al$grad), 85 * sg * (1 - sg) / 0.25),
+       "Aluminium of a saturated layer (mol<sub>c</sub> m⁻³)" = sprintf("%g", al_of(1)))
+```
+
+# Where next
+
+`pg_ph()` gives the pH behind this split. `vignette("classification")` uses aluminium and bases to name the soil.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("reuss1983")
+```

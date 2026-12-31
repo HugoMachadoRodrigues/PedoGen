@@ -61,6 +61,8 @@ num <- function(x) torch::as_array(x$detach()$cpu())
 tab <- function(x, caption, digits = 2, align = NULL, names = NULL, ...) {
   if (is.null(align)) align <- ifelse(vapply(x, is.numeric, NA), "r", "l")
   if (!is.null(names)) names(x) <- names
+  # a unit in parentheses stays on one line
+  names(x) <- sub("(\\([^()$]*\\))$", '<span class="unit">\\1</span>', names(x))
   knitr::kable(x, "html", caption = caption, digits = digits, align = align, row.names = FALSE, escape = FALSE,
                table.attr = 'class="table pedo"', ...)
 }
@@ -97,7 +99,24 @@ refs <- function(...) {
   url <- vapply(d$doi, utils::URLencode, "", reserved = TRUE)
   knitr::asis_output(paste0("- ", d$text, ifelse(nzchar(d$doi), sprintf(" <a href=\"https://doi.org/%s\">doi</a>", url), ""), collapse = "\n"))
 }
-REFS <- "andren1997 | Andrén O, Kätterer T (1997). ICBM: the introductory carbon balance model for exploration of soil carbon balances. *Ecological Applications* 7, 1226–1236. | 10.1890/1051-0761(1997)007[1226:ITICBM]2.0.CO;2
+REFS <- "davies1938 | Davies CW (1938). The extent of dissociation of salts in water. Part VIII. An equation for the mean ionic activity coefficient of an electrolyte in water, and a revision of the dissociation constants of some sulphates. *Journal of the Chemical Society*, 2093–2098. | 10.1039/jr9380002093
+helling1964 | Helling CS, Chesters G, Corey RB (1964). Contribution of organic matter and clay to soil cation-exchange capacity as affected by the pH of the saturating solution. *Soil Science Society of America Journal* 28, 517–520. | 10.2136/sssaj1964.03615995002800040020x
+lamb2000 | Lamb D, Bowersox V (2000). The national atmospheric deposition program: an overview. *Atmospheric Environment* 34, 1661–1663. | 10.1016/S1352-2310(99)00425-2
+magdoff1985 | Magdoff FR, Bartlett RJ (1985). Soil pH buffering revisited. *Soil Science Society of America Journal* 49, 145–148. | 10.2136/sssaj1985.03615995004900010029x
+ponnamperuma1972 | Ponnamperuma FN (1972). The chemistry of submerged soils. *Advances in Agronomy* 24, 29–96. | 10.1016/S0065-2113(08)60633-1
+soilsurveymanual2017 | Soil Science Division Staff (2017). *Soil Survey Manual*. USDA Handbook 18. Government Printing Office, Washington, DC. |
+vepraskas2012 | Vepraskas MJ, Lindbo DL (2012). Redoximorphic features as related to soil hydrology and hydric soils. In *Hydropedology*, 143–172. | 10.1016/B978-0-12-386941-8.00005-8
+abdalla2013 | Abdalla M, Osborne B, Lanigan G, et al. (2013). Conservation tillage systems: a review of its consequences for greenhouse gas emissions. *Soil Use and Management* 29, 199–209. | 10.1111/sum.12030
+beillouin2023 | Beillouin D, Corbeels M, Demenois J, et al. (2023). A global meta-analysis of soil organic carbon in the Anthropocene. *Nature Communications* 14. | 10.1038/s41467-023-39338-z
+bolinder2007 | Bolinder MA, Janzen HH, Gregorich EG, Angers DA, VandenBygaart AJ (2007). An approach for estimating net primary productivity and annual carbon inputs to soil for common agricultural crops in Canada. *Agriculture, Ecosystems & Environment* 118, 29–42. | 10.1016/j.agee.2006.05.013
+briones2017 | Briones MJI, Schmidt O (2017). Conventional tillage decreases the abundance and biomass of earthworms and alters their community structure in a global meta-analysis. *Global Change Biology* 23, 4396–4419. | 10.1111/gcb.13744
+farley2005 | Farley KA, Jobbágy EG, Jackson RB (2005). Effects of afforestation on water yield: a global synthesis with implications for policy. *Global Change Biology* 11, 1565–1576. | 10.1111/j.1365-2486.2005.01011.x
+guo2002 | Guo LB, Gifford RM (2002). Soil carbon stocks and land use change: a meta analysis. *Global Change Biology* 8, 345–360. | 10.1046/j.1354-1013.2002.00486.x
+mckay1979 | McKay MD, Beckman RJ, Conover WJ (1979). A comparison of three methods for selecting values of input variables in the analysis of output from a computer code. *Technometrics* 21, 239–245. | 10.2307/1268522
+vanleer1977 | Van Leer B (1977). Towards the ultimate conservative difference scheme. IV. A new approach to numerical convection. *Journal of Computational Physics* 23, 276–299. | 10.1016/0021-9991(77)90095-X
+wei2014 | Wei X, Shao M, Gale W, Li L (2014). Global pattern of soil carbon losses due to the conversion of forests to agricultural land. *Scientific Reports* 4, 4062. | 10.1038/srep04062
+zhou2014 | Zhou M, Butterbach-Bahl K (2014). Assessment of nitrate leaching loss on a yield-scaled basis from maize and wheat cropping systems. *Plant and Soil* 374, 977–991. | 10.1007/s11104-013-1876-9
+andren1997 | Andrén O, Kätterer T (1997). ICBM: the introductory carbon balance model for exploration of soil carbon balances. *Ecological Applications* 7, 1226–1236. | 10.1890/1051-0761(1997)007[1226:ITICBM]2.0.CO;2
 arkley1963 | Arkley RJ (1963). Calculation of carbonate and water movement in soil from climatic data. *Soil Science* 96, 239–248. | 10.1097/00010694-196310000-00003
 astete2015 | Astete CE, Constant WD, Thibodeaux LJ, Seals RK, Selim HM (2015). Bioturbation-driven particle transport in surface soil. *Soil Science* 180, 2–9. | 10.1097/SS.0000000000000109
 baisden2002 | Baisden WT, Amundson R, Brenner DL, et al. (2002). A multiisotope C and N modeling analysis of soil organic matter turnover and transport as a function of soil depth in a California annual grassland soil chronosequence. *Global Biogeochemical Cycles* 16(4). | 10.1029/2001GB001823

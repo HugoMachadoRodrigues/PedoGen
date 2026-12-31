@@ -1,0 +1,142 @@
+---
+title: "pg_redox_operator(): how iron moves in wet soils"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The matrix that carries the iron oxides of a wet soil through one time step: reduced where it is saturated, moved, and precipitated again where there is air.
+
+```{r use, eval = FALSE}
+op <- pg_redox_operator(p, forcing, grid, dt)
+op$E            # [profiles, layers, layers]: oxides after a step per unit at its start
+op$keep         # [profiles, layers]: share of the matrix oxides never reduced
+op$rate         # reduction rate r, in 1/yr
+op$saturation   # share of the year under water
+```
+
+# The equations
+
+Microbes that breathe fresh carbon reduce the oxides of a saturated layer at the rate
+
+$$
+r_i = k_\mathrm{red}\,\exp\!\left[-\frac{E_a}{R}\left(\frac1T - \frac{1}{T_\mathrm{ref}}\right)\right] s_i\,\frac{I_i}{I_i + o_\mathrm{red}} .
+$$
+
+The dissolved iron $c$ lives for days to months, so within a step its transport is at steady state. Reduction feeds it; dispersion, percolation, oxidation and groundwater take it away:
+
+$$
+\underbrace{-D\,\partial_{zz} c + \frac{q}{\rho_f}\,\partial_z c + \big[k_\mathrm{ox}(1 - s) + k_\mathrm{lat}\,s\big]c}_{\mathbf{K}\,c} = r\,F
+\quad\Rightarrow\quad
+c = \mathbf{K}^{-1}\,\mathrm{diag}(r)\,F .
+$$
+
+What oxidises returns to the soil. The oxides $F$ then follow a linear system, which the matrix exponential solves exactly for a step of any length:
+
+$$
+\frac{dF}{dt} = \mathbf{Q}F, \qquad
+\mathbf{Q} = \left(\mathrm{diag}\big[k_\mathrm{ox}(1 - s)\big]\,\mathbf{K}^{-1} - \mathbf{I}\right)\mathrm{diag}(r), \qquad
+\mathbf{E} = e^{\mathbf{Q}\,\Delta t}, \qquad
+\mathrm{keep}_i = e^{-r_i\,\Delta t}.
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$k_\\mathrm{red}$ | rate of reduction with ample carbon, at 10 °C | yr⁻¹ |", v("k_red")),
+  paste("$o_\\mathrm{red}$ | carbon input at half of that rate | kg C m⁻³ yr⁻¹ |", v("oc_red")),
+  "$s$, $I$ | share of the year under water; carbon input | none; kg C m⁻³ yr⁻¹ | computed",
+  paste("$k_\\mathrm{ox}$ | rate of oxidation in aerated soil | yr⁻¹ |", v("k_ox")),
+  paste("$k_\\mathrm{lat}$ | export by groundwater | yr⁻¹ |", v("k_lat")),
+  paste("$D$ | dispersion of dissolved iron, `d_fe` | m² yr⁻¹ |", v("d_fe")),
+  paste("$\\rho_f$ | retardation of dissolved iron, `r_fe` | none |", v("r_fe")),
+  paste("$E_a$ | activation energy, as for weathering | kJ mol⁻¹ |", v("Ea")))
+```
+
+These defaults were chosen, not fitted: the calibration data hold almost no gleyed horizon.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "Iron leaves the wet matrix and gathers where air returns."}
+g <- pg_grid(1.5, 0.05)
+z <- g$mid * 100
+f <- pg_forcing(wt = 0.7, wt_amp = 0.4)
+years <- 5000
+op <- pg_redox_operator(d, f, g, dt = years)
+E <- num(op$E)[1, , ]
+keep <- num(op$keep)[1, ]
+moved <- E - diag(keep)
+moved[moved < 1e-4] <- NA
+p1 <- matrix_plot(100 * moved, z, xlab = "Oxides at the start, depth (cm)", ylab = "Precipitated at (cm)") + scale_fill_soil(name = "%", transform = "log10", breaks = c(0.1, 1, 10), labels = c("0.1", "1", "10")) +
+  labs(title = "Where the reduced iron ends up", subtitle = "Share of each layer after 5 kyr, log scale")
+A <- data.frame(z = z, all = rowSums(E) * 100, matrix = keep * 100)
+L <- data.frame(z = rep(z, 2), y = c(A$all, A$matrix), what = rep(c("All oxides", "Oxides of the matrix"), each = g$n))
+s <- num(op$saturation)[1, ]
+p2 <- ggplot(L, aes(y, z)) + geom_ribbon(data = A, aes(xmin = matrix, xmax = pmax(all, matrix), y = z, x = NULL), orientation = "y", fill = CAT[1], alpha = 0.2) +
+  geom_path(aes(colour = what)) + annotate("segment", x = 0, xend = 100, y = 70, yend = 70, linetype = 3, colour = CAT[2]) +
+  depth_axis() + scale_colour_manual(values = CAT[c(1, 2)], name = NULL) + coord_cartesian(xlim = c(0, NA)) +
+  labs(x = "Oxides (% of the start)", title = "The gap between the lines is mottles", subtitle = "Uniform iron at the start; dotted: mean water table")
+p1 | p2
+```
+
+Below 110 cm the soil is wet all year. Nothing oxidises there, so the iron rises by dispersion or leaves with the groundwater.
+
+# In numbers
+
+```{r table, echo = FALSE}
+at <- c(22.5, 47.5, 72.5, 97.5, 122.5, 147.5)
+i <- match(at, round(z, 1))
+r <- num(op$rate)[1, ]
+back <- colSums(E) - keep
+tab(data.frame(sprintf("%.0f&nbsp;to&nbsp;%.0f", at - 2.5, at + 2.5), sprintf("%.1f", 12 * s[i]), ifelse(r[i] > 0, sprintf("%.1f", log(2) / r[i] / 1000), ""), round(100 * keep[i]), round(100 * back[i]), sprintf("%.1f", 100 * (1 - colSums(E)[i]))),
+    "Fate of the oxides after 5 kyr.", align = rep("r", 6),
+    names = c("Layer (cm)", "Months wet", "Half-life (kyr)", "Never reduced (%)", "Precipitated again (%)", "Lost (%)"))
+```
+
+The reduction needs fresh carbon, so it fades below the roots even where the soil is always wet. Real gley horizons stay grey at depth; this is a known limit of the model.
+
+# Try it
+
+```{r example}
+grid <- pg_grid(1, 0.2)
+op <- pg_redox_operator(pg_params(), pg_forcing(wt = 0.5, wt_amp = 0.3),
+                        grid, dt = 1000)
+round(as.matrix(op$E[1, , ]), 3)     # rows: to; columns: from
+```
+
+# Checked
+
+Three steps must equal one step three times as long, $\mathbf{E}(\Delta t) = \mathbf{E}(\Delta t/3)^3$. $\mathbf{Q}$ has no negative entry off its diagonal, so no oxide can become negative. A closed column, without export and percolation, must keep all its iron.
+
+```{r check, echo = FALSE}
+op_of <- function(p = d, f0 = f, dt = years) pg_redox_operator(p, f0, g, dt)
+Eh <- num(op_of(dt = years / 3)$E)[1, , ]
+closed <- num(op_of(pg_params(k_lat = 0), pg_forcing(perc = 0, wt = 0.7, wt_amp = 0.4))$E)[1, , ]
+dry <- num(op_of(f0 = pg_forcing(wt = 5, wt_amp = 0.4))$E)[1, , ]
+I <- num(d$I_tot) * num(pg_carbon_input_profile(d$lambda, g))[1, ]
+ar <- exp(-num(d$Ea) / 8.314462618e-3 * (1 / 288.15 - 1 / 283.15))
+want <- num(d$k_red) * ar * s * I / (I + num(d$oc_red))
+wet <- s > 0
+checks("Rate against the equation" = rel(num(op_of()$rate)[1, wet], want[wet]),
+       "Largest difference between one step and three thirds" = formatC(max(abs(E - Eh %*% Eh %*% Eh)), format = "e", digits = 1),
+       "Smallest entry of E" = formatC(min(E), format = "g", digits = 2),
+       "Largest column sum of E (at most 1)" = sprintf("%.6f", max(colSums(E))),
+       "Closed column, iron kept" = rel(colSums(closed), 1),
+       "Water table at 5 m, largest change" = formatC(max(abs(dry - diag(g$n))), format = "g"))
+```
+
+# Where next
+
+`pg_saturation()` gives $s$. In `pg_simulate()` the process is `"redox"`, and `vignette("iron-colour")` shows the grey matrix and the mottles it makes.
+
+# References
+
+The chemistry behind the reduction is reviewed by Ponnamperuma (1972), the features it leaves by Vepraskas and Lindbo (2012).
+
+```{r refs, echo = FALSE}
+refs("ponnamperuma1972", "vepraskas2012")
+```

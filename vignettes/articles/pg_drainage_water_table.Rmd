@@ -1,0 +1,113 @@
+---
+title: "pg_drainage_water_table(): from drainage class to depth"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** A mean water-table depth for each of the seven natural drainage classes of a soil description.
+
+```{r use, eval = FALSE}
+pg_drainage_water_table(class)
+# class: 1 (excessively drained) to 7 (very poorly drained); depth in m
+```
+
+# The mapping
+
+The function is a table, a decreasing step function $w(k)$ from the class $k$ to a depth in metres:
+
+$$
+w : \{1, \dots, 7\} \to \mathbb{R}^{+}, \qquad
+w(k) = \big(`r paste(format(pg_drainage_water_table(1:7), drop0trailing = TRUE, trim = TRUE), collapse = ",\\; ")`\big)_k ,
+\qquad w(k + 1) < w(k).
+$$
+
+The depth then feeds the two functions of a water table, the capillary rise and the time a layer spends under water:
+
+$$
+q(k) = q_\mathrm{cap}\,e^{-w(k)/z_\mathrm{cap}},
+\qquad
+s(z, k) = \frac12 + \frac1\pi \arcsin\!\left[\min\!\left(1, \max\!\left(-1, \frac{z - w(k)}{a}\right)\right)\right].
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+symbols_table(
+  "$k$ | drainage class | none | 1 to 7",
+  "$w$ | mean depth of the water table | m | the result",
+  paste("$q_\\mathrm{cap}$ | rise from a water table at the surface | m yr⁻¹ |", num(d$q_cap)),
+  paste("$z_\\mathrm{cap}$ | depth over which the rise falls to 1/e | m |", num(d$z_cap)),
+  "$a$ | half of the yearly swing, `wt_amp` | m | 0; 0.4 on this page")
+```
+
+The depths are a coarse reading of the class descriptions in the USDA Soil Survey Manual. They are not measurements.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "Only the last four classes bring the water table within reach of roots."}
+cls <- c("Excessively", "Somewhat excessively", "Well", "Moderately well", "Somewhat poorly", "Poorly", "Very poorly")
+w <- pg_drainage_water_table(1:7)
+A <- data.frame(k = 1:7, w = w * 100, name = factor(cls, cls))
+p1 <- ggplot(A, aes(k, w)) + geom_rect(aes(xmin = k - 0.35, xmax = k + 0.35, ymin = 0, ymax = w), fill = "#E3D6C1") +
+  geom_segment(aes(x = k - 0.35, xend = k + 0.35, yend = w), colour = CAT[2], linewidth = 1.6) +
+  geom_text(aes(label = paste(w, "cm")), vjust = 1.7, colour = CAT[2]) + scale_x_continuous(breaks = 1:7) +
+  scale_y_reverse(name = "Depth (cm)", expand = expansion(mult = c(0.09, 0.02))) + theme(panel.grid.major.x = element_blank()) +
+  labs(x = "Drainage class", title = "Seven classes, seven depths", subtitle = "Blue: mean water table")
+g <- pg_grid(2, 0.02)
+s <- num(pg_saturation(pg_forcing(wt = w[4:7], wt_amp = 0.4, B = 4), g))
+B <- data.frame(name = factor(rep(cls[4:7], g$n), cls), z = rep(g$mid * 100, each = 4), s = as.vector(s) * 12)
+p2 <- ggplot(B, aes(s, z, colour = name)) + geom_path() + depth_axis() + scale_colour_manual(values = earth(4), name = NULL) +
+  guides(colour = guide_legend(nrow = 2)) + scale_x_continuous(breaks = seq(0, 12, 3)) +
+  labs(x = "Months under water", title = "The depth sets the wet months", subtitle = "Classes 4 to 7, swing of 40 cm each way")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+f <- pg_forcing(wt = w, wt_amp = 0.4, B = 7)
+one <- pg_grid(1, 0.1)
+salts <- rowSums(num(pg_capillary_input(pg_params(B = 7), f, one, dt = 1)$total)) * 0.1
+rise <- 1000 * salts / num(d$c_gw)
+at50 <- num(pg_saturation(f, pg_grid(1.02, 0.02)))[, 26] * 12       # layer from 50 to 52 cm
+tab(data.frame(1:7, cls, w, ifelse(rise < 0.1, "< 0.1", formatC(rise, format = "f", digits = 1)), sprintf("%.1f", at50)), "What each class means for the model.",
+    align = c("r", "l", "r", "r", "r"), digits = 1, names = c("Class", "Drained", "Depth (m)", "Capillary rise (mm&nbsp;yr⁻¹)", "Months wet at 50&nbsp;cm"))
+```
+
+# Try it
+
+```{r example}
+pg_drainage_water_table(c(3, 5, NA, 7))
+# straight into the forcing, one profile per class
+f <- pg_forcing(wt = pg_drainage_water_table(c(4, 6)), wt_amp = 0.3, B = 2)
+round(as.matrix(pg_saturation(f, pg_grid(1, 0.2))), 2)
+try(pg_drainage_water_table(8))
+```
+
+Give whole numbers: a value between two classes, such as 3.7, is refused.
+
+# Checked
+
+```{r check, echo = FALSE}
+q <- num(d$q_cap) * exp(-w / num(d$z_cap)) * 1000
+bad <- vapply(list(0, 8, -1), function(k) inherits(try(pg_drainage_water_table(k), silent = TRUE), "try-error"), NA)
+checks("Every class is wetter than the one before" = if (all(diff(w) < 0)) "true" else "false",
+       "Classes outside 1 to 7 refused" = sprintf("%d of %d", sum(bad), length(bad)),
+       "A missing class stays missing" = if (is.na(pg_drainage_water_table(NA))) "true" else "false",
+       "Capillary rise of the table against the equation" = rel(rise, q))
+```
+
+# Where next
+
+Use the depth in `pg_capillary_input()` for salts and in `pg_saturation()` for wetness. `vignette("bases-ph")` and `vignette("iron-colour")` show what a water table does to a soil.
+
+# References
+
+The classes are those of the Soil Survey Manual.
+
+```{r refs, echo = FALSE}
+refs("soilsurveymanual2017")
+```

@@ -1,0 +1,150 @@
+---
+title: "pg_carbon_step(): one step of the carbon pools"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Adds the carbon input, decays the pools and returns the new stocks and the CO₂ respired, for a step of any length.
+
+```{r use, eval = FALSE}
+s <- pg_carbon_step(Cf, Cs, p, input, dt)
+s$Cf; s$Cs; s$respired   # [profiles, layers] tensors, in kg C per m3
+```
+
+# The equations
+
+A fast pool takes the input and passes the share $h$ of its decay to a slow pool; the rest is respired:
+
+$$
+\frac{dC_f}{dt} = I - k_f C_f, \qquad \frac{dC_s}{dt} = h\,k_f C_f - k_s C_s .
+$$
+
+The step solves the first exactly. The second is solved exactly for the mean transfer $S$ of the step:
+
+$$
+\begin{aligned}
+C_f^{1} &= C_f^{0}e^{-k_f\Delta t}+\frac{I}{k_f}\left(1-e^{-k_f\Delta t}\right), \qquad S = \frac{h}{\Delta t}\left(C_f^{0}+I\Delta t-C_f^{1}\right),\\
+C_s^{1} &= C_s^{0}e^{-k_s\Delta t}+\frac{S}{k_s}\left(1-e^{-k_s\Delta t}\right).
+\end{aligned}
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$k_f$ | decay rate of the fast pool | yr⁻¹ |", v("kf")),
+  paste("$k_s$ | decay rate of the slow pool | yr⁻¹ |", v("ks")),
+  paste("$h$ | share of the fast decay passed to the slow pool | 0 to 1 |", v("h")),
+  "$I$ | input, `I_tot` times the profile | kg C m⁻³ yr⁻¹ | from `input`",
+  "$C_f$, $C_s$ | fast and slow carbon | kg C m⁻³ | state")
+```
+
+Four more pools are followed when their state is given. Each has the same form, $dC/dt = \text{source} - k\,C$:
+
+```{r pools, echo = FALSE}
+tab(data.frame(c("`Cp`", "`Cd`", "`Ci`", "`Cm`") |> gsub(pattern = "`(.*)`", replacement = "<code>\\1</code>"),
+               c("occluded in aggregates, a part of $C_s$", "sorbed dissolved carbon", "inherited from the parent material", "held by the clay"),
+               c("$f_\\mathrm{ag}\\,S$", "dissolved carbon sorbed in the layer", "none", "$M = f_\\mathrm{min}\\times$ decay of $C_s$ and $C_d$"),
+               c("$k_s$", "$k_\\mathrm{doc}$", "$k_\\mathrm{inh}$", "$k_\\mathrm{min} + M/Q$")),
+    "The optional pools.", names = c("State", "What it is", "Source", "Rate $k$"))
+```
+
+$Q = q_\mathrm{min}\,\mathrm{clay}$ is the capacity of the clay when `n_min` is 0, its default.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Carbon of a column from bare parent material, and the error of the step."}
+g <- pg_grid(1, 0.1)
+input <- pg_carbon_input_profile(d$lambda, g)
+I <- num(d$I_tot); kf <- num(d$kf); ks <- num(d$ks); h <- num(d$h)
+fast <- function(t) I / kf * (1 - exp(-kf * t))
+slow <- function(t) h * I * ((1 - exp(-ks * t)) / ks - (exp(-kf * t) - exp(-ks * t)) / (ks - kf))
+run <- function(dt, n) {
+  s <- pg_initial_state(g)
+  out <- matrix(0, n, 3)
+  for (i in seq_len(n)) {
+    s <- pg_carbon_step(s$Cf, s$Cs, d, input, dt = dt)
+    out[i, ] <- c(sum(num(s$Cf)), sum(num(s$Cs)), sum(num(s$respired))) * g$dz
+  }
+  out
+}
+r <- run(100, 12)
+t <- seq(0, 1200, 5)
+L <- data.frame(t = rep(t, 2), y = c(fast(t), slow(t)), pool = rep(c("Fast", "Slow"), each = length(t)))
+P <- data.frame(t = rep(1:12 * 100, 2), y = c(r[, 1], r[, 2]), pool = rep(c("Fast", "Slow"), each = 12))
+p1 <- ggplot(L, aes(t, y, colour = pool)) + geom_line() + geom_point(data = P, size = 2) +
+  annotate("text", x = 1200, y = c(fast(1200) + 0.5, slow(1200) - 0.9), label = c("Fast", "Slow"), hjust = 1, colour = CAT[1:2]) +
+  scale_colour_manual(values = CAT, guide = "none") +
+  labs(x = "Time (yr)", y = expression("Carbon (kg C" ~ m^-2 * ")"), title = "Steps of 100 years stay on the curve", subtitle = "Points: the steps. Lines: exact solution")
+dts <- c(0.25, 0.5, 1, 2, 5, 10, 25, 50, 100, 250, 500)
+err <- vapply(dts, function(dt) abs(run(dt, 500 / dt)[500 / dt, 2] / slow(500) - 1), 0)
+E <- data.frame(dt = dts, e = err * 100)
+p2 <- ggplot(E, aes(dt, e)) + geom_line(colour = CAT[2]) + geom_point(colour = CAT[2], size = 2) +
+  scale_x_log10(labels = \(x) format(x, drop0trailing = TRUE, trim = TRUE)) + scale_y_log10(labels = \(x) format(x, scientific = FALSE, drop0trailing = TRUE, trim = TRUE)) +
+  geom_vline(xintercept = 1 / kf, linetype = 2, colour = SOFT) +
+  annotate("text", x = 1 / kf * 1.2, y = min(E$e), label = "life of the fast pool", hjust = 0, vjust = 0, colour = SOFT) +
+  labs(x = "Step (yr)", y = "Error of the slow pool (%)", title = "The slow pool errs little", subtitle = "Slow carbon after 500 years")
+p1 | p2
+```
+
+# In numbers
+
+At steady state $C_f^{*}=I/k_f$ and $C_s^{*}=h\,I/k_s$, so the column holds $I_\mathrm{tot}\,(1/k_f+h/k_s)$ whatever the step:
+
+```{r table, echo = FALSE}
+kk <- c(0.02, 0.01, ks, 0.002, 0.001)
+t95 <- vapply(kk, function(k) uniroot(function(t) {
+  tot <- 1 / kf * (1 - exp(-kf * t)) + h * ((1 - exp(-k * t)) / k - (exp(-kf * t) - exp(-k * t)) / (k - kf))
+  tot / (1 / kf + h / k) - 0.95
+}, c(1, 1e5))$root, 0)
+tab(data.frame(formatC(kk, format = "g"), 1 / kk, I / kf, h * I / kk, I * (1 / kf + h / kk), round(t95)),
+    "Steady carbon for five slow decay rates.", digits = 1, align = rep("r", 6),
+    names = c("$k_s$ (yr⁻¹)", "Mean life (yr)", "Fast (kg C m⁻²)", "Slow (kg C m⁻²)", "Total (kg C m⁻²)", "95 % reached in (yr)"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+st <- pg_initial_state(g)
+for (i in 1:40) st <- pg_carbon_step(st$Cf, st$Cs, d, input, dt = 250)
+Iz <- num(input) * I
+# every pool together, one step of 500 years
+q <- pg_params(f_doc = 0.04, f_min = 0.1)
+s0 <- pg_initial_state(g, clay = 200)
+x <- pg_carbon_step(s0$Cf + 1, s0$Cs + 5, q, input, dt = 500, Cd = s0$Cs + 1, Ci = s0$Cs + 3, Cm = s0$Cs + 2,
+                    doc = pg_doc_operator(q$lambda_doc, g), clay = s0$Cl)
+after <- sum(num(x$Cf + x$Cs + x$Cd + x$Ci + x$Cm + x$respired)) * g$dz + num(x$doc_out)
+checks("Fast pool, 12 steps of 100 years, against the exact solution" = rel(r[, 1], fast(1:12 * 100)),
+       "Steady state, steps of 250 years, against $I/k_f$" = rel(num(st$Cf), Iz / kf),
+       "Steady state, steps of 250 years, against $h I/k_s$" = rel(num(st$Cs), h * Iz / ks),
+       "Carbon budget, all pools together" = rel(after, 12 * g$depth + I * 500))
+```
+
+# Try it
+
+```{r example}
+g <- pg_grid(1, 0.1)
+p <- pg_params()
+input <- pg_carbon_input_profile(p$lambda, g)
+s <- pg_initial_state(g)
+s <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 100)
+# kg C per m2: what entered, what stayed, what was respired
+c(input = as.numeric(p$I_tot) * 100, stock = as.numeric((s$Cf + s$Cs)$sum()) * g$dz,
+  respired = as.numeric(s$respired$sum()) * g$dz)
+```
+
+# Where next
+
+`pg_carbon_operator()` adds bioturbation to the step, `pg_doc_operator()` feeds the deep pool and `pg_radiocarbon()` reads the age; see `vignette("carbon-bioturbation")`.
+
+# References
+
+The two-pool model with a humified share is that of Andrén and Kätterer (1997).
+
+```{r refs, echo = FALSE}
+refs("andren1997")
+```

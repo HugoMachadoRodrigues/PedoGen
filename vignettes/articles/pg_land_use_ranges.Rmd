@@ -1,0 +1,130 @@
+---
+title: "pg_land_use_ranges(): published ranges of the settings"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The central value, the range and the source of each setting of the cropland and pasture presets.
+
+```{r use, eval = FALSE}
+pg_land_use_ranges("cropland")   # use, setting, central, low, high, unit, source
+```
+
+# The equations
+
+Each setting $j$ has a range $[a_j, b_j]$ and a central value $c_j$, the one in the preset. Read as a uniform prior, the range has
+
+$$
+\mathbb{E}[x_j] = \frac{a_j + b_j}{2}, \qquad
+\mathrm{sd}[x_j] = \frac{b_j - a_j}{\sqrt{12}}, \qquad
+r_j = \frac{c_j - a_j}{b_j - a_j}.
+$$
+
+The position $r_j$ says where the preset sits: 0 at the low end, 1 at the high end, ½ in the middle. To see what a range is worth, move one setting to each end and keep the others at the preset. With $Y$ the result against the native soil,
+
+$$
+\Delta_j^- = Y(c_1, \dots, a_j, \dots) - Y(c), \qquad
+\Delta_j^+ = Y(c_1, \dots, b_j, \dots) - Y(c).
+$$
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "One soil of 5000 years, 100 years after conversion to cropland."}
+rg <- pg_land_use_ranges("cropland")
+v <- rg[rg$high > rg$low, ]
+lab <- c(input = "Carbon input", decay = "Decay", fauna = "Fauna", perc = "Percolation", till = "Plough depth",
+         export = "Harvest export", fertiliser = "Fertiliser", nitrate = "Nitrate", erosion = "Erosion")
+at <- function(j, value) do.call(pg_land_use, c(list("cropland"), stats::setNames(list(value), v$setting[j])))
+j <- seq_len(nrow(v))
+uses <- c(list(native = pg_land_use("native"), preset = pg_land_use("cropland")),
+          stats::setNames(lapply(j, function(i) at(i, v$low[i])), paste0(v$setting, "_low")),
+          stats::setNames(lapply(j, function(i) at(i, v$high[i])), paste0(v$setting, "_high")))
+g <- pg_grid(1, 0.05)
+p <- pg_params(kb = 1e-4, cb = 0.0562, I_tot = 0.4)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+run <- function(uses) {
+  summary(pg_counterfactual(p, g, age = 5000, land_use = uses, horizon = 100, forcing = pg_forcing(perc = 0.1),
+                            processes = proc, steps = 100, dt = 1, spinup = 200))
+}
+s <- run(uses)
+Y <- function(k, col) s[[col]][match(k, s$use)]
+ends <- function(col) data.frame(setting = v$setting, lo = Y(paste0(v$setting, "_low"), col), hi = Y(paste0(v$setting, "_high"), col))
+C <- ends("soc_top_vs_ref")
+B <- ends("bs_top_vs_ref")
+C0 <- Y("preset", "soc_top_vs_ref")
+B0 <- Y("preset", "bs_top_vs_ref")
+lev <- lab[v$setting][order(abs(C$hi - C$lo) + 1e-3 * abs(B$hi - B$lo))]
+f <- function(k) factor(lab[k], levels = lev)
+v$r <- (v$central - v$low) / (v$high - v$low)
+bare <- theme(panel.grid.major.y = element_blank())
+p1 <- ggplot(v, aes(y = f(setting))) + geom_segment(aes(x = 0, xend = 1, yend = f(setting)), colour = "#D9CFC3", linewidth = 2.6, lineend = "round") +
+  geom_point(aes(x = r), size = 3, colour = CAT[1]) + scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("low", "mid", "high")) +
+  labs(x = "Place in the range", y = NULL, title = "Few presets are central", subtitle = "Point: the preset") + bare
+tornado <- function(d, y0, ...) {
+  d <- rbind(data.frame(setting = d$setting, x = d$lo, end = "low"), data.frame(setting = d$setting, x = d$hi, end = "high"))
+  ggplot(d, aes(y = f(setting), colour = factor(end, c("low", "high")))) + geom_vline(xintercept = y0, colour = SOFT, linewidth = 0.4) +
+    geom_segment(aes(x = y0, xend = x, yend = f(setting)), linewidth = 4.5) +
+    scale_colour_manual(values = CAT[2:1], name = "Setting at its end") + labs(y = NULL, ...) + bare +
+    theme(axis.text.y = element_blank())
+}
+p2 <- tornado(C, C0, x = "Against native (%)", title = "Erosion rules carbon", subtitle = "Carbon at 0-30 cm")
+p3 <- tornado(B, B0, x = "Against native (points)", title = "Nutrients rule bases", subtitle = "Base saturation at 0-30 cm")
+(p1 | p2 | p3) + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+o <- order(-abs(C$hi - C$lo))
+unit <- c("x" = "multiplier", "m" = "m", "molc m-2 yr-1" = "molc m⁻² yr⁻¹", "mm yr-1" = "mm yr⁻¹")
+r1 <- function(x) { x <- round(x, 1); x[x == 0] <- 0; x }
+span <- function(a, b) sprintf("%.1f to %.1f", r1(pmin(a, b)), r1(pmax(a, b)))
+tab(data.frame(lab[v$setting], unit[v$unit], v$central, sprintf("%g to %g", v$low, v$high), (v$low + v$high) / 2,
+               (v$high - v$low) / sqrt(12), span(C$lo - C0, C$hi - C0), span(B$lo - B0, B$hi - B0))[o, ],
+    "Cropland: ranges and what they change.", digits = 3, align = c("l", "l", rep("r", 6)),
+    names = c("Setting", "Unit", "Preset", "Range", "Mean", "sd", "Carbon (points)", "Bases (points)"))
+```
+
+The last two columns are $\Delta_j^-$ and $\Delta_j^+$, from the lower to the higher. Percolation, export, fertiliser and nitrate do not touch the carbon in this model. Nitrate changes nothing here because the soil is dry (100 mm of percolation) and the water, not the setting, limits it. The preset changes the topsoil carbon by `r sprintf("%.1f", C0)` %; with erosion at its high end the change is `r sprintf("%.1f", C$hi[C$setting == "erosion"])` %.
+
+# An example
+
+Every number comes with its source:
+
+```{r example}
+r <- pg_land_use_ranges("cropland")
+r[r$setting %in% c("till", "erosion"), c("setting", "central", "low", "high", "unit")]
+writeLines(strwrap(r$source[r$setting == "erosion"], 80))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+all2 <- pg_land_use_ranges()
+same <- all(mapply(function(u, k, c) pg_land_use(u)[[k]] == c, all2$use, all2$setting, all2$central))
+checks("Settings where the preset is the central value" = sprintf("%s of %d", if (same) nrow(all2) else "not all", nrow(all2)),
+       "Central values inside their range" = sprintf("%d of %d", sum(all2$central >= all2$low & all2$central <= all2$high), nrow(all2)),
+       "Settings with a source" = sprintf("%d of %d", sum(nzchar(all2$source)), nrow(all2)),
+       "Cropland settings with a range" = sprintf("%d of %d", nrow(v), nrow(rg)),
+       "Pasture settings with a range" = sprintf("%d of %d", sum(with(all2, high > low & use == "pasture")), sum(all2$use == "pasture")))
+```
+
+# Limits
+
+A setting with no published multiplier keeps the native value and has no range: it is unknown, not certain. The ranges are ends reported by different studies, not confidence intervals of the same level. One setting at a time says nothing about interactions.
+
+# Where next
+
+`pg_land_use_draws()` samples all the ranges together; `pg_land_use()` holds the presets; `vignette("land-use")` discusses each value.
+
+# References
+
+The `source` column names the study behind each value. Among them:
+
+```{r refs, echo = FALSE}
+refs("bolinder2007", "briones2017", "farley2005", "montgomery2007", "zhang2001", "zhou2014")
+```

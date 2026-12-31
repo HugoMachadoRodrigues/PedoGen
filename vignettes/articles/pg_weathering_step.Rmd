@@ -1,0 +1,139 @@
+---
+title: "pg_weathering_step(): primary minerals into clay"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Weathers the primary minerals over a time step, turns a fixed share of them into clay and sends the rest away in solution.
+
+```{r use, eval = FALSE}
+w <- pg_weathering_step(P, Cl, rate, p, dt)
+w$P; w$Cl          # minerals and clay after the step, [profiles, layers], kg/m3
+w$dissolved        # lost in solution during the step
+w$weathered        # all that weathered: new clay plus dissolved
+```
+
+# The equations
+
+$$
+\frac{dP}{dt} = -k\,P, \qquad \frac{dC}{dt} = y\,k\,P, \qquad \frac{dS}{dt} = (1-y)\,k\,P .
+$$
+
+With $k$ constant over the step, the solution is exact:
+
+$$
+P_1 = P_0\,e^{-k\Delta t}, \qquad C_1 = C_0 + y\,(P_0-P_1), \qquad S_1 = (1-y)\,(P_0-P_1).
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$y$ | share of the weathered mass that becomes clay | 0 to 1 |", v("y")),
+  "$k$ | weathering rate of each layer | yr⁻¹ | from `pg_weathering_rate()`",
+  "$P$, $C$ | primary minerals and clay | kg m⁻³ | state",
+  "$S$ | mass lost in solution during the step | kg m⁻³ | computed")
+```
+
+**Two half steps are one step.** Write $h=\Delta t/2$. After the first half $P_h=P_0e^{-kh}$, and after the second
+
+$$
+\begin{aligned}
+P_1 &= P_h\,e^{-kh} = P_0\,e^{-2kh} = P_0\,e^{-k\Delta t},\\
+C_1 &= C_0 + y\,(P_0-P_h) + y\,(P_h-P_1) = C_0 + y\,(P_0-P_1).
+\end{aligned}
+$$
+
+The same holds for $S$ and, by induction, for any division of the step. The step length changes nothing in this process.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "The surface layer at 15 °C: where the minerals go, and one step to get there."}
+g <- pg_grid(1.5, 0.05)
+s <- pg_initial_state(g, clay = 50, primary = 400)
+rate <- pg_weathering_rate(d, pg_forcing(temp = 15), g)
+t <- seq(0, 200, 2)
+one <- t(vapply(t * 1000, function(dt) {
+  w <- pg_weathering_step(s$P, s$Cl, rate, d, dt)
+  c(num(w$P)[1, 1], num(w$Cl)[1, 1], num(w$dissolved)[1, 1])
+}, numeric(3)))
+what <- c("Primary minerals", "Clay", "Lost in solution")
+A <- data.frame(t = rep(t, 3), v = as.vector(one), what = factor(rep(what, each = length(t)), rev(what)))
+p1 <- ggplot(A, aes(t, v, fill = what)) + geom_area() + scale_fill_manual(values = c("Primary minerals" = EARTH[1], Clay = CAT[1], "Lost in solution" = CAT[2]), guide = "none") +
+  annotate("text", x = c(6, 194, 194), y = c(22, 130, 350), label = what, hjust = c(0, 1, 1), colour = c(INK, "white", "white"), size = 4) +
+  labs(x = "Time (kyr)", y = expression("Mass (kg" ~ m^-3 * ")"), title = "Half to clay, half to the water", subtitle = "The total stays at 450 kg/m³")
+k1 <- num(rate)[1, 1]
+B <- data.frame(t = t, exact = one[, 1] / 4, euler = 100 * (1 - k1 * t * 1000))
+q <- s
+for (i in 1:10) q <- pg_weathering_step(q$P, q$Cl, rate, d, 1.6e4)
+halves <- data.frame(t = c(16, 160), v = c(num(pg_weathering_step(s$P, s$Cl, rate, d, 1.6e4)$P)[1, 1], num(q$P)[1, 1]) / 4)
+p2 <- ggplot(B, aes(t)) + geom_hline(yintercept = 0, colour = SOFT, linewidth = 0.3) + geom_line(aes(y = exact), colour = CAT[1]) +
+  geom_line(data = subset(B, euler > -60), aes(y = euler), colour = CAT[2]) + geom_point(data = halves, aes(y = v), size = 2.8, colour = CAT[1]) +
+  annotate("text", x = c(100, 62), y = c(24, -45), label = c("one exact step", "one explicit step,\n1 - k Δt"), hjust = 0, colour = CAT[1:2], lineheight = 1) +
+  labs(x = "Length of the step (kyr)", y = "Primary minerals left (%)", title = "One step of any length is exact", subtitle = "Points: 1 and 10 steps of 16 kyr")
+p1 | p2
+```
+
+# In numbers
+
+What a warmer soil does with 400 kg m⁻³ of primary minerals in its surface layer:
+
+```{r table, echo = FALSE}
+temps <- c(5, 15, 25)
+ages <- c(1e4, 1e5, 1e6)
+kT <- num(pg_weathering_rate(pg_params(B = 3), pg_forcing(temp = temps, B = 3), g))[, 1]
+s3 <- pg_initial_state(g, clay = 50, primary = 400, B = 3)
+r3 <- pg_weathering_rate(pg_params(B = 3), pg_forcing(temp = temps, B = 3), g)
+R <- do.call(rbind, lapply(ages, function(a) {
+  w <- pg_weathering_step(s3$P, s3$Cl, r3, pg_params(B = 3), a)
+  data.frame(age = kyr(a), temp = temps, left = 100 * num(w$P)[, 1] / 400, clay = num(w$Cl)[, 1] - 50, lost = num(w$dissolved)[, 1])
+}))
+tab(R, "One step to three ages, surface layer.", digits = c(0, 0, 1, 1, 1),
+    names = c("Age", "Temperature (°C)", "Minerals left (%)", "New clay (kg m⁻³)", "Dissolved (kg m⁻³)"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+full <- pg_weathering_step(s$P, s$Cl, rate, d, 5e4)
+h1 <- pg_weathering_step(s$P, s$Cl, rate, d, 2.5e4)
+h2 <- pg_weathering_step(h1$P, h1$Cl, rate, d, 2.5e4)
+many <- s
+for (i in 1:500) many <- pg_weathering_step(many$P, many$Cl, rate, d, 100)
+hl <- pg_weathering_step(s$P, s$Cl, rate, d, log(2) / k1)
+checks("Two half steps against one, minerals" = rel(num(h2$P), num(full$P)),
+       "Two half steps against one, clay" = rel(num(h2$Cl), num(full$Cl)),
+       "Two half steps against one, solution" = rel(num(h1$dissolved + h2$dissolved), num(full$dissolved)),
+       "500 steps of 100 years against one of 50 000" = rel(num(many$P), num(full$P)),
+       "Mass, $P+C+S$ before and after" = rel(num(full$P + full$Cl + full$dissolved), 450),
+       "Minerals left after $\\ln 2/k$ (%)" = sprintf("%.6f", 100 * num(hl$P)[1, 1] / 400))
+```
+
+# Try it
+
+```{r example}
+g <- pg_grid(1, 0.25)
+p <- pg_params()
+s <- pg_initial_state(g, clay = 50, primary = 400)
+rate <- pg_weathering_rate(p, pg_forcing(temp = 15), g)
+w <- pg_weathering_step(s$P, s$Cl, rate, p, dt = 50000)
+round(sapply(w, as.numeric), 1)   # one row per layer, kg per m3
+```
+
+# Limits
+
+The layers keep their thickness when mass leaves in solution: there is no collapse. Brimhall and Dietrich (1987) show how strain enters such a mass balance. In a whole soil the clay also moves, and taking the two processes in turn does make the result depend a little on the step.
+
+# Where next
+
+`pg_weathering_rate()` gives the rate and `pg_illuviation_step()` moves the clay formed; see `vignette("weathering-clay")`.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("brimhall1987")
+```

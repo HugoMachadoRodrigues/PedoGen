@@ -1,0 +1,144 @@
+---
+title: "pg_base_saturation(): how full the exchange complex is"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The share of the cation exchange capacity of each layer that holds base cations (Ca, Mg, K and Na).
+
+```{r use, eval = FALSE}
+pg_base_saturation(sim)             # final state of a simulation run with "leaching"
+pg_base_saturation(state, params)   # any state with exchangeable bases, Bx
+```
+
+# The equations
+
+$$
+\mathrm{BS}_i = \frac{B_{x,i}}{\mathrm{CEC}_i}.
+$$
+
+The function is this ratio. What gives it its shape is leaching, the process that moves $B_x$. Water leaves a layer with a concentration of bases proportional to its base saturation, and the layer below receives them:
+
+$$
+\frac{d B_{x,i}}{dt} = \frac{q\,c_b}{\Delta z}\left(\mathrm{BS}_{i-1} - \mathrm{BS}_i\right),
+\qquad q\,c_b\,\mathrm{BS}_0 = b_\mathrm{dep}.
+$$
+
+With a constant CEC, no weathering and a saturated start this chain of layers has an exact solution, with $G$ the gamma distribution function of shape $i$ and rate 1:
+
+$$
+\mathrm{BS}_i(t) = f + (1 - f)\,\big[1 - G(\mu t;\, i)\big],
+\qquad \mu = \frac{q\,c_b}{\mathrm{CEC}\,\Delta z},
+\qquad f = \frac{b_\mathrm{dep}}{q\,c_b}.
+$$
+
+The front moves down at the speed $q\,c_b/\mathrm{CEC}$ and leaves behind it the floor $f$ that the rain can hold.
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "$B_x$ | exchangeable bases | mol<sub>c</sub> m⁻³ | state `Bx`",
+  "CEC | exchange capacity | mol<sub>c</sub> m⁻³ | from `pg_cec()`",
+  "$q$ | percolation | m yr⁻¹ | from `forcing`",
+  paste("$c_b$ | bases in the water at full saturation | mol<sub>c</sub> m⁻³ |", v("cb")),
+  paste("$b_\\mathrm{dep}$ | bases deposited from the air | mol<sub>c</sub> m⁻² yr⁻¹ |", v("bdep")))
+```
+
+# What it looks like
+
+```{r sims, echo = FALSE}
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+g <- pg_grid(2, 0.05)
+cb <- 0.0562
+ages <- c(1e4, 5e4, 1e5, 3e5)
+s1 <- pg_simulate(pg_params(kb = 1e-4, cb = cb, B = 4), g, years = ages, steps = 200,
+                  forcing = pg_forcing(perc = 0.3, B = 4), processes = proc)
+A <- data.frame(age = rep(ages, g$n), z = rep(g$mid * 100, each = 4), bs = as.vector(num(pg_base_saturation(s1))) * 100)
+# Cowlitz River: 1375 mm of rain, 104 km from the ocean, 10.6 °C
+q <- as.numeric(pg_percolation(1375, 10.6))
+rain <- pg_deposition(1375, 104)$bdep
+t2 <- 10^seq(3, log10(1.2e6), length.out = 14)
+run <- function(b) {
+  s <- pg_simulate(pg_params(kb = 1e-4, cb = cb, bdep = b, B = 14), g, years = t2, steps = 200,
+                   forcing = pg_forcing(temp = 10.6, perc = q, B = 14), processes = proc)
+  100 * rowSums(num(s$state$Bx)) / rowSums(num(pg_cec(s)))
+}
+B <- data.frame(age = rep(t2, 2), bs = c(run(0), run(rain)), what = rep(c("No deposition", "Bases of the rain"), each = 14))
+h <- merge(usgs1590_horizons, usgs1590_profiles[c("profile_id", "chronosequence", "age")])
+h <- h[h$chronosequence == "Cowlitz River" & !is.na(h$bs_sum_pct), ]
+m <- do.call(rbind, lapply(split(h, h$profile_id), function(x)
+  data.frame(age = x$age[1], bs = weighted.mean(x$bs_sum_pct, x$bottom - x$top))))
+floor1 <- 100 * rain / (q * cb)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Leaching empties the soil from the top; the rain keeps it from reaching zero."}
+p1 <- ggplot(A, aes(bs, z, colour = factor(age, ages, kyr(ages)))) + geom_path() + depth_axis() +
+  scale_colour_manual(values = earth(4), name = NULL) + coord_cartesian(xlim = c(0, 100)) + guides(colour = guide_legend(nrow = 1, keywidth = 0.8)) +
+  labs(x = "Base saturation (%)", title = "Bases are lost from the top down", subtitle = "300 mm of percolation a year, no deposition")
+p2 <- ggplot(B, aes(age / 1000, bs)) + geom_hline(yintercept = floor1, linetype = 2, colour = SOFT, linewidth = 0.5) +
+  geom_point(data = m, colour = SOFT, size = 2) + geom_line(aes(colour = what)) + scale_x_log10(labels = function(x) format(x, drop0trailing = TRUE, trim = TRUE)) +
+  scale_colour_manual(values = CAT[c(2, 1)], name = NULL) + coord_cartesian(ylim = c(0, 100)) +
+  annotate("text", x = 0.3, y = floor1 - 5, label = "floor f", hjust = 0, colour = SOFT) +
+  labs(x = "Age (kyr)", y = "Base saturation (%)", title = "The rain holds a floor", subtitle = "Cowlitz River: model, and profiles (points)")
+p1 | p2
+```
+
+The uptake by plants (`kb` = 1e-4 yr⁻¹) and `cb` = `r cb` mol~c~ m⁻³ are those chosen for the USGS chronosequences, not the defaults. The points are thickness-weighted means of the `r nrow(m)` measured profiles. Most of them, `r sum(m$bs > approx(t2, B$bs[B$what == "Bases of the rain"], m$age, rule = 2)$y)` of `r nrow(m)`, lie above the model, which keeps the default minerals here: read this panel as an illustration of the floor, not as a fit.
+
+# In numbers
+
+The floor $f = b_\mathrm{dep}/(q\,c_b)$, in %, for `cb` = `r cb` mol~c~ m⁻³:
+
+```{r table, echo = FALSE}
+qs <- c(0.1, 0.2, 0.4, 0.8)
+bd <- c(0.001, 0.002, 0.005, 0.01)
+F0 <- outer(bd, qs, function(b, q) pmin(100 * b / (q * cb), 100))
+tab(data.frame(formatC(bd, format = "g"), F0), "Lowest base saturation the rain allows (%).", digits = 0,
+    align = rep("r", 5), names = c("Deposition (mol<sub>c</sub> m⁻² yr⁻¹)", paste(qs * 1000, "mm yr⁻¹")))
+```
+
+# Try it
+
+A leaching run without weathering, whose exact solution is known:
+
+```{r example}
+gc <- pg_grid(1, 0.1)
+p <- pg_params(cb = 0.0562, bdep = 0.0065)
+start <- pg_initial_state(gc, clay = 100, primary = 0)
+start$Bx <- pg_cec(start, p)                       # saturated at the start
+leach <- function(steps) {
+  sim <- pg_simulate(p, gc, years = 1000, steps = steps, state = start,
+                     forcing = pg_forcing(perc = 0.8), processes = "leaching")
+  as.numeric(pg_base_saturation(sim))
+}
+f <- 0.0065 / (0.8 * 0.0562)
+mu <- 0.8 * 0.0562 / (40 * 0.1)                    # CEC 40 molc/m3, layers of 0.1 m
+exact <- f + (1 - f) * (1 - pgamma(mu * 1000, shape = 1:10))
+round(rbind(simulated = leach(400), exact), 3)
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+n <- c(100, 200, 400, 800)
+err <- vapply(n, function(k) max(abs(leach(k) - exact)), 0)
+checks("Ratio of the bases to the CEC" = rel(num(pg_base_saturation(s1)), num(s1$state$Bx) / num(pg_cec(s1))),
+       "Largest error of 800 steps (fraction of the CEC)" = formatC(err[4], format = "e", digits = 1),
+       "Order of convergence in time (backward Euler: 1)" = sprintf("%.2f", -coef(lm(log(err) ~ log(n)))[2]),
+       "Range of all simulated values" = sprintf("%.2f to %.2f", min(A$bs) / 100, max(A$bs) / 100))
+```
+
+# Where next
+
+`pg_ph()` turns the base saturation into a pH and `pg_deposition()` gives $b_\mathrm{dep}$ from the climate. `vignette("bases-ph")` adds plants, calcite and sodium.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("rogness2024")
+```

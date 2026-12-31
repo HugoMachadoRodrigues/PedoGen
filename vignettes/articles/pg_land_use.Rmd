@@ -1,0 +1,139 @@
+---
+title: "pg_land_use(): a land use as numbers"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Describes a land use by how it changes the processes of the soil, relative to the native vegetation the soil formed under.
+
+```{r use, eval = FALSE}
+pg_land_use("cropland")                                # a preset
+pg_land_use("cropland", lime = 0.05, name = "limed")   # a preset with one change
+```
+
+# The equations
+
+A land use $u$ is a vector of eleven settings. `pg_counterfactual()` turns the native parameters $\theta$ into those of the land use, by a product or by a sum:
+
+$$
+\begin{gathered}
+I_\mathrm{tot}^u = m_I\,I_\mathrm{tot}, \quad \lambda^u = m_\lambda\,\lambda, \quad (k_f^u, k_s^u) = m_k\,(k_f, k_s), \quad D_0^u = m_D\,D_0, \quad q^u = m_q\,q,\\
+z_\mathrm{till}^u = z, \quad h_\mathrm{exp}^u = h, \quad e^u = \varepsilon / 1000, \quad b_\mathrm{dep}^u = b_\mathrm{dep} + l + p,\\
+a_\mathrm{dep}^u = a_\mathrm{dep} + \min(n,\; c_N\,q^u).
+\end{gathered}
+$$
+
+Nitrate leaves only with water, so the drainage limits it: $c_N$ = 1.09 molc m⁻³, that is 15.2 mg N L⁻¹.
+
+```{r symbols, echo = FALSE}
+u <- lapply(c("native", "cropland", "pasture"), pg_land_use)
+def <- function(k) paste(vapply(u, function(x) format(x[[k]]), ""), collapse = " / ")
+row <- function(sym, k, what, unit) paste0("$", sym, "$ | `", k, "`: ", what, " | ", unit, " | ", def(k))
+symbols_table(
+  row("m_I", "input", "carbon input", "multiplier"), row("m_\\lambda", "input_depth", "depth of that input", "multiplier"),
+  row("m_k", "decay", "decay of both carbon pools", "multiplier"), row("m_D", "fauna", "bioturbation", "multiplier"),
+  row("m_q", "perc", "percolation", "multiplier"), row("z", "till", "plough depth", "m"),
+  row("h", "export", "Ca, Mg, K in the harvest", "molc m⁻² yr⁻¹"), row("l", "lime", "lime", "molc m⁻² yr⁻¹"),
+  row("p", "fertiliser", "bases in fertiliser", "molc m⁻² yr⁻¹"), row("n", "nitrate", "nitrate leached", "molc m⁻² yr⁻¹"),
+  row("\\varepsilon", "erosion", "lowering of the surface", "mm yr⁻¹"), caption = "Settings: native / cropland / pasture.")
+```
+
+# What it looks like
+
+Each setting of the cropland preset is applied alone, then all together, to one soil.
+
+```{r figure, echo = FALSE, fig.height = 4.7, fig.cap = "Left: 100 years after conversion. Right: points from the model, line from the equation."}
+g <- pg_grid(1, 0.05)
+p <- pg_params(I_tot = 0.4)
+proc <- c("carbon", "bioturbation")
+crop <- pg_land_use("cropland")
+part <- function(k) do.call(pg_land_use, c(list("native", name = k), unclass(crop)[k]))
+keys <- c("input", "decay", "fauna", "till")
+carbon_only <- list(export = 0, fertiliser = 0, nitrate = 0)   # no exchange complex in this run
+all4 <- do.call(pg_land_use, c(list("cropland"), carbon_only))
+uses <- c(list(native = pg_land_use("native"), all = all4), stats::setNames(lapply(keys, part), keys))
+cf <- pg_counterfactual(p, g, age = 1e4, land_use = uses, horizon = 100, processes = proc, steps = 100, dt = 1, spinup = 200)
+s <- summary(cf)
+A <- data.frame(use = as.character(s$use), v = s$soc_top_vs_ref)[-1, ]
+lab <- c(all = "All together", input = "Less input", decay = "Faster decay", fauna = "Less fauna", till = "Ploughing")
+A$use <- factor(lab[A$use], levels = c("All together", lab[keys][order(A$v[match(keys, A$use)], decreasing = TRUE)]))
+p1 <- ggplot(A, aes(v, use, fill = use == "All together")) + geom_col(width = 0.6) + geom_vline(xintercept = 0, colour = SOFT, linewidth = 0.4) +
+  geom_text(aes(label = sprintf("%+.1f", v), hjust = ifelse(v < 0, 1.15, -0.15)), size = 3.5) +
+  scale_fill_manual(values = c(CAT[1], INK), guide = "none") + scale_x_continuous(limits = c(-45, 6)) +
+  labs(x = "Carbon at 0-30 cm, against native (%)", y = NULL, title = "The plough does most of it", subtitle = "Cropland preset, one setting at a time") +
+  theme(panel.grid.major.y = element_blank())
+q <- c(0.005, 0.05, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5)
+n <- length(q)
+wet <- pg_counterfactual(pg_params(kb = 1e-4, B = n), pg_grid(1, 0.1), age = 100, land_use = crop, horizon = 1, steps = 5, spinup = 0,
+                         forcing = pg_forcing(perc = q, B = n), processes = c("carbon", "leaching"))
+N <- data.frame(q = num(wet$sim$forcing$perc), a = num(wet$sim$params$adep))
+cN <- 15.2 / 14.007
+L <- data.frame(q = seq(0, 0.65, 0.005))
+L$a <- pmin(crop$nitrate, cN * L$q)
+kink <- crop$nitrate / cN
+p2 <- ggplot(L, aes(q * 1000, a)) + geom_line(colour = CAT[2]) + geom_point(data = N, size = 2.4, colour = CAT[2]) +
+  annotate("text", x = 650, y = crop$nitrate - 0.08, hjust = 1, size = 3.4, label = sprintf("all of it above %.0f mm", kink * 1000)) +
+  annotate("text", x = 190, y = 0.13, hjust = 0, size = 3.4, label = "limited by the water") +
+  labs(x = "Percolation under the crop (mm/yr)", y = expression("Nitrate leached (molc " * m^-2 ~ yr^-1 * ")"),
+       title = "Dry soils leach little nitrate", subtitle = "Cropland preset, eight climates")
+p1 | p2
+```
+
+# In numbers
+
+The effects do not add up. With $\Delta_k$ the effect of setting $k$ alone, the interaction is $\Delta_\mathrm{all} - \sum_k \Delta_k$: carbon lost to one cause is no longer there for another.
+
+```{r table, echo = FALSE}
+i <- match(c("native", keys, "all"), s$use)
+sum4 <- sum(s$soc_top_vs_ref[match(keys, s$use)])
+tab(rbind(data.frame(w = c("Native", lab[keys], "All together"), a = s$soc_top[i], b = s$soc_total[i], d = s$soc_top_vs_ref[i]),
+          data.frame(w = "Interaction", a = NA, b = NA, d = s$soc_top_vs_ref[2] - sum4)) |>
+      transform(a = ifelse(is.na(a), "", sprintf("%.2f", a)), b = ifelse(is.na(b), "", sprintf("%.2f", b))),
+    "Carbon after 100 years of each setting.", digits = 1, align = c("l", "r", "r", "r"),
+    names = c("Setting", "0-30 cm (kg m⁻²)", "0-100 cm (kg m⁻²)", "0-30 cm, against native (%)"))
+```
+
+Ploughing alone acts by exposing the carbon held in aggregates, `r round(100 * num(p$f_ag))` % of the slow pool, and by mixing. That share follows fractionation data (Cotrufo et al. 2019), and its release rate was set on the time paired sites take to reach a new equilibrium (Poeplau et al. 2011).
+
+# An example
+
+```{r example}
+limed <- pg_land_use("cropland", lime = 0.05, erosion = 1.54, name = "limed slope")
+unlist(limed[c("input", "decay", "till", "lime", "erosion")])
+```
+
+# Checked
+
+Without tillage the long-run stock has a closed form, $C^* = I_\mathrm{tot}\,(1/k_f + h/k_s)$, so input and decay change it by exactly $m_I / m_k$.
+
+```{r check, echo = FALSE}
+long <- pg_land_use("native", input = 0.8, decay = 1.21, name = "long")
+lr <- pg_counterfactual(p, g, age = 2e4, land_use = list(native = pg_land_use("native"), long = long), horizon = 2e4, dt = 20, steps = 200, processes = proc)
+st <- num(pg_stock(lr$sim))
+cstar <- num(p$I_tot) * (1 / num(p$kf) + num(p$h) / num(p$ks))
+sp <- wet$sim$params
+checks("Native stock against $C^*$" = rel(st[1], cstar),
+       "Long-run ratio against $m_I / m_k$ = 0.661" = rel(st[2] / st[1], 0.8 / 1.21),
+       "Nitrate against $\\min(n, c_N q^u)$" = rel(N$a, pmin(crop$nitrate, cN * crop$perc * q)),
+       "Decay, fauna and fertiliser reach the parameters" =
+         rel(c(num(sp$ks)[1], num(sp$D0)[1], num(sp$bdep)[1]),
+             c(crop$decay * num(p$ks), crop$fauna * num(p$D0), num(p$bdep) + crop$fertiliser)))
+```
+
+# Limits
+
+The presets are level fields: erosion is `r pg_land_use("cropland")$erosion` unless you set it, and tilled fields erode at a median 1.54 mm yr⁻¹ (Montgomery 2007). There is no rotation or fallow, and fertiliser is potassium and nitrate only.
+
+# Where next
+
+`pg_land_use_ranges()` gives the range and the source of each number; `pg_counterfactual()` runs the land uses; `vignette("land-use")` tells the whole story.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("cotrufo2019", "montgomery2007", "poeplau2011")
+```

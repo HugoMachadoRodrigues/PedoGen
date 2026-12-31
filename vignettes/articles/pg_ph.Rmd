@@ -1,0 +1,141 @@
+---
+title: "pg_ph(): soil pH from the exchange complex"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The pH in water of each layer, from its base saturation, and from its calcite and sodium when they are simulated.
+
+```{r use, eval = FALSE}
+pg_ph(sim)             # final state of a simulation run with "leaching"
+pg_ph(state, params)   # any state with exchangeable bases, Bx
+```
+
+# The equations
+
+The base saturation $b$ (at most 0.995) sets the pH with a relation of the Henderson-Hasselbalch form, kept between 3.5 and 7.5:
+
+$$
+\mathrm{pH}_1 = \mathrm{pH}_{50} + s\,\log_{10}\frac{b}{1 - b}.
+$$
+
+Calcite and exchangeable sodium then pull it towards values of their own, one after the other:
+
+$$
+\mathrm{pH}_2 = \mathrm{pH}_1 + \left(1 - e^{-C_c/28}\right)\left(\mathrm{pH}_\mathrm{cal} - \mathrm{pH}_1\right),
+\qquad
+\mathrm{pH} = \mathrm{pH}_2 + \frac{E^8}{E^8 + e_\mathrm{na}^8}\left(\mathrm{pH}_\mathrm{na} - \mathrm{pH}_2\right).
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "$b$ | base saturation | none | from `pg_base_saturation()`",
+  paste("$\\mathrm{pH}_{50}$ | pH at 50 % base saturation | none |", v("ph50")),
+  paste("$s$ | change per unit of the log ratio | none |", v("ph_slope")),
+  "$C_c$ | calcite; 28 is 0.1 % CaCO₃ | mol<sub>c</sub> m⁻³ | state `Cc`",
+  paste("$\\mathrm{pH}_\\mathrm{cal}$ | pH of a calcareous layer | none |", v("ph_cal")),
+  "$E$ | sodium share of the CEC | none | state `Na` / CEC",
+  paste("$e_\\mathrm{na}$ | $E$ at which sodium takes half the way | none |", v("e_na")),
+  paste("$\\mathrm{pH}_\\mathrm{na}$ | pH of a sodic layer | none |", v("ph_na")))
+```
+
+An optional term, $\mathrm{pH}_\mathrm{om}$ times the organic share of the CEC, is added to $\mathrm{pH}_{50}$. Its default is `r v("ph_om")`, because measured horizons did not support it.
+
+# What it looks like
+
+```{r data, echo = FALSE}
+ten <- function(x) torch::torch_tensor(matrix(x, 1), dtype = torch::torch_float64())$clone()
+# pH of layers with a CEC of 100 molc/m3: base saturation and sodium as fractions, calcite in molc/m3
+ph_of <- function(bs, na = NULL, cc = NULL, p = d) {
+  s <- list(Cf = ten(0 * bs), Cs = ten(0 * bs), Cl = ten(0 * bs + 250), Bx = ten(100 * bs))
+  if (!is.null(na)) s$Na <- ten(100 * na)
+  if (!is.null(cc)) s$Cc <- ten(cc)
+  num(pg_ph(s, p))[1, ]
+}
+h <- merge(usgs1590_horizons, usgs1590_profiles[c("profile_id", "chronosequence")])
+h$site <- sub(" alpine gneiss", "", h$chronosequence)
+a <- h[!is.na(h$ph_h2o) & !is.na(h$bs_sum_pct) & h$ph_h2o <= 7.5, ]
+a$model <- ph_of(a$bs_sum_pct / 100)
+b <- h[complete.cases(h[c("ph_h2o", "bs_sum_pct", "na_exch", "cec_sum")]) & !grepl("ca", h$hzn), ]
+b$esp <- b$na_exch / b$cec_sum
+b$model <- ph_of(b$bs_sum_pct / 100, b$esp)
+```
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "Measured horizons (points) and the function (lines)."}
+A <- data.frame(bs = c(seq(0.002, 0.05, 0.002), seq(0.06, 0.94, 0.01), seq(0.95, 1, 0.001)))
+A$ph <- ph_of(A$bs)
+p1 <- ggplot(A, aes(100 * bs, ph)) + geom_point(data = a, aes(bs_sum_pct, ph_h2o, colour = site), size = 1.6, alpha = 0.75) +
+  geom_line(colour = INK) + scale_colour_manual(values = CAT, name = NULL) + coord_cartesian(ylim = c(3.5, 10)) + guides(colour = guide_legend(nrow = 2)) +
+  labs(x = "Base saturation (%)", y = "pH in water", title = "The scatter is wide around the curve", subtitle = paste(nrow(a), "horizons with pH up to 7.5"))
+B <- expand.grid(esp = seq(0, 1.2, 0.01), bs = c(0.2, 0.5, 0.995))
+B$ph <- ph_of(B$bs, B$esp)
+p2 <- ggplot(B, aes(100 * esp, ph)) + geom_point(data = b, aes(y = ph_h2o), colour = SOFT, size = 1.6, alpha = 0.5) +
+  geom_line(aes(colour = factor(100 * bs))) + scale_colour_manual(values = earth(3), name = "Base saturation (%)") + coord_cartesian(ylim = c(3.5, 10)) +
+  labs(x = "Exchangeable sodium (% of the CEC)", y = "pH in water", title = "Sodium acts above about 25 %", subtitle = paste(nrow(b), "horizons not designated calcareous"))
+p1 | p2
+```
+
+Above 100 % the measured sodium includes soluble salts. Only `r sum(b$esp > 0.35)` of these horizons lie above $e_\mathrm{na}$, so the upper part of the sodium curve rests on very few data.
+
+# In numbers
+
+```{r table, echo = FALSE}
+bs <- c(0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.995)
+cc <- c(0, 28, 140)
+f2 <- function(x) sprintf("%.2f", x)
+tab(data.frame(formatC(100 * bs, format = "g"), sapply(cc, function(x) f2(ph_of(bs, cc = 0 * bs + x))),
+               ifelse(bs < 0.35, "", f2(ph_of(bs, na = 0 * bs + 0.35)))), "pH by base saturation.",
+    align = rep("r", 5), names = c("Base saturation (%)", "No calcite", "0.1 % CaCO₃", "0.5 % CaCO₃", "35 % sodium"))
+one <- function(q, name) data.frame(name, nrow(q), sqrt(mean((q$model - q$ph_h2o)^2)), mean(q$model - q$ph_h2o), cor(q$model, q$ph_h2o))
+S <- do.call(rbind, c(lapply(split(a, a$site), function(q) one(q, q$site[1])), list(one(a, "All"))))
+tab(S, "Curve against measured pH, left panel.", digits = 2, names = c("Site", "n", "RMSE", "Bias", "r"))
+```
+
+The last column has 35 % of the CEC as sodium, possible only where the bases reach that share. The defaults were calibrated on these same `r nrow(a)` horizons, so the second table is a fit, not a test. The bias (model minus measured) changes sign between sites: where pH data exist, treat `ph50` as a site value.
+
+# Try it
+
+```{r example}
+g <- pg_grid(1, 0.1)
+sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100,
+                   forcing = pg_forcing(perc = 0.6),
+                   processes = c("carbon", "weathering", "leaching"))
+data.frame(depth_cm = g$mid * 100, bs = round(as.numeric(pg_base_saturation(sim)), 2),
+           ph = round(as.numeric(pg_ph(sim)), 2))[c(1, 4, 7, 10), ]
+```
+
+# Checked
+
+The slope of the curve against the base saturation is $\partial\,\mathrm{pH}/\partial b = s / [\ln 10\; b\,(1 - b)]$, smallest at 50 %, where the soil is best buffered.
+
+```{r check, echo = FALSE}
+x <- seq(0.1, 0.9, 0.1)
+Bx <- ten(100 * x)
+invisible(Bx$requires_grad_(TRUE))
+z <- ten(0 * x)
+pg_ph(list(Cf = z, Cs = z, Cl = ten(0 * x + 250), Bx = Bx), d)$sum()$backward()
+grad <- num(Bx$grad)[1, ] * 100
+s <- num(d$ph_slope)
+top <- num(d$ph50) + s * log10(0.995 / 0.005)
+checks("Curve against the equation" = rel(ph_of(x), num(d$ph50) + s * log10(x / (1 - x))),
+       "Saturated soil without calcite" = sprintf("%.3f, equation %.3f", ph_of(1), top),
+       "Half the way to the sodic pH at e_na" = rel(ph_of(0.5, num(d$e_na)), (num(d$ph50) + num(d$ph_na)) / 2),
+       "Much calcite gives pH_cal" = rel(ph_of(0.5, cc = 2800), num(d$ph_cal)),
+       "Gradient, autograd against the formula" = rel(grad, s / (log(10) * x * (1 - x))))
+```
+
+# Where next
+
+`pg_exchangeable_al()` uses this pH to share the acidity between aluminium and hydrogen. `vignette("bases-ph")` shows the pH of whole profiles through time.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("magdoff1985", "rogness2024")
+```

@@ -1,0 +1,148 @@
+---
+title: "pg_munsell(): soil colour from carbon and iron"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The Munsell value and chroma of each moist layer, from its organic carbon and its iron oxides.
+
+```{r use, eval = FALSE}
+pg_munsell(sim)                                # final state of a simulation
+pg_munsell(state, params, hematite = 0.2)      # any state, with the share of hematite
+# a list of two [profiles, layers] tensors, value and chroma
+```
+
+# The equations
+
+Organic matter darkens the soil and hides the colour of the oxides. The oxides darken it a little and give it chroma. With $O$ the organic carbon and $F$ the iron oxides of the matrix, both in % of the fine earth,
+
+$$
+V = v_d + (v_l - v_d)\,e^{-O/o_v}\,e^{-F/f_v},
+$$
+
+$$
+\mathrm{Ch} = c_d + \left[c_g + c_f\left(1 - e^{-F/f_c}\right)(1 + a\,r) - c_d\right]e^{-O/o_c},
+\qquad
+r = \min\!\left(1,\ \max\!\left(0,\ \frac{\ln(R/0.3)}{\ln(5/0.3)}\right)\right),
+$$
+
+where $R = F\,[h + (1 - h)\,w_g]$ is the redness of the oxides and $h$ their share of hematite.
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(...) paste(vapply(c(...), function(k) formatC(num(d[[k]]), format = "g", digits = 3), ""), collapse = ", ")
+symbols_table(
+  paste("$v_d$, $v_l$ | value of a humic and of a bare matrix | none |", v("v_dark", "v_light")),
+  paste("$o_v$, $f_v$ | carbon and Fe₂O₃ that darken by a factor e | % |", v("oc_v", "fe_v")),
+  paste("$c_g$, $c_d$ | chroma without iron, and of a humic matrix | none |", v("c_grey", "c_dark")),
+  paste("$c_f$, $a$ | chroma of the oxides, and extra for red ones | none |", v("c_fe", "a_red")),
+  paste("$f_c$, $o_c$ | Fe₂O₃ that colours, carbon that hides | % |", v("fe_c", "oc_c")),
+  paste("$w_g$ | reddening by goethite, relative to hematite | none |", v("w_gt")))
+```
+
+# What it looks like
+
+```{r data, echo = FALSE}
+col1 <- function(x) torch::torch_tensor(matrix(x, ncol = 1), dtype = torch::torch_float64())$clone()
+fe2o3 <- 159.69 / (2 * 55.845)                                      # Fe2O3 per Fe
+# value and chroma of horizons: carbon and Fe2O3 in %, one profile per horizon
+munsell_of <- function(oc, fe, ...) {
+  s <- list(Cf = col1(0 * oc), Cs = col1(oc * 14), Fo = col1(fe / fe2o3 * 14))
+  lapply(pg_munsell(s, pg_params(..., B = length(oc))), function(x) num(x)[, 1])
+}
+has <- requireNamespace("munsellinterpol", quietly = TRUE)
+paint <- function(hue, value, chroma) {                              # the colour itself
+  if (!has) return(grey(value / 10))
+  rgb(munsellinterpol::MunsellToRGB(sprintf("%s %.2f/%.2f", hue, value, chroma))$RGB, maxColorValue = 255)
+}
+h <- merge(usgs1590_horizons, usgs1590_profiles[c("profile_id", "chronosequence")])
+h <- h[complete.cases(h[c("value_moist", "chroma_moist", "oc_pct", "fe_dith", "hue_moist")]) & !grepl("ca|k", h$hzn), ]
+h$site <- sub(" alpine gneiss", "", h$chronosequence)
+h$fe <- h$fe_dith / 10 * fe2o3
+```
+
+```{r figure, echo = FALSE, fig.cap = if (has) "Both panels are painted with the Munsell colours themselves." else "Shades of grey: the package munsellinterpol is not installed."}
+A <- expand.grid(oc = c(0, 0.25, 0.5, 1, 2, 4), fe = c(0, 0.1, 0.3, 1, 3))
+m <- munsell_of(A$oc, A$fe)
+A$rgb <- paint("10YR", m$value, m$chroma)
+A$t <- sprintf("%.1f/%.1f", m$value, m$chroma)
+p1 <- ggplot(A, aes(factor(oc), factor(fe))) + geom_tile(aes(fill = rgb), width = 0.94, height = 0.9) +
+  geom_text(aes(label = t), colour = "white", size = 3.1) + scale_fill_identity() + theme(panel.grid = element_blank()) + labs(x = "Organic carbon (%)", y = "Iron oxides (% Fe₂O₃)", title = "Carbon darkens, iron colours", subtitle = "Value/chroma of the function, hue 10YR")
+o <- seq(0, 6, 0.05)
+L <- data.frame(oc = o, v = munsell_of(o, 0 * o + median(h$fe))$value)
+h$rgb <- paint(h$hue_moist, h$value_moist, h$chroma_moist)
+set.seed(1)
+p2 <- ggplot(L, aes(oc, v)) + geom_point(data = h, aes(oc_pct, value_moist, fill = rgb), shape = 21, colour = "white", stroke = 0.3, size = 2.6, position = position_jitter(0, 0.12)) +
+  geom_line(colour = INK) + scale_fill_identity() + coord_cartesian(xlim = c(0, 6), ylim = c(1.5, 6.5)) +
+  labs(x = "Organic carbon (%)", y = "Munsell value, moist", title = "Real horizons follow the curve loosely", subtitle = paste(nrow(h), "horizons in their own colour"))
+p1 | p2
+```
+
+The line uses the median iron content, `r round(median(h$fe), 1)` % Fe₂O₃. The points are moved up or down a little so that they do not hide each other, and `r sum(h$oc_pct > 6)` horizons with more than 6 % carbon are out of the frame.
+
+# In numbers
+
+```{r table, echo = FALSE}
+# form of the oxides from the observed hue, as in the calibration: r at the centre of the range of each hue
+hue <- as.numeric(sub("[A-Z]+$", "", h$hue_moist)) + c(R = -10, YR = 0, Y = 10)[sub("^[0-9.]+", "", h$hue_moist)]
+mid <- function(a, b) log(sqrt(a * b) / 0.3) / log(5 / 0.3)
+r <- approx(c(0, 2.5, 5, 7.5, 10), c(1, mid(1.5, 5), mid(0.7, 1.5), max(mid(0.3, 0.7), 0), 0), hue, rule = 2)$y
+R <- 0.3 * (5 / 0.3)^r
+M <- munsell_of(h$oc_pct, h$fe, w_gt = R / h$fe)                     # no hematite and w_gt = R / F give redness R
+h$v <- M$value
+h$ch <- M$chroma
+st <- function(o, s) c(sqrt(mean((s - o)^2)), mean(s - o), cor(s, o))
+one <- function(q, name) data.frame(name, nrow(q), t(st(q$value_moist, q$v)), t(st(q$chroma_moist, q$ch)))
+S <- do.call(rbind, c(lapply(split(h, h$site), function(q) one(q, q$site[1])), list(one(h, "All"))))
+tab(S, "Function against field colours.", digits = 2,
+    names = c("Site", "n", "Value: RMSE", "Bias", "r", "Chroma: RMSE", "Bias", "r"))
+```
+
+The coefficients were fitted on these same horizons, so this is a fit and not a test. The standard deviations of the field data are `r round(sd(h$value_moist), 2)` for value and `r round(sd(h$chroma_moist), 2)` for chroma: the function explains the chroma better than the value. Calcareous horizons are left out, because calcite lightens a soil and the function does not know it.
+
+# Try it
+
+Hematite adds chroma to the same amount of iron. Torrent et al. (1983) measured how strongly it colours soils.
+
+```{r example}
+s <- pg_initial_state(pg_grid(1, 0.5))
+s$Cs <- s$Cl * 0.07                  # 7 kg/m3 of carbon, 0.5 %
+s$Fo <- s$Cl * 0.28                  # 28 kg/m3 of iron, 2 % Fe
+sapply(c(goethite = 0, half = 0.5, hematite = 1), function(share) {
+  m <- pg_munsell(s, pg_params(), hematite = share)
+  round(c(value = as.numeric(m$value[1, 1]), chroma = as.numeric(m$chroma[1, 1])), 2)
+})
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+k <- lapply(d, num)
+V <- k$v_dark + (k$v_light - k$v_dark) * exp(-h$oc_pct / k$oc_v - h$fe / k$fe_v)
+C <- k$c_dark + (k$c_grey + k$c_fe * (1 - exp(-h$fe / k$fe_c)) * (1 + k$a_red * r) - k$c_dark) * exp(-h$oc_pct / k$oc_c)
+bare <- munsell_of(0, 0)
+humic <- munsell_of(200, 1)
+p <- pg_params()
+invisible(p$oc_v$requires_grad_(TRUE))
+pg_munsell(s, p)$value[1, 1]$backward()
+F0 <- 2 * fe2o3
+want <- (k$v_light - k$v_dark) * exp(-0.5 / k$oc_v - F0 / k$fe_v) * 0.5 / k$oc_v^2
+checks("Value against the equation" = rel(h$v, V), "Chroma against the equation" = rel(h$ch, C),
+       "No carbon, no iron: value and chroma" = sprintf("%.2f and %.2f", bare$value, bare$chroma),
+       "Carbon without limit: value and chroma" = sprintf("%.2f and %.2f", humic$value, humic$chroma),
+       "Gradient of the value for oc_v, autograd against the formula" = rel(num(p$oc_v$grad), want))
+```
+
+# Where next
+
+In a simulation the share of hematite comes from the climate and the age of the soil. `pg_as_horizons()` returns the colours by horizon. `vignette("iron-colour")` follows hue, value and chroma through time.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("torrent1983", "rogness2024")
+```

@@ -96,5 +96,5 @@ checks("Mass before and after one step" = rel(after, before), "Matrix against th
 # References
 
 ```{r refs, echo = FALSE}
-refs("finke2008", "opolot2015")
+refs("opolot2015")
 ```

@@ -19,3 +19,6 @@ p.caption, figcaption { font-size: .92rem; color: var(--bs-secondary-color); mar
 
 /* pkgdown inverts figures on the dark theme; colours here are data (Munsell, scales), so keep them */
 [data-bs-theme="dark"] img, [data-bs-theme="dark"] .figure img, [data-bs-theme="dark"] main img { filter: none !important; }
+
+/* A unit in a table header stays on one line */
+.unit { white-space: nowrap; }

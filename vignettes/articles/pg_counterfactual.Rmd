@@ -1,0 +1,159 @@
+---
+title: "pg_counterfactual(): one soil, several futures"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Grows a soil under its native vegetation, then continues that same soil under several land uses, so that their difference is the effect of the land use alone.
+
+```{r use, eval = FALSE}
+cf <- pg_counterfactual(params, grid, age, land_use, horizon = 100)
+cf$native   # the soil up to conversion
+cf$sim      # the futures, profiles x land uses in one batch
+cf$design   # which profile and which land use each one is
+```
+
+# The equations
+
+Write $\Phi_\theta^{t}$ for the model run over $t$ years with the parameters $\theta$, and $x_p$ for the parent material. The soil at conversion, of age $A$, is made in two parts, long steps first and then a spin-up of $\tau$ years with the short step of the futures:
+
+$$
+x_A = \Phi_{\theta}^{\tau,\,\Delta t}\!\left(\Phi_{\theta}^{A - \tau,\ \text{long steps}}(x_p)\right), \qquad \tau = \min(\tau_0,\, A/2).
+$$
+
+Every land use $u$ starts from this state with its own parameters $\theta_u$, set by `pg_land_use()`. For any property $Y$ of the soil, a stock or a pH, the effect after $t$ years is
+
+$$
+x_u(t) = \Phi_{\theta_u}^{t}(x_A), \qquad
+\delta_u(t) = Y\big(x_u(t)\big) - Y\big(x_\mathrm{native}(t)\big), \qquad \delta_u(0) = 0 .
+$$
+
+The two runs share the whole past and everything the land use does not change. This is not the change since conversion: the native soil also moves in those years.
+
+```{r symbols, echo = FALSE}
+a <- formals(pg_counterfactual)
+symbols_table(
+  "$A$ | age at conversion, `age` | yr | given",
+  paste("$\\tau_0$ | spin-up with the short step, `spinup` | yr |", a$spinup),
+  paste("$t$ | years after conversion, `horizon` | yr |", a$horizon),
+  paste("$\\Delta t$ | step after conversion, `dt` | yr |", a$dt),
+  paste("`steps` | long steps before the spin-up | count |", a$steps),
+  "$\\theta_u$ | parameters under the land use $u$ | as $\\theta$ | `pg_land_use()`")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "A soil of 10 000 years converted to three uses. Right: cropland minus native."}
+g <- pg_grid(1, 0.05)
+p <- pg_params(I_tot = 0.4)
+proc <- c("carbon", "bioturbation")
+none <- list(export = 0, fertiliser = 0, nitrate = 0)   # bases are not simulated here
+crop <- do.call(pg_land_use, c(list("cropland"), none))
+uses <- list(native = pg_land_use("native"), pasture = pg_land_use("pasture"), cropland = crop)
+cf <- pg_counterfactual(p, g, age = 1e4, land_use = uses, horizon = 100, processes = proc, steps = 100, dt = 1,
+                        spinup = 200, record_every = 1)
+yr <- cf$sim$times[, 1] - 1e4
+s <- lapply(seq_along(yr), function(k) summary(cf, time = k))
+S <- vapply(s, `[[`, numeric(3), "soc_top")
+lab <- c("Native", "Pasture", "Cropland")
+start <- sum(num(cf$native$state$Cf + cf$native$state$Cs)[1, 1:6]) * g$dz
+A <- data.frame(t = rep(c(0, yr), each = 3), use = factor(lab, lab), v = c(rep(start, 3), S))
+end <- A[A$t == 100, ]
+p1 <- ggplot(A, aes(t, v, colour = use)) + geom_line() + geom_point(data = A[1, ], colour = INK, size = 3) +
+  geom_text(data = end, aes(label = use), hjust = 1, vjust = -0.7, size = 3.6, show.legend = FALSE) +
+  scale_colour_manual(values = CAT[c(3, 2, 1)], guide = "none") + scale_y_continuous(limits = c(0, 15), expand = c(0, 0)) +
+  labs(x = "Years after conversion", y = expression("Carbon at 0-30 cm (kg " * m^-2 * ")"),
+       title = "Three futures from one soil", subtitle = "All start at the same state")
+soc <- function(st) num(st$Cf + st$Cs)
+at <- c(1, 10, 30, 100)
+B <- do.call(rbind, lapply(at, function(t) {
+  C <- soc(cf$sim$history[[t]])
+  data.frame(t = t, z = 100 * g$mid, d = C[3, ] - C[1, ])
+}))
+p2 <- ggplot(B, aes(d, z, colour = factor(t))) + geom_vline(xintercept = 0, colour = SOFT, linewidth = 0.4) +
+  geom_path() + depth_axis(limits = c(60, 0)) + scale_colour_manual(values = earth(4), name = "Years") +
+  labs(x = expression("Difference in carbon (kg " * m^-3 * ")"), title = "A short gain at the plough sole", subtitle = "Effect of cropland, top 60 cm")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+pick <- c(5, 10, 20, 50, 100)
+D <- t(vapply(s[pick], `[[`, numeric(3), "soc_top_vs_ref"))
+K <- 100 * (S[3, pick] / S[1, pick] - 1)
+Z <- vapply(pick, function(t) { C <- soc(cf$sim$history[[t]]); c(C[3, 1] - C[1, 1], C[3, 5] - C[1, 5]) }, numeric(2))
+tab(data.frame(pick, S[1, pick], S[2, pick], S[3, pick], D[, 2], D[, 3], Z[1, ], Z[2, ]), "Carbon at 0-30 cm, and the effects.", digits = c(0, 2, 2, 2, 1, 1, 1, 1),
+    names = c("Years", "Native (kg m⁻²)", "Pasture (kg m⁻²)", "Cropland (kg m⁻²)", "Pasture effect (%)", "Cropland effect (%)",
+              "Cropland, 0-5 cm (kg m⁻³)", "Cropland, 20-25 cm (kg m⁻³)"))
+```
+
+Paired sites in the temperate zone reach a new equilibrium 17 to 23 years after conversion to cropland, with 32 to 36 % less carbon (Poeplau et al. 2011). This soil has lost `r sprintf("%.0f", -D[3, 3])` % after 20 years and `r sprintf("%.0f", -D[5, 3])` % after 100. The pace is not a test, because the release rate of the aggregate carbon was chosen on those sites. The size is.
+
+# An example, with its gradient
+
+The whole chain is differentiable, the native past included. How much does the cropland loss depend on the slow decay rate $k_s$?
+
+```{r example}
+g <- pg_grid(1, 0.05)
+uses <- list(native = pg_land_use("native"),
+             crop = pg_land_use("cropland", export = 0, fertiliser = 0, nitrate = 0))
+effect <- function(raw) {
+  cf <- pg_counterfactual(pg_constrain(raw), g, age = 1000, land_use = uses, horizon = 50,
+                          processes = c("carbon", "bioturbation"), steps = 20, dt = 1,
+                          spinup = 50)
+  stock <- pg_stock(cf$sim)
+  (stock[2] / stock[1] - 1) * 100       # % of the native stock
+}
+raw <- pg_unconstrain(pg_params(I_tot = 0.4))
+raw$ks <- raw$ks$requires_grad_(TRUE)
+y <- effect(raw)
+y$backward()
+c(effect = as.numeric(y), d_effect_d_ln_ks = as.numeric(raw$ks$grad))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+fd <- function(h) {
+  up <- function(d) as.numeric(effect(pg_unconstrain(pg_params(I_tot = 0.4, ks = num(pg_params()$ks) * exp(d)))))
+  (up(h) - up(-h)) / (2 * h)
+}
+alone <- pg_counterfactual(p, g, age = 1e4, land_use = crop, horizon = 100, processes = proc, steps = 100, dt = 1, spinup = 200)
+twin <- pg_counterfactual(p, g, age = 300, land_use = list(a = pg_land_use("native"), b = pg_land_use("native")), horizon = 50, processes = proc,
+                          steps = 20, dt = 1, spinup = 50)
+long <- pg_simulate(p, g, years = 250, steps = 20, processes = proc)$state
+long <- pg_simulate(p, g, years = 100, dt = 1, state = long, processes = proc)
+tw <- soc(twin$sim$state)
+gain <- num(pg_stock(cf$sim)) - num(pg_stock(cf$native))
+flux <- num(cf$sim$input) - num(cf$sim$respired)
+full <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+drift <- vapply(c(0, 500), function(tau) summary(pg_counterfactual(pg_params(kb = 1e-4, I_tot = 0.4), g, age = 1e5, land_use = pg_land_use("native"),
+  horizon = 100, processes = full, steps = 50, dt = 1, spinup = tau))$bs_top_change, 0)
+checks("Two native futures of one soil differ by" = rel(tw[1, ], tw[2, ]),
+       "Native future against a run never interrupted" = rel(tw[1, ], soc(long$state)[1, ]),
+       "Cropland run alone against run in the batch" = rel(soc(alone$sim$state)[1, ], soc(cf$sim$state)[3, ]),
+       "Input less respiration against the change of stock (kg m⁻²)" = formatC(max(abs(gain - flux)), format = "e", digits = 1),
+       "Gradient against finite differences" = rel(as.numeric(raw$ks$grad), fd(1e-4)),
+       "Drift of base saturation, no spin-up and 500 yr (points)" = sprintf("%.3f, %.3f", drift[1], drift[2]))
+```
+
+The native future is the control. In this soil it hardly drifts with or without the spin-up, which is kept because it costs little.
+
+# Limits
+
+One change at one time: no rotation, fallow or return to forest. The effect is that of the model and its settings, not a causal estimate from paired sites.
+
+# Where next
+
+`summary.pg_counterfactual()` gives the changes against conversion and against native; `pg_land_use_draws()` adds the uncertainty of the settings; `vignette("land-use")` follows carbon, bases and pH.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("poeplau2011")
+```

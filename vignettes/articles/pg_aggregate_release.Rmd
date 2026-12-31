@@ -1,0 +1,139 @@
+---
+title: "pg_aggregate_release(): carbon the plough sets free"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Moves the carbon occluded in the aggregates of the ploughed layer from the slow to the fast pool, where it decays within years.
+
+```{r use, eval = FALSE}
+# the state, with Cf, Cs and Cp updated
+state <- pg_aggregate_release(state, p, grid, dt)
+```
+
+# The equations
+
+The occluded carbon $C_p$ is a part of the slow pool $C_s$. Let $s_i$ be the share of layer $i$ that lies above the plough depth. The plough empties $C_p$ at first order, exactly over the step:
+
+$$
+s_i = \min\!\left(1,\max\!\left(0,\frac{z_\mathrm{till}-z_{i-1}}{\Delta z}\right)\right),
+\qquad
+R_i = C_{p,i}\left(1-e^{-k_\mathrm{ag}\,s_i\,\Delta t}\right),
+$$
+
+$$
+C_p \leftarrow C_p - R,\qquad C_s \leftarrow C_s - R,\qquad C_f \leftarrow C_f + R .
+$$
+
+The total $C_f + C_s$ does not change. The loss comes afterwards, when `pg_carbon_step()` decays the fast pool.
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$z_\\mathrm{till}$ | depth of the ploughed layer | m |", v("z_till"), "(no tillage)"),
+  paste("$k_\\mathrm{ag}$ | release rate under the plough | yr⁻¹ |", v("k_ag")),
+  paste("$f_\\mathrm{ag}$ | occluded share of the slow carbon | 0 to 1 |", v("f_ag")),
+  "$C_f$, $C_s$, $C_p$ | fast, slow and occluded carbon | kg C m⁻³ | state",
+  "$R_i$ | carbon released in layer $i$ | kg C m⁻³ | computed")
+```
+
+# What it looks like
+
+A soil at steady state is ploughed to 22 cm. The input stays the same, so the only change is the release. The mixing by the plough itself is left out.
+
+```{r figure, echo = FALSE, fig.cap = "Occluded carbon by depth, and the ploughed layer through time."}
+g <- pg_grid(0.6, 0.05)
+z <- g$mid * 100
+p <- pg_params(z_till = 0.22)
+input <- pg_carbon_input_profile(p$lambda, g)
+Iz <- num(input) * num(p$I_tot)
+s0 <- pg_initial_state(g)
+for (i in 1:30) s0 <- pg_carbon_step(s0$Cf, s0$Cs, p, input, dt = 500)
+s0$Cp <- s0$Cs * num(p$f_ag)
+run <- function(p, years, dt = 1) {
+  s <- s0
+  out <- list(s)
+  for (i in seq_len(years / dt)) {
+    s <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = dt, Cp = s$Cp)
+    s <- pg_aggregate_release(s, p, g, dt)
+    out[[i + 1]] <- s
+  }
+  out
+}
+h <- run(p, 60)
+at <- c(0, 5, 20, 60)
+A <- do.call(rbind, lapply(at, function(y) data.frame(y = y, z = z, v = num(h[[y + 1]]$Cp)[1, ])))
+p1 <- ggplot(A, aes(v, z, colour = factor(y))) + geom_hline(yintercept = 22, linetype = 2, colour = SOFT) + geom_path() +
+  annotate("text", x = max(A$v), y = 23, label = "plough depth", hjust = 1, vjust = 1, colour = SOFT) + depth_axis(limits = c(60, 0)) +
+  scale_colour_manual(values = earth(4), name = "Years") +
+  labs(x = expression("Occluded carbon (kg C" ~ m^-3 * ")"), title = "The plough empties its layer", subtitle = "Occluded carbon by years of ploughing")
+top <- z < 20
+B <- do.call(rbind, lapply(seq_along(h), function(i) data.frame(t = i - 1, pool = c("Occluded", "All organic carbon"),
+  v = c(sum(num(h[[i]]$Cp)[1, top]) / sum(num(s0$Cp)[1, top]), sum(num(h[[i]]$Cf + h[[i]]$Cs)[1, top]) / sum(num(s0$Cf + s0$Cs)[1, top])) * 100)))
+p2 <- ggplot(B, aes(t, v, colour = pool)) + geom_line() + scale_colour_manual(values = CAT[2:1], guide = "none") +
+  annotate("text", x = c(59, 59), y = c(B$v[B$t == 60 & B$pool != "Occluded"] + 5, B$v[B$t == 60 & B$pool == "Occluded"] + 6), hjust = 1,
+           label = c("All organic carbon", "Occluded"), colour = CAT[2:1]) + scale_y_continuous(limits = c(0, 102)) +
+  labs(x = "Years of ploughing", y = "Share of the start (%)", title = "Most of the loss comes in 20 years", subtitle = "Carbon of the top 20 cm")
+p1 | p2
+```
+
+# In numbers
+
+How fast the release goes, $t_q = -\ln(1-q)/k_\mathrm{ag}$, and what the top 20 cm loses:
+
+```{r table, echo = FALSE}
+kk <- c(0.03, 0.06, num(d$k_ag), 0.24)
+loss <- vapply(kk, function(k) {
+  r <- run(pg_params(z_till = 0.22, k_ag = k), 60)
+  tot <- vapply(r[c(1, 21, 61)], function(s) sum(num(s$Cf + s$Cs)[1, top]), 0)
+  100 * (1 - tot[-1] / tot[1])
+}, c(0, 0))
+tab(data.frame(formatC(kk, format = "g"), log(2) / kk, log(10) / kk, t(loss)), "Release and loss, top 20 cm.", digits = 1, align = rep("r", 5),
+    names = c("$k_\\mathrm{ag}$ (yr⁻¹)", "Half released (yr)", "90 % released (yr)", "Carbon lost in 20 yr (%)", "Lost in 60 yr (%)"))
+```
+
+The default empties nine tenths in 19 years. It was chosen on the pace of temperate soils converted to cropland, which reach a new equilibrium 17 years after grassland and 23 years after forest (Poeplau et al. 2011). So that pace is not an independent test of the model.
+
+# Checked
+
+```{r check, echo = FALSE}
+a <- pg_aggregate_release(s0, p, g, 10)
+b <- pg_aggregate_release(pg_aggregate_release(s0, p, g, 4), p, g, 6)
+sh <- pmin(1, pmax(0, (0.22 - g$top) / g$dz))
+none <- pg_aggregate_release(s0, pg_params(z_till = 0), g, 10)
+checks("Occluded carbon left, against $C_p\\,e^{-k_\\mathrm{ag}s\\Delta t}$" = rel(num(a$Cp), num(s0$Cp) * exp(-num(p$k_ag) * sh * 10)),
+       "Total carbon of each layer before and after" = rel(num(a$Cf + a$Cs), num(s0$Cf + s0$Cs)),
+       "Steps of 4 and 6 years against one of 10" = rel(num(b$Cp), num(a$Cp)),
+       "Largest change without tillage (kg C m⁻³)" = formatC(max(abs(num(none$Cp) - num(s0$Cp))), format = "g"))
+```
+
+# Try it
+
+The layer from 20 to 25 cm is ploughed over two fifths of its thickness, so it loses less.
+
+```{r example}
+g <- pg_grid(0.4, 0.05)
+p <- pg_params(z_till = 0.22)
+s <- pg_initial_state(g)
+s$Cs <- s$Cs + 20                 # 20 kg C per m3 of slow carbon
+s$Cp <- s$Cs * as.numeric(p$f_ag) # of which this is occluded
+out <- pg_aggregate_release(s, p, g, dt = 5)
+rbind(before = as.numeric(s$Cp), after = round(as.numeric(out$Cp), 2))
+```
+
+With radiocarbon in the state, the released carbon takes along the ¹⁴C of the slow pool.
+
+# Where next
+
+`pg_tillage_operator()` mixes the ploughed layer and `pg_counterfactual()` puts input, plough and erosion together; see `vignette("land-use")`.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("poeplau2011")
+```

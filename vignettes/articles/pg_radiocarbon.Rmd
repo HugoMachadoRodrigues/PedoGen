@@ -1,0 +1,127 @@
+---
+title: "pg_radiocarbon(): the radiocarbon of each layer"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Reads the Δ¹⁴C of the organic carbon of each layer from a simulation: negative where the carbon is old, positive where it took up bomb carbon.
+
+```{r use, eval = FALSE}
+pg_radiocarbon(sim)   # a [profiles, layers] tensor, in per mil
+```
+
+# The equations
+
+Each pool $p$ carries its carbon $C_p$ and its radiocarbon $R_p = F_p\,C_p$, where $F$ is the ¹⁴C ratio to the standard (fraction modern). The layer is the sum of its pools:
+
+$$
+\Delta^{14}\mathrm{C} \;=\; 1000\left(\frac{\sum_p R_p}{\sum_p C_p} - 1\right)
+\;=\; 1000\left(\sum_p \frac{C_p}{C}\,F_p - 1\right).
+$$
+
+`pg_carbon_step()` moves $R_p$ with the carbon and lets it decay with the mean life $\tau_{14}$. A pool of decay rate $k$, fed by an atmosphere with $F = 1$, then reaches
+
+$$
+\frac{dR}{dt} = s - \left(k+\frac{1}{\tau_{14}}\right)R
+\quad\Rightarrow\quad
+F^{*} = \frac{k}{k+1/\tau_{14}}, \qquad t_{14} = -\tau_{14}\ln F .
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "$\\tau_{14}$ | mean life of ¹⁴C (half-life 5730 yr) | yr | 8267",
+  "$F$ | fraction modern, 1 in the air before 1850 | ratio | state",
+  "$t_{14}$ | radiocarbon age | yr | computed",
+  paste0("$k$ | decay rate: $k_f$, $k_s$, $k_\\mathrm{doc}$ | yr⁻¹ | ", v("kf"), ", ", v("ks"), ", ", v("k_doc")),
+  "$C_p$, $R_p$ | carbon of a pool, the same times $F$ | kg C m⁻³ | state")
+```
+
+The model has no isotopic fractionation, so its $F$ compares with measurements normalised for it, as reported by convention (Stuiver and Polach 1977).
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Left: one soil of 10 kyr with a deep pool. Right: a pool at steady state."}
+g <- pg_grid(1, 0.05)
+z <- g$mid * 100
+yr <- c(1850, 1965, 2000)
+p <- pg_params(f_doc = 0.04, B = 3)
+sim <- pg_simulate(p, g, years = 1e4, steps = 50, forcing = pg_forcing(year = yr, B = 3),
+                   processes = c("carbon", "bioturbation", "radiocarbon"))
+D <- num(pg_radiocarbon(sim))
+A <- data.frame(y = rep(yr, g$n), z = rep(z, each = 3), v = as.vector(D))
+p1 <- ggplot(A, aes(v, z, colour = factor(y))) + geom_vline(xintercept = 0, linetype = 2, colour = SOFT) + geom_path() +
+  depth_axis(limits = c(100, 0)) + scale_colour_manual(values = CAT, name = "Sampled in") +
+  labs(x = expression(Delta^14 * "C (per mil)"), title = "Bomb carbon lifts the topsoil first", subtitle = "The same soil sampled in three years")
+tau <- 8267
+mrt <- 10^seq(1, 5, 0.05)
+B <- data.frame(m = mrt, d = 1000 * ((1 / mrt) / (1 / mrt + 1 / tau) - 1))
+P <- data.frame(m = 1 / c(num(d$ks), num(d$k_doc)), l = c("slow pool", "deep pool"))
+P$d <- 1000 * ((1 / P$m) / (1 / P$m + 1 / tau) - 1)
+p2 <- ggplot(B, aes(m, d)) + geom_line(colour = CAT[1]) + geom_point(data = P, size = 2.5, colour = CAT[1]) +
+  geom_text(data = P, aes(label = l), hjust = 1.15, vjust = 1.3) +
+  scale_x_log10(labels = \(x) format(x, big.mark = " ", scientific = FALSE, trim = TRUE)) +
+  labs(x = "Mean residence time, 1/k (yr)", y = expression(Delta^14 * "C (per mil)"), title = "Slower pools are more depleted", subtitle = "Steady state under an air with F = 1")
+p1 | p2
+```
+
+# In numbers
+
+The radiocarbon age is younger than the residence time. $F$ is the mean of $e^{-a/\tau_{14}}$ over the ages $a$ of the carbon, and young carbon weighs most in that mean.
+
+```{r table, echo = FALSE}
+m <- c(100, 250, 1000, 3000, 10000, 30000)
+Fs <- (1 / m) / (1 / m + 1 / tau)
+tab(data.frame(m, round(Fs, 3), 1000 * (Fs - 1), -tau * log(Fs), -8033 * log(Fs)), "A pool at steady state, before the bomb.",
+    digits = c(0, 3, 0, 0, 0),
+    names = c("Residence time (yr)", "$F$", "$\\Delta^{14}\\mathrm{C}$ (‰)", "Age, $-8267\\ln F$ (yr)", "Conventional age, $-8033\\ln F$ (yr)"))
+```
+
+Laboratories report the conventional age, with the older Libby mean life of 8033 years (Stuiver and Polach 1977).
+
+# Checked
+
+```{r check, echo = FALSE}
+q <- pg_params()
+input <- pg_carbon_input_profile(q$lambda, g)
+s <- pg_initial_state(g)
+s$R <- list(Rf = s$Cf, Rs = s$Cs)
+for (i in 1:60) s <- pg_carbon_step(s$Cf, s$Cs, q, input, dt = 1000, R = s$R)
+F1 <- num(q$kf) / (num(q$kf) + 1 / tau)
+F2 <- F1 * num(q$ks) / (num(q$ks) + 1 / tau)
+w <- num(s$Cs) / num(s$Cf + s$Cs)
+state <- c(s[c("Cf", "Cs")], s$R)
+old <- list(Cf = s$Cf, Cs = s$Cs, Rf = s$Cf * exp(-5730 / tau), Rs = s$Cs * exp(-5730 / tau))
+checks("Slow pool, $F_f^{*}\\,k_s/(k_s+1/\\tau_{14})$" = rel(num(s$R$Rs) / num(s$Cs), F2),
+       "Layer, against the carbon-weighted mean of its pools" = rel(num(pg_radiocarbon(state)), 1000 * ((1 - w) * F1 + w * F2 - 1)),
+       "Carbon kept for one half-life, 5730 years (‰)" = sprintf("%.2f", num(pg_radiocarbon(old))[1, 1]))
+```
+
+The slow pool is fed by the fast one, so its carbon has already aged a little when it arrives: the two factors multiply.
+
+# Try it
+
+```{r example}
+g <- pg_grid(1, 0.1)
+p <- pg_params(f_doc = 0.04, k_doc = 0.002)
+sim <- pg_simulate(p, g, years = 1e4, steps = 50, forcing = pg_forcing(year = 2000),
+                   processes = c("carbon", "bioturbation", "radiocarbon"))
+round(as.numeric(pg_radiocarbon(sim)))
+```
+
+Without `year`, the air keeps $F = 1$ and no bomb carbon enters. A stock alone gives the ratio of input to decay rate; the radiocarbon gives the rate (Trumbore 2000).
+
+# Where next
+
+`pg_atm14c()` is the atmosphere behind the bomb carbon and `pg_obs_design()` takes measured Δ¹⁴C into a fit; see `vignette("carbon-bioturbation")`.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("stuiver1977", "trumbore2000")
+```

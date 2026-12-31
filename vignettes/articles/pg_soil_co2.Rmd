@@ -1,0 +1,144 @@
+---
+title: "pg_soil_co2(): the carbon dioxide of the soil air"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The CO₂ pressure in the middle of each layer, where the CO₂ made by roots and microbes diffuses out through the surface.
+
+```{r use, eval = FALSE}
+pg_soil_co2(respired, p, forcing, grid)   # a [profiles, layers] tensor, in atm
+# respired: respiration of the microbes, [profiles, layers], in kg C/m3/yr
+```
+
+# The equations
+
+At steady state, diffusion carries away what each depth produces. The surface is open to the air and the base is closed:
+
+$$
+-D\,\frac{d^2 C}{dz^2} = \Pi(z), \qquad C(0) = C_\mathrm{atm}, \qquad \left.\frac{dC}{dz}\right|_{H} = 0,
+\qquad
+\Pi(z) = \frac{R_h(z) + f_\mathrm{root}\,I(z)}{0.012011}.
+$$
+
+Integrating twice gives the pressure, with $n_\mathrm{air} = P_0/(RT)$ the moles of air in a cubic metre:
+
+$$
+p(z) = p_\mathrm{atm} + \frac{1}{n_\mathrm{air} D}\int_0^z\!\!\int_{z'}^{H} \Pi(z'')\,dz''\,dz' .
+$$
+
+The function computes both integrals exactly for a production that is constant within each layer. At the base they reduce to the total production $\Pi_T$ times its mean depth $\bar z$:
+
+$$
+p(H) - p_\mathrm{atm} = \frac{\Pi_T\,\bar z}{n_\mathrm{air}\,D}.
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "$R_h$ | respiration of the microbes | kg C m⁻³ yr⁻¹ | argument `respired`",
+  "$I$ | carbon input at depth $z$ | kg C m⁻³ yr⁻¹ | from `I_tot`, `lambda`",
+  paste("$f_\\mathrm{root}$ | respiration of the roots, relative to $I$ | none |", v("f_root")),
+  paste("$D$ | diffusivity of CO₂ in the soil, `d_co2` | m² yr⁻¹ |", v("d_co2")),
+  "$p_\\mathrm{atm}$ | CO₂ of the atmosphere | atm | 0.00042",
+  "$P_0$ | air pressure | Pa | 101325")
+```
+
+# What it looks like
+
+For a production $\Pi_0 e^{-z/\lambda}$ the solution is known, and the circles show it:
+
+$$
+C(z) - C_\mathrm{atm} = \frac{\Pi_0\lambda}{D}\left[\lambda\left(1 - e^{-z/\lambda}\right) - z\,e^{-H/\lambda}\right].
+$$
+
+```{r model, echo = FALSE}
+I <- num(d$I_tot)
+n_air <- function(temp) 101325 / (8.314462618 * (temp + 273.15))
+# microbes respire the whole carbon input, distributed like it: a carbon stock at steady state
+co2 <- function(grid, D = num(d$d_co2), lambda = 0.15, input = I, temp = 10) {
+  B <- max(length(D), length(lambda), length(input))
+  p <- pg_params(d_co2 = D, lambda = lambda, I_tot = input, B = B)
+  num(pg_soil_co2(pg_carbon_input_profile(p$lambda, grid) * p$I_tot$unsqueeze(2), p, pg_forcing(temp = temp, B = B), grid))
+}
+exact <- function(z, H, D = num(d$d_co2), lambda = 0.15, input = I, temp = 10) {
+  P0 <- 2 * input / 0.012011 / (lambda * (1 - exp(-H / lambda)))
+  4.2e-4 + P0 * lambda / D * (lambda * (1 - exp(-z / lambda)) - z * exp(-H / lambda)) / n_air(temp)
+}
+```
+
+```{r figure, echo = FALSE, fig.cap = "Slow diffusion and deep production both raise the CO₂ of the subsoil."}
+g <- pg_grid(1.5, 0.05)
+Ds <- c(10, 30, 90)
+A <- data.frame(D = rep(Ds, g$n), z = rep(g$mid * 100, each = 3), p = as.vector(co2(g, Ds)) * 100)
+E <- expand.grid(D = Ds, z = seq(0, 150, 15))
+E$p <- mapply(function(z, D) exact(z / 100, 1.5, D), E$z, E$D) * 100
+p1 <- ggplot(A, aes(p, z, colour = factor(D))) + geom_path() + geom_point(data = E, shape = 21, fill = "white", size = 2) + depth_axis() +
+  scale_colour_manual(values = rev(earth(3)), name = "D (m²/yr)") + coord_cartesian(xlim = c(0, NA)) +
+  labs(x = expression(CO[2] ~ "(% of the soil air)"), title = "A tight soil keeps its CO₂", subtitle = "Lines: function; circles: exact solution")
+input <- seq(0, 0.8, 0.05)
+lam <- c(0.1, 0.2, 0.4)
+base <- sapply(lam, function(l) co2(g, lambda = l, input = pmax(input, 1e-9))[, g$n]) * 100
+B <- data.frame(input = 2 * rep(input, 3), lam = rep(lam, each = length(input)) * 100, p = as.vector(base))
+p2 <- ggplot(B, aes(input, p, colour = factor(lam))) + geom_line() + scale_colour_manual(values = earth(3), name = "Production depth (cm)") +
+  labs(x = expression("Respiration (kg C " * m^-2 ~ yr^-1 * ")"), y = expression(CO[2] ~ "at 150 cm (%)"), title = "Deep roots enrich the subsoil", subtitle = "Pressure at the base of the profile")
+p1 | p2
+```
+
+The model of diffusion with production is the one Cerling (1984) used for soil CO₂.
+
+# In numbers
+
+```{r table, echo = FALSE}
+at <- c(5, 10, 25, 50, 100)
+g2 <- pg_grid(1.5, 0.01)
+M <- co2(g2, Ds)
+tab(data.frame(at, t(sapply(at, function(z) apply(M, 1, function(y) approx(g2$mid * 100, y, z)$y))) * 100), "CO₂ in the soil air (%), at 10 °C.", digits = 2,
+    names = c("Depth (cm)", paste("$D$ =", Ds, "m² yr⁻¹")))
+```
+
+The carbon input is the default, `r I` kg C m⁻² yr⁻¹, and the microbes respire all of it. The diffusivity is constant with depth and does not follow the water content, so seasonal peaks are not represented.
+
+# Try it
+
+```{r example}
+g <- pg_grid(1, 0.2)
+p <- pg_params()
+microbes <- pg_carbon_input_profile(p$lambda, g) * p$I_tot   # kg C/m3/yr
+data.frame(depth_cm = g$mid * 100,
+           co2_atm = as.numeric(pg_soil_co2(microbes, p, pg_forcing(temp = 10), g)))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+dz <- c(0.1, 0.05, 0.025, 0.0125)
+err <- vapply(dz, function(h) {
+  k <- pg_grid(1.5, h)
+  max(abs(co2(k)[1, ] - exact(k$mid, 1.5)))
+}, 0)
+k <- pg_grid(1.5, 0.0125)
+w <- num(pg_carbon_input_profile(d$lambda, k))[1, ] * 0.0125
+half <- k$mid; last <- co2(k)[1, k$n]
+flux <- 2 * I / 0.012011
+tail1 <- flux * w[k$n] / 0.0125 * 0.0125^2 / 8 / (num(d$d_co2) * n_air(10))   # from the middle of the last layer to the base
+checks("Largest error, layers of 1.25 cm (atm)" = formatC(err[4], format = "e", digits = 1),
+       "Order of convergence in the layer thickness" = sprintf("%.2f", coef(lm(log(err) ~ log(dz)))[2]),
+       "Rise at the base against total production times mean depth" = rel(last + tail1 - 4.2e-4, flux * sum(w * k$mid) / (num(d$d_co2) * n_air(10))),
+       "No respiration gives the atmosphere (atm)" = formatC(num(pg_soil_co2(pg_carbon_input_profile(d$lambda, k) * 0, pg_params(f_root = 0), pg_forcing(), k))[1, k$n], format = "g"))
+```
+
+# Where next
+
+`pg_calcite_solubility()` turns this pressure into the calcite that the water can carry. `vignette("bases-ph")` shows both at work in a calcareous soil.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("cerling1984")
+```
