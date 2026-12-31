@@ -253,7 +253,7 @@ lines <- c(
   if (!is.null(range_md)) c(
     "## Published settings and their ranges",
     "",
-    "The cropland preset takes the central value of each setting; the range is what the sources allow (`pg_land_use_ranges()`). Pasture: carbon input 0.8 (0.6-1.0; grazing lowers total plant biomass by 21 %, Cao et al. 2023), percolation as cropland, no tillage, no harvest export, fauna and decay as native.",
+    "The cropland preset takes the central value of each setting; the range is what the sources allow (`pg_land_use_ranges()`). Pasture: carbon input 0.8 (0.6-1.0; heavy grazing lowers total plant biomass by 24 %, Cao et al. 2024), percolation as cropland, no tillage, no harvest export, fauna and decay as native.",
     "",
     md_table(set_md),
     "",

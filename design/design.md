@@ -3263,8 +3263,8 @@ available water, up to 1.8-2.0 times that under forest (Zhang et al.
 2001; Farley et al. 2005). Tillage: mouldboard ploughing 20-30 cm. Export:
 Ca + Mg + K of harvested grain (Feedipedia compositions): maize at 10 t
 ha-1 0.19 (0.15-0.26) molc m-2 yr-1, wheat at 6 t ha-1 0.13, 0.07 with the
-potassium returned as fertiliser. Pasture: grazing lowers total plant
-biomass by 21 % (Cao et al. 2023); the animals return most of the bases
+potassium returned as fertiliser. Pasture: heavy grazing lowers total plant
+biomass by 24 % (Cao et al. 2024); the animals return most of the bases
 they eat. Since 2026-12-16, fertiliser, nitrate and erosion: the potassium
 fertiliser that replaces the K of the grain, 0.12 molc m-2 yr-1 (the 0.19
 of maize less its 0.07 of Ca + Mg); the nitrate leached from fertilised

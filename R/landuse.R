@@ -39,7 +39,7 @@
     "Potassium fertiliser replacing the K of the grain: 0.12 (maize 10 t ha-1: 0.19 of Ca + Mg + K less 0.07 of Ca + Mg; Feedipedia); 0 without it, 0.19 replacing all the bases exported",
     "Nitrate leached from fertilised fields: maize 57.4 kg N ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or acidity, at most the drainage times 15.2 mg N L-1 (Tan et al. 2002)",
     "Level fields 0; conventionally tilled fields erode at a median 1.54 mm yr-1 (448 measurements), conservation agriculture 0.082, native vegetation 0.013 (Montgomery 2007)",
-    "Grazing lowers total plant biomass by 21 % (aboveground 39 %, belowground 15 %; Cao et al. 2023)",
+    "Heavy grazing lowers total plant biomass by 24 % and roots by 19 % (Cao et al. 2024)",
     "No published multiplier",
     "No tillage",
     "Earthworms at least as abundant as on undisturbed land (Betancur-Corredor et al. 2024; sign only)",
