@@ -130,7 +130,8 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   (`pg_atm14c()`: Graven et al. 2017 to 2015, the projection of Sierra
   2018 to 2025) is added year by year up to the year of sampling
   (`pg_forcing(year = )`), with the rates, inputs and carbon of the final
-  state and no transport over these decades. Delta-14C of a layer is
+  state, mixed by bioturbation in each of these years when that process
+  is on. Delta-14C of a layer is
   `1000 (R / C - 1)`, and of a horizon the carbon-weighted mean (`d14c`
   in `pg_obs_design()`). Its errors are on the log of the fraction modern,
   which is minus the radiocarbon age over 8267 yr. A pool fed by a modern
@@ -320,7 +321,7 @@ yr-1), SOC (kg m-3) in two layers, by age and number of steps:
 
 The regional fits (`steps` = 40, steps of 250 yr at 10 kyr and of 75 kyr
 at 3 Myr) carried this error, which their parameters partly absorbed. The
-bomb radiocarbon, added in yearly steps without mixing (section 4.1), then
+bomb radiocarbon, added in yearly steps without mixing at the time, then
 met a topsoil with too little carbon and gave a few profiles older than
 200 kyr a Delta-14C the atmosphere never had.
 

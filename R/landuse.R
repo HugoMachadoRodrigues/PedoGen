@@ -106,6 +106,7 @@ pg_land_use_ranges <- function(use = c("cropland", "pasture")) {
 pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NULL, ...) {
   use <- match.arg(use)
   if (!is.numeric(n) || length(n) != 1L || n < 1) stop("`n` must be a positive number.", call. = FALSE)
+  if ("name" %in% names(list(...))) stop("The draws are named by `use` and a number; `name` cannot be set.", call. = FALSE)
   n <- as.integer(n)
   if (!is.null(seed)) {
     old <- random_state()

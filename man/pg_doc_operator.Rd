@@ -19,17 +19,17 @@ Dissolved carbon produced in a layer (at its midpoint) moves down and is
 sorbed as it goes: the share left after a distance \code{x} is
 \code{exp(-x / lambda_doc)}. Element \verb{[b, i, j]} is the share of what layer \code{j}
 produces that is sorbed in layer \code{i} (\code{i >= j}), integrated exactly over
-the layer; the last column of the result (\code{i = N + 1}) is the share that
-passes the base of the column. Applied to a production in kg C m-3, the
-first \code{N} rows give kg C m-3 sorbed, the last kg C m-2 lost, once
-multiplied by \code{dz} (see \code{\link[=pg_carbon_step]{pg_carbon_step()}}).
+the layer; the last row (\code{i = N + 1}) is the share that passes the base of
+the column, times \code{dz}. Applied to a production in kg C m-3, the first \code{N}
+rows give kg C m-3 sorbed and the last kg C m-2 lost (see
+\code{\link[=pg_carbon_step]{pg_carbon_step()}}).
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 g <- pg_grid(1, 0.1)
 M <- pg_doc_operator(torch::torch_tensor(0.3, dtype = torch::torch_float64()), g)
 # each source layer: sorbed below plus leached out sum to one
-as.numeric(M[1, , 1]$sum())
+as.numeric(M[1, 1:10, 1]$sum() + M[1, 11, 1] / 0.1)
 \dontshow{\}) # examplesIf}
 }
 \seealso{

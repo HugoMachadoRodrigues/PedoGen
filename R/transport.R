@@ -115,6 +115,9 @@ pg_tillage_operator <- function(z_till, grid) {
 #' pg_erosion_apply(op, x, parent = torch::torch_zeros(1, dtype = torch::torch_float64()))$x
 pg_erosion_operator <- function(e_rate, grid, dt) {
   f <- e_rate$unsqueeze(2) * dt / grid$dz # [B, 1] (or [B, 1] from a [B, 1] dt)
+  if (isTRUE(as.numeric(torch::as_array(f$min()$detach()$cpu())) < 0)) {
+    stop("The erosion rate `e_rate` must not be negative.", call. = FALSE)
+  }
   f_max <- as.numeric(torch::as_array(f$max()$detach()$cpu()))
   n_sub <- max(1L, as.integer(ceiling(f_max / 0.5)))
   list(f = f / n_sub, n_sub = n_sub, dz = grid$dz)

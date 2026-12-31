@@ -39,7 +39,8 @@ pg_weathering_rate <- function(p, forcing, grid) {
 #' @param p A `pg_params` list.
 #' @param dt Time step (yr).
 #' @return A list with the new `P`, `Cl`, and `dissolved`, the mass lost in
-#'   solution during the step, `[B, N]` (kg m-3).
+#'   solution during the step, and `weathered`, the mass of primary minerals
+#'   weathered, `[B, N]` (kg m-3).
 #' @seealso The article with its equations, figures and checks:
 #'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_weathering_step.html>
 #' @export

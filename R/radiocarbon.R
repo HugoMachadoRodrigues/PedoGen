@@ -46,7 +46,7 @@ radiocarbon_pools <- function(R, I14, kf, ks, h, dt, p, doc = NULL, m = NULL, op
 #' the projection of Sierra (2018) from 2020 to 2025 (the tropics as the
 #' mean of the two hemispheres), linear in between; 0 before 1850 (the
 #' pre-industrial atmosphere, taken as the standard) and the 2025 value
-#' after. The bomb peak of the 1960s doubled the 14C of the air; the
+#' after. The bomb peak of the 1960s nearly doubled the 14C of the air; the
 #' burning of fossil carbon diluted it before and after.
 #'
 #' @param year Calendar years (AD, decimal).

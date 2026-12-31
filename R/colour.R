@@ -19,7 +19,7 @@
 #' 10R. Without iron oxides and organic matter the matrix is grey
 #' (`c_grey`, a gleyed matrix); with abundant organic matter the chroma tends
 #' to `c_dark` and the value to `v_dark`. The parameters are calibrated on
-#' measured horizons (`dev/v2_colour.R`, `design/design.md`, section
+#' measured horizons (`dev/v2_run.R`, `design/design.md`, section
 #' 4.10.1). With redox (process `"redox"`), the colour of the matrix uses the
 #' oxides of the matrix (`Fo - Fm`), not those in redox concentrations.
 #'
@@ -28,7 +28,7 @@
 #' @param params A [pg_params()] list; taken from the simulation when `state`
 #'   is a `pg_sim`.
 #' @param hematite Share of the iron oxides that is hematite, length `B`
-#'   (see `pg_hematite_fraction()`); taken from the simulation (with the
+#'   (it grows with the temperature and the age); taken from the simulation (with the
 #'   soil age) when `state` is a `pg_sim`, else 0.
 #' @param rho Fine-earth density used for percentages (kg m-3).
 #' @return A list of two `[B, N]` tensors, `value` and `chroma`.

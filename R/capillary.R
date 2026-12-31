@@ -80,8 +80,9 @@ pg_capillary_input <- function(p, forcing, grid, dt) {
 #' @export
 pg_drainage_water_table <- function(class) {
   depth <- c(6, 5, 4, 1.5, 1, 0.5, 0.2)
-  class <- as.integer(class)
-  if (any(!is.na(class) & (class < 1L | class > 7L))) {
+  if (is.factor(class)) class <- as.character(class)
+  class <- as.numeric(class)
+  if (any(!is.na(class) & !(class %in% 1:7))) {
     stop("`class` must be a drainage class from 1 to 7.", call. = FALSE)
   }
   depth[class]

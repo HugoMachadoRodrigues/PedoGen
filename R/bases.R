@@ -1,7 +1,7 @@
 #' Cation exchange capacity of simulated layers
 #'
 #' `CEC = 0.01 (a_clay Cl + a_om C)`, with clay `Cl` and organic carbon `C`
-#' (fast plus slow pool) in kg m-3, and the exchange capacity per kg of
+#' (all the pools) in kg m-3, and the exchange capacity per kg of
 #' clay (`a_clay`) and of organic carbon (`a_om`) in cmolc kg-1. With
 #' kaolinisation, the kaolinite part of the clay (`Kc`) counts at `a_kaol`,
 #' and with gibbsite (`Gb`) at `a_gib`:

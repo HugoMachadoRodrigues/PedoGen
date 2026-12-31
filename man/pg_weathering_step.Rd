@@ -17,7 +17,8 @@ pg_weathering_step(P, Cl, rate, p, dt)
 }
 \value{
 A list with the new \code{P}, \code{Cl}, and \code{dissolved}, the mass lost in
-solution during the step, \verb{[B, N]} (kg m-3).
+solution during the step, and \code{weathered}, the mass of primary minerals
+weathered, \verb{[B, N]} (kg m-3).
 }
 \description{
 Primary minerals decay exactly over the step; a fraction \code{y} of the
