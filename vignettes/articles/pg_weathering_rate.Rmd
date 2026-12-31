@@ -1,0 +1,100 @@
+---
+title: "pg_weathering_rate(): how fast minerals weather"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The first-order rate at which primary minerals weather in each layer, from the temperature and the depth.
+
+```{r use, eval = FALSE}
+pg_weathering_rate(p, forcing, grid)   # a [profiles, layers] tensor, in 1/yr
+```
+
+# The equation
+
+$$
+k(z, T) \;=\; k_w \;\underbrace{\exp\!\left[-\frac{E_a}{R}\left(\frac{1}{T}-\frac{1}{T_\mathrm{ref}}\right)\right]}_{\text{Arrhenius}}\;\underbrace{\exp\!\left(-\frac{z}{z_w}\right)}_{\text{depth}},
+\qquad T_\mathrm{ref} = 283.15\ \mathrm{K}.
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$k_w$ | rate at the surface at 10 °C | yr⁻¹ |", v("kw")),
+  paste("$E_a$ | apparent activation energy | kJ mol⁻¹ |", v("Ea")),
+  paste("$z_w$ | depth over which the rate falls to 1/e | m |", v("zw")),
+  "$R$ | gas constant | kJ mol⁻¹ K⁻¹ | 0.008314",
+  "$T$ | mean annual temperature | K | from `forcing`")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "The rate doubles every 8 °C or so and fades with depth."}
+g <- pg_grid(2, 0.05)
+temps <- c(5, 10, 15, 20, 25)
+k <- num(pg_weathering_rate(pg_params(B = 5), pg_forcing(temp = temps, B = 5), g))
+A <- data.frame(temp = rep(temps, g$n), z = rep(g$mid * 100, each = 5), k = as.vector(k) * 1e5)
+p1 <- ggplot(A, aes(k, z, colour = factor(temp))) + geom_path() + depth_axis() + scale_colour_manual(values = earth(5), name = "°C") +
+  labs(x = expression("Rate (" * 10^-5 ~ yr^-1 * ")"), title = "Warm soils weather faster", subtitle = "Rate by depth at five mean temperatures")
+t2 <- seq(0, 30, 0.5)
+K <- num(pg_weathering_rate(pg_params(B = length(t2)), pg_forcing(temp = t2, B = length(t2)), g))[, 1]
+Ea <- num(d$Ea)
+R <- 8.314462618e-3
+B <- data.frame(x = 1 / (R * (t2 + 273.15)), y = log(K))
+fit <- lm(y ~ x, B)
+p2 <- ggplot(B, aes(x, y)) + geom_line(colour = CAT[1]) +
+  annotate("text", x = min(B$x), y = min(B$y), hjust = 0, vjust = 0, size = 3.5, label = sprintf("slope = -Ea = %.1f kJ/mol", coef(fit)[2])) +
+  labs(x = "1 / RT (mol/kJ)", y = "ln k", title = "A straight line, as Arrhenius says", subtitle = "Surface layer, 0 to 30 °C")
+p1 | p2
+```
+
+# In numbers
+
+How long half of the minerals last, $t_{1/2} = \ln 2 / k$:
+
+```{r table, echo = FALSE}
+at <- c(0, 50, 100, 200)
+h <- outer(temps, at, function(t, z) log(2) / (num(d$kw) * exp(-Ea / R * (1 / (t + 273.15) - 1 / 283.15)) * exp(-z / 100 / num(d$zw)))) / 1000
+tab(data.frame(temps, h), "Half-life of the primary minerals (kyr).", digits = 0,
+    names = c("Temperature (°C)", "Surface", "50 cm", "100 cm", "200 cm"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+exact <- outer(temps, g$mid, function(t, z) num(d$kw) * exp(-Ea / R * (1 / (t + 273.15) - 1 / 283.15)) * exp(-z / num(d$zw)))
+checks("Largest relative difference from the equation" = rel(k, exact),
+       "Activation energy read back from the line (kJ mol⁻¹)" = sprintf("%.3f, given %.3f", -coef(fit)[2], Ea))
+```
+
+# Its gradient
+
+Backpropagation gives how a small change of each parameter moves the rate. For $k_w$ the answer is exactly one:
+
+$$
+\frac{\partial \ln k}{\partial \ln k_w} = 1, \qquad \frac{\partial \ln k}{\partial \ln E_a} = -\frac{E_a}{R}\left(\frac{1}{T}-\frac{1}{T_\mathrm{ref}}\right), \qquad \frac{\partial \ln k}{\partial \ln z_w} = \frac{z}{z_w}.
+$$
+
+```{r gradient}
+raw <- pg_unconstrain(pg_params())
+for (n in c("kw", "Ea", "zw")) raw[[n]]$requires_grad_(TRUE)
+r <- pg_weathering_rate(pg_constrain(raw), pg_forcing(temp = 20), g)[1, 10]$log()
+r$backward()
+# d ln k / d ln parameter
+sapply(raw[c("kw", "Ea", "zw")], function(x) as.numeric(x$grad))
+```
+
+# Where next
+
+`pg_weathering_step()` applies the rate over a time step; `vignette("weathering-clay")` puts it in a whole soil; `pg_param_sources()` says where each default comes from.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("white1995", "white1999")
+```

@@ -310,7 +310,7 @@ independent and can go in parallel.
 5. **Science tests** (`sci_*.R`, a few minutes to an hour each): each tests
    one open limit and writes `dev/output/sci_<name>.rds`; `design/design.md`
    reports what each found.
-6. **Package:** `coverage.R` (coverage and README badge), `readme_figure.R`,
+6. **Package:** `coverage.R` (coverage and README badge), `readme_figures.R`,
    `benchmark_m1.R`, `m3_identifiability.R`.
 
 ## Settings through the environment

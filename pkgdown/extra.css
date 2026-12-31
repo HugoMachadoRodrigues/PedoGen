@@ -1,2 +1,18 @@
 /* Dark theme: plain code blocks keep the light theme's dark teal text; use the body colour instead */
 [data-bs-theme="dark"] pre code { color: var(--bs-body-color); }
+
+/* Tables of the articles: a rule above and below, figures that line up */
+table.pedo { margin: 1.2rem 0 1.8rem; font-size: .94rem; font-variant-numeric: tabular-nums; }
+table.pedo caption { caption-side: top; font-weight: 600; color: inherit; padding: 0 0 .4rem; }
+table.pedo th { border-top: 2px solid #8A4A1C; border-bottom: 1px solid #B8752C; font-weight: 600; }
+table.pedo td, table.pedo th { padding: .4rem .9rem; border-left: 0; border-right: 0; }
+table.pedo td { border-bottom: 1px solid rgba(138, 74, 28, .15); }
+table.pedo tbody tr:last-child td { border-bottom: 2px solid #8A4A1C; }
+table.pedo tbody tr:hover { background: rgba(208, 160, 80, .10); }
+
+/* Figures: a card, so that they read on the dark theme too; short captions */
+.figure img, figure img { border-radius: 8px; box-shadow: 0 1px 6px rgba(43, 29, 20, .14); background: #fff; }
+p.caption, figcaption { font-size: .92rem; color: var(--bs-secondary-color); margin-top: .5rem; }
+
+/* The version beside the name, legible on the brown bar */
+.navbar .nav-text, .navbar small { color: rgba(255, 255, 255, .8) !important; }

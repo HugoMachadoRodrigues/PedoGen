@@ -21,7 +21,9 @@ Roxygen: list(markdown = TRUE)
 Suggests: 
     aqp,
     data.table,
+    ggplot2,
     knitr,
+    patchwork,
     rmarkdown,
     soilKey (>= 0.9.310),
     testthat (>= 3.0.0)
@@ -36,3 +38,4 @@ BugReports: https://github.com/HugoMachadoRodrigues/PedoGen/issues
 Depends: 
     R (>= 3.5)
 LazyData: true
+Config/Needs/website: munsellinterpol, pkgdown, ragg, systemfonts

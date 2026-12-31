@@ -7,29 +7,49 @@
 [![coverage](https://img.shields.io/badge/coverage-95.7%25-brightgreen)](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/dev/coverage.R)
 <!-- badges: end -->
 
-**Differentiable models of soil formation in R.**
+**Differentiable models of soil formation in R.** Simulate how a soil forms over thousands to millions of years, and learn the rates from measured profiles by gradient descent.
 
-PedoGen simulates how a soil profile forms, from fresh parent material
-through thousands to millions of years. Organic carbon builds up, primary
-minerals weather into clay, clay moves down into a textural B horizon,
-bases are leached and the profile acidifies, iron oxides redden it, and in
-dry climates calcite and sodium accumulate. The model is written in
-[torch](https://torch.mlverse.org/), so every simulated property is a
-differentiable function of the rates, the climate and the age. With it you
-can:
+[Get started](https://hugomachadorodrigues.github.io/PedoGen/articles/PedoGen.html) ·
+[Your own profiles](https://hugomachadorodrigues.github.io/PedoGen/articles/own-profiles.html) ·
+[All functions](https://hugomachadorodrigues.github.io/PedoGen/reference/index.html) ·
+[Design and evidence](https://github.com/HugoMachadoRodrigues/PedoGen/blob/main/design/design.md)
 
-- **simulate** batches of profiles, each with its own parameters, climate
-  and age, in one call;
-- **fit** process rates to measured profiles by gradient descent, with
-  chronosequences as the anchor of the time scale;
-- **learn** rates from soil-forming factors across sites (differentiable
-  parameter learning);
-- **classify** simulated profiles with the WRB, SiBCS and USDA keys of
-  [soilKey](https://github.com/HugoMachadoRodrigues/soilKey) and follow
-  their **taxonomic trajectory** through time;
-- ask **what if**: the same soil under cropland, pasture or liming.
+![Simulated soil from 500 years to one million: its colour, clay, base saturation and pH by depth and age.](man/figures/README-time.png)
 
-![Four profiles of a simulated chronosequence, 1 to 300 kyr old: organic carbon, clay, base saturation and pH.](man/figures/README-chronosequence.png)
+## The model
+
+Each property $x$ of the soil (carbon, clay, bases, iron and more) follows a balance in depth $z$ and time $t$:
+
+$$
+\frac{\partial x}{\partial t} = \underbrace{\frac{\partial}{\partial z}\left(D(z)\,\frac{\partial x}{\partial z}\right)}_{\text{mixing}} - \underbrace{\frac{\partial F_x}{\partial z}}_{\text{transport}} + \underbrace{S_x(x, \theta, T, q)}_{\text{gains and losses}}
+$$
+
+with rates $\theta$, temperature $T$ and percolation $q$. It is written in [torch](https://torch.mlverse.org/), so the derivative of any simulated property with respect to any rate, the climate or the age comes from backpropagation.
+
+## Learning from measured soils
+
+The rates that best explain the measured horizons $y$ minimise
+
+$$
+\mathcal{L}(u) = \sum_{h} \frac{\left(\ln y_{h} - \ln \hat y_{h}(u)\right)^2}{2\sigma^2} + \sum_k \frac{(u_k - u_{k,0})^2}{2\,\sigma_{\mathrm{prior}}^2}, \qquad u = \ln \theta .
+$$
+
+![Clay of a Ventura terrace before and after the fit, and the loss at each step.](man/figures/README-fit.png)
+
+Across many sites, the rates become a function of the soil-forming factors, $u = g(\text{climate, relief}; w)$, learned through the simulator (differentiable parameter learning, [Tsai et al. 2021](https://doi.org/10.1038/s41467-021-26107-z)).
+
+## Tested on soils left out
+
+![Predicted against measured clay and carbon, and the errors beside those of a random forest.](man/figures/README-test.png)
+
+Trained on 1678 pedons of California, Oregon and Washington and on dated chronosequences. The forest interpolates a little better between pedons; the process model carries clay to ages it has not seen.
+
+| It can | It cannot yet |
+|---|---|
+| Fit rates, ages and parent material to profiles | Tell which soils of a region are sodic |
+| Predict clay at ages outside the training | Tell rate from time without a dated soil |
+| Improve subsoil carbon with a topsoil sample | Place calcite well in dry climates |
+| Classify profiles in WRB, SiBCS and Soil Taxonomy | Match the clay of the oldest soils |
 
 ## Installation
 
@@ -64,7 +84,7 @@ proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "biot
 sim <- pg_simulate(pg_params(B = 4, kb = 1e-4, cb = 0.0562), g, years = ages, steps = 200,
                    forcing = pg_forcing(B = 4), processes = proc)
 
-plot(sim, vars = c("soc_pct", "clay_pct", "bs_pct", "ph_h2o"))   # the figure above
+plot(sim, vars = c("soc_pct", "clay_pct", "bs_pct", "ph_h2o"))
 pg_as_horizons(sim)                            # horizon table or SoilProfileCollection
 pg_textural_ratio(sim)                         # one value per profile
 ```
