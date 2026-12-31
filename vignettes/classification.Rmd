@@ -27,7 +27,9 @@ iv <- function(x) if (has_torch) x else "(not computed)"
 has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
   requireNamespace("patchwork", quietly = TRUE)
 if (has_torch) source("_style.R")
-has_soilkey <- has_torch && requireNamespace("soilKey", quietly = TRUE)
+# the keys before 0.9.496 give other classes, which the text does not describe
+has_soilkey <- has_torch && requireNamespace("soilKey", quietly = TRUE) &&
+  utils::packageVersion("soilKey") >= "0.9.496"
 knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
@@ -43,7 +45,9 @@ taxonomic trajectory: when did this soil become a Luvisol, an Alfisol, an
 Argissolo? Classification uses the keys of the
 [soilKey](https://github.com/HugoMachadoRodrigues/soilKey) package (Rodrigues 2026; WRB
 2022, SiBCS and USDA Soil Taxonomy), which is suggested, not required.
-`r if (!has_soilkey) "**soilKey is not installed, so the classification chunks below are not run.**"`
+The classes below are those of soilKey 0.9.496 or later; earlier versions, with other rules, give
+other classes for the same soil.
+`r if (!has_soilkey) "**soilKey 0.9.496 or later is not installed, so the classification chunks below are not run.**"`
 
 # From layers to horizons
 
