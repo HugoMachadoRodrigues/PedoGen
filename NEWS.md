@@ -1,10 +1,13 @@
-# PedoGen (development version)
+# PedoGen 0.3.0
 
-* New observation `weatherable`, the weatherable over the resistant grains of
-  the sand or silt, in `pg_obs_design()`, `pg_observe()`, `pg_fit()` and
-  `pg_fit_dpl()`: a witness of the weathering that does not depend on the
-  clay. Only the change within a profile is fitted, so that the parent
-  material does not have to be known.
+Third release. The carbon of a new profile can be predicted from its own
+topsoil sample, counts of the sand or silt grains enter the fits, and the
+documentation says what the simulated sodium cannot do. The new options are
+off by default: simulations, fits and predictions of 0.2.0 give the same
+results.
+
+## Carbon of a profile from its topsoil
+
 * New function `pg_topsoil_input()`: the carbon input of a new profile from
   its measured topsoil, for `fixed = list(I_tot = )` of `pg_predict_dpl()`. On
   KSSL pedons left out of the fits, a sampled topsoil takes the error of the
@@ -18,9 +21,33 @@
   of it, which a full clay did not take: on the same KSSL pedons the error
   below 30 cm goes on from 0.74 to 0.71. A land use changes the input and
   not the capacity.
-* The documentation now says what the simulated sodium cannot do: at new sites
-  it does not tell sodic soils from others under the same rain
-  (`pg_predict_dpl()`, `vignette("bases-ph")`).
+
+## Observations
+
+* New observation `weatherable`, the weatherable over the resistant grains of
+  the sand or silt, in `pg_obs_design()`, `pg_observe()`, `pg_fit()` and
+  `pg_fit_dpl()`: a witness of the weathering that does not depend on the
+  clay. Only the change within a profile is fitted, so that the parent
+  material does not have to be known.
+
+## Documentation
+
+* What the simulated sodium cannot do: at new sites it does not tell sodic
+  soils from others under the same rain (`pg_predict_dpl()`,
+  `vignette("bases-ph")`).
+* A soil with a topsoil sample, step by step, in `vignette("dpl")`.
+
+## What the tests on measured soils say
+
+The reference model of the regional fits is that of 0.2.0. These were tested
+and did not help; `design/design.md`, section 6.3, items 45 to 49, has each
+of them.
+
+* Carbon: inherited carbon that changes with depth or parent material, and
+  clay that fills more slowly or with the rain. The subsoil radiocarbon comes
+  from 32 sites, too few to tell one law from another.
+* Sodium: percolation and capillary rise that depend on the texture, and
+  irrigation. None tells a sodic soil from its neighbour.
 
 # PedoGen 0.2.0
 

@@ -243,7 +243,8 @@ pg_classify(fut, systems = c("usda", "wrb2022"), static = static, site = site)[,
 
 - Many sites with different climates: learn the rates from the
   soil-forming factors instead of fitting them site by site
-  (`pg_fit_dpl()`, `vignette("dpl")`).
+  (`pg_fit_dpl()`, `vignette("dpl")`). A topsoil sample of a new soil then
+  improves the prediction of its subsoil carbon (`pg_topsoil_input()`).
 - Which parameters your data can inform: `pg_sensitivity()` and
   `vignette("parameters-identifiability")`.
 - More processes (iron oxides and colour, calcite, sodium, clay minerals)
