@@ -275,6 +275,12 @@ independent and can go in parallel.
    - `sci_inherited_depth.R` (after `sci_deep_input.R pools` and
      `sci_told_forest.R default`): inherited carbon by depth, clay, parent
      material and buried horizon. `where`, `laws` and `known` (seconds each).
+   - `sci_clay_filling.R` (after `sci_deep_input.R pools`): a capacity of the
+     clay that opens with time. `where`; `run <fold>` in parallel (6 minutes);
+     `table`.
+   - `sci_subsoil_rain.R` (after `sci_deep_input.R pools`): the error of the
+     subsoil radiocarbon and the rain. `lead`; `run <fold>` in parallel (3
+     minutes); `table`.
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,
