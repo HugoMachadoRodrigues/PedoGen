@@ -34,6 +34,7 @@ test_that("autograd gradients match finite differences", {
 })
 
 test_that("rates can be recovered from a synthetic profile", {
+  skip_on_cran() # long
   g <- pg_grid(1, 0.05)
   truth <- pg_params(kf = 0.8, ks = 0.006, lambda = 0.2)
   obs <- pg_simulate(truth, g, years = 1000, dt = 10, processes = c("carbon", "bioturbation"))

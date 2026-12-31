@@ -104,12 +104,8 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
   if (!is.numeric(n) || length(n) != 1L || n < 1) stop("`n` must be a positive number.", call. = FALSE)
   n <- as.integer(n)
   if (!is.null(seed)) {
-    if (exists(".Random.seed", envir = globalenv())) {
-      old <- get(".Random.seed", envir = globalenv())
-      on.exit(assign(".Random.seed", old, envir = globalenv()), add = TRUE)
-    } else {
-      on.exit(rm(".Random.seed", envir = globalenv()), add = TRUE)
-    }
+    old <- random_state()
+    on.exit(restore_random_state(old), add = TRUE)
     set.seed(seed)
   }
   r <- pg_land_use_ranges(use)

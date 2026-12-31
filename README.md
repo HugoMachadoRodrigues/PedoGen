@@ -49,8 +49,7 @@ Or from GitHub, built from the source:
 remotes::install_github("HugoMachadoRodrigues/PedoGen", build_vignettes = TRUE)
 ```
 
-Classification needs soilKey (installed with PedoGen from r-universe, or
-`remotes::install_github("HugoMachadoRodrigues/soilKey")`); horizon tables
+Classification needs soilKey (`install.packages("soilKey")`); horizon tables
 become `SoilProfileCollection`s when [aqp](https://ncss-tech.github.io/aqp/)
 is installed.
 

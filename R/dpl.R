@@ -90,7 +90,8 @@
 #'   the global factor.
 #' @param clay_sd Prior standard deviation of the log initial clay of a
 #'   profile around the value given by the covariates (with `fit_clay`).
-#' @param seed Seed for the initial weights of a hidden layer.
+#' @param seed Seed for the initial weights of a hidden layer (the random
+#'   state is restored afterwards).
 #' @param fixed Parameters known for each profile, neither learned nor
 #'   shared: a named list of values on the physical scale, one value or one
 #'   per profile (e.g. the atmospheric deposition `bdep` from the rainfall
@@ -583,6 +584,8 @@ dpl_init <- function(start, learn, shared, p, hidden, climate, initial, seed) {
   net <- list(intercept = get(learn), shared = get(shared))
   if (climate) {
     if (hidden > 0) {
+      old <- random_state()
+      on.exit(restore_random_state(old), add = TRUE)
       set.seed(seed)
       net$W1 <- dpl_tensor(matrix(stats::rnorm(p * hidden, 0, 1 / sqrt(p)), p, hidden))
       net$b1 <- dpl_tensor(rep(0, hidden))

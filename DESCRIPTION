@@ -1,28 +1,31 @@
 Package: PedoGen
 Title: Differentiable Soil Formation Models
-Version: 0.3.0
+Version: 0.3.0.9000
 Authors@R: 
-    person("Hugo", "Rodrigues", , "rodrigues.machado.hugo@gmail.com", role = c("aut", "cre"),
+    person("Hugo", "Rodrigues", , "rodrigues.machado.hugo@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-8070-8126",
                        affiliation = "University of Florida, Range Cattle Research and Education Center"))
 Description: Process-based models of soil profile formation (pedogenesis)
-    written in torch so that every simulation is differentiable. Process
-    rates can be estimated from observed soil profiles by gradient
-    descent, and, following differentiable parameter learning, predicted
-    from soil-forming factors by neural networks.
+    written in 'torch' so that every simulation is differentiable. Carbon,
+    clay, bases, iron oxides, carbonates and sodium change with depth and
+    time. Process rates can be estimated from observed soil profiles by
+    gradient descent, and predicted from soil-forming factors by
+    differentiable parameter learning (Tsai et al. 2021)
+    <doi:10.1038/s41467-021-26107-z>. Simulated profiles can be classified
+    with the 'soilKey' package.
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
+Language: en-GB
 Roxygen: list(markdown = TRUE)
 Suggests: 
     aqp,
     data.table,
     knitr,
     rmarkdown,
-    soilKey,
+    soilKey (>= 0.9.310),
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
-Additional_repositories: https://hugomachadorodrigues.r-universe.dev
 Config/testthat/edition: 3
 Imports: 
     graphics,

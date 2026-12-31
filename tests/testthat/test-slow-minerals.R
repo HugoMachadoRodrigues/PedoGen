@@ -99,6 +99,7 @@ test_that("gradients of the slow minerals match finite differences", {
 })
 
 test_that("a regional fit holds the slow stock, or finds its rate on old soils", {
+  skip_on_cran() # long
   g <- pg_grid(1, 0.1)
   B <- 8
   ages <- rep(c(5e3, 5e4, 3e5, 1e6), 2)

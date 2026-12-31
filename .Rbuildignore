@@ -12,3 +12,5 @@
 ^CITATION\.cff$
 ^\.zenodo\.json$
 ^release$
+^cran-comments\.md$
+^CRAN-SUBMISSION$

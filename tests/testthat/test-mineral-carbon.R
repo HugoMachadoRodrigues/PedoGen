@@ -203,6 +203,7 @@ test_that("with n_min the carbon held by the clay follows the input", {
 })
 
 test_that("a land use changes the input and not the capacity of the clay", {
+  skip_on_cran() # long
   skip_if_no_torch()
   g <- pg_grid(1, 0.1)
   uses <- list(native = pg_land_use("native"), less = pg_land_use("native", input = 0.3))

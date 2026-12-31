@@ -1,6 +1,7 @@
 # Test coverage of the package (covr) and the badge of the README.
 # Usage (from the package root): Rscript dev/coverage.R
 # Prints the coverage by file and rewrites the coverage badge in README.md.
+Sys.setenv(NOT_CRAN = "true") # with the long tests
 cv <- covr::package_coverage(quiet = TRUE)
 print(cv)
 pct <- covr::percent_coverage(cv)

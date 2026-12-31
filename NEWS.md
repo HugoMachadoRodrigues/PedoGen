@@ -1,3 +1,11 @@
+# PedoGen (development version)
+
+* `pg_fit_dpl()` with a hidden layer leaves the random numbers of the session
+  as they were: it set a seed for its first weights and did not restore the
+  state. The fits are the same.
+* Prepared for CRAN: the long tests run on the continuous integration and not
+  there, and soilKey is taken from CRAN.
+
 # PedoGen 0.3.0
 
 Third release. The carbon of a new profile can be predicted from its own

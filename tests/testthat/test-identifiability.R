@@ -70,6 +70,7 @@ test_that("the symmetry direction is in the null space of the Jacobian", {
 })
 
 test_that("pg_fit recovers illuviation parameters when the age is known", {
+  skip_on_cran() # long
   g <- pg_grid(1.5, 0.05)
   truth <- pg_params(kd = 5e-4, phi = 4)
   sim <- pg_simulate(truth, g, years = 8000, steps = 40)

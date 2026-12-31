@@ -19,6 +19,7 @@ dpl_twin <- function(dev = c(0, 0, 0)) {
 }
 
 test_that("a linear dPL recovers a climate effect and predicts a site", {
+  skip_on_cran() # long
   d <- dpl_twin()
   m <- pg_fit_dpl(d$obs, d$g, age = d$ages, site = d$site, covariates = d$cov,
                   learn = "kw", shared = character(), fit_initial = character(),
@@ -35,6 +36,7 @@ test_that("a linear dPL recovers a climate effect and predicts a site", {
 })
 
 test_that("site deviations absorb what the covariates do not explain", {
+  skip_on_cran() # long
   # the middle site departs from the linear climate trend
   d <- dpl_twin(dev = c(0, 0.6, 0))
   args <- list(obs = d$obs, grid = d$g, age = d$ages, site = d$site, covariates = d$cov,
@@ -70,7 +72,10 @@ test_that("global physics shares rates and a hidden layer runs", {
   m0 <- do.call(pg_fit_dpl, c(args, list(climate = FALSE)))
   expect_length(unique(m0$estimates$kw), 1L)
   expect_null(m0$net$W)
+  set.seed(9)
+  state <- .Random.seed
   m1 <- do.call(pg_fit_dpl, c(args, list(hidden = 4L)))
+  expect_identical(.Random.seed, state) # the user's random numbers go on
   expect_equal(dim(m1$net$W1), c(1L, 4L))
   expect_true(all(is.finite(m1$loss)))
   expect_true(all(c("clay_factor", "primary") %in% names(m1$initial)))
@@ -96,6 +101,7 @@ test_that("the pooled chronofunction uses age and covariates", {
 })
 
 test_that("a dPL with latent ages moves the ages within their prior", {
+  skip_on_cran() # long
   d <- dpl_twin()
   # the prior ages are wrong by a factor of 3 for the oldest profiles
   prior <- d$ages * rep(c(1, 1, 3), 3)
@@ -128,6 +134,7 @@ test_that("a dPL with latent ages moves the ages within their prior", {
 })
 
 test_that("latent ages tied by group share one shift", {
+  skip_on_cran() # long
   d <- dpl_twin()
   old <- seq(3, d$B, 3)
   # the prior of the old group is wrong by a factor of 3, the young profiles
@@ -199,6 +206,7 @@ test_that("the initial clay of the profiles set to TRUE is estimated", {
 })
 
 test_that("pg_fit holds the ages of the profiles set to FALSE", {
+  skip_on_cran() # long
   g <- pg_grid(1, 0.1)
   truth <- pg_params(B = 3L, kw = 3e-4)
   ages <- c(2e3, 1e4, 5e4)
