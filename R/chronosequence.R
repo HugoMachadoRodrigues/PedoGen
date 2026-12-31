@@ -12,6 +12,8 @@
 #' @param temp,perc Climate of the new profiles (degC, m yr-1).
 #' @param vars Variables to predict.
 #' @return `obs` with columns `pred_<var>` added.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_fit.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -72,6 +74,8 @@ chronofunction_predict <- function(train, ages_train, test, age_test, var) {
 #'   `steps`, `iter`, ...).
 #' @return A data frame with one row per held-out profile and variable:
 #'   root mean squared log error of the model and of the chronofunction.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cv_chronosequence.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' \donttest{

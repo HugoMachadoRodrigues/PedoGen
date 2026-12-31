@@ -30,3 +30,7 @@ sim <- pg_simulate(pg_params(), g, years = 1e5, steps = 100, forcing = pg_forcin
 round(as.numeric(pg_exchangeable_al(sim)), 1)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_exchangeable_al.html}
+}

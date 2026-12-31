@@ -28,3 +28,7 @@ sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcin
 round(as.numeric(pg_base_saturation(sim)), 2)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_base_saturation.html}
+}

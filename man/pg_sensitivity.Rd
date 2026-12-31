@@ -74,3 +74,7 @@ Brun, R., Reichert, P., Kunsch, H. R. (2001). Practical
 identifiability analysis of large environmental simulation models.
 Water Resources Research 37, 1015-1030.
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_sensitivity.html}
+}

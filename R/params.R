@@ -204,6 +204,8 @@
 #'   `"SH"` (see [pg_atm14c()]), length 1 or `B`.
 #' @inheritParams pg_param_table
 #' @return A named list of tensors of class `pg_forcing`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_forcing.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)
@@ -281,6 +283,8 @@ pg_forcing <- function(temp = 15, perc = 0.3, B = 1L, prec = NULL, prec_cv = NUL
 #' @inheritParams pg_param_table
 #' @return A named list of `[B, N]` tensors: `Cf`, `Cs` (no carbon), `P`,
 #'   `Cl`, and `Cc` when `calcite` is positive.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_initial_state.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' s <- pg_initial_state(pg_grid(1, 0.1), clay = 80, primary = 400)
@@ -308,6 +312,8 @@ pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L, calcite = 
 #' @param dtype,device Torch dtype and device.
 #' @return `pg_param_table()`: a data frame. `pg_params()`: a named list of
 #'   tensors of class `pg_params`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_param_table.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_param_table()
@@ -315,6 +321,8 @@ pg_initial_state <- function(grid, clay = 100, primary = 300, B = 1L, calcite = 
 pg_param_table <- function() .pg_param_spec
 
 #' @rdname pg_param_table
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_params.html>
 #' @export
 pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu") {
   spec <- .pg_param_spec
@@ -342,6 +350,8 @@ pg_params <- function(..., B = 1L, dtype = torch::torch_float64(), device = "cpu
 #' @param params A `pg_params` list (physical scale).
 #' @param raw A named list of tensors on the unconstrained scale.
 #' @return A named list of tensors.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_unconstrain.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' p <- pg_params(kf = 0.4)
@@ -358,6 +368,8 @@ pg_unconstrain <- function(params) {
 }
 
 #' @rdname pg_unconstrain
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_constrain.html>
 #' @export
 pg_constrain <- function(raw) constrain_as(raw)
 

@@ -36,6 +36,8 @@
 #'
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_ph.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -77,6 +79,8 @@ pg_organic_share <- function(state, params) {
 #'
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor, molc m-3.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_exchangeable_al.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)

@@ -141,3 +141,7 @@ sim <- pg_simulate(pg_params(), g, years = 500, record_every = 100)
 sim
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_simulate.html}
+}

@@ -64,3 +64,7 @@ sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50)
 head(pg_as_horizons(sim, spc = FALSE))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_as_horizons.html}
+}

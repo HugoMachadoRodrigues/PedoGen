@@ -41,3 +41,30 @@ grid.text("Differentiable models of soil formation in R", 0.06, 0.63, just = "le
 grid.text("time", 0.90, 0.60, gp = gpar(fontfamily = "Pedo Sans", fontsize = 15, col = "#3A2417"))
 grid.segments(0.93, 0.60, 0.97, 0.60, arrow = arrow(length = unit(7, "pt"), type = "closed"), gp = gpar(col = "#3A2417", fill = "#3A2417", lwd = 2))
 invisible(dev.off())
+
+# The icons of the site: the hexagon without its name
+icon <- function(file, px, pad = 0, bg = "transparent") {
+  ragg::agg_png(file, width = px, height = px, background = bg, res = 72)
+  h <- 1 - 2 * pad
+  pushViewport(viewport(width = h * sqrt(3) / 2, height = h))
+  pushViewport(viewport(clip = hex(0.5)))
+  grid.rect(gp = gpar(fill = "#F6EBD6", col = NA))
+  strata()
+  popViewport()
+  grid.draw(editGrob(hex(0.48), gp = gpar(fill = NA, col = "#3A2417", lwd = px / 18, linejoin = "mitre")))
+  popViewport(1)
+  invisible(dev.off())
+}
+d <- "pkgdown/favicon/"
+icon(paste0(d, "favicon-96x96.png"), 96)
+icon(paste0(d, "apple-touch-icon.png"), 180, 0.08, "white")
+icon(paste0(d, "web-app-manifest-192x192.png"), 192, 0.12, "white")
+icon(paste0(d, "web-app-manifest-512x512.png"), 512, 0.12, "white")
+icon(tmp <- tempfile(fileext = ".png"), 48)
+magick::image_write(magick::image_read(tmp), paste0(d, "favicon.ico"), format = "ico")
+# the vector icon, from the same boundaries
+path <- function(y) paste0("M", paste(sprintf("%.1f,%.1f", c(x, 1, 0) * 346, 400 - c(y, 0, 0) * 400), collapse = "L"), "Z")
+hexagon <- "173,8 339,104 339,296 173,392 7,296 7,104"
+writeLines(c('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-27 0 400 400"><clipPath id="h"><polygon points="', hexagon, '"/></clipPath>',
+             '<g clip-path="url(#h)"><rect width="346" height="400" fill="#F6EBD6"/>', sprintf('<path fill="%s" d="%s"/>', fills, vapply(tops, path, "")),
+             '</g><polygon points="', hexagon, '" fill="none" stroke="#3A2417" stroke-width="15"/></svg>'), paste0(d, "favicon.svg"))

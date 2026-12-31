@@ -33,3 +33,7 @@ w <- pg_weathering_step(s$P, s$Cl, rate, p, dt = 1000)
 w$Cl[1, 1:3]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_weathering_step.html}
+}

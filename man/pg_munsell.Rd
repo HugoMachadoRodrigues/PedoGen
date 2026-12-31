@@ -51,3 +51,7 @@ col <- pg_munsell(sim)
 round(as.numeric(col$value[1, 1:4]), 2)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_munsell.html}
+}

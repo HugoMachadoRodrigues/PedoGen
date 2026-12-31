@@ -38,3 +38,7 @@ Turc, L. (1954). Le bilan d'eau des sols: relations entre
 les precipitations, l'evaporation et l'ecoulement. Annales
 Agronomiques 5, 491-596.
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_percolation.html}
+}

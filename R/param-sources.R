@@ -488,6 +488,8 @@ rm(.n, .i, .l)
 #'   `"order of magnitude"` and `"off"`.
 #' @return A data frame: `name`, `process`, `default`, `unit`, `basis`,
 #'   `source` and `valid_for`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_param_sources.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' s <- pg_param_sources()

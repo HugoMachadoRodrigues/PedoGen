@@ -72,6 +72,8 @@
 #' @param use `"cropland"`, `"pasture"` or both.
 #' @return A data frame: `use`, `setting`, `central`, `low`, `high`, `unit`
 #'   and `source`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_ranges.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_land_use_ranges("cropland")[, 1:6]
@@ -95,6 +97,8 @@ pg_land_use_ranges <- function(use = c("cropland", "pasture")) {
 #' @param seed Optional seed (the random state is restored afterwards).
 #' @param ... Settings to fix (passed to [pg_land_use()]), e.g. `lime`.
 #' @return A named list of `n` [pg_land_use()] objects (`<use>_1`, ...).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_draws.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' d <- pg_land_use_draws("cropland", 5, seed = 1)
@@ -161,6 +165,8 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
 #'   process `"erosion"`).
 #' @param name Label of the land use; defaults to `use`.
 #' @return A list of class `pg_land_use`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_land_use("cropland")
@@ -226,6 +232,8 @@ print.pg_land_use <- function(x, ...) {
 #'   conversion (its spin-up part); `sim`, the `pg_sim` after it, with `B * L` profiles (land
 #'   use by land use); `design`, a data frame giving the `profile` and `use`
 #'   of each; `age` and `horizon`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_counterfactual.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -359,6 +367,8 @@ print.pg_counterfactual <- function(x, ...) {
 #'   conversion), with bases `bs_top_change` and `ph_top_change`
 #'   (differences from conversion) and, with a reference, `soc_top_vs_ref` (%) and
 #'   `bs_top_vs_ref`, `ph_top_vs_ref` (differences).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/summary.pg_counterfactual.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)

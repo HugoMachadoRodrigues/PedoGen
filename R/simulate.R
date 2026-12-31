@@ -101,6 +101,8 @@
 #'   m-2) and `carbon_eroded` (kg C m-2) removed from the surface. `params`, `forcing` and `processes` keep the
 #'   parameters, forcing (with a catena, its routed percolation) and
 #'   processes.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_simulate.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -559,6 +561,8 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 #' @inheritParams pg_stock
 #' @return Tensor of length `B`: primary minerals (with the slow ones) plus
 #'   clay (kg m-2).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_mineral_mass.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -575,6 +579,8 @@ pg_mineral_mass <- function(x, grid = x$grid) {
 #' @param x A `pg_sim` object or a state list.
 #' @param grid Grid, needed when `x` is a state list.
 #' @return Tensor of length `B`: total SOC stock (kg C m-2).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_stock.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)

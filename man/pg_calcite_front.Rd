@@ -33,3 +33,7 @@ sim <- pg_simulate(pg_params(), g, years = 2000, steps = 20,
 pg_calcite_front(sim) # cm
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_calcite_front.html}
+}

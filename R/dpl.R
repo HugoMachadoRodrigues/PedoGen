@@ -109,6 +109,8 @@
 #' @references Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
 #'   calibration to parameter learning: harnessing the scaling effects of
 #'   big data in geoscientific modeling. Nature Communications 12, 5988.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit_dpl.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' # two sites with different temperature; learn ks from temperature
@@ -320,6 +322,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #'   profile (as Fe, kg m-3), as `initial$iron` in [pg_fit_dpl()]; `NULL`
 #'   for none.
 #' @return `obs` with columns `pred_<var>` added.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_dpl.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -390,6 +394,8 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
 #' @param iter Steps.
 #' @return The initial clay of each profile (kg m-3), for `initial_clay` of
 #'   [pg_predict_dpl()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_parent_clay.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -470,6 +476,8 @@ pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fi
 #' @param iter Steps.
 #' @return The carbon input of each profile (kg C m-2 yr-1), for
 #'   `fixed = list(I_tot = )` of [pg_predict_dpl()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_topsoil_input.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)

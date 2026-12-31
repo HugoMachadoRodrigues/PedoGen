@@ -46,3 +46,10 @@ x <- torch::torch_tensor(matrix(seq(20, 1), 1), dtype = torch::torch_float64())
 pg_erosion_apply(op, x, parent = torch::torch_zeros(1, dtype = torch::torch_float64()))$x
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_erosion_operator.html}
+
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_erosion_apply.html}
+}

@@ -79,3 +79,7 @@ deepest <- obs[obs$bottom == 100, ]
 pg_parent_clay(m, deepest, g, age = ages, covariates = cov, forcing = f)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_parent_clay.html}
+}

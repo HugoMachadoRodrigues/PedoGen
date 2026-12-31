@@ -49,3 +49,7 @@ new <- data.frame(profile = 1, top = c(0, 20), bottom = c(20, 50), soc = NA)
 pg_predict_fit(fit, new, g, age = 2000, vars = "soc")
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_fit.html}
+}

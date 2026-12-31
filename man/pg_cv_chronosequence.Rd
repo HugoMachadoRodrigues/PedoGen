@@ -52,3 +52,7 @@ pg_cv_chronosequence(obs, ages, g, vars = "soc", fit = "ks", steps = 30, iter = 
 }
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cv_chronosequence.html}
+}

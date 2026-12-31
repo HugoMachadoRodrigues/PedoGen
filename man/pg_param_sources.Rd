@@ -31,3 +31,7 @@ table(s$basis)
 pg_param_sources("fitted at one site")[, c("name", "source")]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_param_sources.html}
+}

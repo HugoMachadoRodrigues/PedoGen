@@ -38,3 +38,7 @@ respired <- torch::torch_tensor(matrix(0.2 * exp(-g$mid / 0.2), 1), dtype = torc
 round(as.numeric(pg_soil_co2(respired, pg_params(), pg_forcing(), g)), 4)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_soil_co2.html}
+}

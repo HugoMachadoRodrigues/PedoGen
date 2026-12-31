@@ -37,6 +37,8 @@
 #'   the matrix. With the `"colour"` process, `value_moist` and
 #'   `chroma_moist` ([pg_munsell()]) and, in Munsell notation,
 #'   `munsell_value_moist` and `munsell_chroma_moist`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_as_horizons.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -132,6 +134,8 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
 #' @param grid Grid, needed when `x` is a state list.
 #' @param surface Thickness of the surface layer (m).
 #' @return Tensor of length `B`, differentiable.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_textural_ratio.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1.5, 0.05)

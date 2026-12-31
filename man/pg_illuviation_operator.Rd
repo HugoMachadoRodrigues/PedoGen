@@ -33,3 +33,7 @@ op <- pg_illuviation_operator(pg_params(), pg_forcing(), g, dt = 10)
 dim(op$route)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_illuviation_operator.html}
+}

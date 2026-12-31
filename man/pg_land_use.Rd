@@ -79,3 +79,7 @@ pg_land_use("cropland")
 pg_land_use("cropland", lime = 0.5, name = "limed cropland")
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use.html}
+}

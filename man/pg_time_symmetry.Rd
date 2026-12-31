@@ -22,3 +22,7 @@ not change: all time-dimensional rates up by \code{log(c)}, age down by
 pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_time_symmetry.html}
+}

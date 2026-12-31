@@ -36,3 +36,7 @@ atmospheric radiocarbon decline to pre-bomb values. Radiocarbon 60,
 1055-1066. Both as distributed by the International Soil Radiocarbon
 Database (Lawrence et al. 2020, Earth System Science Data 12, 61-76).
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_atm14c.html}
+}

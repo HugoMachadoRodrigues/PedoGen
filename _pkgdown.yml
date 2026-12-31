@@ -7,8 +7,8 @@ template:
     in_header: <meta name="darkreader-lock">
   opengraph:
     image:
-      src: man/figures/logo.png
-      alt: "PedoGen package logo"
+      src: man/figures/social-preview.png
+      alt: "PedoGen: differentiable models of soil formation in R"
     twitter:
       creator: "@Hugo_MRodrigues"
       card: summary_large_image
@@ -55,6 +55,101 @@ articles:
   contents:
   - classification
   - land-use
+- title: "Functions: simulation"
+  contents:
+  - articles/pg_grid
+  - articles/pg_params
+  - articles/pg_param_table
+  - articles/pg_param_sources
+  - articles/pg_forcing
+  - articles/pg_percolation
+  - articles/pg_initial_state
+  - articles/pg_simulate
+- title: "Functions: outputs"
+  contents:
+  - articles/pg_as_horizons
+  - articles/plot.pg_sim
+  - articles/pg_stock
+  - articles/pg_mineral_mass
+  - articles/pg_textural_ratio
+- title: "Functions: carbon and bioturbation"
+  contents:
+  - articles/pg_carbon_input_profile
+  - articles/pg_carbon_step
+  - articles/pg_doc_operator
+  - articles/pg_carbon_operator
+  - articles/pg_aggregate_release
+  - articles/pg_radiocarbon
+  - articles/pg_atm14c
+  - articles/pg_diffusion_operator
+  - articles/pg_apply_transport
+- title: "Functions: weathering and clay"
+  contents:
+  - articles/pg_weathering_rate
+  - articles/pg_weathering_step
+  - articles/pg_illuviation_operator
+  - articles/pg_illuviation_step
+- title: "Functions: exchange complex and soil reaction"
+  contents:
+  - articles/pg_cec
+  - articles/pg_base_saturation
+  - articles/pg_ph
+  - articles/pg_exchangeable_al
+  - articles/pg_deposition
+- title: "Functions: carbonates, decalcification and salts"
+  contents:
+  - articles/pg_soil_co2
+  - articles/pg_calcite_solubility
+  - articles/pg_calcite_front
+  - articles/pg_capillary_input
+  - articles/pg_drainage_water_table
+- title: "Functions: iron, colour and redox"
+  contents:
+  - articles/pg_munsell
+  - articles/pg_saturation
+  - articles/pg_redox_operator
+- title: "Functions: hillslopes"
+  contents:
+  - articles/pg_catena
+  - articles/pg_catena_water
+- title: "Functions: parameters and identifiability"
+  contents:
+  - articles/pg_constrain
+  - articles/pg_unconstrain
+  - articles/pg_sensitivity
+  - articles/pg_time_symmetry
+- title: "Functions: observations and inversion"
+  contents:
+  - articles/pg_harmonize
+  - articles/pg_horizon_weights
+  - articles/pg_obs_design
+  - articles/pg_observe
+  - articles/pg_fit
+  - articles/pg_predict_fit
+  - articles/pg_cv_chronosequence
+- title: "Functions: learning rates from soil-forming factors"
+  contents:
+  - articles/pg_fit_dpl
+  - articles/pg_predict_dpl
+  - articles/pg_parent_clay
+  - articles/pg_topsoil_input
+- title: "Functions: classification and taxonomic trajectories"
+  contents:
+  - articles/pg_horizonate
+  - articles/pg_as_pedons
+  - articles/pg_classify
+  - articles/pg_trajectory
+  - articles/pg_onset
+- title: "Functions: land use"
+  contents:
+  - articles/pg_land_use
+  - articles/pg_land_use_ranges
+  - articles/pg_land_use_draws
+  - articles/pg_counterfactual
+  - articles/summary.pg_counterfactual
+  - articles/pg_tillage_operator
+  - articles/pg_erosion_operator
+  - articles/pg_erosion_apply
 
 reference:
 - title: Simulation

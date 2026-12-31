@@ -26,3 +26,7 @@ sim <- pg_simulate(pg_params(), g, years = 1e4, dt = 100)
 pg_mineral_mass(pg_initial_state(g), g) - pg_mineral_mass(sim)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_mineral_mass.html}
+}

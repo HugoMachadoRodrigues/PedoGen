@@ -35,3 +35,7 @@ w <- pg_carbon_input_profile(torch::torch_tensor(0.15, dtype = torch::torch_floa
 sum(as.numeric(w)) * g$dz
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_input_profile.html}
+}

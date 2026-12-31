@@ -25,3 +25,7 @@ no range. See \code{design/design.md}, section 6.5.
 pg_land_use_ranges("cropland")[, 1:6]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_ranges.html}
+}

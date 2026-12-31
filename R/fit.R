@@ -63,6 +63,8 @@ state_var <- function(state, var) {
 #' @param grid A [pg_grid()].
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_obs_design.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -110,6 +112,8 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
 #'   is a state list (a `pg_sim` carries its own).
 #' @return A named list of tensors, one value per observed horizon.
 #'   Differentiable.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_observe.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -236,6 +240,8 @@ assemble_raw <- function(fixed, free, B) {
 #'   profile, physical scale, including estimated parent material), `age`,
 #'   the `loss` trace, the final unconstrained `raw` tensors, and `params`
 #'   and `initial`, the fitted model inputs ready for [pg_simulate()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' # synthetic observations from known parameters, then recover kf and ks
@@ -377,6 +383,8 @@ print.pg_fit <- function(x, ...) {
 #' @references Brun, R., Reichert, P., Kunsch, H. R. (2001). Practical
 #'   identifiability analysis of large environmental simulation models.
 #'   Water Resources Research 37, 1015-1030.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_sensitivity.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -467,6 +475,8 @@ print.pg_sensitivity <- function(x, ...) {
 #'
 #' @param names Unknowns, as in the columns of `pg_sensitivity()$jacobian`.
 #' @return A unit vector named by `names`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_time_symmetry.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))

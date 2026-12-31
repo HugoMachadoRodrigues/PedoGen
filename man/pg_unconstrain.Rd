@@ -31,3 +31,10 @@ raw$kf                      # log(0.4)
 pg_constrain(raw)$kf        # back to 0.4
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_unconstrain.html}
+
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_constrain.html}
+}

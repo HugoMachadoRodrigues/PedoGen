@@ -52,3 +52,7 @@ step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 250, operator = op)
 as.numeric(step$Cs)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_operator.html}
+}

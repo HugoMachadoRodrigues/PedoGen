@@ -25,3 +25,7 @@ x <- torch::torch_tensor(matrix(seq_len(g$n), 1), dtype = torch::torch_float64()
 pg_apply_transport(op, x)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_apply_transport.html}
+}

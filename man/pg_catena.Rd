@@ -32,3 +32,7 @@ a batch, and several profiles may drain to one.
 pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_catena.html}
+}

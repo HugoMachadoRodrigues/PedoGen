@@ -32,3 +32,7 @@ M <- pg_doc_operator(torch::torch_tensor(0.3, dtype = torch::torch_float64()), g
 as.numeric(M[1, , 1]$sum())
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_doc_operator.html}
+}

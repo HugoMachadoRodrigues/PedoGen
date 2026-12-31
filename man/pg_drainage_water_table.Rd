@@ -29,3 +29,7 @@ reading of these descriptions, not measurements: with \code{\link[=pg_capillary_
 \examples{
 pg_drainage_water_table(1:7)
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_drainage_water_table.html}
+}

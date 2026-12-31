@@ -24,3 +24,7 @@ sim <- pg_simulate(pg_params(B = 2), g, years = c(100, 1e4), steps = 50)
 pg_stock(sim)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_stock.html}
+}

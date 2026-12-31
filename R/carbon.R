@@ -13,6 +13,8 @@
 #' @param f_lit Optional tensor of length `B`: share of the input entering
 #'   the surface layer as litter (kept within 0-1).
 #' @return A `[B, N]` tensor (m-1).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_input_profile.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -134,6 +136,8 @@ carbon_depth_factor <- function(p, grid) {
 #'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
 #'   with `Cd`, `doc_out`, the dissolved carbon leached below the column
 #'   during the step, length `B` (kg C m-2); with `R`, the new `R`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_step.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -255,6 +259,8 @@ pool_step <- function(x, source, op) {
 #'   Others are solved in each step.
 #' @return A list for the argument `operator` of [pg_carbon_step()], used
 #'   with the same `p` and `dt`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -351,6 +357,8 @@ carbon_rates <- function(p, input = NULL, depth = NULL, clay = NULL) {
 #' @param lambda_doc Tensor of length `B` (m).
 #' @param grid A [pg_grid()].
 #' @return A `[B, N + 1, N]` tensor.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_doc_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -391,6 +399,8 @@ pg_doc_operator <- function(lambda_doc, grid) {
 #' @param grid A [pg_grid()].
 #' @param dt Time step (yr).
 #' @return The state with `Cf`, `Cs` and `Cp` updated.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_aggregate_release.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(0.6, 0.05)

@@ -82,3 +82,7 @@ pg_predict_dpl(m, new, g, age = 2000, covariates = data.frame(temp = 12),
                initial_clay = 100, forcing = pg_forcing(temp = 12), vars = "soc")
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_dpl.html}
+}

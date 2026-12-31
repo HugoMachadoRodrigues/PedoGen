@@ -43,6 +43,8 @@
 #' @param dry_na Dry deposition of sodium, as a share of its wet deposition.
 #' @return A data frame with `bdep` and `ndep` (molc m-2 yr-1), one row per
 #'   value of `prec` and `coast_km` (recycled).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_deposition.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' # 1375 mm of rain 100 km from the coast (Cowlitz River)

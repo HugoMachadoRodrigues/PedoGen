@@ -63,3 +63,7 @@ peds <- pg_as_pedons(sim, static = list(silt_pct = 30), k = 4)
 peds[[1]]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_as_pedons.html}
+}

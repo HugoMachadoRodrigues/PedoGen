@@ -212,3 +212,7 @@ Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
 calibration to parameter learning: harnessing the scaling effects of
 big data in geoscientific modeling. Nature Communications 12, 5988.
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit_dpl.html}
+}

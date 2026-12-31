@@ -11,6 +11,8 @@
 #' @param grid A [pg_grid()].
 #' @param dt Time step (yr).
 #' @return A `[B, N, N]` tensor `A^-1`; apply with [pg_apply_transport()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_diffusion_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -50,6 +52,8 @@ exchange_matrix <- function(k) {
 #' @param op Operator from [pg_diffusion_operator()], `[B, N, N]`.
 #' @param x State, `[B, N]`.
 #' @return The transported state, `[B, N]`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_apply_transport.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(0.5, 0.05)
@@ -73,6 +77,8 @@ pg_apply_transport <- function(op, x) {
 #' @param z_till Tensor of length `B`: depth of the ploughed layer (m).
 #' @param grid A [pg_grid()].
 #' @return A `[B, N, N]` tensor; apply with [pg_apply_transport()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_tillage_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(0.5, 0.05)
@@ -98,6 +104,8 @@ pg_tillage_operator <- function(z_till, grid) {
 #' @param grid A [pg_grid()].
 #' @param dt Step (yr), a number or a `[B, 1]` tensor.
 #' @return A list for [pg_erosion_apply()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_erosion_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -119,6 +127,8 @@ pg_erosion_operator <- function(e_rate, grid, dt) {
 #' @param parent Tensor of length `B`: its value in the parent material.
 #' @return A list: the new `x` and `eroded`, the amount that left the
 #'   surface (per m2).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_erosion_apply.html>
 #' @export
 #' @rdname pg_erosion_operator
 pg_erosion_apply <- function(op, x, parent) {

@@ -33,3 +33,7 @@ sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50,
 pg_cec(sim)[1, 1:4]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cec.html}
+}

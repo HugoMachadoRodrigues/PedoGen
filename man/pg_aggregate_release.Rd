@@ -38,3 +38,7 @@ out <- pg_aggregate_release(s, p, g, dt = 1)
 as.numeric(out$Cp[1, ])
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_aggregate_release.html}
+}

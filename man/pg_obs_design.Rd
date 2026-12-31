@@ -48,3 +48,7 @@ d <- pg_obs_design(obs, g)
 d$vars
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_obs_design.html}
+}

@@ -32,6 +32,8 @@
 #'   soil age) when `state` is a `pg_sim`, else 0.
 #' @param rho Fine-earth density used for percentages (kg m-3).
 #' @return A list of two `[B, N]` tensors, `value` and `chroma`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_munsell.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)

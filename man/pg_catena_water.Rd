@@ -38,3 +38,7 @@ round(as.numeric(w$perc), 3)    # vertical percolation, m yr-1
 round(as.numeric(w$lateral), 3) # lateral flow leaving each profile
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_catena_water.html}
+}

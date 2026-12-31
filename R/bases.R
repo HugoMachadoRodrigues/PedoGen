@@ -13,6 +13,8 @@
 #' @param params A [pg_params()] list; taken from the simulation when
 #'   `state` is a `pg_sim`.
 #' @return A `[B, N]` tensor, molc m-3.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cec.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -45,6 +47,8 @@ clay_cec <- function(state, params) {
 #'
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor, fraction between 0 and 1.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_base_saturation.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)

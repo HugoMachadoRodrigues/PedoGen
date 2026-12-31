@@ -29,3 +29,7 @@ for (i in 1:100) s$Cl <- pg_illuviation_step(s$Cl, op, g)$Cl
 round(as.numeric(s$Cl), 1)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_illuviation_step.html}
+}
