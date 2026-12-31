@@ -1,0 +1,110 @@
+---
+title: "pg_percolation(): the water that leaves the root zone"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Estimates the annual percolation from the mean annual rain and temperature, with Turc's formula.
+
+```{r use, eval = FALSE}
+pg_percolation(map = 800, mat = 15)             # m per year, from mm and °C
+pg_percolation(map = 300, mat = 15, cv = 0.3)   # with rain that varies between years
+```
+
+# The equations
+
+Percolation is the rain that does not evaporate. Turc gives the actual evapotranspiration $E$ from the rain $P$ and an evaporative limit $L$ that depends on the temperature:
+
+$$
+q(P, T) = \max\!\left(P - E,\; 0\right), \qquad E = \frac{P}{\sqrt{0.9 + P^2/L^2}}, \qquad L = 300 + 25\,T + 0.05\,T^3 .
+$$
+
+It follows that $q = 0$ when $P \le \sqrt{0.1}\,L$, and that $q \to P - L$ when the rain is large.
+
+Rain varies between years, and $q$ is convex in $P$: a wet year adds more than a dry year takes away. With `cv` above 0 the rain is lognormal with mean $P$, and $q$ is averaged over the years by Gauss-Hermite quadrature:
+
+$$
+\bar q = \int_{-\infty}^{\infty} q\!\left(P\,e^{\sigma x - \sigma^2/2},\, T\right) \frac{e^{-x^2/2}}{\sqrt{2\pi}}\,dx \;\approx\; \sum_{k=1}^{K} w_k\; q\!\left(P\,e^{\sigma x_k - \sigma^2/2},\, T\right), \qquad \sigma^2 = \ln(1 + c_v^2).
+$$
+
+```{r symbols, echo = FALSE}
+K <- length(PedoGen:::.GH_NODES)
+symbols_table(
+  "$P$ | mean annual precipitation, `map` | mm | given",
+  "$T$ | mean annual temperature, `mat` | °C | given",
+  paste("$c_v$ | coefficient of variation of the rain, `cv` | none |", formals(pg_percolation)$cv),
+  "$L$ | evapotranspiration when water is not limiting | mm | computed",
+  "$q$ | percolation, returned in m yr⁻¹ | mm | computed",
+  paste("$x_k$, $w_k$ | nodes and weights of the quadrature | none |", K, "nodes"))
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Left: Turc's formula. Right: the mean over variable years, near the dry limit."}
+P <- seq(0, 2000, 10)
+temps <- c(5, 10, 15, 20, 25)
+A <- expand.grid(P = P, T = temps)
+A$q <- 1000 * pg_percolation(A$P, A$T)
+p1 <- ggplot(A, aes(P, q, colour = factor(T))) + geom_line() + scale_colour_manual(values = earth(5), name = "°C") +
+  labs(x = expression("Rain (mm" ~ yr^-1 * ")"), y = expression("Percolation (mm" ~ yr^-1 * ")"), title = "The same rain, less water when warm", subtitle = "Every year equal to the mean year")
+P2 <- seq(0, 600, 5)
+B <- expand.grid(P = P2, cv = c(0, 0.2, 0.4))
+B$q <- 1000 * c(pg_percolation(P2, 15), pg_percolation(P2, 15, 0.2), pg_percolation(P2, 15, 0.4))
+P0 <- sqrt(0.1) * (300 + 25 * 15 + 0.05 * 15^3)
+p2 <- ggplot(B, aes(P, q, colour = factor(cv))) + geom_line() + scale_colour_manual(values = CAT[1:3], name = "Variation of the rain") +
+  annotate("segment", x = P0, xend = P0, y = 0, yend = 60, colour = SOFT, linetype = 2, linewidth = 0.4) +
+  annotate("text", x = P0 - 8, y = 52, hjust = 1, colour = SOFT, label = sprintf("zero below %.0f mm\nin an average year", P0), lineheight = 1) +
+  labs(x = expression("Rain (mm" ~ yr^-1 * ")"), y = expression("Percolation (mm" ~ yr^-1 * ")"), title = "Wet years drain the dry soils", subtitle = "At 15 °C, three coefficients of variation")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+map <- c(300, 500, 800, 1200, 2000)
+tab(data.frame(map, 1000 * outer(map, c(5, 15, 25), pg_percolation), 1000 * pg_percolation(map, 15, 0.3), 100 * pg_percolation(map, 15) * 1000 / map),
+    "Percolation of five rainfalls (mm yr⁻¹).", digits = c(0, 0, 0, 0, 0, 0),
+    names = c("Rain (mm yr⁻¹)", "5 °C", "15 °C", "25 °C", "15 °C, $c_v$ = 0.3", "Share of the rain at 15 °C (%)"))
+```
+
+The formula is for mean annual temperatures above about `r round(uniroot(function(T) 300 + 25 * T + 0.05 * T^3, c(-20, 0))$root)` °C. Colder than that, $L$ is taken as 0 and nothing evaporates.
+
+# Checked
+
+```{r check, echo = FALSE}
+turc <- function(P, T) { L <- 300 + 25 * T + 0.05 * T^3; pmax(P - P / sqrt(0.9 + P^2 / L^2), 0) / 1000 }
+gridPT <- expand.grid(P = seq(400, 2000, 100), T = temps)
+s <- function(cv) sqrt(log1p(cv^2))
+int <- function(P, T, cv) { b <- (log(sqrt(0.1) * (300 + 25 * T + 0.05 * T^3) / P) + s(cv)^2 / 2) / s(cv)
+  integrate(function(x) turc(P * exp(s(cv) * x - s(cv)^2 / 2), T) * dnorm(x), b, 10, rel.tol = 1e-10)$value }
+x <- PedoGen:::.GH_NODES; w <- PedoGen:::.GH_WEIGHTS
+checks("Largest relative difference from the formula" = rel(pg_percolation(gridPT$P, gridPT$T)[turc(gridPT$P, gridPT$T) > 0], turc(gridPT$P, gridPT$T)[turc(gridPT$P, gridPT$T) > 0]),
+       "Percolation at $P = \\sqrt{0.1}\\,L$, 15 °C (mm)" = formatC(1000 * pg_percolation(P0, 15), format = "e", digits = 1),
+       "$q - (P - L)$ at 50 m of rain, 15 °C (share of $P$)" = formatC((1000 * pg_percolation(5e4, 15) - (5e4 - P0 / sqrt(0.1))) / 5e4, format = "g", digits = 3),
+       "Mean and variance of the quadrature nodes (0 and 1)" = sprintf("%.1e and %.6f", abs(sum(w * x)), sum(w * x^2)),
+       "Quadrature against the integral, 800 mm, $c_v$ = 0.3" = rel(pg_percolation(800, 15, 0.3), int(800, 15, 0.3)),
+       "The same at the dry limit, 300 mm" = rel(pg_percolation(300, 15, 0.3), int(300, 15, 0.3)))
+```
+
+# An example
+
+```{r example}
+pg_percolation(map = c(300, 800, 1500), mat = c(15, 15, 22))
+# into a simulation
+f <- pg_forcing(temp = 15, perc = pg_percolation(800, 15), prec = 0.8)
+as.numeric(f$perc)
+```
+
+# Where next
+
+`pg_forcing()` takes the result; `vignette("bases-ph")` shows why the variation of the rain matters where the soil is dry.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("turc1954", "golub1969")
+```

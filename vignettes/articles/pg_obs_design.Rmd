@@ -1,0 +1,121 @@
+---
+title: "pg_obs_design(): get measured horizons ready to compare"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Turns a table of horizons into what a fit needs: the weights of each horizon, the profile it belongs to, and the values that can be used.
+
+```{r use, eval = FALSE}
+d <- pg_obs_design(obs, grid)   # obs: profile, top, bottom (cm) and variables
+d$W          # [horizons, layers]: the weights of pg_horizon_weights()
+d$profile    # the profile of each horizon, 1 to B
+d$values     # one tensor per variable, NA where there is nothing to compare
+```
+
+# The equations
+
+For a horizon $h$ of profile $b(h)$ the simulated counterpart is a weighted mean of the layers, $\hat{y}_h = \sum_i W_{hi}\,x_{b(h),i}$. Errors are then taken on a scale $g_v$ that suits each variable:
+
+$$
+r_{hv} = \frac{g_v(\hat{y}_{hv}) - g_v(y_{hv})}{\sigma_v},
+\qquad g_v(y) = \begin{cases} \ln y & \text{most variables} \\[2pt] \ln(1 + y/1000) & \Delta^{14}\mathrm{C} \\[4pt] \ln\dfrac{y}{100 - y} & \text{fine clay.}\end{cases}
+$$
+
+The design marks as missing every value that $g_v$ cannot take. The residuals themselves are formed by `pg_fit()`.
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$y_{hv}$ | measured value of variable $v$ in horizon $h$ | below | column of `obs`",
+  "$W_{hi}$ | share of horizon $h$ in layer $i$ | 1 | computed",
+  "$b(h)$ | profile of the horizon | index | `obs$profile`",
+  paste("$\\sigma_v$ | error on the scale of $g_v$, set in `pg_fit()` | 1 |", formals(pg_fit)$sigma))
+```
+
+# What it looks like
+
+```{r data, echo = FALSE}
+pr <- usgs1590_profiles[usgs1590_profiles$chronosequence == "Cowlitz River", ]
+pr <- pr[order(pr$age), ]
+h <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id & usgs1590_horizons$top < 200, ]
+h$bottom <- pmin(h$bottom, 200)
+h <- pg_harmonize(h, profile = "profile_id")
+h$profile <- match(h$profile_id, pr$profile_id)
+h <- h[order(h$profile, h$top), ]
+obs <- data.frame(profile = h$profile, top = h$top, bottom = h$bottom, soc = h$soc, clay = h$clay, bs = h$bs_sum_pct, ph = h$ph_h2o)
+g <- pg_grid(2, 0.1)
+d <- suppressWarnings(pg_obs_design(obs, g))
+```
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "Eleven profiles of the Cowlitz River chronosequence, 0.25 to 1200 kyr."}
+lab <- c(soc = "Carbon", clay = "Clay", bs = "Base sat.", ph = "pH")
+ok <- vapply(d$vars, function(v) !is.na(num(d$values[[v]])), logical(nrow(obs)))
+A <- do.call(rbind, lapply(d$vars, function(v) data.frame(obs[1:3], v = factor(lab[[v]], lab), ok = ok[, v])))
+p1 <- ggplot(A, aes(xmin = profile - 0.42, xmax = profile + 0.42, ymin = top, ymax = bottom, fill = ok)) + geom_rect(colour = "white", linewidth = 0.3) +
+  facet_wrap(~v, nrow = 2) + scale_fill_manual(values = c(`FALSE` = "#E9E2D8", `TRUE` = CAT[1]), labels = c("missing", "used"), name = NULL) +
+  scale_x_continuous(breaks = c(1, 4, 8, 11)) + depth_axis(breaks = c(0, 100, 200)) + theme(panel.grid = element_blank()) +
+  labs(x = "Profile, young to old", title = "Carbon was measured least", subtitle = "Each block is a horizon")
+W <- num(d$W)
+B <- data.frame(h = as.vector(row(W)), z = g$mid[as.vector(col(W))] * 100, w = as.vector(W))
+B$w[B$w == 0] <- NA
+first <- which(!duplicated(obs$profile))
+p2 <- ggplot(B, aes(z, h, fill = w)) + geom_raster() + geom_hline(yintercept = first[-1] - 0.5, colour = "#CFC4B6", linewidth = 0.3) + scale_fill_soil(name = "Weight", limits = c(0, 1)) +
+  scale_y_reverse(expand = c(0, 0)) + scale_x_continuous(expand = c(0, 0)) + theme(panel.grid = element_blank()) +
+  labs(x = "Layer of the model (cm)", y = "Horizon of the table", title = "One matrix for all profiles", subtitle = "The weights W; a line parts two profiles")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+key <- c("`soc`, `clay`, `primary`, `iron`", "`bs`, `esp`", "`ph`", "`weatherable`", "`d14c`", "`fine_clay_pct`")
+tab(data.frame(key, c("kg m⁻³", "% of the CEC", "pH", "any ratio", "‰", "% of the clay"),
+               c("$\\ln y$", "$\\ln y$", "$\\ln y$", "$\\ln y$, less its profile mean", "$\\ln(1 + y/1000)$", "$\\ln\\,[y/(100-y)]$"),
+               c("$y \\le 0$", "$y \\le 0$", "$y \\le 0$", "$y \\le 0$", "$y \\le -1000$", "$y \\le 0$ or $y \\ge 100$")),
+    "Variables a design knows.", names = c("Column", "Unit", "Error scale", "Missing when"))
+```
+
+In this example the table has `r nrow(obs)` horizons, and gives:
+
+```{r table2, echo = FALSE}
+tab(data.frame(paste0("`", d$vars, "`"), colSums(ok), 100 * colMeans(ok), vapply(d$vars, function(v) length(unique(obs$profile[ok[, v]])), 0L)), "Values used in the example.", digits = 0,
+    names = c("Column", "Horizons used", "Share (%)", "Profiles with a value"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+bad <- data.frame(profile = 1, top = c(0, 20, 40), bottom = c(20, 40, 60), clay = c(100, 0, 150), d14c = c(-200, -1000, 50), fine_clay_pct = c(40, 100, 0))
+b <- suppressWarnings(pg_obs_design(bad, g))
+left <- function(v) sum(!is.na(num(b$values[[v]])))
+checks("Sum of the weights of each horizon against one" = rel(rowSums(W), 1),
+       "Weights against pg_horizon_weights()" = rel(W[W > 0], pg_horizon_weights(g, obs$top / 100, obs$bottom / 100)[W > 0]),
+       "Clay values above 0 in the table, and used" = sprintf("%d and %d", sum(obs$clay > 0, na.rm = TRUE), sum(ok[, "clay"])),
+       "Kept of clay 100, 0, 150" = left("clay"), "Kept of Δ¹⁴C −200, −1000, 50" = left("d14c"), "Kept of fine clay 40, 100, 0" = left("fine_clay_pct"))
+```
+
+# Try it
+
+```{r example, warning = TRUE}
+obs <- data.frame(profile = c(1, 1, 2), top = c(0, 20, 0), bottom = c(20, 60, 30),
+                  soc = c(20, 5, NA), clay = c(80, 0, 90))
+d <- pg_obs_design(obs, pg_grid(1, 0.1))
+dim(d$W)
+num(d$values$clay)
+```
+
+A zero cannot be compared on a log scale, so it becomes a missing value, with a warning. Horizons deeper than the grid are an error: cut them at the depth of the column first.
+
+# Where next
+
+`pg_harmonize()` prepares the units before; `pg_observe()` applies the design to a simulation; `pg_fit()` calls both.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("rogness2024")
+```

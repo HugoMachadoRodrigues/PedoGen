@@ -1,0 +1,136 @@
+---
+title: "pg_cv_chronosequence(): test the model on unseen soils"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Leaves out each soil of a chronosequence in turn, predicts it from the others, and compares the error with that of a simple regression on age.
+
+```{r use, eval = FALSE}
+pg_cv_chronosequence(obs, ages, grid, vars = "clay", fit = c("kw", "kd"))
+# one row per soil and variable: n, rmsle_model, rmsle_chronofunction
+```
+
+# The equations
+
+Soil $b$ is predicted from a fit to all the others, and the error is taken over its $n_b$ horizons on the log scale:
+
+$$
+\hat{\theta}_{-b} = \arg\min_\theta \mathcal{L}\left(\theta;\ \{y_{b'} : b' \ne b\}\right),
+\qquad
+\mathrm{RMSLE}_b = \sqrt{\frac{1}{n_b}\sum_{h=1}^{n_b}\left(\ln \hat{y}_h(\hat{\theta}_{-b}, t_b) - \ln y_h\right)^2} .
+$$
+
+The baseline is the classical chronofunction. At the middle $z$ of each held-out horizon, a straight line through the other soils, by least squares:
+
+$$
+\ln y(z, t) = \alpha_z + \beta_z \ln t .
+$$
+
+```{r symbols, echo = FALSE}
+fo <- formals(pg_cv_chronosequence)
+symbols_table(
+  "$t_b$ | age of soil $b$ (`ages`) | yr | given",
+  "$\\mathcal{L}$ | loss of `pg_fit()`; its arguments go in `...` | 1 | see `pg_fit()`",
+  "$\\alpha_z$, $\\beta_z$ | intercept and slope at depth $z$ | log units | fitted",
+  "$\\mathrm{RMSLE}$ | root mean squared log error; 0.1 is about 10 % | 1 | returned",
+  paste("$T$, $q$ | climate, one for all (`temp`, `perc`) | °C, m yr⁻¹ |", fo$temp, "and", fo$perc))
+```
+
+The regression has two free numbers at every depth. The model has the same few rates for all depths and ages.
+
+# What it looks like
+
+Nine profiles on the marine terraces of Ventura, California, 0.7 to 80 kyr old. Nine fits of four rates and the parent material:
+
+```{r data, echo = FALSE}
+pr <- usgs1590_profiles[usgs1590_profiles$chronosequence == "Ventura", ]
+pr <- pr[order(pr$age), ]
+h <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id & usgs1590_horizons$top < 200, ]
+h$bottom <- pmin(h$bottom, 200)
+h <- pg_harmonize(h, profile = "profile_id", coarse = "coarse_pct")
+h$profile <- match(h$profile_id, pr$profile_id)
+obs <- h[order(h$profile, h$top), c("profile", "top", "bottom", "clay")]
+```
+
+```{r run}
+g <- pg_grid(2, 0.1)
+cv <- pg_cv_chronosequence(
+  obs, pr$age, g, vars = "clay", fit = c("D0", "kw", "kd", "phi"),
+  initial = list(clay = 192, primary = 600), fit_initial = c("clay", "primary"),
+  processes = c("weathering", "illuviation", "bioturbation"),
+  sigma = 0.15, steps = 15, iter = 40, lr = 0.1)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Clay of the Ventura terraces, each soil predicted from the other eight."}
+id <- sub(".*\\|", "", pr$profile_id)
+lab <- paste0(id, ", ", pr$age / 1000, " kyr")
+A <- data.frame(k = factor(lab, rev(lab)), m = cv$rmsle_model, c = cv$rmsle_chronofunction)
+p1 <- ggplot(A, aes(y = k)) + geom_segment(aes(x = m, xend = c, yend = k), colour = "#D9CDBC", linewidth = 1.4) + geom_point(aes(c, colour = "chronofunction"), size = 3) + geom_point(aes(m, colour = "model"), size = 3) +
+  scale_colour_manual(values = c(model = CAT[1], chronofunction = CAT[2]), breaks = c("model", "chronofunction"), name = NULL) + coord_cartesian(xlim = c(0, NA)) +
+  labs(x = "Error of the held-out soil (RMSLE)", y = NULL, title = "One soil makes most of the difference", subtitle = "Smaller is better")
+at <- 140
+val <- vapply(1:9, function(b) { x <- obs[obs$profile == b & obs$top <= at & obs$bottom > at, "clay"]; if (length(x)) x[1] else NA_real_ }, 0)
+D <- data.frame(age = pr$age, y = val, b = 1:9)
+line <- function(out) { f <- lm(log(y) ~ log(age), D[D$b != out, ]); data.frame(age = 10^seq(2.7, 5, 0.05), out = lab[out]) |> transform(y = exp(predict(f, data.frame(age = 10^seq(2.7, 5, 0.05))))) }
+worst <- which.max(cv$rmsle_chronofunction)
+p2 <- ggplot(D[!is.na(D$y), ], aes(age, y)) + geom_line(data = line(worst), colour = CAT[2]) + geom_point(aes(shape = b == worst), size = 3, colour = INK) +
+  scale_shape_manual(values = c(19, 1), labels = c("fitted", paste("left out,", id[worst])), name = NULL) + scale_x_log10(breaks = c(1e3, 1e4, 1e5), labels = c("1", "10", "100")) + scale_y_log10() +
+  labs(x = "Age (kyr)", y = "Clay at 140 cm (kg/m³)", title = "At depth the line has no young soil", subtitle = "Chronofunction at 140 cm, fitted without V1")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+tab(data.frame(id, pr$age / 1000, cv$n, cv$rmsle_model, cv$rmsle_chronofunction, ifelse(cv$rmsle_model < cv$rmsle_chronofunction, "model", "chronofunction")), "Error of each held-out soil (RMSLE).",
+    align = c("l", "r", "r", "r", "r", "l"), names = c("Soil", "Age (kyr)", "Horizons", "Model", "Chronofunction", "Closer"))
+```
+
+```{r summary, echo = FALSE}
+mm <- colMeans(cv[, c("rmsle_model", "rmsle_chronofunction")])
+md <- apply(cv[, c("rmsle_model", "rmsle_chronofunction")], 2, median)
+win <- sum(cv$rmsle_model < cv$rmsle_chronofunction)
+```
+
+On average the model errs by `r sprintf("%.2f", mm[1])` and the chronofunction by `r sprintf("%.2f", mm[2])`; by the median, `r sprintf("%.2f", md[1])` and `r sprintf("%.2f", md[2])`. The model is closer for `r win` of the 9 soils. The gap comes from `r id[worst]`: below a metre the other young soils have few horizons, so the regression there is a line through the old terraces, stretched back to `r pr$age[worst] / 1000` kyr.
+
+# Checked
+
+```{r check, echo = FALSE}
+b <- worst
+keep <- setdiff(1:9, b)
+tr <- obs[obs$profile %in% keep, ]
+tr$profile <- match(tr$profile, keep)
+f1 <- pg_fit(tr, g, age = pr$age[keep], fit = c("D0", "kw", "kd", "phi"), initial = list(clay = 192, primary = 600), fit_initial = c("clay", "primary"),
+             forcing = pg_forcing(B = 8), processes = c("weathering", "illuviation", "bioturbation"), sigma = 0.15, steps = 15, iter = 40, lr = 0.1)
+te <- transform(obs[obs$profile == b, ], profile = 1)
+pm <- pg_predict_fit(f1, te, g, age = pr$age[b], vars = "clay")$pred_clay
+base <- vapply((te$top + te$bottom) / 2, function(z) {
+  o <- obs[obs$profile != b & obs$top <= z & obs$bottom > z, ]
+  f <- lm(log(clay) ~ log(age), data.frame(clay = o$clay, age = pr$age[o$profile]))
+  exp(predict(f, data.frame(age = pr$age[b])))
+}, 0)
+rmsle <- function(p) sqrt(mean((log(p) - log(te$clay))^2))
+checks("Model error of one soil, by pg_fit() and pg_predict_fit()" = rel(rmsle(pm), cv$rmsle_model[b]),
+       "Chronofunction error of the same soil, by lm()" = rel(rmsle(base), cv$rmsle_chronofunction[b]),
+       "Horizons predicted, and horizons measured" = sprintf("%d and %d", sum(cv$n), nrow(obs)))
+```
+
+# How to read it
+
+The soils of one terrace have near twins of the same age, so this tests how well soils of known ages are described, more than a leap to an age never seen. These fits are short, 40 iterations on layers of 10 cm. With 1000 iterations for each soil on layers of 5 cm, and carbon fitted too, the clay errors at Ventura are 0.40 for the model and 0.52 for the chronofunction. The model also wins at Cowlitz River, ties at Merced and loses at Honcut (`vignette("inversion")`).
+
+# Where next
+
+`pg_fit()` and `pg_predict_fit()` are the two halves of each round; `vignette("dpl")` leaves out whole sites instead of soils.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("rogness2024", "huggett1998", "schaetzl1994", "stone1974")
+```

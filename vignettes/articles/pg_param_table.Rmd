@@ -1,0 +1,110 @@
+---
+title: "pg_param_table(): every parameter, its unit and default"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The list of all parameters of the model: name, process, unit, default, and the scale on which each one is fitted.
+
+```{r use, eval = FALSE}
+pg_param_table()   # a data frame, one row per parameter
+```
+
+```{r data, echo = FALSE}
+t <- pg_param_table()
+n_tr <- table(factor(t$transform, c("log", "logit", "identity")))
+off <- t$default == 0
+```
+
+# The equations
+
+The column `transform` names the map $u = g(\theta)$ from the physical value $\theta$ to the unconstrained value $u$ that a fit moves:
+
+$$
+\begin{aligned}
+\texttt{log}:&& u &= \ln\theta, & \theta &= e^{u}, & \frac{d\theta}{du} &= \theta && (\theta > 0) \\
+\texttt{logit}:&& u &= \ln\frac{\theta}{1-\theta}, & \theta &= \frac{1}{1+e^{-u}}, & \frac{d\theta}{du} &= \theta(1-\theta) && (0<\theta<1) \\
+\texttt{identity}:&& u &= \theta, & \theta &= u, & \frac{d\theta}{du} &= 1 && (\theta \in \mathbb{R})
+\end{aligned}
+$$
+
+A step of the same size in $u$ is then the same relative change for a rate of 10 yr⁻¹ and for one of 10⁻⁷ yr⁻¹, and no step can make a rate negative or a share larger than one.
+
+```{r transforms, echo = FALSE}
+one <- function(k) paste0("`", paste(head(t$name[t$transform == k & !off], 4), collapse = "`, `"), "`")
+tab(data.frame(names(n_tr), c("rates, depths, amounts", "shares", "either sign, or a switch at 0"), as.integer(n_tr), as.integer(tapply(off, t$transform, sum)[names(n_tr)]), vapply(names(n_tr), one, "")),
+    "The three scales.", names = c("Transform", "Used for", "Parameters", "Default 0", "For instance"))
+```
+
+`r sum(off)` of the `r nrow(t)` defaults are 0: they switch an option off. `r sum(off & t$transform != "identity")` of these are on a log or logit scale, where 0 is $u = -\infty$. To fit one of them, start it above 0.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5.6, fig.cap = "Left: the parameters of each process. Right: 1/k of each rate, at the default."}
+pr <- sort(table(t$process))
+A <- as.data.frame(table(process = t$process, transform = t$transform))
+A$process <- factor(gsub("_", " ", A$process), gsub("_", " ", names(pr)))
+A$transform <- factor(A$transform, c("identity", "logit", "log"))
+p1 <- ggplot(A, aes(Freq, process, fill = transform)) + geom_col(width = 0.72) +
+  scale_fill_manual(values = CAT[c(3, 2, 1)], name = NULL, breaks = c("log", "logit", "identity")) +
+  scale_x_continuous(expand = expansion(c(0, 0.05))) + labs(x = "Parameters", y = NULL, title = "Carbon has the most parameters", subtitle = "Number by process and by scale") +
+  theme(panel.grid.major.y = element_blank())
+r <- t[t$unit == "yr-1", ]
+what <- c(kf = "Fast carbon decays", ks = "Slow carbon decays", kw = "Minerals weather", kd = "Clay is mobilised", kb = "Roots take up bases", kk = "Kaolinite forms", kgb = "Gibbsite forms",
+          k_red = "Iron is reduced", k_ox = "Iron is oxidised", k_lat = "Iron leaves with water", k_ag = "Plough opens aggregates", k_doc = "Deep carbon decays", k_inh = "Inherited carbon decays", k_min = "Carbon on clay decays", kw_slow = "Slow minerals weather")
+stopifnot(setequal(names(what), r$name))
+r$what <- reorder(what[r$name], -1 / r$default)
+p2 <- ggplot(r, aes(1 / default, what)) + geom_segment(aes(x = 0.05, xend = 1 / default, yend = what), colour = RULE, linewidth = 1.1) +
+  geom_point(aes(colour = log10(default)), size = 3.2) + scale_colour_gradientn(colours = rev(EARTH), guide = "none") +
+  scale_x_log10(breaks = 10^c(0, 2, 4, 6), labels = c("1", "100", "10 000", "1 million"), expand = expansion(c(0, 0.08))) +
+  labs(x = "Time scale 1/k (years)", y = NULL, title = "Rates from months to millions of years", subtitle = "At the surface, for each process") + theme(panel.grid.major.y = element_blank())
+p1 | p2
+```
+
+# In numbers
+
+The parameters of the processes that run by default, options at 0 left out:
+
+```{r table, echo = FALSE}
+k <- t$process %in% c("bioturbation", "weathering", "illuviation") | t$name %in% c("I_tot", "lambda", "kf", "ks", "h")
+u <- c("kg C m-2 yr-1" = "kg C m⁻² yr⁻¹", "yr-1" = "yr⁻¹", "m2 yr-1" = "m² yr⁻¹", "kJ mol-1" = "kJ mol⁻¹", "m-1" = "m⁻¹", "-" = "none", m = "m")
+s <- t[k, ]
+raw <- vapply(pg_unconstrain(pg_params())[s$name], num, 0)
+tab(data.frame(paste0("`", s$name, "`"), s$description, u[s$unit], format(s$default, digits = 2, trim = TRUE, drop0trailing = TRUE) |> vapply(function(v) format(as.numeric(v), digits = 2), ""), raw),
+    "Default processes, their parameters.", names = c("Name", "Meaning", "Unit", "Default", "$u = g(\\theta)$"), align = c("l", "l", "l", "r", "r"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+p <- pg_params()
+back <- vapply(pg_constrain(pg_unconstrain(p)), num, 0)
+lo <- pg_unconstrain(p)
+j <- which(!off & t$transform != "identity")
+slope <- vapply(j, function(i) { x <- lo[i]; x[[1]]$requires_grad_(TRUE); pg_constrain(x)[[1]]$sum()$backward(); as.numeric(x[[1]]$grad) }, 0)
+th <- t$default[j]
+exact <- ifelse(t$transform[j] == "log", th, th * (1 - th))
+checks("There and back again, $g^{-1}(g(\\theta))$, defaults above 0" = rel(back[!off], t$default[!off]),
+       "The same, defaults of 0 (largest difference)" = if (all(back[off] == 0)) "exact" else formatC(max(abs(back[off])), format = "e", digits = 1),
+       "$d\\theta/du$ by backpropagation against the formula" = rel(slope, exact),
+       "Names that appear twice" = as.character(sum(duplicated(t$name))),
+       "Parameters without a unit or a meaning" = as.character(sum(!nzchar(t$unit) | !nzchar(t$description))))
+```
+
+# An example
+
+It is a plain data frame, so it can be searched like one:
+
+```{r example}
+tb <- pg_param_table()
+tb[tb$process == "illuviation", c("name", "default", "unit")]
+tb$name[grepl("e-folding depth", tb$description)]
+```
+
+# Where next
+
+`pg_params()` turns the table into the parameters of a run; `pg_unconstrain()` and `pg_constrain()` apply the maps above; `pg_param_sources()` adds where each default comes from; see `vignette("parameters-identifiability")`.

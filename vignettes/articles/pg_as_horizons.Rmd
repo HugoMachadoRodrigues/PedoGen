@@ -1,0 +1,118 @@
+---
+title: "pg_as_horizons(): the simulation as a horizon table"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Turns the tensors of a simulation into a table with one row per layer, in the units of a soil report.
+
+```{r use, eval = FALSE}
+pg_as_horizons(sim)                # a SoilProfileCollection, when aqp is installed
+pg_as_horizons(sim, spc = FALSE)   # a data frame
+pg_as_horizons(sim, time = 1)      # the first recorded time, not the last
+```
+
+# The equations
+
+A state $x$ of $B$ soils and $N$ layers becomes a column of $BN$ rows. Row $r$ holds soil $b$ and layer $i$, and the depths go from metres to centimetres:
+
+$$
+r = (b-1)\,N + i, \qquad \text{top}_r = 100\,(i-1)\,\Delta z, \qquad \text{bottom}_r = 100\,i\,\Delta z .
+$$
+
+Masses per volume become contents per mass through one density $\rho$, the same for every layer:
+
+$$
+x_{\%} = \frac{100\,x}{\rho}, \qquad x_{\mathrm{cmol_c/kg}} = \frac{100\,x_{\mathrm{mol_c/m^3}}}{\rho}, \qquad \mathrm{BS} = 100\,\frac{B_x}{\mathrm{CEC}} .
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$x$ | a mass in the state: carbon, clay, iron | kg m⁻³ | state",
+  paste("$\\rho$ | density of the fine earth, `rho` | kg m⁻³ |", formals(pg_as_horizons)$rho),
+  "$\\Delta z$ | thickness of a layer | m | from the grid",
+  "$B_x$, CEC | exchangeable bases, and exchange capacity | mol<sub>c</sub> m⁻³ | state",
+  "BS | base saturation, `bs_pct` | % | computed")
+```
+
+Ratios such as the base saturation do not depend on $\rho$. Percentages do, in inverse proportion.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 4.9, fig.cap = "Five ages of one soil, drawn from the horizon table."}
+g <- pg_grid(1.5, 0.05)
+ages <- c(1e3, 3e3, 1e4, 3e4, 1e5)
+sim <- pg_simulate(pg_params(B = 5), g, years = ages, steps = 200, forcing = pg_forcing(B = 5),
+                   processes = c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation"))
+h <- pg_as_horizons(sim, spc = FALSE)
+h$x <- match(h$age, ages)
+sketch <- function(v, name, title, sub, ...) ggplot(h) + geom_rect(aes(xmin = x - 0.38, xmax = x + 0.38, ymin = top, ymax = bottom, fill = .data[[v]])) +
+  depth_axis() + scale_x_continuous(breaks = 1:5, labels = kyr(ages), name = "Age") + scale_fill_soil(name = name, ...) +
+  labs(title = title, subtitle = sub) + theme(panel.grid = element_blank(), legend.key.width = grid::unit(28, "pt"))
+p1 <- sketch("clay_pct", "Clay (%)", "Clay gathers below the topsoil", "Column clay_pct")
+p2 <- sketch("bs_pct", "Bases (%)", "Roots hold the bases near the surface", "Column bs_pct, base saturation")
+p1 | p2
+```
+
+# In numbers
+
+The columns follow the processes that were run:
+
+```{r table, echo = FALSE}
+base <- c("carbon", "weathering", "illuviation", "bioturbation")
+gs <- pg_grid(1, 0.25)
+fo <- pg_forcing(prec = 0.8, wt = 0.6, wt_amp = 0.3)
+cols <- function(add) names(pg_as_horizons(pg_simulate(pg_params(), gs, years = 20, dt = 10, forcing = fo, processes = c(base, add)), spc = FALSE))
+b <- cols(NULL)
+add <- list("leaching", c("leaching", "carbonates"), c("leaching", "sodium"), "iron_oxides", "kaolinisation", "colour", "radiocarbon", "fine_clay")
+show <- c("ph_h2o, bs_pct, cec_cmol, al_cmol", "caco3_pct", "esp_pct", "fe_dcb_pct, redness_pct, munsell_hue_moist", "kaolinite_pct, ki", "munsell_value_moist, munsell_chroma_moist", "d14c", "fine_clay_pct")
+code <- function(v) paste0("`", gsub(", ", "`, `", v), "`")
+new <- lapply(add, function(a) setdiff(cols(a), b))
+stopifnot(mapply(function(s, n) all(strsplit(s, ", ")[[1]] %in% n), show, new))
+tab(data.frame(c("the default four", vapply(add, function(a) code(paste(a, collapse = ", ")), "")), c(length(b), lengths(new)), c(code("top, bottom, soc_pct, clay_pct, age"), code(show))),
+    "What each process adds.", names = c("Process", "Columns", "Among them"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+th <- (h$bottom - h$top) / 100
+S <- tapply(h$soc * th, h$id, sum)
+sp <- pg_as_horizons(sim)
+h2 <- pg_as_horizons(sim, rho = 1200, spc = FALSE)
+C <- num(sim$state$Cl)
+checks("Carbon summed over the table against `pg_stock()`" = rel(S, num(pg_stock(sim))),
+       "Rows, $B \\times N$" = sprintf("%d = 5 x %d", nrow(h), g$n),
+       "Row of soil 4, layer 7 against the tensor" = rel(h$clay[3 * g$n + 7], C[4, 7]),
+       "Clay (%) at $\\rho$ = 1200 over $\\rho$ = 1400" = sprintf("%.4f = 1400/1200", mean(h2$clay_pct / h$clay_pct)),
+       "Base saturation at the two densities" = rel(h2$bs_pct, h$bs_pct),
+       "Table against the SoilProfileCollection, clay" = rel(sp$clay_pct, h$clay_pct))
+```
+
+A measured soil has its own bulk density in each horizon. To compare percentages with field data, convert the field data to kg m⁻³ with `pg_harmonize()` instead of changing `rho`.
+
+# An example
+
+```{r example}
+g <- pg_grid(1, 0.1)
+sim <- pg_simulate(pg_params(), g, years = 1e4, dt = 100, record_every = 5000)
+sim$times[, 1]
+h <- pg_as_horizons(sim, spc = FALSE)
+round(h[1:4, c("top", "bottom", "soc_pct", "clay_pct", "clay", "age")], 2)
+```
+
+# Where next
+
+`plot()` draws this table; `pg_horizonate()` groups the layers into genetic horizons; `pg_as_pedons()` hands them to a classification; see `vignette("classification")`.
+
+# References
+
+`SoilProfileCollection` is the class of the package aqp.
+
+```{r refs, echo = FALSE}
+refs("beaudette2013")
+```

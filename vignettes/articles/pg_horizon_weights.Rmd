@@ -1,0 +1,113 @@
+---
+title: "pg_horizon_weights(): from model layers to horizons"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The matrix that averages the regular layers of the model over horizons of any thickness.
+
+```{r use, eval = FALSE}
+W <- pg_horizon_weights(grid, top, bottom)   # limits in m; [horizons, layers]
+W %*% x                                      # the mean of x in each horizon
+```
+
+# The equations
+
+Each weight is the share of horizon $h$ that lies in layer $i$:
+
+$$
+W_{hi} = \frac{\max\!\left(0,\ \min(b_h, z_i) - \max(t_h, z_{i-1})\right)}{b_h - t_h},
+\qquad \sum_i W_{hi} = 1 .
+$$
+
+The mean of a simulated property over a horizon is then linear in the layers, and so is its gradient:
+
+$$
+\hat{x}_h = \frac{1}{b_h - t_h}\int_{t_h}^{b_h} x(z)\,\mathrm{d}z = \sum_i W_{hi}\,x_i,
+\qquad \frac{\partial \hat{x}_h}{\partial x_i} = W_{hi}.
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$t_h$, $b_h$ | top and bottom of horizon $h$ | m | given",
+  "$z_{i-1}$, $z_i$ | top and bottom of layer $i$ | m | from `grid`",
+  "$x_i$ | property of layer $i$, uniform within it | any | state",
+  "$\\hat{x}_h$ | mean over horizon $h$ | as $x$ | computed")
+```
+
+# What it looks like
+
+```{r data, echo = FALSE}
+id <- "Ventura|Ventura|V9"
+hz <- usgs1590_horizons[usgs1590_horizons$profile_id == id & usgs1590_horizons$top < 200, ]
+hz$bottom <- pmin(hz$bottom, 200)
+g <- pg_grid(2, 0.1)
+W <- pg_horizon_weights(g, hz$top / 100, hz$bottom / 100)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Ventura terrace, 80 kyr: the horizons as sampled and layers of 10 cm."}
+z <- g$mid * 100
+A <- data.frame(h = factor(rep(hz$hzn, g$n), rev(hz$hzn)), z = rep(z, each = nrow(hz)), w = as.vector(W))
+A$w[A$w == 0] <- NA
+p1 <- ggplot(A, aes(z, h, fill = w)) + geom_tile(colour = "white", linewidth = 0.6) + scale_fill_soil(name = "Weight", limits = c(0, NA)) +
+  scale_x_continuous(expand = c(0, 0)) + theme(panel.grid = element_blank()) +
+  labs(x = "Layer of the model (cm)", y = "Horizon", title = "Thin horizons use few layers", subtitle = "The matrix W, one row per horizon")
+s <- pg_simulate(pg_params(kd = 1e-4), g, years = 8e4, steps = 60, state = pg_initial_state(g, clay = 200, primary = 800))
+x <- num(s$state$Cl)[1, ]
+B <- data.frame(top = hz$top, bottom = hz$bottom, m = as.vector(W %*% x))
+p2 <- ggplot() + geom_rect(data = B, aes(xmin = 0, xmax = m, ymin = top, ymax = bottom), fill = "#EADCC6", colour = "white", linewidth = 0.8) +
+  geom_path(data = data.frame(x = rep(x, each = 2), z = as.vector(rbind(g$top, g$bottom)) * 100), aes(x, z), colour = CAT[1]) + depth_axis() +
+  geom_text(data = B, aes(x = 8, y = (top + bottom) / 2, label = sprintf("%.0f", m)), hjust = 0, colour = SOFT) +
+  labs(x = "Clay (kg/m³)", title = "Twenty layers become six means", subtitle = "Line: simulated layers. Bars: horizon means")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+tab(data.frame(hz$hzn, sprintf("%g to %g", hz$top, hz$bottom), rowSums(W > 0), apply(W, 1, max), sprintf("%.0f", W %*% x)), "The six horizons and their weights.",
+    align = c("l", "l", "r", "r", "r"), names = c("Horizon", "Depth (cm)", "Layers touched", "Largest weight", "Mean clay (kg m⁻³)"))
+```
+
+# Checked
+
+A uniform property must stay uniform, a straight line must give the value at the middle of a horizon that follows the layers, and the mass must be kept. For a curve, here $e^{-z/0.3}$, the layers bring an error that falls with the square of their thickness when horizon and layer limits agree.
+
+```{r check, echo = FALSE}
+mass <- sum(W %*% x * (hz$bottom - hz$top) / 100)
+tt <- c(0, 0.2, 0.6); bb <- c(0.2, 0.6, 1)
+err <- vapply(c(0.1, 0.05, 0.025), function(dz) {
+  k <- pg_grid(1, dz)
+  max(abs(pg_horizon_weights(k, tt, bb) %*% exp(-k$mid / 0.3) - 0.3 * (exp(-tt / 0.3) - exp(-bb / 0.3)) / (bb - tt)))
+}, 0)
+g1 <- pg_grid(1, 0.1)
+deep <- inherits(try(pg_horizon_weights(g1, 0.5, 1.2), silent = TRUE), "try-error")
+checks("Sum of each row against one" = rel(rowSums(W), 1),
+       "Straight line, against its value at mid-depth" = rel(pg_horizon_weights(g1, tt, bb) %*% g1$mid, (tt + bb) / 2),
+       "Clay in the horizons against the layers" = rel(mass, sum(x) * g$dz),
+       "Order of convergence in the layer thickness" = sprintf("%.2f", log2(err[2] / err[3])),
+       "A horizon below the column is refused" = if (deep) "yes" else "no")
+```
+
+# Try it
+
+```{r example}
+g <- pg_grid(depth = 0.5, dz = 0.1)
+pg_horizon_weights(g, top = c(0, 0.15), bottom = c(0.15, 0.5))
+```
+
+The second horizon starts in the middle of the second layer, which counts half. This respects how a horizon is sampled, as one mixed sample. Equal-area splines rest on the same idea and go the other way, from horizon means to a curve.
+
+# Where next
+
+`pg_obs_design()` builds these weights from a table in cm and `pg_observe()` applies them to a simulation; `vignette("inversion")` fits rates through them.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("bishop1999", "rogness2024")
+```

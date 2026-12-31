@@ -1,0 +1,113 @@
+---
+title: "pg_unconstrain(): from physical values to free numbers"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Turns each parameter into a number that may take any value, which is the scale on which parameters are fitted.
+
+```{r use, eval = FALSE}
+raw <- pg_unconstrain(p)   # the same named list, each tensor on its free scale
+```
+
+# The equations
+
+Each parameter has one of three transforms, listed by `pg_param_table()`:
+
+$$
+u = \begin{cases} \ln\theta & \text{log: rates, depths, positive values} \\[2pt] \ln\dfrac{\theta}{1-\theta} & \text{logit: shares between 0 and 1} \\[6pt] \theta & \text{identity: either sign, or used as given.} \end{cases}
+$$
+
+A gradient changes scale by the chain rule. On the log scale it no longer depends on the unit of the parameter:
+
+$$
+\frac{\partial \mathcal{L}}{\partial u} = \frac{\partial \mathcal{L}}{\partial \theta}\,\frac{\mathrm{d}\theta}{\mathrm{d}u},
+\qquad \frac{\mathrm{d}\theta}{\mathrm{d}u} = \begin{cases} \theta & \text{log} \\ \theta\,(1-\theta) & \text{logit} \\ 1 & \text{identity.}\end{cases}
+$$
+
+```{r symbols, echo = FALSE}
+pt <- pg_param_table()
+n <- table(pt$transform)
+symbols_table(
+  "$\\theta$ | parameter on its physical scale | its own | `pg_param_table()`",
+  "$u$ | the same on the free scale | 1, or its own | computed",
+  "$\\mathcal{L}$ | any quantity to be minimised | 1 | from the fit")
+```
+
+Of the `r nrow(pt)` parameters, `r n[["log"]]` use the log, `r n[["logit"]]` the logit and `r n[["identity"]]` the identity.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 4.8, fig.cap = "Left: the rates of the package. Right: the two maps that bend the scale."}
+u0 <- vapply(pg_unconstrain(pg_params()), function(x) as.numeric(num(x)), 0)
+rt <- pt[pt$unit == "yr-1" & pt$default > 0, ]
+rt$u <- u0[rt$name]
+rt <- rt[order(rt$u), ]
+rt$name <- factor(rt$name, rt$name)
+p1 <- ggplot(rt, aes(u, name)) + geom_segment(aes(x = 0, xend = u, yend = name), colour = "#D9CDBC", linewidth = 0.7) + geom_point(size = 2.8, colour = CAT[1]) +
+  geom_text(aes(label = formatC(default, format = "g"), hjust = ifelse(u < 0, 1.3, -0.7)), size = 3.1, colour = SOFT) + scale_x_continuous(limits = c(-19.5, 5)) +
+  labs(x = "Free scale, ln(rate)", y = NULL, title = "From 2e-7 to 10, on one scale", subtitle = "Default rates (label: value in 1/yr)")
+th <- seq(0.002, 0.998, 0.002)
+M <- rbind(data.frame(t = th, u = log(th), k = "log"), data.frame(t = th, u = qlogis(th), k = "logit"))
+p2 <- ggplot(M, aes(t, u, colour = k)) + geom_hline(yintercept = 0, colour = RULE) + geom_line() + scale_colour_manual(values = CAT[1:2], guide = "none") +
+  annotate("text", x = 0.86, y = c(3.3, -0.85), label = c("logit", "log"), hjust = 1, colour = CAT[2:1], fontface = "bold", size = 4) +
+  labs(x = "Physical value", y = "Free scale, u", title = "The bounds go to infinity", subtitle = "Log for positive values, logit for shares")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+pick <- c("kw", "ks", "lambda", "h", "y", "ph_cal")
+s <- pt[match(pick, pt$name), ]
+unit <- c("yr-1" = "yr⁻¹", "m" = "m", "-" = "1")[s$unit]
+slope <- ifelse(s$transform == "log", s$default, ifelse(s$transform == "logit", s$default * (1 - s$default), 1))
+g3 <- function(x) formatC(x, format = "g", digits = 3)
+tab(data.frame(paste0("`", s$name, "`"), s$transform, unit, g3(s$default), g3(u0[pick]), g3(slope)), "Six parameters on both scales.", align = c("l", "l", "l", "r", "r", "r"),
+    names = c("Parameter", "Transform", "Unit", "$\\theta$", "$u$", "$\\mathrm{d}\\theta/\\mathrm{d}u$"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+p <- pg_params()
+back <- pg_constrain(pg_unconstrain(p))
+th0 <- vapply(p, function(x) as.numeric(num(x)), 0)
+th1 <- vapply(back, function(x) as.numeric(num(x)), 0)
+pos <- th0 != 0
+off <- pt$name[is.infinite(u0[pt$name])]
+x <- pg_params(kw = 3e-5, h = 0.2)
+for (k in c("kw", "h")) x[[k]]$requires_grad_(TRUE)
+r <- pg_unconstrain(x)
+(r$kw + r$h)$sum()$backward()
+checks("There and back, all parameters" = rel(th1[pos], th0[pos]),
+       "Zeros that come back as zero" = sprintf("%d of %d", sum(th1[!pos] == 0), sum(!pos)),
+       "Slope of the log, autograd against 1/θ" = rel(num(x$kw$grad), 1 / 3e-5),
+       "Slope of the logit, autograd against 1/(θ(1−θ))" = rel(num(x$h$grad), 1 / 0.16))
+```
+
+`r length(off)` parameters have a default of 0 on a log or logit scale, which switches their process off. Their free value is $-\infty$, where a gradient cannot move them. `pg_fit()` asks for a start above 0 for these: `r paste0("\x60", off, "\x60", collapse = ", ")`.
+
+# Try it
+
+```{r example}
+raw <- pg_unconstrain(pg_params(kf = 0.4, h = 0.2))
+c(kf = num(raw$kf), h = num(raw$h))      # ln 0.4 and logit 0.2
+```
+
+Mark a free value with `requires_grad_()`, simulate from it, and the gradient of the logarithm of an output is an elasticity:
+
+```{r elasticity}
+invisible(raw$kf$requires_grad_(TRUE))
+sim <- pg_simulate(pg_constrain(raw), pg_grid(1, 0.1), years = 1000, steps = 20)
+pg_stock(sim)$log()$backward()
+as.numeric(raw$kf$grad)                  # d ln(carbon stock) / d ln(kf)
+```
+
+# Where next
+
+`pg_constrain()` is the way back; `pg_param_table()` lists the transforms; `vignette("parameters-identifiability")` uses the free scale to ask what a profile can tell.

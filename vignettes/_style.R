@@ -54,7 +54,7 @@ matrix_plot <- function(M, z, xlab = "To the layer at (cm)", ylab = "From the la
   ggplot(d, aes(col, row, fill = v)) + geom_raster() + coord_equal(expand = FALSE) + scale_y_reverse() +
     labs(x = xlab, y = ylab) + theme(panel.grid = element_blank())
 }
-kyr <- function(x) ifelse(x >= 1e6, paste(format(x / 1e6, trim = TRUE), "Myr"), ifelse(x >= 1e3, paste(format(x / 1e3, trim = TRUE, drop0trailing = TRUE), "kyr"), paste(x, "yr")))
+kyr <- function(x) vapply(x, function(v) if (v >= 1e6) paste(format(v / 1e6), "Myr") else if (v >= 1e3) paste(format(v / 1e3), "kyr") else paste(v, "yr"), "", USE.NAMES = FALSE)
 num <- function(x) torch::as_array(x$detach()$cpu())
 
 # Tables: a short caption, right-aligned numbers, the style in pkgdown/extra.css
@@ -99,7 +99,13 @@ refs <- function(...) {
   url <- vapply(d$doi, utils::URLencode, "", reserved = TRUE)
   knitr::asis_output(paste0("- ", d$text, ifelse(nzchar(d$doi), sprintf(" <a href=\"https://doi.org/%s\">doi</a>", url), ""), collapse = "\n"))
 }
-REFS <- "davies1938 | Davies CW (1938). The extent of dissociation of salts in water. Part VIII. An equation for the mean ionic activity coefficient of an electrolyte in water, and a revision of the dissociation constants of some sulphates. *Journal of the Chemical Society*, 2093–2098. | 10.1039/jr9380002093
+REFS <- "golub1969 | Golub GH, Welsch JH (1969). Calculation of Gauss quadrature rules. *Mathematics of Computation* 23, 221–230. | 10.1090/S0025-5718-69-99647-1
+leveque2002 | LeVeque RJ (2002). *Finite Volume Methods for Hyperbolic Problems*. Cambridge University Press. | 10.1017/CBO9780511791253
+strang1968 | Strang G (1968). On the construction and comparison of difference schemes. *SIAM Journal on Numerical Analysis* 5, 506–517. | 10.1137/0705041
+schaetzl1994 | Schaetzl RJ, Barrett LR, Winkler JA (1994). Choosing models for soil chronofunctions and fitting them to data. *European Journal of Soil Science* 45, 219–232. | 10.1111/j.1365-2389.1994.tb00503.x
+stone1974 | Stone M (1974). Cross-validatory choice and assessment of statistical predictions. *Journal of the Royal Statistical Society B* 36, 111–133. | 10.1111/j.2517-6161.1974.tb00994.x
+tierney1986 | Tierney L, Kadane JB (1986). Accurate approximations for posterior moments and marginal densities. *Journal of the American Statistical Association* 81, 82–86. | 10.1080/01621459.1986.10478240
+davies1938 | Davies CW (1938). The extent of dissociation of salts in water. Part VIII. An equation for the mean ionic activity coefficient of an electrolyte in water, and a revision of the dissociation constants of some sulphates. *Journal of the Chemical Society*, 2093–2098. | 10.1039/jr9380002093
 helling1964 | Helling CS, Chesters G, Corey RB (1964). Contribution of organic matter and clay to soil cation-exchange capacity as affected by the pH of the saturating solution. *Soil Science Society of America Journal* 28, 517–520. | 10.2136/sssaj1964.03615995002800040020x
 lamb2000 | Lamb D, Bowersox V (2000). The national atmospheric deposition program: an overview. *Atmospheric Environment* 34, 1661–1663. | 10.1016/S1352-2310(99)00425-2
 magdoff1985 | Magdoff FR, Bartlett RJ (1985). Soil pH buffering revisited. *Soil Science Society of America Journal* 49, 145–148. | 10.2136/sssaj1985.03615995004900010029x

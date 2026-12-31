@@ -1,0 +1,135 @@
+---
+title: "pg_observe(): what a simulation says at each horizon"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The simulated value of every measured horizon, over exactly the depths that were sampled.
+
+```{r use, eval = FALSE}
+pred <- pg_observe(sim, design)   # a list, one tensor per variable: [horizons]
+```
+
+# The equations
+
+Stocks per volume are averaged with the weights of the horizon:
+
+$$
+\hat{y}_h = \sum_i W_{hi}\,x_{b(h),\,i} .
+$$
+
+A ratio is the ratio of two such means, never the mean of the layer ratios, as in a mixed sample:
+
+$$
+\mathrm{BS}_h = 100\,\frac{\sum_i W_{hi}\,B_i}{\sum_i W_{hi}\,\mathrm{CEC}_i},
+\qquad
+\Delta^{14}\mathrm{C}_h = 1000\left(\frac{\sum_i W_{hi}\,R_i}{\sum_i W_{hi}\,C_i} - 1\right).
+$$
+
+Every operation is differentiable. For a mean, $\partial \hat{y}_h / \partial x_i = W_{hi}$.
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$W_{hi}$ | share of horizon $h$ in layer $i$ | 1 | `pg_obs_design()`",
+  "$x_{b,i}$ | carbon, clay, primary minerals or iron | kg m⁻³ | state",
+  "$B_i$, $\\mathrm{CEC}_i$ | exchangeable bases and capacity | molc m⁻³ | state, `pg_cec()`",
+  "$R_i$, $C_i$ | radiocarbon and carbon | kg m⁻³ | state",
+  "$\\hat{y}_h$ | value to set against the measurement | as measured | returned")
+```
+
+The exchangeable sodium percentage and the share of fine clay are ratios of means too. The pH is the plain mean of the layer pH.
+
+# What it looks like
+
+```{r data, echo = FALSE}
+pr <- usgs1590_profiles[usgs1590_profiles$chronosequence == "Ventura", ]
+pr <- pr[order(pr$age), ]
+pr <- pr[match(c("Ventura|Ventura|V2", "Ventura|Ventura|V4", "Ventura|Ventura|V9"), pr$profile_id), ]
+h <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id & usgs1590_horizons$top < 200, ]
+h$bottom <- pmin(h$bottom, 200)
+h <- pg_harmonize(h, profile = "profile_id", coarse = "coarse_pct")
+h$profile <- match(h$profile_id, pr$profile_id)
+h <- h[order(h$profile, h$top), ]
+obs <- h[, c("profile", "top", "bottom", "clay")]
+```
+
+The Ventura terraces, simulated with rates near those fitted there (see `vignette("inversion")`):
+
+```{r simulate}
+g <- pg_grid(2, 0.1)
+p <- pg_params(kw = 3e-5, kd = 9e-5, phi = 19, zb = 0.02, D0 = 1.5e-5, B = 3)
+sim <- pg_simulate(p, g, years = pr$age, steps = 60,
+                   state = pg_initial_state(g, clay = 206, primary = 826, B = 3))
+design <- pg_obs_design(obs, g)
+obs$simulated <- num(pg_observe(sim, design)$clay)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Clay of three Ventura terraces, measured and simulated."}
+age <- factor(paste(pr$age / 1000, "kyr"), paste(pr$age / 1000, "kyr"))
+obs$age <- age[obs$profile]
+L <- num(sim$state$Cl)
+line <- do.call(rbind, lapply(1:3, function(b) data.frame(age = age[b], x = rep(L[b, ], each = 2), z = 100 * as.vector(rbind(g$top, g$bottom)))))
+ggplot(obs) + geom_rect(aes(xmin = 0, xmax = clay, ymin = top, ymax = bottom, fill = "measured horizon"), colour = "white", linewidth = 0.7) +
+  geom_path(data = line, aes(x, z, colour = "simulated layers"), linewidth = 0.6) +
+  geom_point(aes(simulated, (top + bottom) / 2, shape = "simulated horizon"), size = 2.8, colour = INK) + facet_wrap(~age, nrow = 1) + depth_axis() +
+  scale_fill_manual(values = "#EADCC6", name = NULL) + scale_colour_manual(values = CAT[1], name = NULL) + scale_shape_manual(values = 19, name = NULL) +
+  labs(x = "Clay (kg/m³)", title = "One simulated number for each measured one", subtitle = "The points are what a fit compares with the bars")
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+o <- obs[obs$profile == 3, ]
+tab(data.frame(h$hzn[h$profile == 3], sprintf("%g to %g", o$top, o$bottom), o$clay, o$simulated, sprintf("%+.2f", log(o$simulated / o$clay))), "The 80 kyr terrace.", digits = 0,
+    align = c("l", "l", "r", "r", "r"), names = c("Horizon", "Depth (cm)", "Measured (kg m⁻³)", "Simulated (kg m⁻³)", "Log error"))
+```
+
+A log error of 0.10 is about 10 %. These are the residuals that `pg_fit()` squares.
+
+# Checked
+
+```{r check, echo = FALSE}
+W <- num(design$W)
+x <- sim$state$Cl$detach()$clone()$requires_grad_(TRUE)
+s <- sim$state
+s$Cl <- x
+pg_observe(s, design, "clay")$clay[2]$backward()
+p <- pg_params()
+g1 <- pg_grid(1, 0.05)
+lea <- pg_simulate(p, g1, years = 1e4, steps = 40, processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
+d1 <- pg_obs_design(data.frame(profile = 1, top = 0, bottom = 100, bs = NA), g1)
+bs <- num(pg_observe(lea, d1)$bs)
+B <- num(lea$state$Bx); E <- num(pg_cec(lea$state, p))
+checks("Clay against the weights times the layers" = rel(obs$simulated, rowSums(W * L[obs$profile, ])),
+       "Gradient of one horizon against its row of W" = rel(num(x$grad)[1, ][W[2, ] > 0], W[2, ][W[2, ] > 0]),
+       "Base saturation against total bases over total CEC" = rel(bs, 100 * sum(B) / sum(E)),
+       "Base saturation, 0 to 100 cm (%)" = sprintf("%.1f", bs),
+       "Mean of the layer ratios instead (%)" = sprintf("%.1f", 100 * mean(B / E)))
+```
+
+The last two lines show why the order matters: the mean of the ratios gives a layer with little exchange capacity the same say as a rich one.
+
+# Try it
+
+```{r example}
+s <- pg_simulate(pg_params(), pg_grid(1, 0.1), years = 5000, steps = 30)
+o <- data.frame(profile = 1, top = c(0, 20, 50), bottom = c(20, 50, 100),
+                soc = NA, clay = NA)
+sapply(pg_observe(s, pg_obs_design(o, pg_grid(1, 0.1))), num)
+```
+
+The measured columns may be `NA`: only their names are used to choose what to return.
+
+# Where next
+
+`pg_obs_design()` builds the design, `pg_fit()` minimises the errors; `vignette("own-profiles")` goes from a table to a fit.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("rogness2024")
+```

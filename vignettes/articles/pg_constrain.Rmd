@@ -1,0 +1,116 @@
+---
+title: "pg_constrain(): from free numbers to physical values"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Turns numbers that may take any value back into physical parameters, so that no step of a fit can leave the valid range.
+
+```{r use, eval = FALSE}
+p <- pg_constrain(raw)   # a pg_params list, ready for pg_simulate()
+```
+
+# The equations
+
+The inverse of `pg_unconstrain()`, parameter by parameter:
+
+$$
+\theta = \begin{cases} e^{u} & \text{log} \\[2pt] \dfrac{1}{1 + e^{-u}} & \text{logit} \\[6pt] u & \text{identity.} \end{cases}
+$$
+
+`pg_fit()` puts a normal prior on the free scale, $u \sim \mathcal{N}(u_0, \tau^2)$. Through the map it becomes a log-normal or a logit-normal prior of the physical value:
+
+$$
+p(\theta) = \frac{1}{\tau\sqrt{2\pi}}\,\exp\!\left[-\frac{(u(\theta) - u_0)^2}{2\tau^2}\right]\left|\frac{\mathrm{d}u}{\mathrm{d}\theta}\right|,
+\qquad \left|\frac{\mathrm{d}u}{\mathrm{d}\theta}\right| = \begin{cases} 1/\theta & \text{log} \\ 1/[\theta(1-\theta)] & \text{logit.}\end{cases}
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$u$ | parameter on the free scale | 1 | given",
+  "$\\theta$ | parameter on its physical scale | its own | returned",
+  "$u_0$ | centre of the prior: the start of the fit | 1 | from `start`",
+  paste("$\\tau$ | standard deviation of the prior (`prior_sd`) | 1 |", formals(pg_fit)$prior_sd))
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Left: the two maps. Right: a normal prior on u, seen on the scale of the share."}
+u <- seq(-6, 3, 0.05)
+B <- length(u)
+m <- pg_constrain(list(ks = torch::torch_tensor(u, dtype = torch::torch_float64()), h = torch::torch_tensor(u, dtype = torch::torch_float64())))
+M <- rbind(data.frame(u, t = as.vector(num(m$ks)), k = "log"), data.frame(u, t = as.vector(num(m$h)), k = "logit"))
+p1 <- ggplot(M, aes(u, t, colour = k)) + geom_hline(yintercept = c(0, 1), linetype = 2, colour = "#B9AD9F", linewidth = 0.4) + geom_line() +
+  coord_cartesian(ylim = c(0, 2.5)) + scale_colour_manual(values = CAT[1:2], guide = "none") +
+  annotate("text", x = c(0.35, 2.9), y = c(2, 0.68), label = c("log", "logit"), hjust = 1, colour = CAT[1:2], fontface = "bold", size = 4) +
+  labs(x = "Free scale, u", y = "Physical value", title = "Any number gives a valid value", subtitle = "Positive for the log, 0 to 1 for the logit")
+h0 <- num(pg_params()$h)
+dens <- function(t, tau) dnorm(qlogis(t), qlogis(h0), tau) / (t * (1 - t))
+D <- expand.grid(t = seq(0.002, 0.9995, 0.0005), tau = c(0.5, 1, 2))
+D$p <- dens(D$t, D$tau)
+p2 <- ggplot(D, aes(t, p, colour = factor(tau))) + geom_vline(xintercept = h0, linetype = 2, colour = "#B9AD9F", linewidth = 0.4) + geom_line() +
+  scale_colour_manual(values = earth(3), name = "Prior sd") + coord_cartesian(ylim = c(0, 7.5)) +
+  labs(x = "Humified share h", y = "Prior density", title = "A wide prior piles up near zero", subtitle = "Prior of h, centred on its default (dashed)")
+p1 | p2
+```
+
+# In numbers
+
+The central 95 % of the prior, $\theta(u_0 \pm 1.96\,\tau)$, for three widths:
+
+```{r table, echo = FALSE}
+name <- c("ks", "kw", "lambda", "h")
+lab <- c("`ks` (10⁻³ yr⁻¹)", "`kw` (10⁻⁵ yr⁻¹)", "`lambda` (m)", "`h` (share)")
+size <- c(ks = 1e3, kw = 1e5, lambda = 1, h = 1)
+raw0 <- pg_unconstrain(pg_params())
+range95 <- function(k, tau) {
+  x <- pg_constrain(stats::setNames(list(raw0[[k]] + torch::torch_tensor(c(-1.96, 1.96) * tau, dtype = torch::torch_float64())), k))[[k]]
+  paste(formatC(as.vector(num(x)) * size[[k]], format = "fg", digits = 2), collapse = " to ")
+}
+tab(data.frame(lab, vapply(name, function(k) formatC(num(pg_params()[[k]]) * size[[k]], format = "g"), ""), sapply(c(0.5, 1, 2), function(s) vapply(name, range95, "", tau = s))),
+    "What the prior allows (95 %).", align = c("l", rep("r", 4)), names = c("Parameter", "Centre", "sd 0.5", "sd 1", "sd 2"))
+```
+
+A step of 0.05 on the free scale changes a rate by `r sprintf("%.1f", 100 * (exp(0.05) - 1))` %, whatever its size. The step of Adam, the optimiser of `pg_fit()`, is bounded by about its learning rate, so one learning rate suits every parameter.
+
+# Checked
+
+```{r check, echo = FALSE}
+xs <- c(-10, -5, 0, 5, 10)
+f64 <- function(x) torch::torch_tensor(x, dtype = torch::torch_float64())
+r <- list(ks = f64(xs)$requires_grad_(TRUE), h = f64(xs)$requires_grad_(TRUE))
+b <- pg_constrain(r)
+(b$ks$sum() + b$h$sum())$backward()
+area <- vapply(c(0.5, 1, 2), function(tau) integrate(function(u) dens(plogis(u), tau) * dlogis(u), qlogis(h0) - 9 * tau, qlogis(h0) + 9 * tau, rel.tol = 1e-10)$value, 0)
+edge <- pg_constrain(list(h = f64(c(-30, 30))))$h
+raw <- pg_unconstrain(pg_constrain(raw0))
+fin <- vapply(raw0, function(x) is.finite(num(x)), NA)
+one <- function(l) vapply(l[fin], function(x) as.numeric(num(x)), 0)
+checks("Slope of the exponential, autograd against θ" = rel(num(r$ks$grad), exp(xs)),
+       "Slope of the logistic, autograd against θ(1−θ)" = rel(num(r$h$grad), dlogis(xs)),
+       "Shares stay inside 0 to 1 for u from −30 to 30" = if (all(num(edge) > 0 & num(edge) < 1)) "yes" else "no",
+       "Free scale and back, largest difference" = formatC(max(abs(one(raw) - one(raw0))), format = "e", digits = 1),
+       "Area under the three prior densities" = rel(area, 1))
+```
+
+# Try it
+
+```{r example}
+raw <- pg_unconstrain(pg_params(ks = 0.004, h = 0.15))
+up <- pg_constrain(lapply(raw[c("ks", "h")], function(x) x + 1))
+c(ks = num(up$ks), h = num(up$h))   # one unit up: ks times e, h along the logistic
+```
+
+# Where next
+
+`pg_unconstrain()` goes the other way; `pg_fit()` searches on the free scale; `vignette("dpl")` lets a network write the free numbers.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("kingma2014", "tsai2021")
+```

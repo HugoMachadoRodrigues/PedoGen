@@ -1,0 +1,117 @@
+---
+title: "pg_initial_state(): the parent material at time zero"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The column before any soil forms: uniform clay, weatherable minerals and, if there is any, calcite, with no carbon.
+
+```{r use, eval = FALSE}
+s <- pg_initial_state(grid, clay = 100, primary = 300)   # kg per m3 of soil
+s$Cl   # clay, a [profiles, layers] tensor; also s$P, s$Cf, s$Cs
+```
+
+# The equations
+
+Every layer $i$ of every soil $b$ starts with the same value:
+
+$$
+C_{bi}(0) = C_0, \qquad P_{bi}(0) = P_0, \qquad C^{\mathrm{f}}_{bi}(0) = C^{\mathrm{s}}_{bi}(0) = 0, \qquad K_{bi}(0) = K_{0,b}.
+$$
+
+A laboratory gives percentages of mass. With the density $\rho$ of the fine earth, and 50 g of CaCO₃ per mole of charge,
+
+$$
+C_0 = \rho\,\frac{\text{clay}\,\%}{100}, \qquad K_0 = \frac{\rho}{0.050}\,\frac{\text{CaCO}_3\,\%}{100} .
+$$
+
+The rest, $\rho - C_0 - P_0$, is material that does not weather, such as quartz. The model does not follow it.
+
+```{r symbols, echo = FALSE}
+f <- formals(pg_initial_state)
+symbols_table(
+  paste("$C_0$ | clay, `clay` | kg m⁻³ |", f$clay),
+  paste("$P_0$ | weatherable primary minerals, `primary` | kg m⁻³ |", f$primary),
+  paste("$K_0$ | calcite, `calcite` | mol<sub>c</sub> m⁻³ |", f$calcite),
+  "$C^\\mathrm{f}$, $C^\\mathrm{s}$ | fast and slow organic carbon, `Cf` and `Cs` | kg m⁻³ | 0",
+  paste("$\\rho$ | density used by `pg_as_horizons()` | kg m⁻³ |", formals(pg_as_horizons)$rho))
+```
+
+# What it looks like
+
+```{r run, echo = FALSE}
+g <- pg_grid(2, 0.05)
+z <- g$mid * 100
+clay <- c(50, 100, 200, 350)
+prim <- c(300, 300, 300, 300)
+B <- length(clay)
+s0 <- pg_initial_state(g, B = B)
+s0$Cl <- s0$Cl * torch::torch_tensor(matrix(clay / 100, B, 1), dtype = torch::torch_float64())$clone()
+sim <- pg_simulate(pg_params(B = B), g, years = 2e4, steps = 200, state = s0, forcing = pg_forcing(perc = 0.5, B = B))
+soil <- num(sim$state$Cl)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Left: one parent material, dashed, and its soil. Right: four parent materials."}
+o <- data.frame(z = rep(z, 4), v = c(rep(100, g$n), rep(300, g$n), soil[2, ], num(sim$state$P)[2, ]), what = rep(rep(c("clay", "primary minerals"), each = g$n), 2), t = rep(c("start", "20 kyr"), each = 2 * g$n))
+p1 <- ggplot(o, aes(v, z, colour = what, linetype = t)) + geom_path() + depth_axis() + scale_colour_manual(values = CAT[1:2], name = NULL) +
+  scale_linetype_manual(values = c(start = 2, "20 kyr" = 1), guide = "none") + coord_cartesian(xlim = c(0, 320)) +
+  labs(x = expression("Mass (kg" ~ m^-3 * ")"), title = "A uniform column becomes a soil", subtitle = "At the start (dashed) and after 20 kyr")
+A <- data.frame(z = rep(z, each = B), clay = as.vector(soil) / 14, c0 = factor(rep(clay / 14, g$n)))
+p2 <- ggplot(A, aes(clay, z, colour = c0)) + geom_vline(data = data.frame(c0 = factor(clay / 14)), aes(xintercept = clay / 14, colour = c0), linetype = 2, linewidth = 0.5, show.legend = FALSE) +
+  geom_path() + depth_axis() + scale_colour_manual(values = earth(B), labels = sprintf("%.0f %%", clay / 14), name = "At the start") +
+  labs(x = "Clay (%)", title = "The soil remembers its parent", subtitle = "Clay after 20 kyr, four parent materials")
+p1 | p2
+```
+
+# In numbers
+
+What to type for a sediment described in percentages, at a density of 1400 kg m⁻³:
+
+```{r table, echo = FALSE}
+rho <- formals(pg_as_horizons)$rho
+pct <- c(2, 5, 10, 20, 40)
+tab(data.frame(pct, rho * pct / 100, rho * pct / 100 / 0.050045), "From percentages to the arguments.", digits = c(0, 0, 0),
+    names = c("Share of the mass (%)", "`clay` or `primary` (kg m⁻³)", "`calcite`, if CaCO₃ (mol<sub>c</sub> m⁻³)"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+s <- pg_initial_state(g, clay = 80, primary = 400, calcite = 2800)
+p <- pg_params()
+one <- pg_simulate(p, g, years = 1, dt = 1, state = s, forcing = pg_forcing(prec = 0.8), processes = c("leaching", "carbonates"))
+one$history[[1]] <- one$initial
+h <- pg_as_horizons(one, spc = FALSE)
+m <- num(pg_mineral_mass(pg_initial_state(g, clay = 80, primary = 400), g))
+checks("Mineral mass against $(C_0 + P_0)\\,L$" = rel(m, 480 * 2),
+       "Carbon stock at the start (kg m⁻²)" = as.character(num(pg_stock(s, g))),
+       "Calcite of 2800 mol<sub>c</sub> m⁻³, read back as CaCO₃ (%)" = sprintf("%.2f", mean(h$caco3_pct)),
+       "Clay of 80 kg m⁻³, read back (%)" = sprintf("%.2f, by hand %.2f", mean(h$clay_pct), 80 / 14),
+       "Without calcite, is there a state `Cc`?" = if (is.null(pg_initial_state(g)$Cc)) "no" else "yes")
+```
+
+# An example
+
+`clay` and `primary` take one number. For soils on different sediments, or a sediment in beds, change the tensors:
+
+```{r example}
+g <- pg_grid(1, 0.1)
+s <- pg_initial_state(g, clay = 100, B = 2)
+s$Cl[2, 6:10] <- 250          # the second soil has a clayey bed below 50 cm
+sim <- pg_simulate(pg_params(B = 2), g, years = 5000, steps = 50, state = s)
+round(as.matrix(sim$state$Cl))
+```
+
+# Where next
+
+`pg_simulate(state = )` starts from it; `pg_parent_clay()` estimates the clay of the parent material; `vignette("own-profiles")` starts from real soils.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("jenny1941")
+```

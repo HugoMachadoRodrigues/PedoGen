@@ -1,0 +1,126 @@
+---
+title: "pg_time_symmetry(): why profiles cannot date themselves"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The direction in which rates and age change together and the soil does not change at all.
+
+```{r use, eval = FALSE}
+pg_time_symmetry(names)   # a unit vector, one entry per unknown
+```
+
+# The equations
+
+In the default processes every rate is multiplied by time. A soil made $c$ times faster in $1/c$ of the time is the same soil:
+
+$$
+y(c\,k,\ t/c) = y(k,\ t) \qquad \text{for any } c > 0,
+\qquad k = (I_\mathrm{tot}, k_f, k_s, D_0, k_w, k_d).
+$$
+
+On the log scale this is a straight line. Its direction, scaled to length one, is what the function returns, and no observation changes along it:
+
+$$
+v_k = \frac{1}{\sqrt{m}} \begin{cases} +1 & \text{rate} \\ -1 & \text{log age} \\ 0 & \text{anything else,} \end{cases}
+\qquad \mathbf{J}\,v = \mathbf{0} \;\Rightarrow\; v^\top \mathbf{F}\,v = 0 .
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$k$ | the six rates of the default processes | per year | `pg_params()`",
+  "$t$ | age of the soil | yr | names that start with `log_age`",
+  "$m$ | number of rates and ages among the names | count | from `names`",
+  "$\\mathbf{J}$, $\\mathbf{F}$ | Jacobian and Fisher information | 1 | `pg_sensitivity()`")
+```
+
+Depths and shares, such as `lambda` or `h`, have no time in them and get a zero.
+
+# What it looks like
+
+A soil of 20 kyr is the target. The model runs again with all rates times one factor and the age times another, and the misfit is $\tfrac{1}{2}\sum (\Delta \ln y / 0.1)^2$ over the carbon and clay of five horizons:
+
+```{r run, echo = FALSE}
+rates <- c("I_tot", "kf", "ks", "D0", "kw", "kd")
+g <- pg_grid(1.5, 0.1)
+W <- pg_horizon_weights(g, c(0, 0.1, 0.3, 0.6, 1), c(0.1, 0.3, 0.6, 1, 1.5))
+logy <- function(cr, ct, t0 = 2e4) {
+  B <- length(cr)
+  p <- pg_params(B = B)
+  for (k in rates) p[[k]] <- p[[k]] * pg_params(kf = cr, B = B)$kf
+  s <- pg_simulate(p, g, years = t0 * ct, steps = 40)$state
+  log(cbind(num(s$Cf + s$Cs) %*% t(W), num(s$Cl) %*% t(W)))
+}
+y0 <- logy(1, 1)
+loss <- function(cr, ct) 0.5 * rowSums(sweep(logy(cr, ct), 2, y0)^2) / 0.1^2
+```
+
+```{r figure, echo = FALSE, fig.cap = "The misfit around a soil of 20 kyr with the default rates."}
+s <- 2^seq(-3, 3, length.out = 41)
+G <- expand.grid(cr = s, ct = s)
+G$L <- loss(G$cr, G$ct)
+p1 <- ggplot(G, aes(cr, ct)) + geom_raster(aes(fill = log10(1 + L))) + geom_contour(aes(z = log10(1 + L)), breaks = log10(1 + c(2, 10, 50)), colour = "white", linewidth = 0.4) +
+  geom_line(data = data.frame(cr = s, ct = 1 / s), colour = INK, linetype = 2) + geom_point(data = data.frame(cr = 1, ct = 1), size = 3, colour = INK) +
+  scale_fill_soil(name = "Misfit", breaks = log10(1 + c(0, 10, 100, 1000)), labels = c("0", "10", "100", "1000")) +
+  scale_x_continuous(trans = "log2", breaks = 2^(-3:3), labels = c("1/8", "1/4", "1/2", "1", "2", "4", "8"), expand = c(0, 0)) +
+  scale_y_continuous(trans = "log2", breaks = 2^(-3:3), labels = c("1/8", "1/4", "1/2", "1", "2", "4", "8"), expand = c(0, 0)) +
+  labs(x = "All rates, times", y = "Age, times", title = "A valley with a flat floor", subtitle = "Dashed: rates times age is constant") + theme(legend.key.width = grid::unit(28, "pt"))
+e <- seq(-1.5, 1.5, 0.05)
+D <- rbind(data.frame(e, L = loss(exp(e), exp(-e)), k = "rates up, age down"), data.frame(e, L = loss(exp(e), exp(e)), k = "rates and age up"))
+p2 <- ggplot(D, aes(e, L, colour = k)) + geom_line() + scale_colour_manual(values = c("rates up, age down" = CAT[1], "rates and age up" = CAT[2]), name = NULL) +
+  labs(x = "Step in log units", y = "Misfit", title = "Flat along it, curved across it", subtitle = "Two cuts through the point in the middle")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+cc <- c(1 / 3, 1, 3, 10)
+p <- pg_params(B = 4)
+for (k in rates) p[[k]] <- p[[k]] * pg_params(kf = cc, B = 4)$kf
+sm <- pg_simulate(p, g, years = 2e4 / cc, steps = 40)
+g2 <- function(x) formatC(x, format = "g", digits = 2)
+tab(data.frame(g2(20 / cc), g2(num(p$kw)), g2(num(p$kd)), g2(num(p$ks)), sprintf("%.4f", num(pg_stock(sm))), sprintf("%.4f", apply(num(sm$state$Cl), 1, max))), "Four histories, one soil.", digits = 0,
+    align = rep("r", 6), names = c("Age (kyr)", "`kw` (yr⁻¹)", "`kd` (yr⁻¹)", "`ks` (yr⁻¹)", "Carbon (kg m⁻²)", "Largest clay (kg m⁻³)"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+obs <- data.frame(profile = 1, top = c(0, 10, 30, 60, 100), bottom = c(10, 30, 60, 100, 150))
+S <- pg_sensitivity(pg_params(), obs, g, which = c(rates, "lambda", "phi"), age = 2e4, steps = 40)
+v <- pg_time_symmetry(colnames(S$jacobian))
+last <- S$eigen$vectors[, ncol(S$fim)]
+other <- function(also) {
+  f <- function(k) {
+    q <- pg_params()
+    for (r in c(rates, also)) q[[r]] <- q[[r]] * k
+    num(pg_simulate(q, g, years = 2e4 / k, steps = 40, processes = c("carbon", "weathering", "kaolinisation", "illuviation", "bioturbation"))$state$Kc)
+  }
+  rel(f(3), f(1))
+}
+checks("Length of the vector" = format(sqrt(sum(v^2))),
+       "Largest change of a log observation, |J v|" = formatC(max(abs(S$jacobian %*% v)), format = "e", digits = 1),
+       "Layers of the four soils of the table" = rel(num(sm$state$Cl), num(sm$state$Cl)[rep(2, 4), ]),
+       "Cosine with the last eigenvector of F" = sprintf("%.6f", abs(sum(last * v))),
+       "Kaolinite, the six rates times 3" = other(NULL),
+       "Kaolinite, its own rate `kk` times 3 too" = other("kk"))
+```
+
+The last two lines mark the limit of the function. It knows the six rates of the default processes. An optional process brings its own rate, here `kk`, and the soil stays the same only if that rate is scaled as well.
+
+# Try it
+
+```{r example}
+round(pg_time_symmetry(c("I_tot", "ks", "kw", "lambda", "log_age[1]")), 3)
+```
+
+One dated surface, or one rate known from elsewhere, breaks the symmetry. That is why rates are fitted on chronosequences.
+
+# Where next
+
+`pg_sensitivity()` finds this direction from the data alone; `pg_fit()` needs an age or a prior to pin it; `vignette("parameters-identifiability")` tells the whole story.

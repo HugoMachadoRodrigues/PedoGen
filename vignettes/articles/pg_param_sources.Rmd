@@ -1,0 +1,135 @@
+---
+title: "pg_param_sources(): where each default comes from"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** For every parameter, the kind of evidence behind its default, the source, and the soils it suits.
+
+```{r use, eval = FALSE}
+pg_param_sources()                       # every parameter, one row each
+pg_param_sources("order of magnitude")   # only one kind of evidence
+```
+
+```{r data, echo = FALSE}
+s <- pg_param_sources()
+kinds <- c("measured", "calibrated", "fitted at one site", "literature", "order of magnitude", "off")
+n <- table(factor(s$basis, kinds))
+```
+
+# The statistic
+
+Each parameter $j$ of the $P$ parameters has one kind of evidence $b_j$. The count and the share of a kind are
+
+$$
+n_k = \sum_{j=1}^{P} \mathbf{1}[b_j = k], \qquad \hat p_k = \frac{n_k}{P}, \qquad \sum_k n_k = P .
+$$
+
+Where the literature gives a range $[\ell_j, u_j]$ of the same quantity, the default $\theta^0_j$ is compared with it on a relative scale. It lies inside when
+
+$$
+\frac{\ell_j}{\theta^0_j} \;\le\; 1 \;\le\; \frac{u_j}{\theta^0_j} .
+$$
+
+```{r kinds, echo = FALSE}
+tab(data.frame(kinds, c("a relation fitted on measured horizons", "chosen by simulating dated soils", "chosen at a single dated soil", "a published value or range", "a plausible size, meant to be fitted", "0: the option does not run"), as.integer(n), 100 * as.vector(n) / nrow(s)),
+    "The six kinds of evidence.", digits = c(0, 0, 0, 0), names = c("`basis`", "Meaning", "$n_k$", "$\\hat p_k$ (%)"))
+```
+
+# What it looks like
+
+```{r ranges, echo = FALSE}
+# the published ranges, as they are written in `source` (in the unit of the default)
+R <- read.table(text = "
+I_tot   0.06   0.30
+lambda  0.11   0.41
+kf      0.3    10
+ks      0.006  0.02
+h       0.125  0.34
+D0      0.4e-4 2.1e-4
+Ea      38     80
+yb      3.1    11
+a_om    172    860
+zr      0.11   0.41
+a_kaol  1      15
+yfe     0.022  0.11
+rfg     0.7    83
+c_cal   1.5    6.7
+f_na    0.06   0.39
+f_root  0.1    9
+k_creep 0.001  0.01", col.names = c("name", "lo", "hi"), colClasses = "character")
+i <- match(R$name, s$name)
+# every limit must be in the text of the source
+stopifnot(mapply(grepl, R$lo, s$source[i], fixed = TRUE), mapply(grepl, R$hi, s$source[i], fixed = TRUE))
+R <- transform(R, lo = as.numeric(lo), hi = as.numeric(hi), def = s$default[i], basis = s$basis[i])
+R$inside <- R$lo <= R$def & R$def <= R$hi
+said <- grepl("the default is within it", s$source[i], fixed = TRUE)
+```
+
+```{r figure, echo = FALSE, fig.height = 5.4, fig.cap = "Left: the kinds of evidence. Right: published ranges, relative to the default."}
+A <- data.frame(kind = factor(kinds, rev(kinds)), n = as.vector(n))
+p1 <- ggplot(A, aes(n, kind)) + geom_col(fill = c(CAT[c(1, 1, 1, 1)], CAT[5], "#CFC6BA"), width = 0.68) + geom_text(aes(label = n), hjust = -0.35, size = 3.8) +
+  scale_x_continuous(expand = expansion(c(0, 0.12))) + labs(x = "Parameters", y = NULL, title = "Nearly half are orders of magnitude", subtitle = "Parameters by kind of evidence") + theme(panel.grid.major.y = element_blank())
+R$label <- reorder(R$name, R$hi / R$def)
+p2 <- ggplot(R, aes(y = label)) + geom_vline(xintercept = 1, colour = INK, linewidth = 0.5) +
+  geom_segment(aes(x = lo / def, xend = hi / def, yend = label, colour = inside), linewidth = 3.4) +
+  scale_colour_manual(values = c("TRUE" = "#D0A050", "FALSE" = CAT[1]), labels = c("TRUE" = "default inside", "FALSE" = "default outside"), breaks = c("TRUE", "FALSE"), name = NULL) +
+  scale_x_log10(breaks = c(0.1, 0.3, 1, 3, 10), labels = c("0.1", "0.3", "1", "3", "10")) +
+  labs(x = "Published value / default", y = NULL, title = "Most sit inside the published range", subtitle = "Black line: the default") + theme(panel.grid.major.y = element_blank())
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+o <- function(x) vapply(x, function(v) format(v, digits = 3, scientific = v < 1e-3), "")
+u <- c("kg C m-2 yr-1" = "kg C m⁻² yr⁻¹", "yr-1" = "yr⁻¹", "m2 yr-1" = "m² yr⁻¹", "kJ mol-1" = "kJ mol⁻¹", "-" = "none", m = "m", "molc kg-1" = "mol<sub>c</sub> kg⁻¹", "cmolc kg-1" = "cmol<sub>c</sub> kg⁻¹", "molc m-3" = "mol<sub>c</sub> m⁻³")
+k <- R$name %in% c("I_tot", "lambda", "kf", "ks", "h", "D0", "Ea", "yb", "zr", "a_om")
+T <- R[k, ]
+tab(data.frame(paste0("`", T$name, "`"), pg_param_table()$description[match(T$name, pg_param_table()$name)], u[s$unit[match(T$name, s$name)]], o(T$def), paste(o(T$lo), "to", o(T$hi)), ifelse(T$inside, "yes", "no")),
+    "Defaults against published ranges.", names = c("Name", "Meaning", "Unit", "Default", "Published", "Inside"), align = c("l", "l", "l", "r", "r", "l"))
+```
+
+Two defaults lie outside. `ks` is below the rates of the slow pools of other models, and `yb` is below the bases of a whole granite, part of which stays in feldspars and micas that hardly weather.
+
+# Checked
+
+```{r check, echo = FALSE}
+t <- pg_param_table()
+none <- grepl("No published value of the same quantity", s$source)
+other <- grepl("not the same quantity", s$source)
+within <- grepl("the default is within it", s$source); outside <- grepl("the default is outside it", s$source)
+checks("Parameters of the model without a source row" = as.character(sum(is.na(s$basis))),
+       "Sum of the counts against the number of parameters" = paste(sum(n), "of", nrow(t)),
+       "Defaults at 0 that are not marked `off`" = as.character(sum(s$default == 0 & s$basis != "off")),
+       "Inside or outside: the ranges against the text" = if (all(R$inside == said)) "all agree" else "differ",
+       "Parameters searched in the literature" = as.character(sum(none | other | within | outside)),
+       "with a comparable range: inside, outside" = paste(sum(within), "and", sum(outside)),
+       "with nothing comparable" = as.character(sum(none | other)),
+       caption = "Checks and counts.")
+```
+
+`r round(100 * n[["order of magnitude"]] / nrow(s))` % of the defaults are orders of magnitude. For a real site, treat them as starting values and fit them.
+
+# An example
+
+```{r example}
+s <- pg_param_sources(c("calibrated", "fitted at one site"))
+s[, c("name", "default", "unit", "basis", "valid_for")]
+```
+
+# Where next
+
+`pg_param_table()` has the meaning and the scale of each parameter; `pg_sensitivity()` shows which ones matter for your question; `pg_fit()` estimates them from profiles; see `vignette("parameters-identifiability")` and `vignette("inversion")`.
+
+# References
+
+The works behind the ranges in the figure that are journal articles; the column `source` has them all.
+
+```{r refs, echo = FALSE}
+refs("andren1997", "astete2015", "hanson2000", "jackson1996", "opolot2015", "parton1987", "white1995", "white1999")
+```

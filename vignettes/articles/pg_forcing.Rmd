@@ -1,0 +1,126 @@
+---
+title: "pg_forcing(): the climate and the water table"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Holds what drives a soil from outside: temperature, percolation, rain, and the water table when there is one.
+
+```{r use, eval = FALSE}
+pg_forcing(temp = c(10, 25), perc = c(0.2, 0.6), B = 2)   # two climates, two soils
+```
+
+# The equations
+
+The forcing is not fitted. It enters the rates of the model through two factors, equal to one at 10 °C and at $q_\mathrm{ref}$:
+
+$$
+f_T = \exp\!\left[-\frac{E_a}{R}\left(\frac{1}{T + 273.15} - \frac{1}{283.15}\right)\right], \qquad f_q = \frac{q}{q_\mathrm{ref}} .
+$$
+
+Minerals weather at $k_w f_T$, clay is mobilised at $k_d f_q$, and kaolinite and gibbsite form at a rate proportional to $f_T f_q$. A water table given in $M$ equal periods, $w_1, \dots, w_M$, is summarised by its mid-depth and its half-range:
+
+$$
+\bar w = \tfrac12\left(\max_m w_m + \min_m w_m\right), \qquad a = \tfrac12\left(\max_m w_m - \min_m w_m\right).
+$$
+
+```{r symbols, echo = FALSE}
+f <- formals(pg_forcing)
+symbols_table(
+  paste("$T$ | mean annual temperature, `temp` | °C |", f$temp),
+  paste("$q$ | percolation below the roots, `perc`; $q_\\mathrm{ref}$ = 0.3 | m yr⁻¹ |", f$perc),
+  "$P$ | annual precipitation, `prec` (at least $q$) | m yr⁻¹ | none",
+  "$c_v$ | variation of $P$ between years, `prec_cv` | none | none",
+  "$\\bar w$, $a$ | water table: mid-depth `wt`, half-range `wt_amp` | m | none, 0",
+  "$w_m$ | water table by period, `wt_months` | m | none",
+  paste("$E_a$ | activation energy of weathering, a parameter | kJ mol⁻¹ |", num(pg_params()$Ea)))
+```
+
+# What it looks like
+
+One simulation of 63 soils: the same parent material and the same age under every combination of nine temperatures and seven percolations.
+
+```{r run, echo = FALSE}
+temp <- seq(5, 25, 2.5)
+perc <- seq(0.1, 0.7, 0.1)
+cl <- expand.grid(temp = temp, perc = perc)
+B <- nrow(cl)
+g <- pg_grid(1.5, 0.05)
+sim <- pg_simulate(pg_params(B = B), g, years = 2e4, steps = 100, forcing = pg_forcing(cl$temp, cl$perc, B = B),
+                   processes = c("weathering", "illuviation", "bioturbation"))
+cl$stock <- rowSums(num(sim$state$Cl)) * g$dz
+cl$ratio <- num(pg_textural_ratio(sim))
+```
+
+```{r figure, echo = FALSE, fig.cap = "63 soils of 20 kyr, from 5 to 25 °C and from 100 to 700 mm of percolation."}
+map <- function(v, name, title, sub) ggplot(cl, aes(temp, 1000 * perc, fill = .data[[v]])) + geom_tile() + scale_fill_soil(name = name) +
+  scale_x_continuous(expand = c(0, 0), breaks = seq(5, 25, 5)) + scale_y_continuous(expand = c(0, 0), breaks = seq(100, 700, 100)) +
+  labs(x = "Mean annual temperature (°C)", y = expression("Percolation (mm" ~ yr^-1 * ")"), title = title, subtitle = sub) +
+  theme(panel.grid = element_blank(), legend.key.width = grid::unit(28, "pt"))
+p1 <- map("stock", expression("kg" ~ m^-2), "Warmth makes the clay", "Clay in 1.5 m of soil")
+p2 <- map("ratio", "ratio", "Water moves it", "Textural ratio, subsoil over topsoil")
+p1 | p2
+```
+
+The largest ratio is in the coldest, wettest corner: water strips the topsoil, and little new clay forms there to replace what left.
+
+# In numbers
+
+Four climates and what they do to the rates. The percolation comes from the rain with `pg_percolation()`:
+
+```{r table, echo = FALSE}
+C <- data.frame(name = c("Boreal", "Temperate", "Mediterranean", "Humid tropical"), mat = c(2, 10, 16, 25), map = c(600, 900, 500, 2200))
+q <- pg_percolation(C$map, C$mat)
+fT <- function(T) exp(-num(pg_params()$Ea) / 8.314462618e-3 * (1 / (T + 273.15) - 1 / 283.15))
+tab(data.frame(C$name, C$mat, C$map, 1000 * q, fT(C$mat), q / 0.3, fT(C$mat) * q / 0.3),
+    "Four example climates and their factors.", digits = c(0, 0, 0, 0, 2, 2, 2),
+    names = c("Climate", "$T$ (°C)", "Rain (mm yr⁻¹)", "$q$ (mm yr⁻¹)", "Weathering, $f_T$", "Clay moved, $f_q$", "Kaolinite, $f_T f_q$"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+fo <- pg_forcing(temp = C$mat, perc = q, B = 4)
+fo$temp$requires_grad_(TRUE)$requires_grad |> invisible()
+g1 <- pg_grid(1, 0.1)
+k <- pg_weathering_rate(pg_params(B = 4), fo, g1)
+k[, 1]$log()$sum()$backward()
+dT <- num(fo$temp$grad)
+ref <- num(pg_weathering_rate(pg_params(), pg_forcing(temp = 10), g1))[1, 1]
+m1 <- num(pg_illuviation_operator(pg_params(B = 4), fo, g1, dt = 1)$mobile)[, 1]
+kd <- num(pg_params()$kd) * exp(-g1$mid[1] / num(pg_params()$zd))
+w <- c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3)
+fw <- pg_forcing(wt_months = w)
+checks("$f_T$ against the weathering rate of the package" = rel(num(k)[, 1] / ref, fT(C$mat)),
+       "$f_q$ against the clay mobilised in a year" = rel(-log(1 - m1) / kd, q / 0.3),
+       "$d\\ln k/dT = E_a/(R\\,T^2)$, by backpropagation" = rel(dT, num(pg_params()$Ea) / 8.314462618e-3 / (C$mat + 273.15)^2),
+       "Monthly water table, $\\bar w$ and $a$ (m)" = sprintf("%.2f and %.2f, by hand %.2f and %.2f", num(fw$wt), num(fw$wt_amp), (max(w) + min(w)) / 2, (max(w) - min(w)) / 2))
+```
+
+The factor $f_q$ has no upper limit and $f_T$ knows only the mean annual temperature: frost, drought and seasons do not enter the weathering rate.
+
+# An example
+
+A water table that is high in winter and deep in summer, month by month:
+
+```{r example, error = TRUE}
+f <- pg_forcing(temp = 15, perc = 0.2,
+                wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))
+c(mid_depth = as.numeric(f$wt), half_range = as.numeric(f$wt_amp))
+names(f)
+pg_forcing(perc = 0.5, prec = 0.4)   # less rain than percolation
+```
+
+# Where next
+
+`pg_percolation()` estimates $q$ from the climate; `pg_weathering_rate()` and `pg_illuviation_operator()` use the forcing; `pg_saturation()` reads the water table; see `vignette("weathering-clay")`.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("jenny1941", "white1995")
+```
