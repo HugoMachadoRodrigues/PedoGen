@@ -13,7 +13,7 @@ pg_mineral_mass(x, grid = x$grid)
 }
 \value{
 Tensor of length \code{B}: primary minerals (with the slow ones) plus
-clay (kg m-2).
+clay (kg m-2). The iron oxides, state \code{Fo}, are not counted.
 }
 \description{
 Mineral mass of simulated profiles

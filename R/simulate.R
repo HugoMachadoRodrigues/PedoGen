@@ -92,8 +92,9 @@
 #'   (taken away with the harvest, `f_exp` or `h_exp`), with sodium
 #'   `sodium_released`, `sodium_deposited` (`ndep`, part of
 #'   `bases_deposited`) and `sodium_leached` (molc m-2), with the
-#'   capillary rise `bases_capillary` and `sodium_capillary` (part of it), with redox `iron_lost` (kg Fe m-2), with
-#'   a catena `bases_lateral` (bases leaving the foot of the hillslope with
+#'   capillary rise `bases_capillary` and `sodium_capillary` (part of it),
+#'   with iron oxides and illuviation `iron_leached` below the column with
+#'   the clay, with redox `iron_lost` (kg Fe m-2), with a catena `bases_lateral` (bases leaving the foot of the hillslope with
 #'   the lateral flow, molc m-2) and, for the mineral mass (primary minerals
 #'   and clay, kg m-2), `soil_produced` (from the parent material at the
 #'   base), `soil_buried` (below the column) and `soil_exported` (from the
@@ -307,6 +308,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
     budget$bases_exported <- zero_b
   }
   if (run[["redox"]]) budget$iron_lost <- zero_b
+  if (run[["iron_oxides"]] && run[["illuviation"]]) budget$iron_leached <- zero_b
   if (run[["catena"]]) {
     if (bases) budget$bases_lateral <- zero_b
     budget$soil_produced <- zero_b
@@ -396,7 +398,9 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
         # redox concentrations (Fm, part of Fo) do not move with the clay
         M_v <- (if (v == "Fo") matrix_iron(state) else state[[v]]) * illu$mobile
         if (v == "Fo" && !is.null(params$fmo)) M_v <- M_v * params$fmo$unsqueeze(2)
-        state[[v]] <- state[[v]] - M_v + pg_route_mobile(M_v, illu, grid)$deposited
+        moved <- pg_route_mobile(M_v, illu, grid)
+        state[[v]] <- state[[v]] - M_v + moved$deposited
+        if (v == "Fo" && run[["iron_oxides"]]) budget$iron_leached <- budget$iron_leached + moved$out
       }
       if (bases) { # bases held on the mobilised clay move with it
         out <- pg_bases_with_clay(state$Bx, state, params, illu, grid, Na = state$Na)
@@ -560,7 +564,7 @@ pg_simulate <- function(params, grid, years, dt = 10, steps = NULL, forcing = NU
 #'
 #' @inheritParams pg_stock
 #' @return Tensor of length `B`: primary minerals (with the slow ones) plus
-#'   clay (kg m-2).
+#'   clay (kg m-2). The iron oxides, state `Fo`, are not counted.
 #' @seealso The article with its equations, figures and checks:
 #'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_mineral_mass.html>
 #' @export

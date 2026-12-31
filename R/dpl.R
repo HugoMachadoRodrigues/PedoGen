@@ -223,24 +223,24 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps, forcing = forcing,
                        state = state, processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
-    loss <- 0.5 * (r^2)$sum()
+    loss <- (r^2)$sum() * 0.5
     if (latent$any) {
       shift <- if (is.null(tie)) la - log_age0 else log_age
-      loss <- loss + 0.5 * ((shift / age_sd_t)^2)$sum()
+      loss <- loss + ((shift / age_sd_t)^2)$sum() * 0.5
     }
     for (nm in c("intercept", "shared", "log_clay", "log_primary")) {
       if (!is.null(net[[nm]]) && net[[nm]]$numel() > 0) {
-        loss <- loss + 0.5 * (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum()
+        loss <- loss + (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum() * 0.5
       }
     }
     if (!is.null(net$U)) {
       sd_t <- dpl_tensor(site_sd)$unsqueeze(1)
-      loss <- loss + 0.5 * ((U / sd_t)^2)$sum()
+      loss <- loss + ((U / sd_t)^2)$sum() * 0.5
     }
-    if (any(parent)) loss <- loss + 0.5 * ((parent_t * clay_dev / clay_sd)^2)$sum()
+    if (any(parent)) loss <- loss + ((parent_t * clay_dev / clay_sd)^2)$sum() * 0.5
     if (climate) {
       for (nm in intersect(c("W", "W1", "W2", "W_clay"), names(net))) {
-        loss <- loss + 0.5 * ((net[[nm]] / weight_sd)^2)$sum()
+        loss <- loss + ((net[[nm]] / weight_sd)^2)$sum() * 0.5
       }
     }
     loss$backward()

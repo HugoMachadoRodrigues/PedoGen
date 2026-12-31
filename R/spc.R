@@ -27,6 +27,7 @@
 #'   `munsell_hue_moist` (from the redness); with base-cation
 #'   exchangeable bases (leaching or biocycling) also `bases`, `cec` and
 #'   `al` (molc m-3), `bases_cmol`, `cec_cmol` and `al_cmol` (cmolc kg-1),
+#'   `cec_om` (the part of `cec` on organic carbon, molc m-3),
 #'   `bs_pct` (base saturation, %) and `ph_h2o` ([pg_ph()],
 #'   [pg_exchangeable_al()]); with calcite `calcite` (molc m-3) and
 #'   `caco3_pct` (CaCO3, %, sodium salts included); with sodium `na` (molc
@@ -145,6 +146,7 @@ pg_as_horizons <- function(sim, time = nrow(sim$times), rho = 1400,
 pg_textural_ratio <- function(x, grid = x$grid, surface = 0.2) {
   s <- if (inherits(x, "pg_sim")) x$state else x
   k <- max(1L, as.integer(round(surface / grid$dz)))
+  if (k >= grid$n) stop("`surface` must leave at least one layer below it.", call. = FALSE)
   top <- s$Cl[, 1:k]$mean(dim = 2)
   sub <- s$Cl[, (k + 1):grid$n]$max(dim = 2)[[1]]
   sub / top

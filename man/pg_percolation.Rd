@@ -20,7 +20,8 @@ Percolation (m yr-1), never negative.
 \description{
 Precipitation minus Turc's actual evapotranspiration,
 \code{AET = P / sqrt(0.9 + P^2 / L^2)} with \verb{L = 300 + 25 T + 0.05 T^3}
-(Turc 1954), a classic estimate from annual means only.
+(Turc 1954), a classic estimate from annual means only. Below -10 degC
+\code{L} is 0: nothing evaporates.
 }
 \details{
 With \code{cv} > 0 the annual precipitation varies between years (lognormal,

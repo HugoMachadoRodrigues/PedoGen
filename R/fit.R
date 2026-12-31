@@ -310,14 +310,14 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
     sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps,
                        forcing = forcing, state = make_state(), processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
-    loss <- 0.5 * (r^2)$sum()
+    loss <- (r^2)$sum() * 0.5
     for (v in fit_initial) {
-      loss <- loss + 0.5 * (((log_init[[v]] - log_init0[[v]]$mean()) / prior_sd)^2)$sum()
+      loss <- loss + (((log_init[[v]] - log_init0[[v]]$mean()) / prior_sd)^2)$sum() * 0.5
     }
     for (nm in names(free)) {
-      loss <- loss + 0.5 * (((free[[nm]] - prior_centre[[nm]]) / prior_sd)^2)$sum()
+      loss <- loss + (((free[[nm]] - prior_centre[[nm]]) / prior_sd)^2)$sum() * 0.5
     }
-    if (latent$any) loss <- loss + 0.5 * (((la - log_age0) / age_sd)^2)$sum()
+    if (latent$any) loss <- loss + (((la - log_age0) / age_sd)^2)$sum() * 0.5
     if (!is.null(opt)) {
       loss$backward()
       opt$step()
@@ -403,6 +403,11 @@ pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
   B <- design$n_profiles
   raw <- lapply(pg_unconstrain(params), function(x) x$detach())
   check_free_start(raw, which)
+  same <- vapply(raw[which], function(x) all(as.numeric(x) == as.numeric(x[1])), logical(1))
+  if (!all(same)) {
+    stop("Parameters in `which` must be equal in all profiles: ",
+         paste0("`", which[!same], "`", collapse = ", "), ".", call. = FALSE)
+  }
   theta <- lapply(stats::setNames(which, which), function(nm) {
     raw[[nm]][1]$reshape(1)$clone()$requires_grad_(TRUE)
   })
@@ -470,8 +475,10 @@ print.pg_sensitivity <- function(x, ...) {
 #' Time-scale symmetry direction
 #'
 #' The direction in unconstrained parameter space along which profiles do
-#' not change: all time-dimensional rates up by `log(c)`, age down by
-#' `log(c)` (see `design/design.md`, section 6.1).
+#' not change: the rates of the default processes (`I_tot`, `kf`, `ks`,
+#' `D0`, `kw`, `kd`) up by `log(c)`, age down by `log(c)` (see
+#' `design/design.md`, section 6.1). The rates of the other processes, such
+#' as `kk` of kaolinisation, would have to change too and are not included.
 #'
 #' @param names Unknowns, as in the columns of `pg_sensitivity()$jacobian`.
 #' @return A unit vector named by `names`.

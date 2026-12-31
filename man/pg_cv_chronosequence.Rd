@@ -30,7 +30,9 @@ pg_cv_chronosequence(
 }
 \value{
 A data frame with one row per held-out profile and variable:
-root mean squared log error of the model and of the chronofunction.
+root mean squared log error of the model and of the chronofunction. A
+horizon at a depth where no other profile has a value is left out of
+the error of the chronofunction only.
 }
 \description{
 For each profile: fit shared parameters (and parent material) to the

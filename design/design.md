@@ -1477,16 +1477,17 @@ catena check on the regional data possible later.
 ## 5. Parameters
 
 All parameters are stored unconstrained and mapped to their physical range:
-positive rates via `exp()` (log-parameters), fractions via `sigmoid()`.
+positive rates via `exp()` (log-parameters), fractions via `sigmoid()`;
+values of either sign, and switches used at 0, as they are.
 This keeps gradient descent free of constraints and makes the dPL network's
 output layer trivial. Each process documents its parameters, units, prior
 range and literature source in its roxygen block.
 
 `pg_param_sources()` (since 2026-12-16) says for every parameter what kind
 of source its default has: a published value (13), a relation fitted on
-measured horizons (17), a setting chosen by simulating the chronosequences
-(2) or fitted at one of them (2), a generic order of magnitude (32), or an
-option off by default (11); with the source and the soils it suits. Most
+measured horizons (20), a setting chosen by simulating the chronosequences
+(2) or fitted at one of them (2), a generic order of magnitude (45), or an
+option off by default (19); with the source and the soils it suits. Most
 defaults are orders of magnitude: rates are meant to be fitted for a site
 (sections 6.2, 6.3).
 
@@ -1608,7 +1609,7 @@ carbon. Raw files go to `data-raw/usgs-bulletin-1590/` (not shipped);
 
 - `soc` and `clay` in kg m^-3 from mass percentages and bulk density:
   `x [kg m-3] = x [%] / 100 * BD [g cm-3] * 1000`. Missing bulk density is
-  filled with the profile median, then the chronosequence median; filled
+  filled with the profile median, then the median of the table; filled
   values are flagged.
 - Percolation from mean annual precipitation and temperature with Turc's
   actual evapotranspiration, `AET = P / sqrt(0.9 + P^2 / L^2)`,

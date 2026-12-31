@@ -43,7 +43,8 @@ pg_harmonize <- function(horizons, profile = "profile", oc = "oc_pct", clay = "c
 #'
 #' Precipitation minus Turc's actual evapotranspiration,
 #' `AET = P / sqrt(0.9 + P^2 / L^2)` with `L = 300 + 25 T + 0.05 T^3`
-#' (Turc 1954), a classic estimate from annual means only.
+#' (Turc 1954), a classic estimate from annual means only. Below -10 degC
+#' `L` is 0: nothing evaporates.
 #'
 #' With `cv` > 0 the annual precipitation varies between years (lognormal,
 #' coefficient of variation `cv`) and the percolation is the mean over the
@@ -64,7 +65,7 @@ pg_harmonize <- function(horizons, profile = "profile", oc = "oc_pct", clay = "c
 #' @examplesIf torch::torch_is_installed()
 #' pg_percolation(map = c(300, 800, 1500), mat = c(15, 15, 22))
 pg_percolation <- function(map, mat, cv = 0) {
-  L <- 300 + 25 * mat + 0.05 * mat^3
+  L <- pmax(300 + 25 * mat + 0.05 * mat^3, 1e-6)
   turc <- function(p) pmax(p - p / sqrt(0.9 + p^2 / L^2), 0) / 1000
   if (all(cv == 0)) return(turc(map))
   s <- sqrt(log1p(cv^2))

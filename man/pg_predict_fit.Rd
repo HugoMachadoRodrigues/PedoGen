@@ -29,7 +29,9 @@ pg_predict_fit(
 \item{vars}{Variables to predict.}
 }
 \value{
-\code{obs} with columns \verb{pred_<var>} added.
+\code{obs} with columns \verb{pred_<var>} added. Parameters fitted for each
+profile (\code{local}) do not carry over: those of the first profile of the
+fit are used, with a warning.
 }
 \description{
 Runs the model with the shared parameters and parent material of a
