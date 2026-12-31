@@ -5225,3 +5225,111 @@ The held-out horizons: RMSLE as simulated, on a line, and beside the rain; the l
 - **Why.** The share of sodium the factors give a soil moves the simulated ESP of the pairs about two thirds as much as the percolation, and in the data it tells nothing or points the other way. The percolation itself moves the simulated ESP about three times as much as the measured one. With one share for all the chances are 0.52 and 0.57, still no better than a coin, and the prediction is not better.
 - **Limits.** The rates were fitted with the other percolation; new fits could use this one better, but the rule asked for a sign of it first. The months are rebuilt from annual means and the seasonality, the texture is that measured in the pedon, and the estimated available water follows the measured one loosely (r 0.42).
 - **Decision.** No percolation by texture in the package and no new fits for the sodium. The warning of section 47 stands.
+
+## 49. Inherited carbon that changes with depth or material
+
+The carbon inherited from the parent material is one value for the column and the region (`c_inh`), and it is 0.24 of the simulated carbon at 60-100 cm and 0.38 at 100-200 cm (section 44). `dev/sci_inherited_depth.R`; 2026-12-30; no new fit, the pools of the held-out pedons under `linear_cm14xtg`. The rules stand at the top of the script; `known` was added after the results of `where` and `laws`. `alone`: pedons not told their topsoil; `told`: told it (section 45).
+
+**Is there carbon of buried soils?** (`where`)
+
+```
+ alone : horizons below 60 cm 5105 , RMSLE 0.8483 
+Error (measured less predicted, log) of the group less that of the others at the same depth, and what the RMSLE gains with it known
+                            group horizons pedons   error      low   high      gain
+                           buried      174     76  0.4469  0.13929 0.8069 -0.003893
+                         buried A       57     42  1.2555  0.77322 1.6645 -0.010345
+                   other material      954    405 -0.0902 -0.20861 0.0304 -0.000730
+                       floodplain      366    111  0.3312  0.00841 0.6687 -0.004324
+                         alluvium     2297    696 -0.0736 -0.23069 0.0628 -0.000791
+ in a pedon with a buried horizon      124     59  0.2919 -0.19598 0.7086 -0.001193
+
+ told : horizons below 60 cm 5105 , RMSLE 0.7667 
+Error (measured less predicted, log) of the group less that of the others at the same depth, and what the RMSLE gains with it known
+                            group horizons pedons   error     low   high      gain
+                           buried      174     76  0.4081  0.1371 0.7257 -0.003590
+                         buried A       57     42  1.0376  0.5992 1.3787 -0.007806
+                   other material      954    405 -0.0695 -0.1820 0.0430 -0.000480
+                       floodplain      366    111  0.2766 -0.0201 0.5695 -0.003334
+                         alluvium     2297    696 -0.0440 -0.1722 0.0748 -0.000313
+ in a pedon with a buried horizon      124     59  0.2027 -0.2045 0.5473 -0.000636
+
+Variance of the error below 60 cm: whole 0.713 , within the pedons 0.232 
+```
+
+**The laws** (`laws`): the inherited carbon times a factor that depends on the depth, the starting clay, the parent material or the buried horizon, found on the other folds; `whole` has the same terms on all the carbon. The coefficients by fold are printed by the script.
+
+```
+ alone : carbon of the held-out horizons below 60 cm, against the reference (all depths: 0.7996 )
+      law        on before after difference      low    high all_depths
+    level inherited  0.848 0.849   0.000448 -0.00851 0.01137      0.800
+    level     whole  0.848 0.847  -0.001009 -0.00634 0.00532      0.798
+    depth inherited  0.848 0.849   0.001046 -0.00781 0.01189      0.801
+    depth     whole  0.848 0.848   0.000130 -0.00617 0.00748      0.799
+     clay inherited  0.848 0.848   0.000165 -0.01028 0.01243      0.800
+     clay     whole  0.848 0.846  -0.002032 -0.00934 0.00679      0.797
+ material inherited  0.848 0.854   0.006065 -0.00391 0.01715      0.803
+ material     whole  0.848 0.852   0.003440 -0.00492 0.01168      0.803
+      all inherited  0.848 0.855   0.006551 -0.00506 0.01930      0.804
+      all     whole  0.848 0.852   0.003304 -0.00661 0.01376      0.802
+   buried inherited  0.848 0.849   0.000957 -0.00852 0.01291      0.800
+   buried     whole  0.848 0.845  -0.002880 -0.00820 0.00461      0.797
+The inherited pool against the whole carbon, same terms
+      law before after difference      low    high
+    level  0.847 0.849   0.001457 -0.00400 0.00745
+    depth  0.848 0.849   0.000915 -0.00439 0.00684
+     clay  0.846 0.848   0.002197 -0.00459 0.00968
+ material  0.852 0.854   0.002625 -0.00547 0.01150
+      all  0.852 0.855   0.003246 -0.00565 0.01251
+   buried  0.845 0.849   0.003837 -0.00195 0.00955
+Delta-14C of the radiocarbon profiles (per mil): RMSE and bias (measured less predicted), mean over the folds
+       law rmse_deep bias_deep rmse_top bias_top bias_deep_old bias_deep_younger
+ reference       168     -1.39     72.1     16.8         -49.1              41.6
+     level       166     -5.43     71.4     13.4         -49.1              33.9
+     depth       167     -5.21     71.6     13.9         -49.1              34.3
+      clay       166     -5.71     71.4     13.8         -49.1              33.4
+  material       168     -5.05     71.4     14.3         -49.1              34.6
+       all       167     -5.05     71.9     15.8         -49.1              34.6
+
+ told : carbon of the held-out horizons below 60 cm, against the reference (all depths: 0.6395 )
+      law        on before after difference      low    high all_depths
+    level inherited  0.767 0.766  -6.77e-04 -0.01054 0.01021      0.638
+    level     whole  0.767 0.767   4.14e-05 -0.00186 0.00222      0.640
+    depth inherited  0.767 0.767  -1.20e-05 -0.00953 0.01083      0.638
+    depth     whole  0.767 0.767   7.11e-04 -0.00441 0.00636      0.639
+     clay inherited  0.767 0.766  -5.55e-04 -0.01213 0.01280      0.638
+     clay     whole  0.767 0.767   1.75e-04 -0.00241 0.00297      0.640
+ material inherited  0.767 0.773   5.88e-03 -0.00591 0.01860      0.642
+ material     whole  0.767 0.769   2.67e-03 -0.00137 0.00655      0.641
+      all inherited  0.767 0.774   7.08e-03 -0.00559 0.02164      0.643
+      all     whole  0.767 0.770   3.32e-03 -0.00361 0.01029      0.641
+   buried inherited  0.767 0.766  -6.14e-04 -0.01045 0.00966      0.638
+   buried     whole  0.767 0.765  -1.71e-03 -0.00479 0.00198      0.639
+The inherited pool against the whole carbon, same terms
+      law before after difference      low    high
+    level  0.767 0.766  -0.000718 -0.00871 0.00822
+    depth  0.767 0.767  -0.000723 -0.00692 0.00575
+     clay  0.767 0.766  -0.000730 -0.01010 0.01022
+ material  0.769 0.773   0.003206 -0.00649 0.01328
+      all  0.770 0.774   0.003760 -0.00576 0.01370
+   buried  0.765 0.766   0.001094 -0.00725 0.01007
+```
+
+**A profile already described** (`known`): what is to be added in its buried A horizons, found on the other folds.
+
+```
+Buried A horizons below 60 cm: 57 in 42 pedons and 22 blocks; medians (kg m-3): measured 9.49 , predicted 3.18 , of it inherited 1.19 
+                       added least most before after difference    low    high all_below_60
+             the same amount  3.84 7.96   1.58  1.19     -0.386 -0.641  0.0566     -0.00708
+ a multiple of the inherited  2.87 8.29   1.58  1.36     -0.220 -0.469  0.2120     -0.00426
+     a multiple of the whole  2.43 3.70   1.58  1.14     -0.445 -0.665 -0.0379     -0.00799
+```
+
+**Reading**
+- **The carbon of buried soils is there.** The horizons described as buried hold 1.56 times the carbon the others have against the prediction (0.45 in log, 0.14 to 0.81), the buried A horizons 3.5 times (1.26, 0.77 to 1.66). The first rule holds. A horizon is called a buried A partly because it is dark, so the second number is in part by definition.
+- **It is too rare to matter in the region.** Buried horizons are 174 of the 5105 below 60 cm, buried A horizons 57. With the mean error of the group known the RMSLE below 60 cm would fall by 0.004 and 0.010, of 0.848.
+- **No law passes.** Depth, starting clay and parent material on the inherited carbon change the RMSLE below 60 cm by -0.001 to +0.007, no interval below zero, and none is firmly ahead of the same terms on the whole carbon. The sign of the slope with depth changes between the folds. The second rule fails.
+- **The radiocarbon does not ask for it either:** the RMSE of the Delta-14C below 60 cm stays at 166 to 168 per mil, the bias of the old soils at -49 (their inherited carbon has decayed).
+- **Floodplains** hold more carbon below 60 cm than predicted (0.33, 0.01 to 0.67; told their topsoil 0.28, -0.02 to 0.57). The first interval only just leaves zero, and the gain would be 0.004.
+- **Where the buried horizon is known,** its carbon can be added: the RMSLE of those horizons goes from 1.58 to 1.14 with the whole carbon times 2.4 to 3.7, and to 1.19 with 4 to 8 kg m-3 more, whose interval crosses zero. They are 57 horizons in 22 blocks.
+- **Limits.** The factor is put on the pool at the end of the simulation, so the mixing of a carbon that starts uneven is left out; the other pools keep the rates found with one value. Few pedons are described as buried, and the older descriptions may not say so.
+- **Decision.** `c_inh` stays one value for the column, and no new fits. Who has a described buried soil can give `pg_simulate()` its own inherited carbon by layer: `Ci` added to the list of `pg_initial_state()`, with `c_inh` above 0 (tried; the function already takes it).

@@ -272,6 +272,9 @@ independent and can go in parallel.
      capillary rise that depend on the texture, and the sodic soils.
      `water`; `run <fold> <model>` in parallel, for both models (a minute in
      all); `table` and `why`.
+   - `sci_inherited_depth.R` (after `sci_deep_input.R pools` and
+     `sci_told_forest.R default`): inherited carbon by depth, clay, parent
+     material and buried horizon. `where`, `laws` and `known` (seconds each).
 
    Since 2026-12-21 the carbon decays and is mixed in one step
    (`design/design.md`, section 4.4.1). The models `known`, `linear`,

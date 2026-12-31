@@ -3062,6 +3062,16 @@ What it shows:
       -0.007, intervals across zero).
     - The share of sodium that the factors give a soil (`f_na`) hides part
       of it, but one share for all does not help either.
+46. **Inherited carbon by depth and material** (2026-12-30; section 49;
+    `dev/sci_inherited_depth.R`; no new fit).
+    - The horizons described as buried hold more carbon than predicted
+      (0.45 in log, 0.14 to 0.81; buried A horizons 1.26), but they are 174
+      of 5105 below 60 cm: known, they would lower the RMSLE by 0.004.
+    - An inherited carbon that changes with the depth, the starting clay or
+      the parent material does not predict new pedons better (-0.001 to
+      +0.007 below 60 cm) and leaves the radiocarbon as it is.
+    - For a profile with a described buried horizon `pg_simulate()` takes
+      the inherited carbon by layer (`Ci` added to `pg_initial_state()`).
 
 **Limits.**
 - The KSSL pedons start from the clay of their own deepest horizon, which in
@@ -3092,7 +3102,7 @@ What it shows:
   and the soils younger than 30 kyr are now too old there (-89). The
   capacity follows the clay alone: the short-range-order minerals explain
   the amount of the subsoil carbon of the KSSL pedons, not its age. The
-  inherited carbon is the same at every depth (the topsoil gets too old,
+  inherited carbon is the same at every depth (item 46; the topsoil gets too old,
   -25 per mil at 0-10 cm with `_ci14`), and fitted alone it took the
   place of the deep pool.
 - With one latent age per pedon the time scale of the carbon is not
@@ -3143,8 +3153,6 @@ What it shows:
   so that groups of a few pedons are held by the others.
 - A capacity of the clay that fills more slowly on young soils, whose
   subsoils became too old.
-- Inherited carbon that changes with depth (the stratified carbon of
-  floodplains, buried A horizons) instead of one value for the column.
 - Irrigation, not tested yet for the sodic soils. Percolation and capillary
   rise that depend on the texture did not tell them from their neighbours
   (item 45).
@@ -3974,3 +3982,5 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   others under the same rain (section 6.3 item 44). No change of the model.
 - 2026-12-30 — No percolation or capillary rise by texture in the package
   (section 6.3 item 45): neither rule set beforehand is met.
+- 2026-12-30 — `c_inh` stays one value for the column (section 6.3 item 46):
+  no law by depth, clay or parent material passes the rules set beforehand.
