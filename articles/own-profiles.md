@@ -276,6 +276,9 @@ description would record):
   soil-forming factors instead of fitting them site by site
   ([`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md),
   [`vignette("dpl")`](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.md)).
+  A topsoil sample of a new soil then improves the prediction of its
+  subsoil carbon
+  ([`pg_topsoil_input()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_topsoil_input.md)).
 - Which parameters your data can inform:
   [`pg_sensitivity()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_sensitivity.md)
   and

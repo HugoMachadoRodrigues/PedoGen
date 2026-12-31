@@ -107,7 +107,7 @@ every vignette and help page:
 | [Hillslope](https://hugomachadorodrigues.github.io/PedoGen/articles/hillslope.html) | Soils along a catena |
 | [Parameters and identifiability](https://hugomachadorodrigues.github.io/PedoGen/articles/parameters-identifiability.html) | All parameters and their sources, gradients, the rate-age symmetry |
 | [Inversion](https://hugomachadorodrigues.github.io/PedoGen/articles/inversion.html) | Fitting rates to the USGS chronosequences |
-| [Learning rates](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.html) | Rates from climate across sites |
+| [Learning rates](https://hugomachadorodrigues.github.io/PedoGen/articles/dpl.html) | Rates from climate across sites; the carbon of a new soil from its topsoil sample |
 | [Classification](https://hugomachadorodrigues.github.io/PedoGen/articles/classification.html) | Horizons, WRB / SiBCS / USDA, taxonomic trajectories |
 | [Land use](https://hugomachadorodrigues.github.io/PedoGen/articles/land-use.html) | Counterfactuals under cropland, pasture, liming, fertiliser and erosion |
 
@@ -133,9 +133,9 @@ all versions, and each version has its own DOI, listed there.
 
 ## Status
 
-Version 0.2.0. The interface may still change;
+Version 0.3.0. The interface may still change;
 [NEWS](https://hugomachadorodrigues.github.io/PedoGen/news/) lists what
-is new and what alters the results of 0.1.0.
+is new. The results of 0.2.0 do not change; those of 0.1.0 do.
 
 # Package index
 
