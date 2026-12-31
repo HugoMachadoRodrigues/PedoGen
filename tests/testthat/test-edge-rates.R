@@ -61,3 +61,10 @@ test_that("nothing evaporates in the coldest climates", {
   expect_equal(pg_percolation(400, c(-10, -20)), c(0.4, 0.4), tolerance = 1e-6)
   expect_equal(pg_percolation(0, -20), 0)
 })
+
+test_that("ages without a class do not hide the onset of the others", {
+  tr <- data.frame(age = c(1, 2, 3, 4), sibcs_order = c(NA, NA, "A", "A"))
+  o <- pg_onset(tr, by = "sibcs_order")
+  expect_equal(o$first_age[which(o$value == "A")], 3)
+  expect_equal(o$last_age[is.na(o$value)], 2)
+})

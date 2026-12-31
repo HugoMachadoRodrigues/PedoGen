@@ -377,8 +377,8 @@ pg_onset <- function(trajectory, by = "wrb2022_rsg") {
   vals <- unique(v)
   data.frame(
     value = vals,
-    first_age = vapply(vals, function(x) min(tr$age[v == x]), numeric(1)),
-    last_age = vapply(vals, function(x) max(tr$age[v == x]), numeric(1)),
+    first_age = vapply(vals, function(x) min(tr$age[v %in% x]), numeric(1)),
+    last_age = vapply(vals, function(x) max(tr$age[v %in% x]), numeric(1)),
     row.names = NULL
   )
 }
