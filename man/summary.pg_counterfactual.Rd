@@ -53,3 +53,7 @@ cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
 summary(cf)[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref")]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/summary.pg_counterfactual.html}
+}

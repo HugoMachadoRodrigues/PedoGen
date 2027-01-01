@@ -49,3 +49,7 @@ op <- pg_redox_operator(pg_params(), pg_forcing(wt = 0.5, wt_amp = 0.3), g, dt =
 round(as.numeric(op$keep[1, ]), 3) # matrix oxides left unreduced after 50 yr
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_redox_operator.html}
+}

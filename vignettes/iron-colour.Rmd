@@ -25,15 +25,62 @@ has_torch <- backend_files() &&
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
 has_aqp <- requireNamespace("aqp", quietly = TRUE)
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
-                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
-                      out.width = "100%", fig.align = "center")
+has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
+  requireNamespace("patchwork", quietly = TRUE)
+if (has_torch) source("_style.R")
+knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
-```{r library, message = FALSE}
+```{r helpers, include = FALSE}
+# the parameters of some processes, from the package
+param_table <- function(processes, caption = "Defaults and units.") {
+  d <- pg_param_table()
+  d <- d[d$process %in% processes, c("name", "description", "process", "default", "unit")]
+  d$name <- sprintf("`%s`", d$name)
+  d$process <- gsub("_", " ", d$process)
+  plain <- c(degC = "°C", Fe2O3 = "Fe₂O₃", CO2 = "CO₂", H2O = "H₂O", "m-3" = "m⁻³")
+  for (u in names(plain)) d$description <- gsub(u, plain[[u]], d$description, fixed = TRUE)
+  d$default <- vapply(d$default, function(x) format(x, scientific = x != 0 && x < 1e-3), "")
+  up <- c(degC = "°C", "-1" = "⁻¹", "-2" = "⁻²", "-3" = "⁻³", "m2" = "m²", " " = "&nbsp;", "molc" = "mol<sub>c</sub>")
+  d$unit <- ifelse(d$unit == "-", "–", d$unit)
+  for (u in names(up)) d$unit <- gsub(u, up[[u]], d$unit, fixed = TRUE)
+  tab(d, caption, align = c("l", "l", "l", "r", "l"), names = c("Name", "Meaning", "Process", "Default", "Unit"))
+}
+# one panel of depth profiles: M is a [profiles, layers] matrix, `who` names its rows
+depth_plot <- function(M, z, who, xlab, title, subtitle = NULL, colours = earth(length(who)), name = NULL) {
+  d <- data.frame(x = as.vector(M), z = rep(z, each = length(who)), who = factor(rep(who, length(z)), who))
+  ggplot(d, aes(x, z, colour = who)) + geom_path() + depth_axis() +
+    scale_colour_manual(values = colours, name = name) + labs(x = xlab, title = title, subtitle = subtitle)
+}
+# panels side by side under one legend
+one_legend <- function(...) {
+  wrap_plots(..., nrow = 1, guides = "collect") & theme(legend.position = "top", legend.justification = "left")
+}
+# the screen colour of a Munsell notation, interpolated between the chips of aqp
+screen_colour <- function(hue, value, chroma) {
+  utils::data("munsell", package = "aqp", envir = environment())
+  chips <- munsell[munsell$hue %in% hue & munsell$value %in% 2:6 & munsell$chroma %in% 1:8, ]
+  key <- paste(chips$hue, chips$value, chips$chroma)
+  v <- pmin(pmax(value, 2), 5.99)
+  ch <- pmin(pmax(chroma, 1), 7.99)
+  lab <- 0
+  for (i in 0:1) for (j in 0:1) {
+    corner <- match(paste(hue, floor(v) + i, floor(ch) + j), key)
+    lab <- lab + abs(1 - i - v %% 1) * abs(1 - j - ch %% 1) * as.matrix(chips[corner, c("L", "A", "B")])
+  }
+  grDevices::rgb(pmin(pmax(grDevices::convertColor(lab, "Lab", "sRGB"), 0), 1))
+}
+# a column of a horizon table as a [profiles, layers] matrix
+by_profile <- function(h, v) t(matrix(h[[v]], ncol = length(unique(h$id))))
+```
+
+Old soils redden. Weathering frees the iron of primary minerals, which
+precipitates as oxides: goethite (yellowish brown) and hematite (red).
+Hematite is favoured by warmth and dryness and forms slowly, so the hue of
+a soil records its climate and its age.
+
+```{r library}
 library(PedoGen)
-num <- function(x) as.numeric(torch::as_array(x$detach()))
-pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 ```
 
 Processes covered: `"iron_oxides"`, read through `pg_as_horizons()`
@@ -41,11 +88,6 @@ Processes covered: `"iron_oxides"`, read through `pg_as_horizons()`
 opt-in `"colour"` (Munsell value and chroma, `pg_munsell()`) and `"redox"`
 (reduction under a water table and redox concentrations,
 `pg_saturation()`, `pg_redox_operator()`).
-
-Old soils redden. Weathering frees the iron of primary minerals, which
-precipitates as oxides: goethite (yellowish brown) and hematite (red).
-Hematite is favoured by warmth and dryness and forms slowly, so the hue of
-a soil records its climate and its age.
 
 # Iron from weathering
 
@@ -74,7 +116,7 @@ Dithionite-extractable iron is $\mathrm{Fe_d} = 100\,F_o/\rho$ (%).
 
 # Hematite or goethite
 
-Hematite is favoured by warmth and dryness (Schwertmann). Its share of the
+Hematite is favoured by warmth and dryness (Schwertmann 1985). Its share of the
 oxides at temperature $T$ and percolation $q$ is logistic, and it ripens
 with the soil age $t$, because hematite forms slowly from ferrihydrite and
 at the expense of goethite:
@@ -88,19 +130,24 @@ chronosequences, are $T_\mathrm{hm}$ = 14 °C, $\tau_\mathrm{hm}$ = 300 kyr
 and $h_q$ = 0 (these western US sites do not support a dryness effect:
 their warm sites are also their dry ones).
 
-```{r fhm, fig.height = 3.6, fig.cap = "Figure 1. Hematite share of the iron oxides against temperature, for four soil ages."}
-temps <- seq(-5, 30, by = 0.5)
-ages <- c(1e4, 1e5, 3e5, 1e6)
+```{r fhm, echo = FALSE, fig.height = 4.4, fig.cap = "Figure 1. Hematite needs warmth, and then time."}
 p <- pg_params()
-t_hm <- num(p$t_hm); tau <- num(p$tau_hm)
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-plot(NA, xlim = range(temps), ylim = c(0, 1), xlab = "Mean annual temperature (°C)",
-     ylab = "Hematite share of the oxides")
-for (k in seq_along(ages)) {
-  lines(temps, (1 - exp(-ages[k] / tau)) / (1 + exp(-(temps - t_hm) / 3)), lwd = 2, col = pal[k])
-}
-legend("topleft", paste(ages / 1000, "kyr"), col = pal[1:4], lwd = 2, bty = "n")
-par(op)
+share <- function(temp, age) (1 - exp(-age / num(p$tau_hm))) / (1 + exp(-(temp - num(p$t_hm)) / 3))
+a <- c(1e4, 1e5, 3e5, 1e6)
+who <- vapply(a, kyr, "")
+d <- expand.grid(t = seq(-5, 30, 0.5), a = a)
+d$who <- factor(who[match(d$a, a)], who)
+a1 <- ggplot(d, aes(t, 100 * share(t, a), colour = who)) + geom_line() + scale_colour_manual(values = earth(4), name = NULL) +
+  ylim(0, 100) + labs(x = "Mean annual temperature (°C)", y = "Hematite (% of the oxides)", title = "Hematite is a mark of warmth", subtitle = "At four soil ages") +
+  theme(legend.position = "top", legend.justification = "left")
+tt <- c(10, 14, 20, 27)
+e <- expand.grid(a = 10^seq(3, 6.5, 0.05), t = tt)
+e$who <- factor(paste(e$t, "°C"), paste(tt, "°C"))
+a2 <- ggplot(e, aes(a / 1000, 100 * share(t, a), colour = who)) + geom_line() + scale_x_log10(breaks = c(1, 10, 100, 1000)) +
+  scale_colour_manual(values = CAT[c(2, 3, 5, 1)], name = NULL) + ylim(0, 100) +
+  labs(x = "Age (kyr)", y = "Hematite (% of the oxides)", title = "And it ripens for a million years", subtitle = "At four temperatures") +
+  theme(legend.position = "top", legend.justification = "left")
+a1 | a2
 ```
 
 # From oxides to hue
@@ -109,13 +156,15 @@ A few per mille of hematite redden a soil (Torrent et al. 1983); goethite
 reddens far less. The redness is hematite plus $w_\mathrm{gt}$ = 0.08 times
 goethite, as % Fe₂O₃ of the fine earth, and the moist Munsell hue follows:
 
-| Redness (% Fe₂O₃) | Hue |
-|---|---|
-| < 0.3 | 10YR |
-| 0.3 - 0.7 | 7.5YR |
-| 0.7 - 1.5 | 5YR |
-| 1.5 - 5 | 2.5YR |
-| ≥ 5 | 10R |
+$$
+R = \mathrm{Fe_2O_3}\,\left[f_\mathrm{hm} + w_\mathrm{gt}\,(1 - f_\mathrm{hm})\right],
+\qquad \mathrm{Fe_2O_3} = 1.43\,\mathrm{Fe_d} .
+$$
+
+```{r hues, echo = FALSE}
+tab(data.frame(c("below 0.3", "0.3 to 0.7", "0.7 to 1.5", "1.5 to 5", "5 and above"), c("10YR", "7.5YR", "5YR", "2.5YR", "10R")),
+    "From redness to Munsell hue.", names = c("Redness (% Fe₂O₃)", "Hue"))
+```
 
 Value and chroma come from the opt-in process `"colour"` (see
 [Value and chroma](#value-and-chroma)).
@@ -125,83 +174,86 @@ Value and chroma come from the opt-in process `"colour"` (see
 Twenty-five profiles in one batch: five temperatures by five ages, a parent
 material rich in weatherable minerals.
 
-```{r chart, fig.height = 4.2, fig.cap = "Figure 2. Simulated moist hue of the reddest layer of each profile, with its dithionite Fe. Tiles are drawn at value 4 and chroma 8, to show the hue alone."}
+```{r chart}
 g <- pg_grid(2, 0.05)
 temps <- c(5, 10, 15, 20, 25)
 ages <- c(1e3, 1e4, 1e5, 3e5, 1e6)
 B <- length(temps) * length(ages)
 sim <- pg_simulate(pg_params(yfe = 0.04, kd = 5e-5, phi = 5, B = B), g,
                    years = rep(ages, length(temps)), steps = 150,
-                   forcing = pg_forcing(temp = rep(temps, each = length(ages)), perc = 0.4, B = B),
+                   forcing = pg_forcing(temp = rep(temps, each = length(ages)),
+                                        perc = 0.4, B = B),
                    state = pg_initial_state(g, clay = 50, primary = 800, B = B),
-                   processes = c("carbon", "weathering", "iron_oxides", "illuviation", "bioturbation"))
+                   processes = c("carbon", "weathering", "iron_oxides",
+                                 "illuviation", "bioturbation"))
 h <- pg_as_horizons(sim, spc = FALSE)
-b <- do.call(rbind, lapply(split(h, h$id), function(d) d[which.max(d$redness_pct), ]))
-b$temp <- rep(temps, each = length(ages))
-hues <- c("10YR", "7.5YR", "5YR", "2.5YR", "10R")
-hex <- if (has_aqp) {
-  aqp::munsell2rgb(hues, rep(4, 5), rep(8, 5))
-} else {
-  c("#855700", "#8B530F", "#91501B", "#964C26", "#9A4832")
-}
-names(hex) <- hues
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-plot(NA, xlim = c(0.5, length(ages) + 0.5), ylim = c(0.5, length(temps) + 0.5), axes = FALSE,
-     xlab = "Age", ylab = "Mean annual temperature (°C)")
-for (i in seq_len(nrow(b))) {
-  x <- match(b$age[i], ages); y <- match(b$temp[i], temps)
-  rect(x - 0.48, y - 0.48, x + 0.48, y + 0.48, col = hex[b$munsell_hue_moist[i]], border = "white")
-  text(x, y, sprintf("%s\n%.1f %% Fe", b$munsell_hue_moist[i], b$fe_dcb_pct[i]), col = "white", cex = 0.8)
-}
-axis(1, at = seq_along(ages), labels = c("1 kyr", "10 kyr", "100 kyr", "300 kyr", "1 Myr"), tick = FALSE)
-axis(2, at = seq_along(temps), labels = temps, tick = FALSE)
-par(op)
+reddest <- lapply(split(h, h$id), function(d) d[which.max(d$redness_pct), ])
+reddest <- do.call(rbind, reddest)
 ```
 
-The cold profiles stay yellowish brown (10YR to 7.5YR): their oxides
-are mostly goethite. The warm ones redden once enough iron has been freed and the
-hematite has ripened, which takes hundreds of thousands of years.
+```{r chart-plot, echo = FALSE, fig.width = 8, fig.height = 4.8, out.width = "92%", fig.cap = "Figure 2. Red soils are warm and old: hue of the reddest layer of 25 profiles."}
+hues <- c("10YR", "7.5YR", "5YR", "2.5YR", "10R")
+hex <- if (has_aqp) aqp::munsell2rgb(hues, rep(4, 5), rep(8, 5)) else c("#855700", "#8B530F", "#91501B", "#964C26", "#9A4832")
+d <- reddest
+d$temp <- factor(rep(temps, each = length(ages)))
+d$when <- factor(vapply(d$age, kyr, ""), vapply(ages, kyr, ""))
+ggplot(d, aes(when, temp, fill = munsell_hue_moist)) + geom_tile(colour = "white", linewidth = 1.6) +
+  geom_text(aes(label = munsell_hue_moist), colour = "white", fontface = "bold", vjust = -0.1, size = 4.2) +
+  geom_text(aes(label = sprintf("%.1f %% Fe", fe_dcb_pct)), colour = "white", vjust = 1.5, size = 3.4) +
+  scale_fill_manual(values = setNames(hex, hues), guide = "none") + coord_cartesian(expand = FALSE) +
+  labs(x = "Age", y = "Mean annual temperature (°C)", title = "Warmth and age redden a soil",
+       subtitle = "Moist Munsell hue and dithionite iron, tiles at value 4 and chroma 8") +
+  theme(panel.grid.major = element_blank())
+```
 
-```{r profiles, fig.cap = "Figure 3. Dithionite Fe and redness of the 20 °C profiles. Iron accumulates where weathering is fastest, near the surface; illuviation carries a share of it into the Bt."}
-idx <- which(rep(temps, each = length(ages)) == 20)
-plot(sim, vars = c("fe_dcb_pct", "redness_pct", "clay_pct"), profiles = idx)
+The coldest profiles stay yellowish brown (10YR to 7.5YR): their oxides
+are mostly goethite. The warm ones redden once enough iron has been freed and the
+hematite has ripened, which takes hundreds of thousands of years. Within a profile
+of the 20 °C row, iron accumulates where weathering is fastest, near the surface, and
+illuviation carries a share of it into the Bt:
+
+```{r profiles, echo = FALSE, fig.cap = "Figure 3. The 20 °C profiles: iron, redness and clay with age."}
+k <- which(rep(temps, each = length(ages)) == 20)
+z <- g$mid * 100
+who <- vapply(ages, kyr, "")
+one_legend(
+  depth_plot(by_profile(h, "fe_dcb_pct")[k, ], z, who, "Dithionite Fe (%)", "Iron is freed at the top", name = "Age"),
+  depth_plot(by_profile(h, "redness_pct")[k, ], z, who, "Redness (% Fe₂O₃)", "Redness lags the iron", name = "Age"),
+  depth_plot(by_profile(h, "clay_pct")[k, ], z, who, "Clay (%)", "Clay moves further down", name = "Age"))
 ```
 
 # Measured colours of the USGS chronosequences
 
-The calibration data ship with the package. Each measured horizon below is
+The calibration data ship with the package (Rogness et al. 2024). Each measured horizon below is
 drawn in its own moist Munsell colour:
 
-```{r observed, eval = has_torch && has_aqp, fig.height = 4.6, fig.cap = "Figure 4. Dithionite Fe of measured horizons against profile age, each point in its own moist Munsell colour (USGS Bulletin 1590 data)."}
-hz <- merge(usgs1590_horizons, usgs1590_profiles[, c("profile_id", "chronosequence", "age")])
+```{r observed, eval = has_torch && has_aqp}
+hz <- merge(usgs1590_horizons,
+            usgs1590_profiles[, c("profile_id", "chronosequence", "age")])
 hz <- hz[!is.na(hz$fe_dith) & hz$fe_dith > 0 & !is.na(hz$hue_moist) &
            !is.na(hz$value_moist) & !is.na(hz$chroma_moist), ]
-hz$col <- aqp::munsell2rgb(hz$hue_moist, hz$value_moist, hz$chroma_moist)
-sites <- c("Cowlitz River", "Honcut", "Merced", "Ventura")
-op <- par(mfrow = c(1, 4), mar = c(4, 0.5, 2, 0.5), oma = c(0, 3.8, 0, 0), las = 1)
-for (s in sites) {
-  d <- hz[hz$chronosequence == s, ]
-  plot(d$age / 1000, d$fe_dith, log = "x", pch = 21, bg = d$col, col = "grey30", cex = 1.5,
-       xlab = "Age (kyr)", ylab = "", main = s, cex.main = 0.95, font.main = 1, xaxt = "n",
-       ylim = c(0, max(hz$fe_dith)), yaxt = if (s == sites[1]) "s" else "n")
-  axis(1, at = c(0.1, 1, 10, 100, 1000), labels = c("0.1", "1", "10", "100", "1000"))
-}
-mtext("Dithionite Fe (g/kg)", side = 2, outer = TRUE, line = 2.5, las = 0)
-par(op)
+hz$colour <- aqp::munsell2rgb(hz$hue_moist, hz$value_moist, hz$chroma_moist)
+```
+
+```{r observed-plot, echo = FALSE, eval = has_torch && has_aqp, fig.height = 4.4, fig.cap = "Figure 4. The oldest soil of each site holds the most iron."}
+d <- hz[hz$chronosequence %in% c("Cowlitz River", "Honcut", "Merced", "Ventura") & !is.na(hz$colour), ]
+ggplot(d, aes(age / 1000, fe_dith, fill = colour)) + geom_point(shape = 21, size = 3.6, colour = "white", stroke = 0.5) +
+  facet_wrap(~chronosequence, nrow = 1) + scale_fill_identity() +
+  scale_x_log10(breaks = c(0.1, 1, 10, 100, 1000), labels = c("0.1", "1", "10", "100", "1000")) +
+  labs(x = "Age (kyr)", y = "Dithionite Fe (g kg⁻¹)", title = "Old soils are richer in iron, and redder", subtitle = "Measured horizons, each in its own moist Munsell colour")
 ```
 
 Calibrating $T_\mathrm{hm}$, $\tau_\mathrm{hm}$ and $w_\mathrm{gt}$ on these
 horizons brought the hue error, on measured Fe, from 1.69 hue steps
 (hematite alone, no ripening) to 0.85 over 362 horizons:
 
-| Site | Hematite alone, no ripening | Goethite weight and ripening | Held out |
-|---|---|---|---|
-| Honcut | 2.00 | 0.64 | 0.79 |
-| Merced | 1.63 | 0.99 | 1.27 |
-| Cowlitz River | 2.73 | 1.69 | 1.69 |
-| Ventura | 0.38 | 0.49 | |
-| Colorado alpine | 0.73 | 0.73 | |
-| All 362 horizons | 1.69 | 0.85 | |
+```{r hue-errors, echo = FALSE}
+e <- data.frame(c("Honcut", "Merced", "Cowlitz River", "Ventura", "Colorado alpine", "All 362 horizons"),
+                c("2.00", "1.63", "2.73", "0.38", "0.73", "1.69"), c("0.64", "0.99", "1.69", "0.49", "0.73", "0.85"),
+                c("0.79", "1.27", "1.69", "", "", ""))
+tab(e, "Hue error by site (hue steps).", align = c("l", "r", "r", "r"),
+    names = c("Site", "Hematite alone, no ripening", "Goethite weight and ripening", "Held out"))
+```
 
 The goethite weight alone brings the error of all horizons to 1.51; the
 ripening of hematite does the rest. Source: `design/m6-calibration-results.md`
@@ -240,22 +292,28 @@ simulated carbon and iron, they are 0.67 and 0.94: most of the error is
 the relation's. Calcite, sand grains and bleaching lighten a soil, which
 the relation does not represent.
 
-```{r munsell, fig.height = 3.8, fig.cap = "Figure 5. Moist value and chroma against organic carbon, for three iron oxide contents of goethite (10YR)."}
-p <- pg_params()
-k <- function(nm) num(p[[nm]])
-oc <- seq(0, 6, by = 0.05)
+```{r munsell, echo = FALSE, fig.cap = "Figure 5. Organic matter darkens a soil and masks the colour of its oxides."}
+co <- lapply(p[c("v_dark", "v_light", "oc_v", "fe_v", "c_grey", "c_dark", "c_fe", "fe_c", "oc_c")], num)
+val <- function(oc, fe) co$v_dark + (co$v_light - co$v_dark) * exp(-oc / co$oc_v) * exp(-fe / co$fe_v)
+chr <- function(oc, fe) co$c_dark + (co$c_grey + co$c_fe * (1 - exp(-fe / co$fe_c)) - co$c_dark) * exp(-oc / co$oc_c)
 fe <- c(0.1, 0.5, 3)
-val <- function(oc, fe) k("v_dark") + (k("v_light") - k("v_dark")) * exp(-oc / k("oc_v")) * exp(-fe / k("fe_v"))
-chr <- function(oc, fe) k("c_dark") + (k("c_grey") + k("c_fe") * (1 - exp(-fe / k("fe_c"))) - k("c_dark")) *
-  exp(-oc / k("oc_c"))
-op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
-plot(NA, xlim = range(oc), ylim = c(2, 4.5), xlab = "Organic carbon (%)", ylab = "Moist value")
-for (j in seq_along(fe)) lines(oc, val(oc, fe[j]), lwd = 2, col = pal[j])
-legend("topright", paste(fe, "% Fe2O3"), col = pal[1:3], lwd = 2, bty = "n")
-plot(NA, xlim = range(oc), ylim = c(1, 5), xlab = "Organic carbon (%)", ylab = "Moist chroma")
-for (j in seq_along(fe)) lines(oc, chr(oc, fe[j]), lwd = 2, col = pal[j])
-par(op)
+d <- expand.grid(oc = seq(0, 6, 0.05), fe = fe)
+d$who <- factor(paste(d$fe, "%"), paste(fe, "%"))
+line <- function(y, ylab, title) {
+  ggplot(d, aes(oc, y, colour = who)) + geom_line() + scale_colour_manual(values = earth(3), name = "Oxides, Fe₂O₃") +
+    labs(x = "Organic carbon (%)", y = ylab, title = title)
+}
+panels <- list(line(val(d$oc, d$fe), "Moist value", "Carbon darkens"), line(chr(d$oc, d$fe), "Moist chroma", "And dulls the colour"))
+if (has_aqp) {
+  s <- expand.grid(oc = seq(0.0125, 2.4875, 0.025), fe = seq(0.0125, 2.4875, 0.025))
+  s$colour <- screen_colour(rep("10YR", nrow(s)), val(s$oc, s$fe), chr(s$oc, s$fe))
+  panels[[3]] <- ggplot(s, aes(oc, fe, fill = colour)) + geom_raster() + scale_fill_identity() + coord_cartesian(expand = FALSE) +
+    labs(x = "Organic carbon (%)", y = "Iron oxides (% Fe₂O₃)", title = "The moist colour, 10YR") + theme(panel.grid.major = element_blank())
+}
+do.call(one_legend, panels)
 ```
+
+All three are for goethite (10YR, $\rho$ = 0).
 
 # Redox and iron redistribution
 
@@ -309,35 +367,36 @@ are those of the matrix. The iron that leaves is the budget `iron_lost`.
 A hydrosequence of four profiles, 10 kyr old, with an inherited 1 % of
 iron oxides and the mean water table at 0.3, 0.6, 1 and 5 m:
 
-```{r redox, fig.cap = "Figure 6. Saturated share of the year, iron in redox concentrations and moist chroma of a hydrosequence. The shallower the water table, the deeper the grey (chroma 2 or less) matrix."}
+```{r redox}
 g <- pg_grid(2, 0.05)
 wt <- c(0.3, 0.6, 1, 5)
-st <- pg_initial_state(g, clay = 150, primary = 400, B = length(wt))
-st$Fo <- torch::torch_full(c(length(wt), g$n), 14, dtype = torch::torch_float64())
-fw <- pg_forcing(temp = 12, perc = 0.25, prec = 0.8, B = length(wt), wt = wt, wt_amp = 0.4)
-sim_r <- pg_simulate(pg_params(B = length(wt)), g, years = 1e4, steps = 50, forcing = fw, state = st,
-                     processes = c("carbon", "weathering", "iron_oxides", "illuviation", "redox",
-                                   "bioturbation", "colour"))
-hr <- pg_as_horizons(sim_r, spc = FALSE)
-hr$saturation <- as.vector(t(matrix(num(pg_saturation(fw, g)), length(wt))))
-op <- par(mfrow = c(1, 3), mar = c(4, 0.5, 1, 0.5), oma = c(0, 4, 0, 0), las = 1)
-panel <- function(v, xlab, xlim, first = FALSE) {
-  plot(NA, xlim = xlim, ylim = c(200, 0), xlab = xlab, ylab = "", yaxt = if (first) "s" else "n")
-  for (b in seq_along(wt)) {
-    d <- hr[hr$id == unique(hr$id)[b], ]
-    lines(d[[v]], (d$top + d$bottom) / 2, lwd = 2, col = pal[b])
-  }
-}
-panel("saturation", "Saturated share of the year", c(0, 1), first = TRUE)
-legend("bottomleft", paste("water table", wt, "m"), col = pal[seq_along(wt)], lwd = 2, bty = "n")
-panel("redox_conc_pct", "Oxides in concentrations (%)", c(0, 100))
-panel("chroma_moist", "Moist chroma of the matrix", c(0, 5))
-mtext("Depth (cm)", side = 2, outer = TRUE, line = 2.5, las = 0)
-par(op)
+start <- pg_initial_state(g, clay = 150, primary = 400, B = 4)
+start$Fo <- torch::torch_full(c(4, g$n), 14, dtype = torch::torch_float64())
+climate <- pg_forcing(temp = 12, perc = 0.25, prec = 0.8, wt = wt, wt_amp = 0.4,
+                      B = 4)
+sim_r <- pg_simulate(pg_params(B = 4), g, years = 1e4, steps = 50, forcing = climate,
+                     state = start,
+                     processes = c("carbon", "weathering", "iron_oxides",
+                                   "illuviation", "redox", "bioturbation",
+                                   "colour"))
+h <- pg_as_horizons(sim_r, spc = FALSE)
+saturated <- pg_saturation(climate, g)
 ```
 
-With the water table at 0.3 and 0.6 m, the matrix is grey through the
-saturated zone and nearly all the oxides are in concentrations. At 1 m the
+```{r redox-plot, echo = FALSE, fig.cap = "Figure 6. The shallower the water table, the more of the matrix turns grey."}
+z <- g$mid * 100
+who <- paste(wt, "m")
+blues <- c("#0F3A57", CAT[2], "#7DB5D6", "#C9A24B")
+one_legend(
+  depth_plot(100 * num(saturated), z, who, "Saturated (% of the year)", "Water stands in the soil", colours = blues, name = "Water table"),
+  depth_plot(by_profile(h, "redox_conc_pct"), z, who, "In concentrations (% of the oxides)", "Iron gathers in mottles", colours = blues, name = "Water table"),
+  depth_plot(by_profile(h, "chroma_moist"), z, who, "Moist chroma of the matrix", "The matrix turns grey", colours = blues, name = "Water table") +
+    geom_vline(xintercept = 2, colour = SOFT, linetype = "22", linewidth = 0.5))
+```
+
+A matrix chroma of 2 or less (dashed) reads as grey.
+With the water table at 0.3 and 0.6 m, the matrix is grey where the soil is
+both saturated and rooted, and nearly all its oxides are in concentrations. At 1 m the
 concentrations form in the zone where the water table moves, and the
 matrix keeps some colour. At 5 m nothing changes. The defaults are chosen,
 not fitted: none of the calibration chronosequences is gleyed. Two limits:
@@ -348,16 +407,11 @@ forcing, not computed from the water balance.
 # Parameters of this vignette
 
 ```{r table, echo = FALSE}
-tab <- pg_param_table()
-knitr::kable(tab[tab$process %in% c("iron_oxides", "colour", "redox"),
-                 c("name", "process", "default", "unit", "description")], row.names = FALSE)
+param_table(c("iron_oxides", "colour", "redox"))
 ```
 
 # References
 
-Schwertmann, U. (1985). The effect of pedogenic environments on iron oxide
-minerals. Advances in Soil Science 1, 171-200.
-
-Torrent, J., Schwertmann, U., Fechter, H., Alférez, F. (1983).
-Quantitative relationships between soil color and hematite content. Soil
-Science 136, 354-358.
+```{r refs, echo = FALSE}
+refs("rogness2024", "schwertmann1985", "torrent1983")
+```

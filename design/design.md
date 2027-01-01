@@ -130,7 +130,8 @@ State: fast pool `Cf` and slow pool `Cs` [kg C m^-3].
   (`pg_atm14c()`: Graven et al. 2017 to 2015, the projection of Sierra
   2018 to 2025) is added year by year up to the year of sampling
   (`pg_forcing(year = )`), with the rates, inputs and carbon of the final
-  state and no transport over these decades. Delta-14C of a layer is
+  state, mixed by bioturbation in each of these years when that process
+  is on. Delta-14C of a layer is
   `1000 (R / C - 1)`, and of a horizon the carbon-weighted mean (`d14c`
   in `pg_obs_design()`). Its errors are on the log of the fraction modern,
   which is minus the radiocarbon age over 8267 yr. A pool fed by a modern
@@ -320,7 +321,7 @@ yr-1), SOC (kg m-3) in two layers, by age and number of steps:
 
 The regional fits (`steps` = 40, steps of 250 yr at 10 kyr and of 75 kyr
 at 3 Myr) carried this error, which their parameters partly absorbed. The
-bomb radiocarbon, added in yearly steps without mixing (section 4.1), then
+bomb radiocarbon, added in yearly steps without mixing at the time, then
 met a topsoil with too little carbon and gave a few profiles older than
 200 kyr a Delta-14C the atmosphere never had.
 
@@ -1476,16 +1477,17 @@ catena check on the regional data possible later.
 ## 5. Parameters
 
 All parameters are stored unconstrained and mapped to their physical range:
-positive rates via `exp()` (log-parameters), fractions via `sigmoid()`.
+positive rates via `exp()` (log-parameters), fractions via `sigmoid()`;
+values of either sign, and switches used at 0, as they are.
 This keeps gradient descent free of constraints and makes the dPL network's
 output layer trivial. Each process documents its parameters, units, prior
 range and literature source in its roxygen block.
 
 `pg_param_sources()` (since 2026-12-16) says for every parameter what kind
 of source its default has: a published value (13), a relation fitted on
-measured horizons (17), a setting chosen by simulating the chronosequences
-(2) or fitted at one of them (2), a generic order of magnitude (32), or an
-option off by default (11); with the source and the soils it suits. Most
+measured horizons (20), a setting chosen by simulating the chronosequences
+(2) or fitted at one of them (2), a generic order of magnitude (45), or an
+option off by default (19); with the source and the soils it suits. Most
 defaults are orders of magnitude: rates are meant to be fitted for a site
 (sections 6.2, 6.3).
 
@@ -1607,7 +1609,7 @@ carbon. Raw files go to `data-raw/usgs-bulletin-1590/` (not shipped);
 
 - `soc` and `clay` in kg m^-3 from mass percentages and bulk density:
   `x [kg m-3] = x [%] / 100 * BD [g cm-3] * 1000`. Missing bulk density is
-  filled with the profile median, then the chronosequence median; filled
+  filled with the profile median, then the median of the table; filled
   values are flagged.
 - Percolation from mean annual precipitation and temperature with Turc's
   actual evapotranspiration, `AET = P / sqrt(0.9 + P^2 / L^2)`,
@@ -3261,8 +3263,8 @@ available water, up to 1.8-2.0 times that under forest (Zhang et al.
 2001; Farley et al. 2005). Tillage: mouldboard ploughing 20-30 cm. Export:
 Ca + Mg + K of harvested grain (Feedipedia compositions): maize at 10 t
 ha-1 0.19 (0.15-0.26) molc m-2 yr-1, wheat at 6 t ha-1 0.13, 0.07 with the
-potassium returned as fertiliser. Pasture: grazing lowers total plant
-biomass by 21 % (Cao et al. 2023); the animals return most of the bases
+potassium returned as fertiliser. Pasture: heavy grazing lowers total plant
+biomass by 24 % (Cao et al. 2024); the animals return most of the bases
 they eat. Since 2026-12-16, fertiliser, nitrate and erosion: the potassium
 fertiliser that replaces the K of the grain, 0.12 molc m-2 yr-1 (the 0.19
 of maize less its 0.07 of Ca + Mg); the nitrate leached from fertilised

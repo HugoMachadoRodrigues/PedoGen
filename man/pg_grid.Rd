@@ -25,3 +25,7 @@ g <- pg_grid(depth = 1, dz = 0.05)
 g$n
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_grid.html}
+}

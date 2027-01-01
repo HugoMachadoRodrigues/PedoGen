@@ -1,0 +1,138 @@
+---
+title: "pg_trajectory(): the class of a soil along time"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It simulates one soil to each of a list of ages and classifies every state, so the class becomes a function of time.
+
+```{r use, eval = FALSE}
+pg_trajectory(params, grid, ages, forcing, steps = 200, systems = "wrb2022")
+# the table of pg_classify(), one row per age
+```
+
+# The equations
+
+The class is a composition of the simulator $\mathcal{S}$, the description by horizons $\mathcal{H}$ and the key $\mathcal{K}$:
+
+$$
+\kappa(t) = \mathcal{K}\big(\mathcal{H}(\mathcal{S}(\theta, t))\big), \qquad t \in \{t_1, \dots, t_A\}.
+$$
+
+The soil changes smoothly with time and $\kappa$ is a step function: it changes only when a property crosses a limit. The ages are independent simulations in one batch, each with the same number of steps, so the time step grows with the age:
+
+$$
+\Delta t_a = \frac{t_a}{n}, \qquad a = 1, \dots, A .
+$$
+
+Two limits of WRB make the path below. The first is the clay increase of the argic horizon. The second separates Luvisols from Alisols: more exchangeable aluminium than bases in at least half of the soil between 50 and 100 cm.
+
+$$
+I = \max_{\text{horizons}} \frac{c_b - c_a}{\Delta c_{\min}(c_a)} \ge 1,
+\qquad
+Q = \operatorname*{median}_{50-100\ \mathrm{cm}} \frac{\mathrm{Al}}{B} > 1 .
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$t_a$ | ages to classify | yr | `ages`",
+  paste("$n$ | time steps for each age, `steps` | – |", eval(formals(pg_trajectory)$steps)),
+  "$c_a$, $c_b$ | clay of a horizon and of one below, at most 15 cm apart | % | simulated",
+  "$\\Delta c_{\\min}$ | increase asked for: 6 points under 15 % clay, 0.4 $c_a$ up to 50 % | % | WRB 2022",
+  "Al, $B$ | exchangeable aluminium and bases | cmol kg⁻¹ | simulated")
+```
+
+# What it looks like
+
+```{r example}
+g <- pg_grid(2, 0.05)
+p <- pg_params(kb = 1e-4, cb = 0.0562)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
+          "bioturbation")
+ages <- 10^seq(3.5, 5.5, length.out = 33)
+tr <- pg_trajectory(p, g, ages = ages, steps = 50, processes = proc,
+                    systems = "wrb2022", static = list(silt_pct = 30))
+tr[c(1, 20, 33), c("age", "wrb2022_rsg", "argic", "wrb2022_grade")]
+```
+
+```{r figure, echo = FALSE, fig.cap = "Two properties cross two limits, and the name changes twice."}
+A <- length(ages)
+sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = A), g, years = ages, steps = 50, forcing = pg_forcing(B = A), processes = proc)
+H <- pg_horizonate(sim)
+H <- split(H, H$id)
+index <- function(h) {
+  th <- h$bottom - h$top
+  max(unlist(lapply(2:nrow(h), function(i) vapply(1:(i - 1), function(j) {
+    gap <- if (j < i - 1) sum(th[(j + 1):(i - 1)]) else 0
+    a <- h$clay_pct[j]
+    if (gap > 15) -Inf else (h$clay_pct[i] - a) / (if (a < 15) 6 else if (a < 50) 0.4 * a else 20)
+  }, 0))))
+}
+acid <- function(h) {
+  w <- pmax(0, pmin(h$bottom, 100) - pmax(h$top, 50))
+  q <- h$al_cmol / h$bases_cmol
+  o <- order(-q)
+  q[o][which(cumsum(w[o]) >= 25)[1]]   # exceeded in half of the 50 cm
+}
+D <- data.frame(age = ages, I = vapply(H, index, 0), Q = vapply(H, acid, 0), class = tr$wrb2022_rsg)
+run <- rle(D$class)
+end <- cumsum(run$lengths)
+beg <- c(1, head(end, -1) + 1)
+half <- sqrt(ages[2] / ages[1])
+band <- data.frame(x0 = ages[beg] / half, x1 = ages[end] * half, class = factor(run$values, unique(run$values)))
+tint <- c("#F3EEE5", "#F2D9C4", "#D9C2AE")
+draw <- function(y, ylab, title, subtitle, ...) {
+  ggplot(D, aes(age, .data[[y]])) + geom_rect(data = band, aes(xmin = x0, xmax = x1, ymin = 0, ymax = Inf, fill = class), inherit.aes = FALSE) +
+    geom_hline(yintercept = 1, colour = INK, linetype = 2, linewidth = 0.5) + geom_line(colour = CAT[2]) + geom_point(colour = CAT[2], size = 1.4) +
+    scale_fill_manual(values = tint, name = NULL) + scale_x_log10(labels = kyr, expand = c(0, 0)) + labs(x = "Age", y = ylab, title = title, subtitle = subtitle)
+}
+p1 <- draw("I", "Clay increase, over that needed", "Clay moves down: a Luvisol", "The largest increase between horizons") + scale_y_continuous(expand = expansion(c(0, 0.05)))
+p2 <- draw("Q", "Exchangeable Al over bases", "Bases are lost: an Alisol", "Exceeded in half of 50 to 100 cm") + scale_y_log10(labels = function(x) format(x, drop0trailing = TRUE, trim = TRUE, scientific = FALSE))
+p2$layers[[1]] <- geom_rect(data = band, aes(xmin = x0, xmax = x1, ymin = 0.01, ymax = Inf, fill = class), inherit.aes = FALSE)
+p2 <- p2 + coord_cartesian(ylim = range(D$Q))
+(p1 | p2) + plot_layout(guides = "collect") & theme(legend.position = "top", legend.justification = "left")
+```
+
+The drops on the left are not in the soil. They come when the best cut into horizons moves to other depths.
+
+# In numbers
+
+```{r table, echo = FALSE}
+s <- c(1, 9, 17, 20, 23, 28, 33)
+deep <- function(h, v) { w <- pmax(0, pmin(h$bottom, 100) - pmax(h$top, 50)); sum(w * h[[v]]) / sum(w) }
+tab(data.frame(kyr(signif(ages[s], 2)), vapply(H[s], function(h) h$clay_pct[1], 0), vapply(H[s], function(h) max(h$clay_pct), 0), vapply(H[s], deep, 0, "al_cmol"), vapply(H[s], deep, 0, "bases_cmol"), D$class[s]),
+    "The soil behind the names.", digits = 1, align = c("r", "r", "r", "r", "r", "l"),
+    names = c("Age", "Clay, top (%)", "Clay, largest (%)", "Al, 50–100 cm", "Bases, 50–100 cm", "WRB"))
+```
+
+Aluminium and bases are in cmol kg⁻¹.
+
+# Checked
+
+```{r check, echo = FALSE}
+hand <- ifelse(D$I < 1, "Regosols", ifelse(D$Q > 1, "Alisols", "Luvisols"))
+more <- pg_trajectory(p, g, ages = ages, steps = 200, processes = proc, systems = "wrb2022", static = list(silt_pct = 30), diagnostics = "argic")
+one <- pg_classify(pg_simulate(p, g, years = ages[20], steps = 50, processes = proc), systems = "wrb2022", static = list(silt_pct = 30))
+same <- function(a, b) sprintf("%d of %d", sum(a == b), length(a))
+checks("Classes given by the two limits alone" = same(hand, tr$wrb2022_rsg),
+       "Classes with 200 steps against 50" = same(more$wrb2022_rsg, tr$wrb2022_rsg),
+       "One age alone against the batch, full name" = if (one$wrb2022 == tr$wrb2022[20]) "same" else "different")
+```
+
+# Limits
+
+The names hang on what is given in `static`. With clay films assumed, the Luvisol of this soil comes much earlier: see `pg_classify()`. A class can also come back. When the argic horizon sinks below 100 cm, WRB no longer names the soil by it.
+
+# Where next
+
+`pg_onset()` turns the table into the first and last age of each class. `vignette("classification")` follows a soil in three systems.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("wrb2022", "soilkey2026")
+```

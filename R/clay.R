@@ -15,6 +15,8 @@ grid_tensor <- function(x, like) {
 #' @param forcing A [pg_forcing()] list.
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor of rates (yr-1).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_weathering_rate.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -37,7 +39,10 @@ pg_weathering_rate <- function(p, forcing, grid) {
 #' @param p A `pg_params` list.
 #' @param dt Time step (yr).
 #' @return A list with the new `P`, `Cl`, and `dissolved`, the mass lost in
-#'   solution during the step, `[B, N]` (kg m-3).
+#'   solution during the step, and `weathered`, the mass of primary minerals
+#'   weathered, `[B, N]` (kg m-3).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_weathering_step.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -121,6 +126,8 @@ pg_hematite_fraction <- function(p, forcing, age = NULL) {
 #' @return A list with `mobile` (`[B, N]`, fraction of clay mobilised per
 #'   step) and `route` (`[B, N, N]`, flux leaving each layer per unit of clay
 #'   mobilised in each layer above or at it).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_illuviation_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -161,6 +168,8 @@ mixed_mobility <- function(state, fine, coarse) {
 #' @param grid A [pg_grid()].
 #' @return A list with the new `Cl` and `leached`, the clay mass leaving the
 #'   base of the column during the step, length `B` (kg m-2).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_illuviation_step.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)

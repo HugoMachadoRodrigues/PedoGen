@@ -1,0 +1,149 @@
+---
+title: "pg_topsoil_input(): carbon input from a topsoil sample"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It finds the carbon input with which the model comes near the carbon measured in a topsoil, so that the subsoil can be predicted from it.
+
+```{r use, eval = FALSE}
+input <- pg_topsoil_input(model, obs, grid, age, covariates, initial_clay, forcing)
+# one value per profile, in kg C/m2/yr
+# for pg_predict_dpl(..., fixed = list(I_tot = input))
+```
+
+# The equation
+
+The unknown is $\eta = \ln I$. The input of the fit, $I_0$, is the centre of its prior, and the measured carbon $y$ of the lowest horizon of the sample corrects it. The answer is the root of the derivative of the log posterior:
+
+$$
+\frac{1}{\sigma^2}\, \frac{\partial \ln \hat y}{\partial \eta}\Big[\ln \hat y(\eta) - \ln y\Big] + \frac{\eta - \ln I_0}{\sigma_I^2} = 0 .
+$$
+
+It is solved by Gauss-Newton steps, with the derivative from a second simulation. Where the carbon is in proportion to its input, as with the default pools, $\partial \ln \hat y/\partial\eta = 1$ and the root has a closed form, a shrunken ratio of measured to predicted:
+
+$$
+\boxed{\;\hat I = I_0 \left(\frac{y}{\hat y(I_0)}\right)^{\omega}, \qquad \omega = \frac{\sigma_I^2}{\sigma_I^2 + \sigma^2}\;}
+$$
+
+```{r symbols, echo = FALSE}
+v <- function(k) format(eval(formals(pg_topsoil_input)[[k]]))
+w0 <- eval(formals(pg_topsoil_input)$input_sd)^2 / (eval(formals(pg_topsoil_input)$input_sd)^2 + eval(formals(pg_topsoil_input)$sigma)^2)
+symbols_table(
+  paste("$I_0$ | carbon input of the fit | kg C m⁻² yr⁻¹ |", num(pg_params()$I_tot)),
+  "$y$, $\\hat y$ | carbon of the horizon, measured and simulated | kg m⁻³ | from `obs`",
+  paste("$\\sigma$ | error of the log carbon of a horizon | – |", v("sigma")),
+  paste("$\\sigma_I$ | sd of the log input between soils, `input_sd` | – |", v("input_sd")),
+  paste("$\\omega$ | share of the misfit given to the input | – |", sprintf("%.2f", w0)))
+```
+
+# What it looks like
+
+A synthetic model learned the decay of carbon from the temperature of six sites. The new soils differ in something it cannot know: their input varies with a log sd of 0.7, and each horizon is measured with a log error of 0.3.
+
+```{r model, echo = FALSE}
+g <- pg_grid(1, 0.1)
+S <- 6
+temp <- seq(4, 24, length.out = S)
+true_ks <- function(t) 0.003 * exp(0.06 * (t - 14))
+carbon <- function(o, t, input = 0.3) {
+  B <- length(t)
+  s <- pg_simulate(pg_params(ks = true_ks(t), I_tot = input, B = B), g, years = 5000, steps = 15, forcing = pg_forcing(temp = t, B = B))
+  as.vector(num(pg_observe(s, pg_obs_design(transform(o, soc = 1), g))$soc))
+}
+layers <- function(B, cuts) data.frame(profile = rep(1:B, each = length(cuts) - 1), top = head(cuts, -1), bottom = cuts[-1])
+obs <- layers(S, seq(0, 100, 10))
+obs$soc <- carbon(obs, temp)
+model <- pg_fit_dpl(obs, g, age = rep(5000, S), site = 1:S, covariates = data.frame(temp = temp), learn = "ks", shared = character(),
+                    fit_initial = character(), forcing = pg_forcing(temp = temp, B = S), steps = 15, iter = 60, lr = 0.1)
+```
+
+```{r example}
+soil <- data.frame(profile = 1, top = c(0, 20, 50), bottom = c(20, 50, 100),
+                   soc = c(80, NA, NA))
+site <- data.frame(temp = 12)
+f <- pg_forcing(temp = 12)
+input <- pg_topsoil_input(model, soil, g, age = 5000, covariates = site,
+                          initial_clay = 100, forcing = f)
+input
+pg_predict_dpl(model, soil, g, age = 5000, covariates = site, initial_clay = 100,
+               forcing = f, vars = "soc", fixed = list(I_tot = input))
+```
+
+```{r figure, echo = FALSE, fig.cap = "The topsoil tells what the climate cannot: how much carbon this soil gets."}
+set.seed(4)
+N <- 200
+tn <- runif(N, 4, 24)
+I <- 0.3 * exp(rnorm(N, 0, 0.7))
+new <- layers(N, c(0, 20, 50, 100))
+new$truth <- carbon(new, tn, I)
+new$soc <- new$truth * exp(rnorm(nrow(new), 0, 0.3))
+args <- list(age = rep(5000, N), covariates = data.frame(temp = tn), initial_clay = 100, forcing = pg_forcing(temp = tn, B = N))
+top <- new[new$top == 0, ]
+find <- function(...) do.call(pg_topsoil_input, c(list(model, top, g), args, list(...)))
+say <- function(...) do.call(pg_predict_dpl, c(list(model, new, g, vars = "soc"), args, list(...)))$pred_soc
+p0 <- say()
+p1 <- say(fixed = list(I_tot = find()))
+sub <- new$top == 20
+who <- c("climate alone", "with the topsoil")
+A <- data.frame(x = rep(new$soc[sub], 2), y = c(p0[sub], p1[sub]), who = factor(rep(who, each = N), who))
+lim <- range(A$x, A$y)
+f1 <- ggplot(A, aes(x, y)) + geom_abline(colour = "#CFC4B5", linewidth = 1) + geom_point(aes(colour = who), alpha = 0.55, size = 1.5) +
+  facet_wrap(~who) + scale_x_log10(limits = lim) + scale_y_log10(limits = lim) + scale_colour_manual(values = CAT, guide = "none") +
+  labs(x = "Measured carbon (kg/m³)", y = "Predicted carbon (kg/m³)", title = "The subsoil follows its topsoil", subtitle = "20 to 50 cm of 200 synthetic soils")
+rms <- function(p, z) sqrt(mean((log(p[new$top == z]) - log(new$soc[new$top == z]))^2))
+sg <- c(0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3)
+E <- vapply(sg, function(s) rms(say(fixed = list(I_tot = find(sigma = s))), 20), 0)
+f2 <- ggplot(data.frame(sg, E), aes(sg, E)) + geom_hline(yintercept = rms(p0, 20), colour = CAT[1], linewidth = 0.9) +
+  geom_line(colour = CAT[2]) + geom_point(colour = CAT[2], size = 2) + scale_x_log10() +
+  annotate("text", x = 0.02, y = rms(p0, 20) + 0.02, label = "climate alone", hjust = 0, size = 3.5, colour = CAT[1]) +
+  annotate("text", x = 0.02, y = max(E[1:3]) + 0.035, label = "with the topsoil", hjust = 0, size = 3.5, colour = CAT[2]) +
+  labs(x = expression("Error allowed for the sample, " * sigma), y = "Error of the subsoil (log)", title = "Too much doubt wastes the sample", subtitle = "Error at 20 to 50 cm. True error: 0.3") + expand_limits(y = 0.3)
+(f1 | f2) + plot_layout(widths = c(1.5, 1))
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+D <- c(20, 50)
+none <- vapply(D, function(z) rms(p0, z), 0)
+def <- vapply(D, function(z) rms(p1, z), 0)
+best <- say(fixed = list(I_tot = find(sigma = 0.3)))
+bst <- vapply(D, function(z) rms(best, z), 0)
+tru <- say(fixed = list(I_tot = I))
+tr <- vapply(D, function(z) rms(tru, z), 0)
+tab(data.frame(c("20 to 50 cm", "50 to 100 cm"), none, def, bst, tr), "Error of the carbon below the sample (log).", digits = 2,
+    names = c("Depth", "Climate alone", "Default $\\sigma$ = 0.5", "$\\sigma$ = 0.3, the true one", "True input known"))
+```
+
+These soils differ only by their input, so the gain is larger than in the field. On real soils of California, Oregon and Washington left out of the fit, the sample took the error below 30 cm from 0.82 to 0.74.
+
+# Checked
+
+```{r check, echo = FALSE}
+closed <- function(s) 0.3 * (top$soc / p0[new$top == 0])^(0.7^2 / (0.7^2 + s^2))
+exact <- do.call(pg_topsoil_input, c(list(model, transform(top, soc = say(fixed = list(I_tot = I))[new$top == 0]), g), args, list(sigma = 1e-3)))
+checks("Against the closed form, $\\sigma$ = 0.5" = rel(find(), closed(0.5)),
+       "Against the closed form, $\\sigma$ = 0.1" = rel(find(sigma = 0.1), closed(0.1)),
+       "True input recovered from an exact sample" = rel(exact, I))
+```
+
+# Limits
+
+An input is the simplest reading of such an error, not a measurement: the bulk density or the laboratory can also raise the carbon of a whole profile. With several horizons in the sample only the lowest is used, because it tells more of the soil below; `horizons = "all"` uses them all. Where the clay holds carbon (`f_min`), the closed form no longer applies, and `fixed = list(n_min = 1)` lets the capacity of the clay follow the input.
+
+# Where next
+
+`pg_predict_dpl()` takes the input. `pg_parent_clay()` does the same for the clay a soil started from. `vignette("dpl")` has the test on real soils.
+
+# References
+
+Finding the most probable value by Gauss-Newton steps is treated by Tarantola (2005).
+
+```{r refs, echo = FALSE}
+refs("tarantola2005")
+```

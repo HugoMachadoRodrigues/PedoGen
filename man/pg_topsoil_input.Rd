@@ -111,3 +111,7 @@ pg_predict_dpl(m, new, g, age = 5000, covariates = data.frame(temp = 12), initia
                forcing = forcing, vars = "soc", fixed = list(I_tot = input))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_topsoil_input.html}
+}

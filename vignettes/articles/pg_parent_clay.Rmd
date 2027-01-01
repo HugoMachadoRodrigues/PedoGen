@@ -1,0 +1,147 @@
+---
+title: "pg_parent_clay(): the clay a soil started from"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It works back from the clay of a horizon today, a deep one as a rule, to the clay of the parent material, by undoing the weathering of all the years between.
+
+```{r use, eval = FALSE}
+pg_parent_clay(model, obs, grid, age, covariates, forcing)
+# one value per profile, in kg/m3: the `initial_clay` of pg_predict_dpl()
+```
+
+# The equations
+
+The unknown is $\eta = \ln C_0$, one per profile. What the covariates say of it is its prior; the clay $y_h$ of the horizons given is the evidence:
+
+$$
+\eta \sim N\!\left(\eta_\ast,\ \sigma_c^2\right),\quad \eta_\ast = \ln C_\mathrm{ref} + \gamma + \tilde x^\top w,
+\qquad
+\ln y_h \sim N\!\left(\ln \hat y_h(\eta, t),\ \sigma^2\right).
+$$
+
+The answer is the most probable value, the minimum of
+
+$$
+J(\eta) = \frac{1}{\sigma^2}\sum_h r_h(\eta)^2 + \frac{(\eta - \eta_\ast)^2}{\sigma_c^2},
+\qquad r_h = \ln \hat y_h(\eta, t) - \ln y_h ,
+$$
+
+found by Gauss-Newton steps, each halved if it makes $J$ worse. The slope $r_h'$ comes from one more simulation:
+
+$$
+\Delta\eta = -\,\frac{\sigma^{-2}\sum_h r_h' r_h + \sigma_c^{-2}(\eta - \eta_\ast)}{\sigma^{-2}\sum_h r_h'^2 + \sigma_c^{-2}} .
+$$
+
+```{r symbols, echo = FALSE}
+v <- function(f, k) format(eval(formals(f)[[k]]))
+symbols_table(
+  "$C_\\mathrm{ref}$ | `initial$clay` of the fit | kg m⁻³ | geometric mean of the fit",
+  "$\\gamma$, $w$ | factor (log) and weights learned by the fit | – | from `model`",
+  paste("$\\sigma_c$ | prior sd of the log clay, `clay_sd` of the fit | – |", v(pg_fit_dpl, "clay_sd")),
+  paste("$\\sigma$ | error of the log clay of a horizon | – |", v(pg_parent_clay, "sigma")),
+  "$t$ | age of the soil | yr | from `age`",
+  paste("`iter` | largest number of steps | – |", v(pg_parent_clay, "iter")))
+```
+
+# What it looks like
+
+A synthetic model is fitted to eight soils whose parent material differs. Then five new soils of different age, all from a material with 100 kg/m³ of clay, are given by their deepest horizon alone.
+
+```{r model, echo = FALSE}
+g <- pg_grid(2, 0.1)
+proc <- c("weathering", "illuviation", "bioturbation")
+cuts <- c(0, 20, 50, 90, 140, 200)
+soils <- function(start, age, temp, noise = 0) {
+  B <- length(age)
+  st <- pg_initial_state(g, clay = 100, primary = 300, B = B)
+  st$Cl <- st$Cl * torch::torch_tensor(start / 100, dtype = torch::torch_float64())$clone()$unsqueeze(2)
+  s <- pg_simulate(pg_params(B = B), g, years = age, steps = 20, forcing = pg_forcing(temp = temp, B = B), state = st, processes = proc)
+  o <- data.frame(profile = rep(1:B, each = 5), top = head(cuts, -1), bottom = cuts[-1], clay = 1)
+  o$clay <- as.vector(num(pg_observe(s, pg_obs_design(o, g))$clay)) * exp(rnorm(nrow(o), 0, noise))
+  o
+}
+set.seed(3)
+S <- 8
+temp <- seq(4, 25, length.out = S)
+start <- 120 * exp(rnorm(S, 0, 0.5))
+old <- rep(c(2e4, 2e5), S / 2)
+model <- pg_fit_dpl(soils(start, old, temp, 0.05), g, age = old, site = 1:S, covariates = data.frame(temp = temp), learn = "kw",
+                    shared = character(), fit_initial = "clay", initial = list(clay = 120, primary = 300),
+                    forcing = pg_forcing(temp = temp, B = S), fit_clay = TRUE, steps = 20, iter = 60, lr = 0.1, processes = proc)
+age <- c(1e3, 1e4, 3e4, 1e5, 3e5)
+new <- soils(rep(100, 5), age, rep(15, 5))
+```
+
+```{r example}
+deepest <- new[new$bottom == 200, ]
+site <- data.frame(temp = rep(15, 5))
+climate <- pg_forcing(temp = 15, B = 5)
+start_clay <- pg_parent_clay(model, deepest, g, age = age, covariates = site,
+                             forcing = climate)
+data.frame(age = kyr(age), deepest = round(deepest$clay), start = round(start_clay))
+```
+
+```{r figure, echo = FALSE, fig.cap = "Taking the deepest horizon as the parent material fails in old soils."}
+lay <- data.frame(profile = 4, top = seq(0, 190, 10), bottom = seq(10, 200, 10))
+from <- function(clay0) pg_predict_dpl(model, lay, g, age = age, covariates = site, initial_clay = clay0, forcing = climate, vars = "clay")$pred_clay
+A <- rbind(data.frame(z = lay$top + 5, v = from(start_clay), who = "from the estimate"),
+           data.frame(z = lay$top + 5, v = from(deepest$clay), who = "from the deepest horizon"))
+A$who <- factor(A$who, unique(A$who))
+bars <- new[new$profile == 4, ]
+p1 <- ggplot(A) + geom_rect(data = bars, aes(xmin = 0, xmax = clay, ymin = top + 0.8, ymax = bottom - 0.8), fill = "#E6DCCD") +
+  geom_path(aes(v, z, colour = who)) + depth_axis() + scale_colour_manual(values = CAT, name = "Start") +
+  labs(x = "Clay (kg/m³)", title = "The start decides the whole profile", subtitle = "Soil of 100 kyr. Bars: its true horizons")
+B <- data.frame(age = rep(age, 2), v = c(start_clay, deepest$clay), who = factor(rep(levels(A$who), each = 5), levels(A$who)))
+p2 <- ggplot(B, aes(age, v, colour = who)) + geom_hline(yintercept = 100, colour = "#D9D0C4", linewidth = 4) + geom_line() + geom_point(size = 2.2) +
+  annotate("text", x = 1000, y = 76, label = "true start, 100 kg/m³", hjust = 0, size = 3.5, colour = SOFT) +
+  scale_x_log10(labels = kyr) + scale_colour_manual(values = CAT, guide = "none") + expand_limits(y = 0) +
+  labs(x = "Age", y = "Clay of the parent material (kg/m³)", title = "Its own weathering must be undone", subtitle = "Five soils from one parent material")
+p1 | p2
+```
+
+# In numbers
+
+The answer depends on the age it is given. For the same horizons:
+
+```{r table, echo = FALSE}
+at <- function(f, ...) pg_parent_clay(model, deepest, g, age = age * f, covariates = site, forcing = climate, ...)
+none <- exp(log(model$clay_reference) + model$net$log_clay + model$net$W_clay * (15 - model$centre) / model$scale)
+tab(data.frame(sub(" ", "&nbsp;", kyr(age)), deepest$clay, at(1), at(2), at(0.5), at(1, sigma = 0.5)), "Clay of the parent material (kg/m³), truth 100.", digits = 0, align = rep("r", 6),
+    names = c("Age", "Deepest horizon", "Estimate", "Given twice the age", "Given half the age", "With $\\sigma$ = 0.5"))
+```
+
+Without any horizon the covariates alone give `r round(none)` kg/m³. A larger $\sigma$ draws the answer towards that value. On the regional soils of California, Oregon and Washington, 0.5 predicted the rest of the profile better than the default.
+
+# Checked
+
+```{r check, echo = FALSE}
+J <- function(eta) {
+  p <- pg_predict_dpl(model, deepest, g, age = age, covariates = site, initial_clay = exp(eta), forcing = climate, vars = "clay")$pred_clay
+  (log(p) - log(deepest$clay))^2 / 0.15^2 + (eta - log(none))^2 / model$clay_sd^2
+}
+e <- log(start_clay)
+worse <- min(J(e + 0.01) - J(e), J(e - 0.01) - J(e))
+blank <- transform(deepest, clay = ifelse(profile == 2, NA, clay))
+alone <- pg_parent_clay(model, blank, g, age = age, covariates = site, forcing = climate)
+checks("Largest error of the start, 1 to 300 kyr" = sprintf("%.1f %%", 100 * max(abs(start_clay / 100 - 1))),
+       "Smallest rise of $J$ at 1 % either side of the answer" = sprintf("%.4f", worse),
+       "A profile without clay, against its prior" = rel(alone[2], none))
+```
+
+# Where next
+
+The result is the `initial_clay` of `pg_predict_dpl()`. The model must come from `pg_fit_dpl(fit_clay = TRUE)`. `vignette("dpl")` tells when the parent clay is worth fitting.
+
+# References
+
+Finding the most probable value by Gauss-Newton steps is treated by Tarantola (2005).
+
+```{r refs, echo = FALSE}
+refs("tarantola2005")
+```

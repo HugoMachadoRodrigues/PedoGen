@@ -129,3 +129,7 @@ step <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 10)
 step$Cf[1, 1:3]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_step.html}
+}

@@ -23,6 +23,7 @@ test_that("the weatherable grains are compared within the profile only", {
 })
 
 test_that("the grains tell the weathering rate but not the stock", {
+  skip_on_cran() # long
   skip_if_not_installed("torch")
   skip_if_not(torch::torch_is_installed())
   g <- pg_grid(1, 0.1)

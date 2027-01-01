@@ -7,6 +7,8 @@
 #' @param dz Layer thickness (m).
 #' @return A list of class `pg_grid` with `dz`, `n`, `depth` and numeric
 #'   vectors `top`, `bottom`, `mid` (m).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_grid.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(depth = 1, dz = 0.05)
@@ -41,6 +43,8 @@ print.pg_grid <- function(x, ...) {
 #' @param top,bottom Horizon limits (m), same length.
 #' @return A `length(top)` x `grid$n` matrix whose rows sum to one (for
 #'   horizons inside the column).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_horizon_weights.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)

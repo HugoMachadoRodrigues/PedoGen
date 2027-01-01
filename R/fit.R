@@ -63,6 +63,8 @@ state_var <- function(state, var) {
 #' @param grid A [pg_grid()].
 #' @param dtype,device Torch dtype and device.
 #' @return A list of class `pg_obs_design`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_obs_design.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -110,6 +112,8 @@ pg_obs_design <- function(obs, grid, dtype = torch::torch_float64(), device = "c
 #'   is a state list (a `pg_sim` carries its own).
 #' @return A named list of tensors, one value per observed horizon.
 #'   Differentiable.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_observe.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -236,6 +240,8 @@ assemble_raw <- function(fixed, free, B) {
 #'   profile, physical scale, including estimated parent material), `age`,
 #'   the `loss` trace, the final unconstrained `raw` tensors, and `params`
 #'   and `initial`, the fitted model inputs ready for [pg_simulate()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' # synthetic observations from known parameters, then recover kf and ks
@@ -304,14 +310,14 @@ pg_fit <- function(obs, grid, fit, local = character(), age, fit_age = FALSE, ag
     sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps,
                        forcing = forcing, state = make_state(), processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
-    loss <- 0.5 * (r^2)$sum()
+    loss <- (r^2)$sum() * 0.5
     for (v in fit_initial) {
-      loss <- loss + 0.5 * (((log_init[[v]] - log_init0[[v]]$mean()) / prior_sd)^2)$sum()
+      loss <- loss + (((log_init[[v]] - log_init0[[v]]$mean()) / prior_sd)^2)$sum() * 0.5
     }
     for (nm in names(free)) {
-      loss <- loss + 0.5 * (((free[[nm]] - prior_centre[[nm]]) / prior_sd)^2)$sum()
+      loss <- loss + (((free[[nm]] - prior_centre[[nm]]) / prior_sd)^2)$sum() * 0.5
     }
-    if (latent$any) loss <- loss + 0.5 * (((la - log_age0) / age_sd)^2)$sum()
+    if (latent$any) loss <- loss + (((la - log_age0) / age_sd)^2)$sum() * 0.5
     if (!is.null(opt)) {
       loss$backward()
       opt$step()
@@ -377,6 +383,8 @@ print.pg_fit <- function(x, ...) {
 #' @references Brun, R., Reichert, P., Kunsch, H. R. (2001). Practical
 #'   identifiability analysis of large environmental simulation models.
 #'   Water Resources Research 37, 1015-1030.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_sensitivity.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -395,6 +403,11 @@ pg_sensitivity <- function(params, obs, grid, which, age, include_age = TRUE,
   B <- design$n_profiles
   raw <- lapply(pg_unconstrain(params), function(x) x$detach())
   check_free_start(raw, which)
+  same <- vapply(raw[which], function(x) all(as.numeric(x) == as.numeric(x[1])), logical(1))
+  if (!all(same)) {
+    stop("Parameters in `which` must be equal in all profiles: ",
+         paste0("`", which[!same], "`", collapse = ", "), ".", call. = FALSE)
+  }
   theta <- lapply(stats::setNames(which, which), function(nm) {
     raw[[nm]][1]$reshape(1)$clone()$requires_grad_(TRUE)
   })
@@ -462,11 +475,15 @@ print.pg_sensitivity <- function(x, ...) {
 #' Time-scale symmetry direction
 #'
 #' The direction in unconstrained parameter space along which profiles do
-#' not change: all time-dimensional rates up by `log(c)`, age down by
-#' `log(c)` (see `design/design.md`, section 6.1).
+#' not change: the rates of the default processes (`I_tot`, `kf`, `ks`,
+#' `D0`, `kw`, `kd`) up by `log(c)`, age down by `log(c)` (see
+#' `design/design.md`, section 6.1). The rates of the other processes, such
+#' as `kk` of kaolinisation, would have to change too and are not included.
 #'
 #' @param names Unknowns, as in the columns of `pg_sensitivity()$jacobian`.
 #' @return A unit vector named by `names`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_time_symmetry.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))

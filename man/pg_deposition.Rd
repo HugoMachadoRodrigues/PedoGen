@@ -50,3 +50,7 @@ pg_deposition(1375, 100)
 pg_deposition(300, 136)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_deposition.html}
+}

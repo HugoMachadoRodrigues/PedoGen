@@ -17,7 +17,8 @@ pg_weathering_step(P, Cl, rate, p, dt)
 }
 \value{
 A list with the new \code{P}, \code{Cl}, and \code{dissolved}, the mass lost in
-solution during the step, \verb{[B, N]} (kg m-3).
+solution during the step, and \code{weathered}, the mass of primary minerals
+weathered, \verb{[B, N]} (kg m-3).
 }
 \description{
 Primary minerals decay exactly over the step; a fraction \code{y} of the
@@ -32,4 +33,8 @@ rate <- pg_weathering_rate(p, pg_forcing(), g)
 w <- pg_weathering_step(s$P, s$Cl, rate, p, dt = 1000)
 w$Cl[1, 1:3]
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_weathering_step.html}
 }

@@ -80,3 +80,7 @@ pg_forcing(wt = 0.6, wt_amp = 0.4) # a seasonal water table
 pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2.5, 2.5, 2.5, 2.5, 1.5, 0.6, 0.3))$wt
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_forcing.html}
+}

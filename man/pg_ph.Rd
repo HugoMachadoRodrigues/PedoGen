@@ -24,6 +24,8 @@ process \code{"carbonates"}) it tends to \code{ph_cal}, with weight
 \code{1 - exp(-Cc / 28)} (Cc in molc m-3; 28 is 0.1 \% CaCO3); with
 exchangeable sodium (process \code{"sodium"}) it then tends to \code{ph_na}, with
 weight \code{ESP^8 / (ESP^8 + e_na^8)} (ESP, the sodium share of the CEC).
+The parameter \code{ph_om} (default 0) times the organic share of the CEC is
+added to \code{ph50}.
 Needs exchangeable bases (\code{"leaching"} or \code{"biocycling"} in
 \code{\link[=pg_simulate]{pg_simulate()}}).
 }
@@ -34,4 +36,8 @@ sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 100, forcing = pg_forcin
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 round(as.numeric(pg_ph(sim)), 2)
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_ph.html}
 }

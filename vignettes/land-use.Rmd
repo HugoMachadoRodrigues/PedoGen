@@ -24,16 +24,17 @@ has_torch <- backend_files() &&
   isTRUE(tryCatch({torch::torch_tensor(1); TRUE}, error = function(e) FALSE))
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
-                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
-                      out.width = "100%", fig.align = "center")
+has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
+  requireNamespace("patchwork", quietly = TRUE)
+if (has_torch) source("_style.R")
+knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
 ```{r library, message = FALSE}
 library(PedoGen)
 f64 <- torch::torch_float64()
-num <- function(x) as.numeric(torch::as_array(x$detach()))
-pal <- c("#009E73", "#D55E00", "#E69F00", "#0072B2", "#CC79A7", "#56B4E9")
+# a tensor as an R vector or matrix
+num <- function(x) torch::as_array(x$detach()$cpu())
 ```
 
 Functions covered: `pg_land_use()`, `pg_land_use_ranges()`,
@@ -58,43 +59,48 @@ uses <- list(native = pg_land_use("native"),
              pasture = pg_land_use("pasture"),
              limed = pg_land_use("cropland", lime = 0.05, name = "limed cropland"))
 uses$cropland
-settings <- c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime",
-              "fertiliser", "nitrate", "erosion")
-tab <- t(sapply(uses, function(u) unlist(u[settings])))
-knitr::kable(tab, col.names = c("Carbon input x", "Input depth x", "Decay x", "Fauna x",
-                                "Percolation x", "Tillage (m)", "Harvest export", "Lime",
-                                "Fertiliser", "Nitrate", "Erosion (mm/yr)"))
 ```
 
-Each setting acts on a parameter or the forcing of the fork:
+Each setting acts on a parameter or on the forcing of the fork:
 
-| Setting | Acts on | Meaning |
-|---|---|---|
-| `input` | $I_\mathrm{tot} \times$ | Carbon input: crops return less than a forest |
-| `input_depth` | $\lambda \times$ | Depth of the input: grass roots are shallower |
-| `decay` | $k_f, k_s \times$ | Decay of both pools: tillage breaks aggregates |
-| `fauna` | $D_0 \times$ | Bioturbation: ploughing and pesticides reduce the fauna |
-| `perc` | $q \times$ | Percolation: crops and grass transpire less than trees |
-| `till` | $z_\mathrm{till}$ | Depth of the ploughed layer, mixed every step |
-| `export` | $h_\mathrm{exp}$ | Ca, Mg and K removed with the harvest (molc m⁻² yr⁻¹) |
-| `lime` | $b_\mathrm{dep} +$ | Liming, added to the base deposition |
-| `fertiliser` | $b_\mathrm{dep} +$ | Bases added with fertiliser, potassium mostly (molc m⁻² yr⁻¹) |
-| `nitrate` | $a_\mathrm{dep} +$ | Nitrate leached, a mobile anion that takes bases with it (molc m⁻² yr⁻¹) |
-| `erosion` | $e$ | Lowering of the surface (mm yr⁻¹) |
+```{r settings, echo = FALSE}
+settings <- c("input", "input_depth", "decay", "fauna", "perc", "till", "export", "lime", "fertiliser", "nitrate", "erosion")
+v <- sapply(uses, function(u) unlist(u[settings]))
+flux <- "molc\u00a0m⁻²\u00a0yr⁻¹"
+what <- data.frame(
+  setting = paste0("`", settings, "`"),
+  acts = c("$I_\\mathrm{tot}\\,\\times$", "$\\lambda\\,\\times$", "$k_f, k_s\\,\\times$", "$D_0\\,\\times$", "$q\\,\\times$", "$z_\\mathrm{till}$", "$h_\\mathrm{exp}$",
+           "$b_\\mathrm{dep}\\,+$", "$b_\\mathrm{dep}\\,+$", "$a_\\mathrm{dep}\\,+$", "$e$"),
+  meaning = c("Carbon input: crops return less than a forest", "Depth of the input: grass roots are shallower", "Decay of both pools: tillage breaks aggregates",
+              "Bioturbation: ploughing and pesticides reduce the fauna", "Percolation: crops and grass transpire less than trees", "Depth of the ploughed layer, mixed every step",
+              "Ca, Mg and K removed with the harvest", "Liming, added to the base deposition", "Bases added with fertiliser, potassium mostly",
+              "Nitrate leached, a mobile anion that takes bases with it", "Lowering of the surface"),
+  unit = c(rep("factor", 5), "m", rep(flux, 4), "mm\u00a0yr⁻¹"))
+tab(what, "What each setting changes.", names = c("Setting", "Acts on", "Meaning", "Unit"))
+tab(data.frame(what$setting, apply(v, 2, function(x) format(x, trim = TRUE, drop0trailing = TRUE)), what$unit), "The four land uses of this vignette.",
+    align = c("l", "r", "r", "r", "r", "l"), names = c("Setting", "Native", "Cropland", "Pasture", "Limed cropland", "Unit"))
+```
 
 `pg_land_use_ranges()` gives each setting with the range the sources allow
 and the source. Settings without a published multiplier (the depth of the
-input; fauna and decay under pasture) keep the native value. Harvest
-export, lime, fertiliser and nitrate are in molc m⁻² yr⁻¹.
+input; fauna and decay under pasture) keep the native value.
 
 ```{r ranges}
 rg <- pg_land_use_ranges()
-knitr::kable(rg[rg$use == "cropland", c("setting", "central", "low", "high", "unit", "source")],
-             row.names = FALSE)
 ```
 
-Under pasture the carbon input is 0.8 (0.6-1.0; grazing lowers total plant
-biomass by about a fifth), the percolation that of cropland, and there is
+```{r ranges-table, echo = FALSE}
+rc <- rg[rg$use == "cropland", ]
+n2 <- function(x) format(x, trim = TRUE, drop0trailing = TRUE)
+one <- function(x) vapply(x, n2, "")
+units <- c(x = "factor", m = "m", "molc m-2 yr-1" = flux, "mm yr-1" = "mm\u00a0yr⁻¹")
+sup <- function(x) gsub("(ha|yr|L)-1", "\\1⁻¹", gsub("m-2", "m⁻²", x))
+tab(data.frame(paste0("`", rc$setting, "`"), one(rc$central), ifelse(rc$low == rc$high, "–", paste0(one(rc$low), "\u00a0to\u00a0", one(rc$high))), units[rc$unit], sup(rc$source)),
+    "Settings of cropland, with ranges and sources.", align = c("l", "r", "r", "l", "l"), names = c("Setting", "Central", "Range", "Unit", "Source"))
+```
+
+Under pasture the carbon input is 0.8 (0.6 to 1.0; heavy grazing lowers
+total plant biomass by 24 %, Cao et al. 2024), the percolation that of cropland, and there is
 no tillage and no export: the animals return most of the bases they eat.
 
 ## Tillage
@@ -109,21 +115,26 @@ $$
 
 The columns of the operator sum to one, so mass is conserved; it is
 piecewise linear in $z_\mathrm{till}$, hence differentiable, and the
-identity when $z_\mathrm{till} = 0$.
+identity when $z_\mathrm{till} = 0$. The layer cut by the plough depth is
+mixed in proportion to the share above it.
 
-```{r tillage, fig.height = 3.6, fig.cap = "Figure 1. A carbon profile before and after one pass of a 22-cm plough. The layer cut by the plough depth is mixed in proportion to the share above it."}
+```{r tillage}
 g <- pg_grid(0.6, 0.05)
 op_t <- pg_tillage_operator(torch::torch_tensor(0.22, dtype = f64), g)
 x <- torch::torch_tensor(matrix(40 * exp(-g$mid / 0.1), 1), dtype = f64)
 y <- pg_apply_transport(op_t, x)
 c(before = sum(num(x)), after = sum(num(y)))
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-plot(num(x), g$mid * 100, type = "s", ylim = c(60, 0), lwd = 2, col = "grey50",
-     xlab = "Carbon (kg m-3)", ylab = "Depth (cm)")
-lines(num(y), g$mid * 100, type = "s", lwd = 2, col = pal[2])
-abline(h = 22, lty = 2, col = "grey60")
-legend("bottomright", c("before", "after one pass"), col = c("grey50", pal[2]), lwd = 2, bty = "n")
-par(op)
+```
+
+```{r tillage-figure, echo = FALSE, fig.height = 4.2, fig.cap = "Figure 1. A carbon profile before and after one pass of a 22 cm plough."}
+E <- data.frame(top = (g$mid - g$dz / 2) * 100, bottom = (g$mid + g$dz / 2) * 100, before = c(num(x)), after = c(num(y)))
+step <- data.frame(v = rep(E$after, each = 2), z = c(rbind(E$top, E$bottom)))
+ggplot(E) + geom_rect(aes(xmin = 0, xmax = before, ymin = top, ymax = bottom), fill = "#CDBFAE", colour = "white", linewidth = 0.5) +
+  geom_path(data = step, aes(v, z), colour = CAT[1], linewidth = 1.1) + geom_hline(yintercept = 22, linetype = 2, colour = SOFT) +
+  annotate("text", x = 34, y = 24.6, label = "plough depth, 22 cm", colour = SOFT, hjust = 1) +
+  annotate("text", x = 25, y = 7.5, label = "before", colour = "#8A7761", hjust = 0) + annotate("text", x = 16.5, y = 12.5, label = "after one pass", colour = CAT[1], hjust = 0) +
+  depth_axis() + scale_x_continuous(expand = expansion(mult = c(0, 0.04))) +
+  labs(x = expression("Carbon (kg " * m^-3 * ")"), title = "The plough mixes the topsoil and leaves the rest", subtitle = "Carbon of twelve 5-cm layers; the total does not change")
 ```
 
 ## Carbon exposed by the plough
@@ -143,36 +154,39 @@ $$
 \frac{dC_{f,i}}{dt} = I_i - k_f C_{f,i} + k_\mathrm{ag}\,s_i\,C_{p,i},
 $$
 
-with $S_i = h\,k_f C_{f,i}$ the transfer to the slow pool, integrated
-exactly over the step (`pg_aggregate_release()`). $f_\mathrm{ag} = 0.35$ is
+with $S_i = h\,k_f C_{f,i}$ the transfer to the slow pool. The release is
+integrated exactly over the step (`pg_aggregate_release()`): a step moves
+$C_{p,i}\,(1 - e^{-k_\mathrm{ag} s_i \Delta t})$. $f_\mathrm{ag} = 0.35$ is
 the particulate share of the carbon of forest and grassland topsoils
 measured by physical fractionation (about 40 % under grassland, more under
 ectomycorrhizal forests; Cotrufo et al. 2019). $k_\mathrm{ag} = 0.12$
 yr⁻¹ empties nine tenths of it in 20 years, the time paired sites take to
-reach their new equilibrium after conversion to cropland (17-23 years;
+reach their new equilibrium after conversion to cropland (17 to 23 years;
 Poeplau et al. 2011).
 
-```{r occluded, fig.height = 3.4, fig.cap = "Figure 2. Topsoil carbon (0-30 cm) of one soil after conversion to cropland, with and without the release of the occluded carbon by the plough."}
+```{r occluded}
 gg <- pg_grid(1, 0.05)
 pr <- c("carbon", "bioturbation")
 nat <- pg_simulate(pg_params(), gg, years = 5000, steps = 50, processes = pr)
 crop_p <- function(f) pg_params(z_till = 0.25, I_tot = 0.3 * 0.8, kf = 0.5 * 1.21,
-                                 ks = 0.004 * 1.21, D0 = 1e-4 * 0.4, f_ag = f)
-top30 <- function(sim) sapply(sim$history, function(st) sum(num(st$Cf + st$Cs)[1:6]) * 0.05)
-c0 <- sum(num(nat$state$Cf + nat$state$Cs)[1:6]) * 0.05
+                                ks = 0.004 * 1.21, D0 = 1e-4 * 0.4, f_ag = f)
 with_ag <- pg_simulate(crop_p(0.35), gg, years = 100, dt = 1, state = nat$state,
                        processes = c(pr, "tillage"), record_every = 1)
 no_ag <- pg_simulate(crop_p(1e-6), gg, years = 100, dt = 1,
                      state = nat$state[c("Cf", "Cs", "P", "Cl")],
                      processes = c(pr, "tillage"), record_every = 1)
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-plot(1:100, 100 * (top30(with_ag) / c0 - 1), type = "l", lwd = 2, col = pal[2], ylim = c(-40, 0),
-     xlab = "Years after conversion", ylab = "Carbon, 0-30 cm (% change)")
-lines(1:100, 100 * (top30(no_ag) / c0 - 1), lwd = 2, col = "grey50", lty = 2)
-abline(h = c(-32, -36), col = "grey60", lty = 3)
-legend("bottomleft", c("with occluded carbon", "input and decay only", "paired-site equilibrium"),
-       col = c(pal[2], "grey50", "grey60"), lty = c(1, 2, 3), lwd = c(2, 2, 1), bty = "n", cex = 0.85)
-par(op)
+```
+
+```{r occluded-figure, echo = FALSE, fig.height = 4.2, fig.cap = "Figure 2. Topsoil carbon after conversion, with and without occluded carbon."}
+top30 <- function(sim) sapply(sim$history, function(st) sum(num(st$Cf + st$Cs)[1:6]) * 0.05)
+c0 <- sum(num(nat$state$Cf + nat$state$Cs)[1:6]) * 0.05
+O <- data.frame(t = rep(0:100, 2), v = 100 * (c(c0, top30(with_ag), c0, top30(no_ag)) / c0 - 1), who = rep(c("with", "without"), each = 101))
+ggplot(O, aes(t, v)) + annotate("rect", xmin = 17, xmax = 23, ymin = -36, ymax = -32, fill = "#CDBFAE") +
+  geom_line(aes(colour = who), linewidth = 1.1) + scale_colour_manual(values = CAT[1:2], guide = "none") +
+  annotate("text", x = 20, y = -38.2, label = "new equilibrium of paired sites", colour = "#8A7761") +
+  annotate("text", x = 60, y = O$v[61] - 2.4, label = "with occluded carbon", colour = CAT[1]) + annotate("text", x = 60, y = O$v[162] + 2.6, label = "input and decay only", colour = CAT[2]) +
+  scale_y_continuous(limits = c(-40, 0)) +
+  labs(x = "Years after conversion to cropland", y = "Carbon, 0 to 30 cm (% change)", title = "The occluded carbon brings the fast early loss", subtitle = "One soil. Box: 32 to 36 % less after 17 to 23 years (Poeplau et al. 2011)")
 ```
 
 ## Harvest export
@@ -204,16 +218,19 @@ percolates, 57.4 kg N ha⁻¹ yr⁻¹ under maize (0.41 molc m⁻² yr⁻¹) and
 under wheat, means of 20 and 12 field studies (Zhou and Butterbach-Bahl
 2014). Nitrate is a mobile anion: it leaves with cations, bases where the
 soil is saturated, acidity where it is not. It adds to the mobile anions
-of the leaching water ($a_\mathrm{dep}$, vignette *Exchange complex, leaching,
-biocycling and soil reaction*), but only as far as water drains: at most
+of the leaching water ($a_\mathrm{dep}$, `vignette("bases-ph")`), but only as
+far as water drains: at most
 the percolation $q$ times the nitrate concentration of the drainage of
 fertilised maize, 15.2 mg N L⁻¹ ($c_{\mathrm{NO_3}}$ = 1.09 molc m⁻³; Tan et
 al. 2002),
 
 $$
-F_i = \mathrm{BS}_i\,\big(q\,c_b + a_\mathrm{dep} + \min(n_\mathrm{NO_3},\; q\,c_{\mathrm{NO_3}})\big) .
+F_i = \mathrm{BS}_i\,\big(q\,c_b + a_\mathrm{dep} + \min(n_\mathrm{NO_3},\; q\,c_{\mathrm{NO_3}})\big) ,
 $$
 
+with $F_i$ the bases leached from layer $i$ (molc m⁻² yr⁻¹),
+$\mathrm{BS}_i$ its base saturation, $c_b$ the concentration of the soil
+water and $n_\mathrm{NO_3}$ the setting `nitrate`.
 Where little water drains, little nitrate leaves: at 5 mm a year 0.005
 molc m⁻² instead of 0.41.
 
@@ -235,7 +252,7 @@ mm yr⁻¹, fields under conservation agriculture or perennial cover at
 2007). How much a field erodes depends on its slope, which a land use does
 not set: the presets take 0, a level field, and `erosion` sets it.
 
-```{r erosion, fig.height = 3.4, fig.cap = "Figure 3. Carbon in the top 30 cm of a ploughed field on level ground and eroding at the median rate of tilled fields."}
+```{r erosion}
 g_e <- pg_grid(1.5, 0.05)
 p_e <- pg_params(I_tot = 0.4)
 ero <- list(native = pg_land_use("native"),
@@ -245,19 +262,22 @@ cf_e <- pg_counterfactual(p_e, g_e, age = 2e4, land_use = ero, horizon = 100, st
                           dt = 1, spinup = 200, record_every = 5)
 t_e <- cf_e$sim$times[, 1]
 soc_e <- sapply(seq_along(t_e), function(k) summary(cf_e, time = k)$soc_top)
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-matplot(t_e - t_e[1] + 5, t(soc_e), type = "l", lty = 1, lwd = 2, col = pal[1:3],
-        xlab = "Years after conversion", ylab = "Carbon, 0-30 cm (kg C m-2)")
-legend("bottomleft", c("native", "level field", "eroding field (1.54 mm/yr)"), col = pal[1:3],
-       lwd = 2, bty = "n", cex = 0.85)
-par(op)
+```
+
+```{r erosion-figure, echo = FALSE, fig.height = 4.2, fig.cap = "Figure 3. Topsoil carbon of a ploughed field, level and eroding."}
+names_e <- c("native", "level field", "eroding field")
+R <- data.frame(t = rep(t_e - t_e[1] + 5, each = 3), v = c(soc_e), who = factor(rep(names_e, length(t_e)), names_e))
+last <- R[R$t == max(R$t), ]
+ggplot(R, aes(t, v, colour = who)) + geom_line(linewidth = 1.1) + geom_text(data = last, aes(label = who), hjust = 0, nudge_x = 1.5) +
+  scale_colour_manual(values = CAT[c(3, 2, 1)], guide = "none") + scale_x_continuous(limits = c(0, 118), breaks = seq(0, 100, 25)) + scale_y_continuous(limits = c(0, NA)) +
+  labs(x = "Years after conversion", y = expression("Carbon, 0 to 30 cm (kg " * m^-2 * ")"), title = "Erosion adds to the loss under the plough", subtitle = "Eroding field: 1.54 mm a year, the median of tilled fields")
 ```
 
 In a century the eroding field loses
 15 cm of soil, with
-`r iv(round(as.numeric(torch::as_array(cf_e$sim$soil_eroded))[3]))` kg m⁻² of
+`r iv(round(num(cf_e$sim$soil_eroded)[3]))` kg m⁻² of
 weatherable minerals and clay and
-`r iv(round(as.numeric(torch::as_array(cf_e$sim$carbon_eroded))[3], 1))` kg C m⁻²
+`r iv(round(num(cf_e$sim$carbon_eroded)[3], 1))` kg C m⁻²
 with it, and the subsoil that comes up is poorer in carbon.
 
 # Running a counterfactual
@@ -270,28 +290,29 @@ otherwise the native fork would itself drift at the start.
 
 ```{r counterfactual}
 g <- pg_grid(1.5, 0.05)
-proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
+          "bioturbation")
 p <- pg_params(kb = 1e-4, cb = 0.0562, I_tot = 0.4)
-cf <- pg_counterfactual(p, g, age = 2e4, land_use = uses, horizon = 100, processes = proc,
-                        forcing = pg_forcing(perc = 0.4), steps = 100, dt = 1, spinup = 200,
-                        record_every = 5)
-cf
+cf <- pg_counterfactual(p, g, age = 2e4, land_use = uses, horizon = 100,
+                        processes = proc, forcing = pg_forcing(perc = 0.4),
+                        steps = 100, dt = 1, spinup = 200, record_every = 5)
 ```
 
-```{r trajectories, fig.height = 3.8, fig.cap = "Figure 4. Carbon stock and base saturation of the top 30 cm in the century after conversion."}
+```{r trajectories, echo = FALSE, fig.cap = "Figure 4. The topsoil in the century after conversion, by land use."}
 times <- cf$sim$times[, 1]
 s <- lapply(seq_along(times), function(k) summary(cf, time = k))
-soc <- sapply(s, `[[`, "soc_top")
-bs <- sapply(s, `[[`, "bs_top")
 yrs <- times - times[1] + 5
-op <- par(mfrow = c(1, 2), mar = c(4, 4.2, 1, 1), las = 1)
-lt <- c(1, 1, 1, 2)
-matplot(yrs, t(soc), type = "l", lty = lt, lwd = 2, col = pal[1:4],
-        xlab = "Years after conversion", ylab = "Carbon, 0-30 cm (kg C m-2)")
-legend("bottomleft", names(uses), col = pal[1:4], lty = lt, lwd = 2, bty = "n", cex = 0.85)
-matplot(yrs, t(bs), type = "l", lty = lt, lwd = 2, col = pal[1:4],
-        xlab = "Years after conversion", ylab = "Base saturation, 0-30 cm (%)")
-par(op)
+names_u <- c("native", "cropland", "pasture", "limed cropland")
+col_u <- stats::setNames(CAT[c(3, 1, 5, 2)], names_u)
+use_lines <- function(var, ylab, title, subtitle) {
+  D <- data.frame(t = rep(yrs, each = 4), v = unlist(lapply(s, `[[`, var)), who = factor(rep(names_u, length(yrs)), names_u))
+  ggplot(D, aes(t, v, colour = who, linetype = who)) + geom_line(linewidth = 1.1) + scale_colour_manual(values = col_u, name = NULL) +
+    scale_linetype_manual(values = stats::setNames(c(1, 1, 1, 2), names_u), name = NULL) + scale_y_continuous(limits = c(0, NA)) +
+    labs(x = "Years after conversion", y = ylab, title = title, subtitle = subtitle)
+}
+p1 <- use_lines("soc_top", expression("Carbon (kg " * m^-2 * ")"), "Ploughed soils lose the most carbon", "Carbon stock, 0 to 30 cm")
+p2 <- use_lines("bs_top", "Base saturation (%)", "Lime reverses the loss of bases", "Base saturation, 0 to 30 cm")
+p1 + p2 + plot_layout(guides = "collect") & theme(legend.position = "top")
 ```
 
 `summary()` gives the state of each fork at the end of the horizon, its
@@ -299,15 +320,21 @@ change since conversion, and its difference from the native fork:
 
 ```{r summary}
 sm <- summary(cf)
-knitr::kable(sm[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref", "bs_top",
-                    "bs_top_vs_ref", "ph_top", "ph_top_vs_ref")], digits = 2, row.names = FALSE,
-             col.names = c("Land use", "C 0-30 cm (kg/m2)", "Change (%)", "vs native (%)",
-                           "BS 0-30 cm (%)", "vs native", "pH", "vs native"))
 ```
 
-```{r profiles, fig.cap = "Figure 5. Profiles of each fork after 100 years."}
-plot(cf$sim, vars = c("soc_pct", "bs_pct", "ph_h2o"), labels = names(uses), col = pal[1:4],
-     lty = lt, ylim = c(100, 0))
+```{r summary-table, echo = FALSE}
+tab(sm[, c("use", "soc_top", "soc_top_change", "soc_top_vs_ref", "bs_top", "bs_top_vs_ref", "ph_top", "ph_top_vs_ref")], "The topsoil (0 to 30 cm) after 100 years.",
+    names = c("Land use", "Carbon (kg m⁻²)", "Change (%)", "Against native (%)", "Base saturation (%)", "Against native (points)", "pH", "Against native (pH units)"))
+```
+
+```{r profiles, echo = FALSE, fig.cap = "Figure 5. The profile of each fork after 100 years."}
+hp <- pg_as_horizons(cf$sim, spc = FALSE)
+hp$who <- factor(names_u[match(hp$id, unique(hp$id))], names_u)
+vars <- c(soc_pct = "Organic carbon (%)", bs_pct = "Base saturation (%)", ph_h2o = "pH in water")
+Z <- do.call(rbind, lapply(names(vars), function(v) data.frame(who = hp$who, z = (hp$top + hp$bottom) / 2, v = hp[[v]], var = factor(vars[[v]], vars))))
+ggplot(Z[Z$z < 100, ], aes(v, z, colour = who, linetype = who)) + geom_path(linewidth = 1) + facet_wrap(~var, scales = "free_x", strip.position = "bottom") + depth_axis(limits = c(100, 0)) +
+  scale_colour_manual(values = col_u, name = NULL) + scale_linetype_manual(values = stats::setNames(c(1, 1, 1, 2), names_u), name = NULL) +
+  theme(strip.placement = "outside", legend.position = "top") + labs(x = NULL, title = "Carbon is lost from the plough layer, bases mostly below it", subtitle = "Upper 100 cm of the four forks")
 ```
 
 ```{r numbers, include = FALSE}
@@ -321,58 +348,93 @@ carbon in the top 30 cm after a century: 0.8 times the input, 1.21
 times the decay and the occluded carbon of the plough layer exposed
 (limed cropland, dashed, has the same carbon); pasture, not ploughed, has
 `r iv(round(-pas$soc_top_vs_ref))` % less. Ploughing spreads what is left evenly
-over the plough layer. The harvest takes 0.19 molc m⁻² of bases a year
+over the plough layer.
+
+The harvest takes 0.19 molc m⁻² of bases a year
 from the root zone, the potassium fertiliser returns 0.12 and the nitrate
-takes bases out with the water, and the base saturation of the topsoil
+takes bases out with the water. The base saturation of the topsoil
 under cropland differs from the native one by
 `r iv(round(crop$bs_top_vs_ref, 1))` points and its pH by
 `r iv(round(crop$ph_top_vs_ref, 2))`. Liming adds bases directly: with 0.05
-molc m⁻² yr⁻¹ the pH of the plough layer changes by
+molc m⁻² yr⁻¹ the pH of the top 30 cm differs from the native one by
 `r iv(round(limed$ph_top_vs_ref, 2))` instead of `r iv(round(crop$ph_top_vs_ref, 2))`.
+
+The largest change of the bases lies below the plough layer, where the
+topsoil averages do not show it: under cropland the layers between about 35
+and 75 cm lose nearly all of their exchangeable bases, and their pH stays at
+3.5, the lowest value the model gives. Lime at this rate reaches only
+the upper part of them.
 
 # Within the published ranges
 
 `pg_land_use_draws()` draws land uses within the ranges of
-`pg_land_use_ranges()` (a Latin hypercube: every setting covers its range
+`pg_land_use_ranges()` (a Latin hypercube, McKay et al. 1979: every setting covers its range
 evenly), so that the uncertainty of the settings is carried through
 `pg_counterfactual()` like any other land use:
 
-```{r draws, fig.height = 3.6, fig.cap = "Figure 6. Topsoil carbon under cropland against the native fork: the preset (central values) and ten land uses drawn within the published ranges."}
-draws <- c(list(native = pg_land_use("native")), pg_land_use_draws("cropland", 10, seed = 1))
-cf_d <- pg_counterfactual(p, g, age = 2e4, land_use = draws, horizon = 100, processes = proc,
-                          forcing = pg_forcing(perc = 0.4), steps = 100, dt = 1, spinup = 200,
-                          record_every = 5)
+```{r draws}
+draws <- c(list(native = pg_land_use("native")),
+           pg_land_use_draws("cropland", 10, seed = 1))
+cf_d <- pg_counterfactual(p, g, age = 2e4, land_use = draws, horizon = 100,
+                          processes = proc, forcing = pg_forcing(perc = 0.4),
+                          steps = 100, dt = 1, spinup = 200, record_every = 5)
+```
+
+```{r draws-figure, echo = FALSE, fig.height = 4.2, fig.cap = "Figure 6. Topsoil carbon under cropland, settings drawn within their ranges."}
 d_soc <- sapply(seq_along(times), function(k) {
   x <- summary(cf_d, time = k)
   x$soc_top_vs_ref[x$use != "native"]
 })
 c_soc <- sapply(s, function(x) x$soc_top_vs_ref[x$use == "cropland"])
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-matplot(yrs, t(d_soc), type = "l", lty = 1, col = "grey70",
-        xlab = "Years after conversion", ylab = "Carbon, 0-30 cm, vs native (%)")
-lines(yrs, c_soc, lwd = 2, col = pal[2])
-abline(h = 0, col = "grey50")
-legend("bottomleft", c("central values", "drawn within the ranges"), col = c(pal[2], "grey70"),
-       lwd = c(2, 1), bty = "n")
-par(op)
+D <- data.frame(t = rep(yrs, each = nrow(d_soc)), v = c(d_soc), id = rep(seq_len(nrow(d_soc)), length(yrs)))
+end <- range(d_soc[, ncol(d_soc)])
+ggplot(D, aes(t, v)) + geom_hline(yintercept = 0, colour = CAT[3], linewidth = 0.9) + geom_line(aes(group = id), colour = "#C9B79F", linewidth = 0.7) +
+  geom_line(data = data.frame(t = yrs, v = c_soc), colour = CAT[1], linewidth = 1.3) +
+  annotate("text", x = 102, y = c(-2.6, c_soc[length(c_soc)]), hjust = 0, label = c("native", "central values"), colour = CAT[c(3, 1)]) +
+  annotate("text", x = 102, y = mean(end) - 3, hjust = 0, label = "ten draws", colour = "#8A7761") +
+  scale_x_continuous(limits = c(0, 118), breaks = seq(0, 100, 25)) +
+  labs(x = "Years after conversion", y = "Carbon, 0 to 30 cm (% against native)", title = "The settings change the size of the loss, not its sign", subtitle = "Ten croplands drawn within the ranges, and the preset")
 ```
+
+After a century the ten draws have `r iv(round(-end[2]))` to `r iv(round(-end[1]))` % less
+carbon than the native fork; the preset has `r iv(round(-c_soc[length(c_soc)]))` % less.
+Most draws lose more than the preset because their erosion lies between 0 and
+1.54 mm yr⁻¹, where the preset, a level field, has none.
 
 # Limitations
 
 Meta-analyses of paired sites report the loss of topsoil carbon after
-conversion to cropland: -25 % (95 % CI -34 to -16) from forest and -16 to
--19 % from grassland (Beillouin et al. 2023), -35 % within 10 years and
--45 to -53 % later from forest (Wei et al. 2014), new equilibria at -32 to
--36 % after 17-23 years (Poeplau et al. 2011). On the four USGS
+conversion to cropland:
+
+```{r meta, echo = FALSE}
+tab(data.frame(c("Beillouin et al. 2023", "Beillouin et al. 2023", "Wei et al. 2014", "Wei et al. 2014", "Poeplau et al. 2011", "Poeplau et al. 2011"),
+               c("forest", "grassland", "forest", "forest", "grassland", "forest"),
+               c("–", "–", "within 10 years", "later", "new equilibrium, 17 years", "new equilibrium, 23 years"),
+               c("-25 (95 % CI -34 to -16)", "-16 to -19", "-35", "-45 to -53", "-36", "-32")),
+    "Published change of topsoil carbon.", names = c("Source", "From", "Time", "Change (%)"))
+```
+
+On the four USGS
 chronosequences the published settings with the occluded carbon remove
-17-18 % in 10 years, 25-26 % in 20 and 34-38 % in 100
-(`design/m6-land-use-results.md`): the size and pace of the Poeplau
-equilibria and within the Beillouin interval, below the losses of Wei et
-al. Without the occluded carbon the loss was 2-5 % in 10 years and 11-19 %
+17 to 18 % in 10 years, 25 to 26 % in 20 and 34 to 38 % in 100
+(`design/m6-land-use-results.md`): the size of the Poeplau
+equilibria, reached later than 23 years. The losses at 10 and 20 years are within the
+Beillouin interval and those at 100 years at its upper end or just past it; all are below the losses of Wei et al. Without the occluded carbon the loss was 2 to 5 % in 10 years and 11 to 19 %
 in 100. The release rate was chosen on the time to the new equilibrium,
 so the pace is not an independent test; the size, set by the particulate
-share measured by fractionation, is. The presets assume a level field: on
+share measured by fractionation, is.
+
+The presets assume a level field: on
 a slope, erosion removes the topsoil with its carbon and bases, and
 `erosion` sets it. Fertiliser is potassium and nitrate only: no
 phosphorus, no ammonium, no rotation. Results should be read as the direction and size of
-the changes, with the settings varied over their published ranges.
+the changes, with the settings varied over their published ranges. The
+arguments of the simulation are in the article of
+[`pg_counterfactual()`](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_counterfactual.html).
+
+# References
+
+```{r refs, echo = FALSE}
+refs("abdalla2016", "beillouin2023", "betancur2024", "bolinder2007", "briones2017", "cao2024", "cotrufo2019", "farley2005",
+     "jacobs2020", "mckay1979", "montgomery2007", "poeplau2011", "tan2002", "wei2014", "zhang2001", "zhou2014")
+```

@@ -36,3 +36,7 @@ y <- pg_apply_transport(op, x)
 c(before = as.numeric(x$sum()), after = as.numeric(y$sum()))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_diffusion_operator.html}
+}

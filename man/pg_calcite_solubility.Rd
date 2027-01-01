@@ -29,3 +29,7 @@ pco2 <- torch::torch_tensor(matrix(c(0.0004, 0.01, 0.05), 1), dtype = torch::tor
 round(as.numeric(pg_calcite_solubility(pco2, pg_params(), pg_forcing(temp = 10))), 2)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_calcite_solubility.html}
+}

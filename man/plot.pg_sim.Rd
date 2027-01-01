@@ -54,3 +54,7 @@ sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e4), steps = 50)
 plot(sim, vars = c("soc_pct", "clay_pct"))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/plot.pg_sim.html}
+}

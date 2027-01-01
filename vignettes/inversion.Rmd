@@ -24,15 +24,16 @@ has_torch <- backend_files() &&
   isTRUE(tryCatch({torch::torch_tensor(1); TRUE}, error = function(e) FALSE))
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
-                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
-                      out.width = "100%", fig.align = "center")
+has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
+  requireNamespace("patchwork", quietly = TRUE)
+if (has_torch) source("_style.R")
+knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
 ```{r library, message = FALSE}
 library(PedoGen)
-num <- function(x) as.numeric(torch::as_array(x$detach()))
-pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
+# a tensor as an R vector or matrix
+num <- function(x) torch::as_array(x$detach()$cpu())
 ```
 
 Functions covered: `pg_harmonize()`, `pg_horizon_weights()`,
@@ -43,104 +44,126 @@ Functions covered: `pg_harmonize()`, `pg_horizon_weights()`,
 # The data: USGS chronosequences
 
 A chronosequence is a set of soils on the same parent material and climate
-whose surfaces have independently dated ages. It is the natural anchor of
+whose surfaces have independently dated ages (Huggett 1998). It is the natural anchor of
 the model, which cannot tell rate from time on its own
 (`vignette("parameters-identifiability")`). The package ships the USGS
 Bulletin 1590 data release (Rogness et al. 2024, CC0): profiles, horizons
 and clay mineralogy of western US chronosequences.
 
-```{r data}
+```{r data, echo = FALSE}
 pr <- usgs1590_profiles
 hz <- usgs1590_horizons
 cs <- do.call(rbind, lapply(split(pr, pr$chronosequence), function(d) {
-  data.frame(chronosequence = d$chronosequence[1], profiles = nrow(d),
-             horizons = sum(hz$profile_id %in% d$profile_id),
-             ages_kyr = sprintf("%g - %g", min(d$age) / 1000, max(d$age) / 1000),
-             MAT_C = round(stats::median(d$mat), 1), MAP_mm = round(stats::median(d$map)),
-             parent = d$parent_material[1])
+  data.frame(d$chronosequence[1], nrow(d), sum(hz$profile_id %in% d$profile_id),
+             sprintf("%g\u00a0to\u00a0%g", min(d$age) / 1000, max(d$age) / 1000),
+             round(stats::median(d$mat), 1), round(stats::median(d$map)), d$parent_material[1])
 }))
-knitr::kable(cs, row.names = FALSE,
-             col.names = c("Chronosequence", "Profiles", "Horizons", "Ages (kyr)",
-                           "MAT (°C)", "MAP (mm)", "Parent material"))
+tab(cs, "Chronosequences shipped with the package.", digits = 1, align = c("l", "r", "r", "r", "r", "r", "l"),
+    names = c("Chronosequence", "Profiles", "Horizons", "Ages (kyr)", "Mean temp. (°C)",
+              "Rain (mm yr⁻¹)", "Parent material"))
 ```
 
 # From percentages to stocks
 
-The model works in kg m⁻³ of fine earth. `pg_harmonize()` converts mass
-percentages with the bulk density and the coarse fragments:
+The model works in kg m⁻³ of fine earth. `pg_harmonize()` converts a mass
+percentage $x_\%$ with the bulk density $\rho_b$ (g cm⁻³) and the coarse
+fragments $c$ (%):
 
 $$
-x\ [\mathrm{kg\,m^{-3}}] = \frac{x\ [\%]}{100}\cdot \mathrm{BD}\ [\mathrm{g\,cm^{-3}}]\cdot 1000 \cdot \left(1 - \frac{\mathrm{coarse}\ [\%]}{100}\right).
+x = \frac{x_\%}{100}\; 1000\,\rho_b \left(1 - \frac{c}{100}\right).
 $$
 
-Missing bulk densities are filled with the profile median, then the
-chronosequence median, and flagged.
+A missing bulk density takes the median of its profile, then the median of
+the table, and is flagged; missing coarse fragments count as none.
 
 ```{r harmonize}
-ven <- pr[pr$chronosequence == "Ventura", ]
+ven <- usgs1590_profiles[usgs1590_profiles$chronosequence == "Ventura", ]
 ven <- ven[order(ven$age), ]
-h <- hz[hz$profile_id %in% ven$profile_id, ]
+h <- usgs1590_horizons[usgs1590_horizons$profile_id %in% ven$profile_id, ]
 h <- pg_harmonize(h, profile = "profile_id", oc = "oc_pct", clay = "clay_pct",
                   bd = "bd", coarse = "coarse_pct")
 h <- h[h$top < 300, ]
 h$bottom <- pmin(h$bottom, 300)
 h$profile <- match(h$profile_id, ven$profile_id)
-knitr::kable(head(h[, c("profile", "hzn", "top", "bottom", "oc_pct", "clay_pct", "bd",
-                        "soc", "clay")]), digits = 2)
+```
+
+```{r harmonize-table, echo = FALSE}
+tab(head(h[, c("profile", "hzn", "top", "bottom", "oc_pct", "clay_pct", "bd", "soc", "clay")]),
+    "First horizons of the Ventura soils.",
+    names = c("Profile", "Horizon", "Top (cm)", "Bottom (cm)", "Carbon (%)", "Clay (%)",
+              "Bulk density (g cm⁻³)", "Carbon (kg m⁻³)", "Clay (kg m⁻³)"))
 ```
 
 # Comparing a simulation with horizons
 
 Observed horizons have arbitrary depths; the model has fixed layers. The
-simulated value of a horizon is the mean of the layers it overlaps,
-weighted by the overlap:
+simulated value of horizon $h$, from $t_h$ to $b_h$, is the mean of the
+layers it overlaps, weighted by the overlap:
 
 $$
 \hat x_h = \sum_i W_{hi}\, x_i, \qquad
-W_{hi} = \frac{\left|[t_h, b_h] \cap [z_{i-1}, z_i]\right|}{b_h - t_h} .
+W_{hi} = \frac{\left|[t_h, b_h] \cap [z_{i-1}, z_i]\right|}{b_h - t_h},
+\qquad \sum_i W_{hi} = 1 .
 $$
 
-This respects the measurement support, like the equal-area spline, and is
-linear, so it is differentiable and cheap. `pg_horizon_weights()` builds
-$W$:
-
-```{r weights, fig.height = 3.4, fig.cap = "Figure 1. Weights of the 5-cm layers in three observed horizons. Each row sums to one; layers cut by a horizon boundary count with the share they overlap."}
-g <- pg_grid(1, 0.05)
-W <- torch::as_array(pg_horizon_weights(g, c(0, 0.17, 0.53), c(0.17, 0.53, 0.82)))
-rowSums(W)
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-barplot(W, beside = TRUE, col = pal[1:3], border = NA, names.arg = g$top * 100,
-        xlab = "Top of layer (cm)", ylab = "Weight")
-legend("topright", c("0-17 cm", "17-53 cm", "53-82 cm"), fill = pal[1:3], bty = "n", border = NA)
-par(op)
-```
-
-`pg_obs_design()` builds the weights and the observed values once;
-`pg_observe()` applies them to a simulation:
+This respects the measurement support, like the equal-area spline
+(Bishop et al. 1999), and is linear, so it is differentiable and cheap. `pg_horizon_weights()` builds
+$W$; `pg_obs_design()` builds it once with the observed values, and
+`pg_observe()` applies it to a simulation:
 
 ```{r observe}
+g <- pg_grid(1, 0.05)
+W <- pg_horizon_weights(g, top = c(0, 0.17, 0.53), bottom = c(0.17, 0.53, 0.82))
+rowSums(W)
 obs <- data.frame(profile = c(1, 1, 1), top = c(0, 17, 53), bottom = c(17, 53, 82),
                   soc = NA, clay = NA)
-d <- pg_obs_design(obs, g)
 sim <- pg_simulate(pg_params(), g, years = 2e4, steps = 50)
-lapply(pg_observe(sim, d), num)
+seen <- pg_observe(sim, pg_obs_design(obs, g))
+lapply(seen, num)
+```
+
+```{r weights, echo = FALSE, fig.cap = "Figure 1. A horizon sees the mean of the layers it overlaps."}
+who <- sprintf("%d to %d cm", obs$top, obs$bottom)
+L <- data.frame(top = g$top * 100, bottom = g$bottom * 100, clay = num(sim$state$Cl)[1, ])
+H <- data.frame(obs[, c("top", "bottom")], clay = num(seen$clay), who = factor(who, who))
+p1 <- ggplot(L) + geom_rect(aes(xmin = 0, xmax = clay, ymin = top, ymax = bottom), fill = RULE, colour = "white", linewidth = 0.3) +
+  geom_segment(data = H, aes(x = clay, xend = clay, y = top, yend = bottom, colour = who), linewidth = 1.6) +
+  geom_text(data = H, aes(x = clay, y = (top + bottom) / 2, label = sprintf("%.0f", clay), colour = who), hjust = -0.35, fontface = "bold", show.legend = FALSE) +
+  scale_colour_manual(values = CAT) + depth_axis() + scale_x_continuous(expand = expansion(mult = c(0, 0.08))) + guides(colour = "none") +
+  labs(x = expression("Clay (kg " * m^-3 * ")"), title = "Layers become horizon means", subtitle = "Bars: 5-cm layers. Lines: what each horizon sees")
+w <- data.frame(who = factor(who, who)[row(W)], z = g$mid[col(W)] * 100, w = as.vector(W))
+p2 <- ggplot(w[w$w > 0, ], aes(who, z)) + geom_tile(aes(fill = who, alpha = w), width = 0.9, height = 5, colour = "white", linewidth = 0.4) +
+  geom_text(aes(label = sprintf("%.2f", w)), size = 2.9) + depth_axis(limits = c(100, 0)) + scale_fill_manual(values = CAT) +
+  scale_alpha(range = c(0.12, 0.55)) + guides(fill = "none", alpha = "none") + theme(panel.grid.major.x = element_blank()) +
+  labs(x = "Horizon", title = "Cut layers count for their share", subtitle = "Weight of each layer in each horizon")
+p1 | p2
 ```
 
 # Fitting: a twin experiment
 
 `pg_fit()` finds the maximum a posteriori parameters by gradient descent
-(Adam). The loss is the squared error of the log observations, with an
-observation error $\sigma$, plus Gaussian priors on the unconstrained
-parameters:
+(Adam; Kingma and Ba 2014) on the unconstrained scale $u$. The loss is the
+squared error of the log observations plus Gaussian priors:
 
 $$
-\mathcal{L}(u) = \sum_{h,v} \frac{\left(\ln y_{hv} - \ln \hat y_{hv}(u)\right)^2}{2\sigma^2}
+\mathcal{L}(u) = \sum_{h,v} \frac{\left(\ln \hat y_{hv}(u) - \ln y_{hv}\right)^2}{2\,\sigma_v^2}
 + \sum_k \frac{(u_k - u_{k,0})^2}{2\,\sigma_\mathrm{prior}^2}.
 $$
 
+```{r loss-symbols, echo = FALSE}
+f <- formals(pg_fit)
+symbols_table(
+  "$y_{hv}, \\hat y_{hv}$ | variable $v$ of horizon $h$, measured and simulated | kg m⁻³ | from `obs`",
+  paste("$\\sigma_v$ | error of the observations, `sigma` | log units |", f$sigma),
+  "$u_k$ | parameter $k$, unconstrained | log or logit | estimated",
+  "$u_{k,0}$ | start and centre of its prior, `start` | log or logit | `pg_params()`",
+  paste("$\\sigma_\\mathrm{prior}$ | width of the prior, `prior_sd` | log or logit |", f$prior_sd))
+```
+
 Parameters in `fit` are shared by all profiles; those in `local` are one
-per profile (with `fit_age = TRUE`, so is the age). `fit_initial` adds the
-parent material (initial clay and primary minerals) as shared unknowns.
+per profile (with `fit_age = TRUE`, so is the age, with its own prior).
+`fit_initial` adds the parent material (initial clay and primary minerals)
+as shared unknowns.
 
 Before real data, a twin experiment: simulate profiles with known rates,
 add 5 % noise, and recover the rates from a wrong start.
@@ -158,17 +181,30 @@ obs$soc <- num(pred$soc) * exp(rnorm(nrow(obs), 0, 0.05))
 obs$clay <- num(pred$clay) * exp(rnorm(nrow(obs), 0, 0.05))
 fit <- pg_fit(obs, g, fit = c("ks", "kw", "kd"), age = ages, steps = 20, sigma = 0.05,
               iter = 60, lr = 0.1)
-est <- fit$estimates[1, c("ks", "kw", "kd")]
-start <- c(num(pg_params()$ks), num(pg_params()$kw), num(pg_params()$kd))
-knitr::kable(data.frame(parameter = names(truth), truth = sprintf("%.3g", unlist(truth)),
-                        start = sprintf("%.3g", start), estimate = sprintf("%.3g", unlist(est))),
-             row.names = FALSE)
 ```
 
-```{r loss, fig.height = 3.4, fig.cap = "Figure 2. Loss against iteration of the twin experiment."}
-op <- par(mar = c(4, 4.2, 1, 1), las = 1)
-plot(fit$loss, type = "l", log = "y", lwd = 2, col = pal[1], xlab = "Iteration", ylab = "Loss")
-par(op)
+```{r twin-table, echo = FALSE}
+R <- data.frame(par = names(truth), truth = unlist(truth), start = sapply(names(truth), function(k) num(pg_params()[[k]])),
+                est = unlist(fit$estimates[1, names(truth)]))
+tab(data.frame(sprintf("`%s`", R$par), c("Decay of the slow carbon", "Weathering", "Clay mobilisation"),
+               formatC(R$truth, format = "g", digits = 3), formatC(R$start, format = "g", digits = 3),
+               formatC(R$est, format = "g", digits = 3), sprintf("%+.1f", 100 * (R$est / R$truth - 1))),
+    "Rates recovered in the twin experiment.", align = c("l", "l", "r", "r", "r", "r"),
+    names = c("Rate", "Process", "Truth (yr⁻¹)", "Start (yr⁻¹)", "Estimate (yr⁻¹)", "Error (%)"))
+```
+
+```{r loss, echo = FALSE, fig.cap = "Figure 2. Sixty iterations bring three wrong rates back to the truth."}
+p1 <- ggplot(data.frame(i = seq_along(fit$loss), loss = fit$loss), aes(i, loss)) + geom_line(colour = CAT[1]) + scale_y_log10() +
+  labs(x = "Iteration", y = "Loss", title = "The loss falls and settles", subtitle = "Misfit plus prior, log scale")
+R$par <- factor(R$par, rev(R$par))
+p2 <- ggplot(R, aes(y = par)) + geom_vline(xintercept = 1, colour = SOFT, linetype = 2, linewidth = 0.5) +
+  geom_segment(aes(x = start / truth, xend = est / truth, yend = par), colour = CAT[1], linewidth = 0.9,
+               arrow = grid::arrow(length = grid::unit(7, "pt"), type = "closed")) +
+  geom_point(aes(x = start / truth), size = 3.6, shape = 21, fill = "white", colour = SOFT, stroke = 1) +
+  geom_text(aes(x = start / truth, label = sprintf("start: x%.2f", start / truth)), vjust = -1.3, colour = SOFT) +
+  scale_x_log10(breaks = c(0.5, 0.7, 1, 1.5), expand = expansion(mult = 0.16)) +
+  labs(x = "Value / truth (log scale)", y = NULL, title = "Each rate finds its true value", subtitle = "Dashed line: the rate used to make the data")
+p1 | p2
 ```
 
 Steps of the twin are coarse (20 per profile) to keep this vignette fast;
@@ -176,7 +212,8 @@ real fits use 50 or more. `pg_predict_fit()` simulates new horizons with
 the fitted parameters, at any age:
 
 ```{r predict}
-new <- data.frame(profile = 1, top = c(0, 30, 60), bottom = c(30, 60, 100), soc = NA, clay = NA)
+new <- data.frame(profile = 1, top = c(0, 30, 60), bottom = c(30, 60, 100),
+                  soc = NA, clay = NA)
 pg_predict_fit(fit, new, g, age = 5e4)
 ```
 
@@ -188,25 +225,31 @@ chronosequence with this call (2000 iterations, about 20 minutes, so not
 run here):
 
 ```{r m4-call, eval = FALSE}
-fit <- pg_fit(h, pg_grid(3, 0.05), fit = c("lambda", "zb", "D0", "ks", "kw", "kd", "phi"),
-              age = ven$age, initial = list(clay = 192, primary = 300),
-              fit_initial = c("clay", "primary"), forcing = pg_forcing(temp = 15, perc = 0.3, B = 9),
+fit <- pg_fit(h, pg_grid(3, 0.05), age = ven$age,
+              fit = c("lambda", "zb", "D0", "ks", "kw", "kd", "phi"),
+              initial = list(clay = 192, primary = 300),
+              fit_initial = c("clay", "primary"),
+              forcing = pg_forcing(temp = 15, perc = 0.3, B = 9),
               steps = 50, sigma = 0.15, lr = 0.05, iter = 2000)
 ```
 
 The fitted values, from `design/m4-results.md`:
 
-| Chronosequence | lambda | zb | D0 | ks | kw | kd | phi | Initial clay | Initial primary |
-|---|---|---|---|---|---|---|---|---|---|
-| Cowlitz River | 0.349 | 1.30 | 2.33e-6 | 0.00279 | 1.33e-5 | 3.99e-4 | 18.3 | 24.9 | 1337 |
-| Honcut | 1.031 | 0.84 | 2.55e-6 | 0.00348 | 4.87e-6 | 7.44e-5 | 4.9 | 240.0 | 945 |
-| Merced | 0.839 | 2.54 | 3.73e-6 | 0.00609 | 1.18e-5 | 1.35e-4 | 3.2 | 51.8 | 769 |
-| Ventura | 0.710 | 0.018 | 1.54e-5 | 0.00307 | 3.03e-5 | 8.71e-5 | 19.5 | 206.4 | 826 |
+```{r m4-values, echo = FALSE}
+m4 <- data.frame(c("`lambda`", "`zb`", "`D0`", "`ks`", "`kw`", "`kd`", "`phi`", "Initial clay", "Initial primary minerals"),
+                 c("m", "m", "m² yr⁻¹", "yr⁻¹", "yr⁻¹", "yr⁻¹", "m⁻¹", "kg m⁻³", "kg m⁻³"),
+                 c("0.349", "1.30", "2.33e-6", "0.00279", "1.33e-5", "3.99e-4", "18.3", "24.9", "1337"),
+                 c("1.031", "0.84", "2.55e-6", "0.00348", "4.87e-6", "7.44e-5", "4.9", "240.0", "945"),
+                 c("0.839", "2.54", "3.73e-6", "0.00609", "1.18e-5", "1.35e-4", "3.2", "51.8", "769"),
+                 c("0.710", "0.018", "1.54e-5", "0.00307", "3.03e-5", "8.71e-5", "19.5", "206.4", "826"))
+tab(m4, "Fitted parameters of four chronosequences.", align = c("l", "l", rep("r", 4)),
+    names = c("Parameter", "Unit", "Cowlitz River", "Honcut", "Merced", "Ventura"))
+```
 
-Simulating Ventura with its values and comparing with the measured
-horizons:
+Simulate the nine Ventura soils with these values, each at its age, and
+observe them at the measured horizons:
 
-```{r ventura, fig.height = 6, fig.cap = "Figure 3. Measured horizons (grey steps) and the M4 fit (lines) for one profile of each Ventura age: clay (top) and organic carbon (bottom)."}
+```{r ventura}
 g3 <- pg_grid(3, 0.05)
 B <- nrow(ven)
 p <- pg_params(lambda = 0.710, zb = 0.0179, D0 = 1.54e-5, ks = 0.00307, kw = 3.03e-5,
@@ -214,59 +257,129 @@ p <- pg_params(lambda = 0.710, zb = 0.0179, D0 = 1.54e-5, ks = 0.00307, kw = 3.0
 sv <- pg_simulate(p, g3, years = ven$age, steps = 50,
                   forcing = pg_forcing(temp = 15, perc = 0.3, B = B),
                   state = pg_initial_state(g3, clay = 206.4, primary = 826, B = B))
+modelled <- pg_observe(sv, pg_obs_design(h, g3))
+```
+
+With $r_h = \ln \hat y_h - \ln y_h$ over the $n$ horizons with a
+measurement, the fit is summarised by
+
+$$
+\mathrm{RMSLE} = \sqrt{\frac1n \sum_h r_h^2}, \qquad
+\mathrm{bias} = \frac1n \sum_h r_h, \qquad
+r = \mathrm{cor}\left(\ln y,\ \ln \hat y\right).
+$$
+
+An RMSLE of $s$ is a typical error of a factor $e^{s}$, and the bias in per
+cent is $100\,(e^{\mathrm{bias}} - 1)$.
+
+```{r statistics}
+fit_statistics <- function(y, yhat) {
+  ok <- !is.na(y) & y > 0
+  r <- log(yhat[ok] / y[ok])
+  c(n = sum(ok), rmsle = sqrt(mean(r^2)), bias = mean(r),
+    r = cor(log(y[ok]), log(yhat[ok])))
+}
+st <- rbind(clay = fit_statistics(h$clay, num(modelled$clay)),
+            soc = fit_statistics(h$soc, num(modelled$soc)))
+```
+
+```{r statistics-table, echo = FALSE}
+tab(data.frame(c("Clay", "Organic carbon"), st[, "n"], st[, "rmsle"], exp(st[, "rmsle"]), 100 * (exp(st[, "bias"]) - 1), st[, "r"]),
+    "Fit to the Ventura horizons.",
+    names = c("Variable", "Horizons, n", "RMSLE", "Typical error (factor)", "Bias (%)", "r (logs)"))
+```
+
+```{r measured, echo = FALSE, fig.height = 5, fig.cap = "Figure 3. Measured against modelled, 52 horizons of nine Ventura soils."}
+age_names <- kyr(sort(unique(ven$age)))
+V <- data.frame(age = factor(kyr(ven$age[h$profile]), age_names), profile = h$profile, top = h$top, bottom = h$bottom)
+one_to_one <- function(v, name, breaks) {
+  d <- data.frame(V, y = h[[v]], yhat = num(modelled[[v]]))
+  d <- d[!is.na(d$y) & d$y > 0, ]
+  s <- st[v, ]
+  lim <- exp(range(log(c(d$y, d$yhat))) + c(-0.12, 0.12) * diff(range(log(c(d$y, d$yhat)))))
+  x <- exp(seq(log(lim[1]), log(lim[2]), length.out = 50))
+  band <- data.frame(x = x, lo = pmax(x * exp(-s["rmsle"]), lim[1]), hi = pmin(x * exp(s["rmsle"]), lim[2]))
+  ggplot(d) + geom_ribbon(data = band, aes(x, ymin = lo, ymax = hi), fill = RULE, alpha = 0.75) +
+    geom_abline(slope = 1, intercept = 0, colour = SOFT, linewidth = 0.6) +
+    geom_point(aes(y, yhat, fill = age), shape = 21, size = 3.1, colour = "white", stroke = 0.5) +
+    annotate("text", x = lim[1] * 1.03, y = lim[2] / 1.03, hjust = 0, vjust = 1, size = 3.7, lineheight = 1.25,
+             label = sprintf("n = %d\nRMSLE = %.2f\nbias = %+.1f %%\nr = %.2f", s["n"], s["rmsle"], 100 * (exp(s["bias"]) - 1), s["r"])) +
+    scale_x_log10(breaks = breaks, labels = as.character, limits = lim, expand = c(0, 0)) + scale_y_log10(breaks = breaks, labels = as.character, limits = lim, expand = c(0, 0)) +
+    coord_equal() + scale_fill_manual(values = earth(4), name = "Age", drop = FALSE) + guides(fill = guide_legend(override.aes = list(size = 4))) +
+    labs(x = bquote("Measured (kg " * m^-3 * ")"), y = bquote("Modelled (kg " * m^-3 * ")"), title = sprintf("%s errs by a factor of %.1f", name, exp(s["rmsle"])),
+         subtitle = "One point per horizon")
+}
+one_to_one("clay", "Clay", c(100, 200, 400, 800)) +
+  one_to_one("soc", "Carbon", c(0.5, 1, 2, 5, 10, 20, 50)) +
+  plot_layout(guides = "collect") & theme(legend.position = "top")
+```
+
+The line is one to one and the band one RMSLE wide on each side. These
+horizons are those the rates were fitted on, so the figure shows how well
+nine soils share one set of rates, not how well a new soil is predicted
+(that is the next section). One carbon input and one decay rate serve every
+horizon, but the richest topsoils hold about twice the modelled carbon. The
+two youngest soils, with five horizons, have the largest errors.
+
+```{r profiles, echo = FALSE, fig.height = 6.6, fig.cap = "Figure 4. Measured horizons (bars) and the modelled soil (lines) at each age."}
 sh <- pg_as_horizons(sv, spc = FALSE)
 show <- match(unique(ven$age), ven$age)
-op <- par(mfrow = c(2, length(show)), mar = c(4, 0.6, 2, 0.6), oma = c(0, 3.6, 0, 0), las = 1)
-for (v in c("clay", "soc")) {
-  for (k in show) {
-    o <- h[h$profile == k & !is.na(h[[v]]), ]
-    s <- sh[sh$id == sprintf("p%03d", k), ]
-    xmax <- max(c(h[[v]], sh[[v]]), na.rm = TRUE)
-    plot(NA, xlim = c(0, xmax), ylim = c(250, 0), yaxt = if (k == show[1]) "s" else "n",
-         xlab = if (v == "clay") "Clay (kg m-3)" else "Carbon (kg m-3)", ylab = "",
-         main = if (v == "clay") paste(ven$age[k] / 1000, "kyr") else "", font.main = 1, cex.main = 0.95)
-    rect(0, o$bottom, o[[v]], o$top, col = "grey85", border = "grey60")
-    lines(s[[v]], (s$top + s$bottom) / 2, lwd = 2, col = if (v == "clay") pal[2] else pal[3])
-  }
+S <- do.call(rbind, lapply(show, function(k) data.frame(age = factor(kyr(ven$age[k]), age_names), sh[sh$id == sprintf("p%03d", k), c("top", "bottom", "clay", "soc")])))
+column <- function(v, name, title, subtitle) {
+  d <- data.frame(V, y = h[[v]])
+  S$y <- S[[v]]
+  ggplot() + geom_segment(data = d[!is.na(d$y), ], aes(x = y, xend = y, y = top + 1, yend = bottom - 1), colour = "#CDBFAE", linewidth = 2.2) +
+    geom_path(data = S, aes(y, (top + bottom) / 2, colour = age)) + facet_wrap(~age, nrow = 1) + depth_axis(limits = c(300, 0)) +
+    scale_colour_manual(values = earth(4), guide = "none") + scale_x_continuous(limits = c(0, NA), breaks = scales::breaks_extended(3)) +
+    labs(x = name, title = title, subtitle = subtitle)
 }
-mtext("Depth (cm)", side = 2, outer = TRUE, line = 2.4, las = 0)
-par(op)
+column("clay", expression("Clay (kg " * m^-3 * ")"), "Clay builds a bulge with age", "All measured profiles of each age, and one modelled soil") /
+  column("soc", expression("Organic carbon (kg " * m^-3 * ")"), "Carbon keeps its shape from 2 kyr on", "Same soils")
 ```
 
 # Out of sample
 
-`pg_cv_chronosequence()` leaves each profile out in turn, fits the others,
+`pg_cv_chronosequence()` leaves each profile out in turn (Stone 1974), fits the others,
 predicts the held-out profile at its age, and compares with the classical
-chronofunction: a per-depth linear regression of log property on log age
-across the training profiles. On the twin data:
+chronofunction: at the mid-depth $z$ of each held-out horizon, a regression
+of the log property on log age $t$ across the training profiles,
+
+$$
+\ln y(z, t) = a(z) + b(z)\,\ln t + \varepsilon .
+$$
+
+On the twin data:
 
 ```{r cv}
 cv <- pg_cv_chronosequence(obs, ages, g, vars = "clay", fit = c("kw", "kd"),
                            steps = 20, iter = 30, lr = 0.1, sigma = 0.05)
-knitr::kable(cv, digits = 3)
+```
+
+```{r cv-table, echo = FALSE}
+tab(data.frame(kyr(cv$age), cv$n, cv$rmsle_model, cv$rmsle_chronofunction), "Clay of held-out twin profiles (RMSLE).", digits = 3,
+    names = c("Age left out", "Horizons", "Model", "Chronofunction"))
 ```
 
 On the measured chronosequences, with 1000 iterations per fold, the
 mechanistic model beats the chronofunction for clay at Cowlitz River and
-Ventura, ties at Merced and loses at Honcut (root mean squared log error,
-lower is better):
+Ventura, ties at Merced and loses at Honcut (lower is better):
 
-| Chronosequence | Model, clay | Chronofunction, clay | Profiles where the model wins | Model, carbon | Chronofunction, carbon |
-|---|---|---|---|---|---|
-| Cowlitz River | 0.824 | 1.126 | 8 of 11 | 0.496 | 0.591 |
-| Honcut | 0.404 | 0.337 | 3 of 18 | 0.590 | 0.476 |
-| Merced | 0.507 | 0.506 | 11 of 23 | 0.820 | 0.753 |
-| Ventura | 0.399 | 0.516 | 5 of 9 | 0.539 | 0.608 |
+```{r cv-real, echo = FALSE}
+real <- data.frame(c("Cowlitz River", "Honcut", "Merced", "Ventura"), c(0.824, 0.404, 0.507, 0.399), c(1.126, 0.337, 0.506, 0.516),
+                   c("8 of 11", "3 of 18", "11 of 23", "5 of 9"), c(0.496, 0.590, 0.820, 0.539), c(0.591, 0.476, 0.753, 0.608))
+tab(real, "Held-out profiles, real chronosequences (RMSLE).", digits = 3, align = c("l", rep("r", 5)),
+    names = c("Chronosequence", "Clay, model", "Clay, chronofunction", "Profiles where the model wins (clay)",
+              "Carbon, model", "Carbon, chronofunction"))
+```
 
 The chronofunction cannot extrapolate beyond the ages it was fitted on;
 the model can, because its rates are physical. That is the case where it
-gains most: predicting the youngest or the oldest profile.
+gains most: predicting the youngest or the oldest profile. The options of
+the fit, with its checks, are in the article of
+[`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit.html).
 
 # References
 
-Rogness, N. P., Creamer, C. A., Harden, J. W., Lawrence, C. R., Manies, K.
-L., Todd-Brown, K., White, E. L., Burke, R., Busacca, A., Dethier, D.,
-Reheis, M., Sarna-Wojcicki, A. M., Singer, M. (2024). Soil data release of
-U.S. Geological Survey Bulletin 1590, collected across the Western United
-States between 1975 and 1983. U.S. Geological Survey data release,
-[doi:10.5066/P1LNNTHH](https://doi.org/10.5066/P1LNNTHH).
+```{r refs, echo = FALSE}
+refs("rogness2024", "kingma2014", "bishop1999", "huggett1998", "stone1974")
+```

@@ -21,7 +21,7 @@ annual zonal means compiled by Graven et al. (2017) from 1850 to 2015,
 the projection of Sierra (2018) from 2020 to 2025 (the tropics as the
 mean of the two hemispheres), linear in between; 0 before 1850 (the
 pre-industrial atmosphere, taken as the standard) and the 2025 value
-after. The bomb peak of the 1960s doubled the 14C of the air; the
+after. The bomb peak of the 1960s nearly doubled the 14C of the air; the
 burning of fossil carbon diluted it before and after.
 }
 \examples{
@@ -35,4 +35,8 @@ Model Development 10, 4405-4417. Sierra, C. A. (2018) Forecasting
 atmospheric radiocarbon decline to pre-bomb values. Radiocarbon 60,
 1055-1066. Both as distributed by the International Soil Radiocarbon
 Database (Lawrence et al. 2020, Earth System Science Data 12, 61-76).
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_atm14c.html}
 }

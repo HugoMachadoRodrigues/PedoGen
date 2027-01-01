@@ -1,0 +1,119 @@
+---
+title: "pg_saturation(): how long each layer is under water"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The share of the year that each layer spends below a water table that rises and falls with the seasons.
+
+```{r use, eval = FALSE}
+pg_saturation(pg_forcing(wt = 0.8, wt_amp = 0.4), grid)
+# a [profiles, layers] tensor, from 0 (never wet) to 1 (always wet)
+```
+
+# The equation
+
+The water table is a sinusoid of the time of the year $\tau$, $w(\tau) = \bar w + a \sin(2\pi\tau)$. A layer at depth $z$ is wet while $w(\tau) < z$. The share of the year when that holds is the distribution function of a sinusoid, the arcsine law:
+
+$$
+s(z) = \Pr\{w(\tau) < z\} = \frac12 + \frac1\pi \arcsin\!\left[\min\!\left(1, \max\!\left(-1, \frac{z - \bar w}{a}\right)\right)\right].
+$$
+
+Water perched on a slowly permeable layer at depth $z_b$ does not wet the soil below it. The function then multiplies $s$ by the share of each layer that lies above $z_b$:
+
+$$
+s_i \leftarrow s_i\,\min\!\left(1, \max\!\left(0, \frac{z_b - z^{\mathrm{top}}_i}{\Delta z}\right)\right).
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$\\bar w$ | mean depth of the water table, `wt` | m | to give",
+  paste("$a$ | half of the yearly swing, `wt_amp` | m |", formals(pg_forcing)$wt_amp),
+  "$z_b$ | depth of the layer that holds a perched water table, `wt_base` | m | none (groundwater)",
+  "$z$ | middle of the layer | m | from `grid`")
+```
+
+The swing is at least 1 mm in the code, so a fixed water table gives a step and not a division by zero.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "The time under water is the share of the year that the curve spends above a depth."}
+tau <- seq(0, 1, 0.005)
+W <- data.frame(m = tau * 12, w = 80 + 40 * sin(2 * pi * tau))
+z0 <- 60
+wet <- range(W$m[W$w < z0])
+p1 <- ggplot(W, aes(m, w)) + geom_ribbon(aes(ymin = w, ymax = 150), fill = CAT[2], alpha = 0.25) + geom_line(colour = CAT[2]) +
+  annotate("segment", x = 0, xend = 12, y = z0, yend = z0, colour = SOFT, linetype = 3) + annotate("segment", x = wet[1], xend = wet[2], y = z0, yend = z0, colour = CAT[1], linewidth = 1.8) +
+  annotate("text", x = mean(wet), y = 17, label = sprintf("%.0f months under\nwater at 60 cm", diff(wet)), colour = CAT[1], lineheight = 0.95) +
+  scale_x_continuous(breaks = seq(0, 12, 3)) + scale_y_reverse(limits = c(150, 0), expand = c(0, 0), name = "Depth (cm)") +
+  labs(x = "Month", title = "The water table through a year", subtitle = "Mean depth 80 cm, swing of 40 cm each way")
+g <- pg_grid(1.5, 0.02)
+amp <- c(0.05, 0.2, 0.4)
+s <- num(pg_saturation(pg_forcing(wt = 0.8, wt_amp = c(amp, 0.4), wt_base = c(Inf, Inf, Inf, 1), B = 4), g))
+name <- c("5", "20", "40", "40, perched at 100 cm")
+B <- data.frame(name = factor(rep(name, g$n), name), z = rep(g$mid * 100, each = 4), s = as.vector(s) * 12)
+B <- B[order(B$name, B$z), ]
+p2 <- ggplot(B, aes(s, z, colour = name, linetype = name)) + geom_path() + scale_y_reverse(limits = c(150, 0), expand = c(0, 0), name = "Depth (cm)") +
+  scale_colour_manual(values = c(earth(3), CAT[2]), name = "Swing (cm)") + scale_linetype_manual(values = c(1, 1, 1, 2), name = "Swing (cm)") + guides(colour = guide_legend(nrow = 2), linetype = guide_legend(nrow = 2)) +
+  scale_x_continuous(breaks = seq(0, 12, 3)) + labs(x = "Months under water", title = "A wide swing blurs the limit", subtitle = "Four water tables with a mean of 80 cm")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+z <- c(25, 50, 75, 100, 150)
+wt <- c(0.3, 0.6, 1, 1.5)
+fine <- pg_grid(2, 0.02)
+S <- num(pg_saturation(pg_forcing(wt = wt, wt_amp = 0.4, B = 4), fine)) * 12
+tab(data.frame(z, sapply(1:4, function(b) sprintf("%.1f", approx(fine$mid * 100, S[b, ], z)$y))), "Months under water, swing of 40 cm.", align = rep("r", 5),
+    names = c("Depth (cm)", paste("Mean at", wt * 100, "cm")))
+```
+
+# Try it
+
+A month-by-month record sets the mean and the swing from its shallowest and deepest values:
+
+```{r example}
+f <- pg_forcing(wt_months = c(0.2, 0.2, 0.3, 0.6, 1.2, 2, 2, 2, 2, 1.5, 0.6, 0.3))
+c(mean = as.numeric(f$wt), swing = as.numeric(f$wt_amp))
+round(as.numeric(pg_saturation(f, pg_grid(2, 0.25))), 2)
+```
+
+The function keeps only those two numbers of the record. The true share of the months can differ from the one of the sinusoid.
+
+# Checked
+
+Summed over a column of depth $H$ that holds the whole swing, the wet thickness is the mean one, whatever the swing: $\int_0^H s\,dz = H - \bar w$.
+
+```{r check, echo = FALSE}
+u <- (seq_len(2e5) - 0.5) / 2e5
+brute <- vapply(g$mid, function(z) mean(0.8 + 0.4 * sin(2 * pi * u) < z), 0)
+S3 <- s[3, ]
+perched <- num(pg_saturation(pg_forcing(wt = 0.4, wt_amp = 0.2, wt_base = 0.9), g))
+f <- pg_forcing(wt = 0.8, wt_amp = 0.4)
+invisible(f$wt$requires_grad_(TRUE))
+pg_saturation(f, pg_grid(1.5, 0.1))[1, 7]$backward()     # layer at 65 cm
+want <- -1 / (pi * sqrt(0.4^2 - (0.65 - 0.8)^2))
+checks("Largest difference from a simulated year of 200 000 instants" = formatC(max(abs(S3 - brute)), format = "e", digits = 1),
+       "Wet thickness (cm), three swings" = paste(sprintf("%.2f", rowSums(s[1:3, ]) * 2), collapse = ", "),
+       "The same, from the equation (cm)" = "70",
+       "Wettest layer below a perched water table" = formatC(max(perched[1, g$top >= 0.9]), format = "g"),
+       "Gradient for the mean depth, autograd against the formula" = rel(num(f$wt$grad), want))
+```
+
+# Where next
+
+`pg_redox_operator()` uses this share to reduce and move iron. `vignette("iron-colour")` shows the grey and mottled soils that follow, and `pg_drainage_water_table()` gives a depth from a drainage class.
+
+# References
+
+How long a layer is wet decides which iron features it shows (Vepraskas and Lindbo 2012).
+
+```{r refs, echo = FALSE}
+refs("vepraskas2012")
+```

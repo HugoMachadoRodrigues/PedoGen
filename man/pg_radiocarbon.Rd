@@ -36,3 +36,7 @@ sim <- pg_simulate(p, g, years = 1e4, steps = 50, forcing = pg_forcing(year = 20
 round(as.numeric(pg_radiocarbon(sim)))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_radiocarbon.html}
+}

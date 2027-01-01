@@ -111,8 +111,9 @@ from the atmosphere (\code{bdep}), with biocycling \code{bases_cycled}
 (taken away with the harvest, \code{f_exp} or \code{h_exp}), with sodium
 \code{sodium_released}, \code{sodium_deposited} (\code{ndep}, part of
 \code{bases_deposited}) and \code{sodium_leached} (molc m-2), with the
-capillary rise \code{bases_capillary} and \code{sodium_capillary} (part of it), with redox \code{iron_lost} (kg Fe m-2), with
-a catena \code{bases_lateral} (bases leaving the foot of the hillslope with
+capillary rise \code{bases_capillary} and \code{sodium_capillary} (part of it),
+with iron oxides and illuviation \code{iron_leached} below the column with
+the clay, with redox \code{iron_lost} (kg Fe m-2), with a catena \code{bases_lateral} (bases leaving the foot of the hillslope with
 the lateral flow, molc m-2) and, for the mineral mass (primary minerals
 and clay, kg m-2), \code{soil_produced} (from the parent material at the
 base), \code{soil_buried} (below the column) and \code{soil_exported} (from the
@@ -140,4 +141,8 @@ g <- pg_grid(1, 0.05)
 sim <- pg_simulate(pg_params(), g, years = 500, record_every = 100)
 sim
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_simulate.html}
 }

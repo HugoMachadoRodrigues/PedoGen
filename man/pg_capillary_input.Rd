@@ -53,3 +53,7 @@ s <- pg_forcing(wt_months = rep(c(0.3, 3), c(4, 8)))
 round(as.numeric(pg_capillary_input(pg_params(), s, g, dt = 100)$total$sum()) * 0.25, 2)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_capillary_input.html}
+}

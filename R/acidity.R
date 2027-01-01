@@ -31,11 +31,15 @@
 #' `1 - exp(-Cc / 28)` (Cc in molc m-3; 28 is 0.1 % CaCO3); with
 #' exchangeable sodium (process `"sodium"`) it then tends to `ph_na`, with
 #' weight `ESP^8 / (ESP^8 + e_na^8)` (ESP, the sodium share of the CEC).
+#' The parameter `ph_om` (default 0) times the organic share of the CEC is
+#' added to `ph50`.
 #' Needs exchangeable bases (`"leaching"` or `"biocycling"` in
 #' [pg_simulate()]).
 #'
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_ph.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -77,6 +81,8 @@ pg_organic_share <- function(state, params) {
 #'
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor, molc m-3.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_exchangeable_al.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)

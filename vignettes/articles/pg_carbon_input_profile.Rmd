@@ -1,0 +1,129 @@
+---
+title: "pg_carbon_input_profile(): where carbon enters the soil"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The share of the yearly carbon input that each layer receives, from roots that thin out with depth and, optionally, litter on top.
+
+```{r use, eval = FALSE}
+# a [profiles, layers] tensor, in 1/m
+pg_carbon_input_profile(lambda, grid, f_lit = NULL)
+```
+
+# The equation
+
+Roots follow an exponential, integrated exactly over each layer $[z_{i-1}, z_i]$ and normalised over the column of depth $L$:
+
+$$
+w_i \;=\; \frac{1}{\Delta z}\,\frac{e^{-z_{i-1}/\lambda}-e^{-z_i/\lambda}}{1-e^{-L/\lambda}},
+\qquad \sum_i w_i\,\Delta z = 1 .
+$$
+
+With `f_lit`, that share of the input falls on the surface layer and the rest follows the roots:
+
+$$
+w_i' \;=\; (1-f_\mathrm{lit})\,w_i + \begin{cases} f_\mathrm{lit}/\Delta z & i = 1 \\ 0 & i > 1, \end{cases}
+\qquad I_i = I_\mathrm{tot}\,w_i' .
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$\\lambda$ | depth over which the input falls to 1/e | m |", v("lambda")),
+  paste("$f_\\mathrm{lit}$ | share of the input that is surface litter | 0 to 1 |", v("f_lit")),
+  paste("$I_\\mathrm{tot}$ | carbon input of the column | kg C m⁻² yr⁻¹ |", v("I_tot")),
+  "$w_i$ | share of the input per metre of soil | m⁻¹ | computed",
+  "$I_i$ | input of layer $i$, used by `pg_carbon_step()` | kg C m⁻³ yr⁻¹ | computed")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "The carbon input by depth, without litter (left) and with it (right)."}
+g <- pg_grid(1, 0.02)
+z <- g$mid * 100
+lam <- c(0.10, 0.15, 0.30, 0.45)
+w <- num(pg_carbon_input_profile(pg_params(lambda = lam, B = 4)$lambda, g))
+A <- data.frame(lam = rep(lam * 100, g$n), z = rep(z, each = 4), w = as.vector(w))
+p1 <- ggplot(A, aes(w, z, colour = factor(lam))) + geom_path() + depth_axis(limits = c(100, 0)) +
+  scale_colour_manual(values = earth(4), name = "λ (cm)") +
+  labs(x = "Share of the input per metre (1/m)", title = "Deep roots feed the subsoil", subtitle = "Four e-folding depths, no litter")
+fl <- c(0, 0.25, 0.5)
+pl <- pg_params(lambda = 0.15, f_lit = fl, B = 3)
+W <- num(pg_carbon_input_profile(pl$lambda, g, f_lit = pl$f_lit)) * g$dz
+B <- do.call(rbind, lapply(1:3, function(b) data.frame(f = fl[b], z = c(0, g$bottom * 100), s = c(0, cumsum(W[b, ])))))
+p2 <- ggplot(B, aes(s * 100, z, colour = factor(f))) + geom_path() + depth_axis(limits = c(60, 0)) +
+  scale_colour_manual(values = earth(3), name = "Litter share") +
+  labs(x = "Input above this depth (%)", title = "Litter loads the first layer", subtitle = "Cumulative input, λ = 15 cm, layers of 2 cm")
+p1 | p2
+```
+
+# In numbers
+
+Root studies often report the coefficient $\beta$ of $Y = 1-\beta^{d}$, the share of roots above $d$ centimetres. It is the same curve, with
+
+$$
+\lambda = -\frac{1}{\ln \beta}\ \text{cm}.
+$$
+
+The values of $\beta$ are those of Jackson et al. (1996); the shares come from the function in a 2 m column.
+
+```{r table, echo = FALSE}
+biome <- c("Tundra", "Boreal forest, temperate grassland", "All ecosystems", "Desert", "Temperate coniferous forest")
+beta <- c(0.913, 0.943, 0.966, 0.975, 0.976)
+l <- -0.01 / log(beta)
+g2 <- pg_grid(2, 0.05)
+s <- num(pg_carbon_input_profile(pg_params(lambda = l, B = 5)$lambda, g2)) * g2$dz
+above <- function(cm) rowSums(s[, g2$bottom * 100 <= cm + 1e-9]) * 100
+tab(data.frame(biome, sprintf("%.3f", beta), l * 100, above(10), above(30), above(100)),
+    "Input by depth under different roots.", digits = 0, align = c("l", rep("r", 5)),
+    names = c("Biome", "$\\beta$", "$\\lambda$ (cm)", "Above 10 cm (%)", "Above 30 cm (%)", "Above 100 cm (%)"))
+```
+
+Using a root profile for the carbon input assumes that roots die and exude in proportion to their mass at every depth.
+
+# Checked
+
+Because each layer holds an integral and not a value at its midpoint, the thickness of the layers does not change the share above a given depth.
+
+```{r check, echo = FALSE}
+top20 <- vapply(c(0.01, 0.02, 0.05, 0.1, 0.2), function(dz) {
+  gg <- pg_grid(1, dz)
+  sum((num(pg_carbon_input_profile(d$lambda, gg)) * dz)[1, gg$bottom <= 0.2 + 1e-9])
+}, 0)
+exact <- (1 - exp(-0.2 / 0.15)) / (1 - exp(-1 / 0.15))
+mid <- exp(-0.05 / 0.15) * 0.1 / 0.15 + exp(-0.15 / 0.15) * 0.1 / 0.15
+checks("Shares sum to one, with and without litter" = rel(c(rowSums(w) * g$dz, rowSums(W)), 1),
+       "Share above 20 cm from the closed form, layers of 1 to 20 cm" = rel(top20, exact),
+       "The same from midpoint values, layers of 10 cm" = sprintf("%.1f %% off", 100 * abs(mid / (1 - exp(-0.2 / 0.15)) - 1)),
+       "$1-\\beta^{30}$ against the function, all biomes" = rel(above(30) / 100, (1 - beta^30) / (1 - beta^200)))
+```
+
+# Try it
+
+The result is differentiable: here, how the input below 30 cm answers to $\lambda$.
+
+```{r example}
+g <- pg_grid(1, 0.1)
+lambda <- pg_params(lambda = 0.15)$lambda$requires_grad_(TRUE)
+w <- pg_carbon_input_profile(lambda, g)
+round(as.numeric(w), 2)
+below30 <- w[1, 4:10]$sum() * g$dz
+below30$backward()
+c(below_30cm = below30$item(), per_cm_of_lambda = lambda$grad$item() / 100)
+```
+
+# Where next
+
+`pg_carbon_step()` turns the input into stocks and `pg_carbon_operator()` mixes them; `vignette("carbon-bioturbation")` shows both in a whole soil.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("jackson1996")
+```

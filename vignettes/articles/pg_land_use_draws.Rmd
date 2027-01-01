@@ -1,0 +1,169 @@
+---
+title: "pg_land_use_draws(): sampling the land-use ranges"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Draws $n$ land uses that together cover every published range evenly, to carry the uncertainty of the settings into the soil.
+
+```{r use, eval = FALSE}
+# a named list of 20 land uses
+pg_land_use_draws("cropland", n = 20, seed = 1)
+# the same, with one setting fixed
+pg_land_use_draws("cropland", n = 20, seed = 1, erosion = 0)
+```
+
+# The equations
+
+A Latin hypercube (McKay et al. 1979). The range $[a_j, b_j]$ of setting $j$ is cut in $n$ equal parts, and each part gets one draw. With $\pi_j$ a random permutation of $1, \dots, n$ and $V_{ij}$ uniform on $(0, 1)$, all independent:
+
+$$
+x_{ij} = a_j + \frac{\pi_j(i) - V_{ij}}{n}\,(b_j - a_j), \qquad i = 1, \dots, n .
+$$
+
+Each $x_{ij}$ is uniform on its range. Because no part is empty, three things follow:
+
+$$
+D_n = \sup_x \big|\hat F_n(x) - F(x)\big| \le \frac1n, \qquad
+\mathrm{sd}[\bar x_j] = \frac{b_j - a_j}{n\sqrt{12\,n}}, \qquad
+\mathrm{sd}[\rho_{jk}] = \frac{1}{\sqrt{n - 1}} .
+$$
+
+$D_n$ is the Kolmogorov-Smirnov distance, of order $1/\sqrt n$ for independent draws. The mean is $n$ times more precise than with independent draws. The rank correlation $\rho_{jk}$ between two settings has mean zero, but with 20 draws it exceeds ±0.4 for about one pair in twelve.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "Bands: 10th to 90th percentiles of 100 draws. Lines: medians. Dashed: the preset."}
+rg <- pg_land_use_ranges("cropland")
+ten <- pg_land_use_draws("cropland", 10, seed = 4)
+get <- function(d, k) vapply(d, `[[`, 0, k)
+A <- data.frame(x = get(ten, "input"), y = get(ten, "erosion"))
+cut10 <- function(k) with(rg[rg$setting == k, ], seq(low, high, length.out = 11))
+p1 <- ggplot(A, aes(x, y)) + geom_vline(xintercept = cut10("input"), colour = RULE, linewidth = 0.4) +
+  geom_hline(yintercept = cut10("erosion"), colour = RULE, linewidth = 0.4) + geom_point(size = 3, colour = CAT[1]) +
+  labs(x = "Carbon input (multiplier)", y = "Erosion (mm/yr)", title = "One draw per row and per column", subtitle = "Ten land uses, two of their settings") +
+  theme(panel.grid.major = element_blank())
+g <- pg_grid(1, 0.05)
+p <- pg_params(I_tot = 0.4)
+none <- list(export = 0, fertiliser = 0, nitrate = 0)   # settings that do not touch the carbon
+draws <- function(n, seed, ...) do.call(pg_land_use_draws, c(list("cropland", n, seed), none, list(...)))
+fork <- function(uses, every = NULL) {
+  pg_counterfactual(p, g, age = 1e4, land_use = uses, horizon = 100, processes = c("carbon", "bioturbation"),
+                    steps = 100, dt = 1, spinup = 200, record_every = every)
+}
+n <- 100
+slope <- draws(n, 1)
+level <- draws(n, 1, erosion = 0)
+two <- c(list(native = pg_land_use("native"), preset = do.call(pg_land_use, c(list("cropland"), none))),
+         stats::setNames(slope, paste0("s", 1:n)), stats::setNames(level, paste0("l", 1:n)))
+cf <- fork(two, 5)
+Y <- vapply(seq_len(nrow(cf$sim$times)), function(k) summary(cf, time = k)$soc_top_vs_ref, numeric(2 + 2 * n))
+yr <- cf$sim$times[, 1] - 1e4
+q <- function(i, who) data.frame(t = c(0, yr), who = who, t(cbind(0, apply(Y[i, ], 2, quantile, c(0.1, 0.5, 0.9)))))
+Q <- rbind(q(2 + 1:n, "0 to 1.54 mm/yr"), q(2 + n + 1:n, "none"))
+names(Q)[3:5] <- c("lo", "mid", "hi")
+p2 <- ggplot(Q, aes(t, mid)) + geom_ribbon(aes(ymin = lo, ymax = hi, fill = who), alpha = 0.22) + geom_line(aes(colour = who)) +
+  geom_line(data = data.frame(t = c(0, yr), mid = c(0, Y[2, ])), linetype = 2, linewidth = 0.6, colour = INK) +
+  scale_colour_manual(values = CAT[1:2], name = "Erosion") + scale_fill_manual(values = CAT[1:2], name = "Erosion") +
+  labs(x = "Years after conversion", y = "Carbon at 0-30 cm, against native (%)", title = "The preset is not the median", subtitle = "All cropland settings drawn together")
+p1 | p2
+```
+
+With erosion drawn from 0 to 1.54 mm yr⁻¹, the median of tilled fields (Montgomery 2007), the preset, a level field, lies near the edge of the band. Fix `erosion = 0` and the preset falls inside it. Decide on the slope before you draw.
+
+# In numbers
+
+The first columns test the draws. The last two rank the settings by their effect on the carbon after 100 years: the rank correlation $\rho$, and the coefficient $\beta$ of a linear regression on all of them, everything standardised. "None" marks a setting that does not touch the carbon.
+
+```{r table, echo = FALSE}
+v <- rg[rg$high > rg$low, ]
+free <- pg_land_use_draws("cropland", n, seed = 1)
+end <- Y[2 + 1:n, ncol(Y)]
+lab <- c(input = "Carbon input", decay = "Decay", fauna = "Fauna", perc = "Percolation", till = "Plough depth (m)",
+         export = "Harvest export (molc m⁻² yr⁻¹)", fertiliser = "Fertiliser (molc m⁻² yr⁻¹)", nitrate = "Nitrate (molc m⁻² yr⁻¹)", erosion = "Erosion (mm yr⁻¹)")
+ks <- function(j) ks.test(get(free, v$setting[j]), "punif", v$low[j], v$high[j])
+act <- c("input", "decay", "fauna", "till", "erosion")
+X <- vapply(act, function(k) get(free, k), numeric(n))
+fit <- lm(scale(end) ~ scale(X))
+beta <- stats::setNames(coef(fit)[-1], act)
+rows <- lapply(seq_len(nrow(v)), function(j) {
+  x <- get(free, v$setting[j])
+  data.frame(lab[v$setting[j]], sprintf("%.3f / %.3f", (v$low[j] + v$high[j]) / 2, mean(x)),
+             sprintf("%.3f / %.3f", (v$high[j] - v$low[j]) / sqrt(12), sd(x)), ks(j)$statistic,
+             if (v$setting[j] %in% act) sprintf("%+.2f", cor(x, end, method = "spearman")) else "none",
+             if (v$setting[j] %in% act) sprintf("%+.2f", beta[v$setting[j]]) else "none")
+})
+tab(do.call(rbind, rows), "100 draws of cropland.", digits = c(0, 0, 0, 4, 0, 0), align = c("l", rep("r", 5)),
+    names = c("Setting", "Mean, given / drawn", "sd, given / drawn", "$D_n$", "$\\rho$", "$\\beta$"))
+```
+
+The Kolmogorov-Smirnov test gives a p-value of one for every setting. That is not luck: it assumes independent draws, and these are more even than that. Read $D_n \le 1/n$ instead.
+
+Decay looks harmless by $\rho$ and is not by $\beta$. In this design it is by chance correlated with erosion ($\rho$ = `r sprintf("%.2f", cor(X[, "decay"], X[, "erosion"], method = "spearman"))`), which hides its effect. The regression separates them, with $R^2$ = `r sprintf("%.3f", summary(fit)$r.squared)`.
+
+How many draws are enough? Percentiles of the carbon change, for ten designs of each size:
+
+```{r size, echo = FALSE}
+sizes <- c(10, 20, 50)
+reps <- 10
+big <- unlist(lapply(sizes, function(m) lapply(seq_len(reps), function(r) draws(m, 100 * m + r))), recursive = FALSE)
+flat <- unlist(big, recursive = FALSE)
+names(flat) <- paste0("d", seq_along(flat))
+S <- summary(fork(c(list(native = pg_land_use("native")), flat)))$soc_top_vs_ref[-1]
+id <- rep(seq_along(big), lengths(big))
+P <- vapply(split(S, id), quantile, numeric(3), probs = c(0.1, 0.5, 0.9))
+show <- function(i, k) sprintf("%.1f ± %.1f", mean(P[k, i]), sd(P[k, i]))
+tab(do.call(rbind, lapply(seq_along(sizes), function(m) {
+  i <- (m - 1) * reps + seq_len(reps)
+  data.frame(sizes[m], show(i, 1), show(i, 2), show(i, 3))
+})), "Carbon change (%): mean ± sd over ten designs.", align = rep("r", 4), names = c("Draws", "10th percentile", "Median", "90th percentile"))
+```
+
+Twenty draws place the median within about one point. The ends of the band are less certain.
+
+# An example
+
+```{r example}
+d <- pg_land_use_draws("cropland", 5, seed = 1, erosion = 0)
+round(sapply(d, function(u) unlist(u[c("input", "decay", "till", "erosion")])), 3)
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+Dn <- vapply(seq_len(nrow(v)), function(j) ks(j)$statistic, 0)
+sims <- lapply(1:400, function(s) { d <- pg_land_use_draws("cropland", 20, seed = s); cbind(get(d, "input"), get(d, "erosion")) })
+rho <- vapply(sims, function(m) cor(m, method = "spearman")[1, 2], 0)
+mu <- vapply(sims, function(m) mean(m[, 1]), 0)
+parts <- vapply(v$setting, function(k) length(unique(ceiling((get(free, k) - v$low[v$setting == k]) / (v$high - v$low)[v$setting == k] * n))), 0)
+set.seed(9)
+before <- .Random.seed
+same <- identical(pg_land_use_draws("cropland", 5, seed = 1), pg_land_use_draws("cropland", 5, seed = 1))
+pv <- vapply(seq_len(nrow(v)), function(j) ks(j)$p.value, 0)
+checks("Largest $D_n$ over the settings, limit 1/n = 0.01" = sprintf("%.5f", max(Dn)),
+       "Smallest Kolmogorov-Smirnov p-value" = sprintf("%.3f", min(pv)),
+       "Parts of the range that hold one draw" = sprintf("%d to %d of %d", min(parts), max(parts), n),
+       "Rank correlation, 400 designs of 20: mean" = sprintf("%+.3f", mean(rho)),
+       "The same: sd, equation 0.229" = sprintf("%.3f", sd(rho)),
+       "The same: share beyond ±0.4, normal law 0.081" = sprintf("%.3f", mean(abs(rho) > 0.4)),
+       "sd of the mean input, equation $(b-a)/(n\\sqrt{12n})$" = sprintf("%.6f, %.6f", sd(mu), 0.4 / (20 * sqrt(240))),
+       "Same seed, same draws; random state given back" = if (same && identical(before, .Random.seed)) "yes" else "no")
+```
+
+# Limits
+
+The uniform law and the independence of the settings are choices, not findings: the sources give ends, not shapes. The parameters of the soil itself stay fixed.
+
+# Where next
+
+`pg_land_use_ranges()` lists the ranges and their sources; `pg_counterfactual()` runs the draws as one batch; `vignette("land-use")` shows them on a soil with bases.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("mckay1979", "montgomery2007")
+```

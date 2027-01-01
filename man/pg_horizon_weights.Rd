@@ -28,3 +28,7 @@ g <- pg_grid(1, 0.1)
 pg_horizon_weights(g, top = c(0, 0.15), bottom = c(0.15, 0.6))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_horizon_weights.html}
+}

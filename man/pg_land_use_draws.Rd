@@ -31,3 +31,7 @@ d <- pg_land_use_draws("cropland", 5, seed = 1)
 vapply(d, `[[`, numeric(1), "decay")
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_draws.html}
+}

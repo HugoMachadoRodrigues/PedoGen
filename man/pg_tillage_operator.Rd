@@ -29,3 +29,7 @@ g <- pg_grid(0.5, 0.05)
 op <- pg_tillage_operator(torch::torch_tensor(0.2, dtype = torch::torch_float64()), g)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_tillage_operator.html}
+}

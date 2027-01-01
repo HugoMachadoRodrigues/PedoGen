@@ -32,3 +32,10 @@ pg_param_table()
 p <- pg_params(kf = c(0.4, 0.6), B = 2)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_param_table.html}
+
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_params.html}
+}

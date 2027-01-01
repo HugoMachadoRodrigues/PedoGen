@@ -1,0 +1,198 @@
+---
+title: "pg_simulate(): a soil from its parent material"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Runs the model forward in time for a batch of soils, and returns their state, their history and the mass that came in and went out.
+
+```{r use, eval = FALSE}
+sim <- pg_simulate(pg_params(), pg_grid(2, 0.05), years = 1e4)
+sim$state     # the final state: carbon, primary minerals, clay, [soils, layers]
+sim$history   # the recorded states, at the ages in sim$times
+```
+
+# The equations
+
+The four processes that run by default act on four variables, each a function of depth and time:
+
+$$
+\begin{aligned}
+\frac{\partial C_f}{\partial t} &= I\,w(z) - k_f C_f + \mathcal{B}C_f, &
+\frac{\partial C_s}{\partial t} &= h\,k_f C_f - k_s C_s + \mathcal{B}C_s, \\[4pt]
+\frac{\partial P}{\partial t} &= -k(z,T)\,P + \mathcal{B}P, &
+\frac{\partial C}{\partial t} &= y\,k(z,T)\,P - \mu(z)\,C + \phi F + \mathcal{B}C ,
+\end{aligned}
+$$
+
+with mixing by animals and roots, and a flux $F$ of clay in suspension that the soil filters on its way down:
+
+$$
+\mathcal{B}x = \frac{\partial}{\partial z}\!\left(D_0\,e^{-z/z_b}\,\frac{\partial x}{\partial z}\right), \qquad
+\frac{\partial F}{\partial z} = \mu\,C - \phi F, \qquad \mu(z) = k_d\,\frac{q}{q_\mathrm{ref}}\,e^{-z/z_d} .
+$$
+
+A step of length $\Delta t$ applies one process after the other, each with a method that is stable for any $\Delta t$ (operator splitting). For the minerals,
+
+$$
+u^{n+1} = \underbrace{\left(\mathbf{I} + \Delta t\,\mathbf{M}\right)^{-1}}_{\text{mixing}}\;\underbrace{\left(\mathbf{I} - \mathbf{m} + \mathbf{R}\,\mathbf{m}\right)}_{\text{illuviation}}\;\underbrace{e^{\Delta t\,\mathbf{K}}}_{\text{weathering}}\;u^n, \qquad u = (P, C),
+$$
+
+where $\mathbf{M}$ is the finite-volume matrix of $-\mathcal{B}$, $\mathbf{m}$ the share of the clay released in a step and $\mathbf{R}$ the share of it deposited in each layer. The carbon pools can turn over faster than a step, so their decay and their mixing are solved in one system. For each pool, with source $s$, rate $k$ and $\varepsilon = k/(e^{k\Delta t}-1)$,
+
+$$
+\left(\varepsilon + k + \mathbf{M}\right) x^{n+1} = \varepsilon\,x^n + s ,
+$$
+
+which gives the exact steady state $(k + \mathbf{M})\,x = s$ for any $\Delta t$.
+
+**The error.** Two processes $\mathbf{A}$ and $\mathbf{B}$ applied in turn miss the way they act on each other within the step, and backward Euler adds a term of the same order:
+
+$$
+\begin{aligned}
+e^{\Delta t\mathbf{B}}\,e^{\Delta t\mathbf{A}} - e^{\Delta t(\mathbf{A}+\mathbf{B})} &= \frac{\Delta t^2}{2}\left(\mathbf{B}\mathbf{A} - \mathbf{A}\mathbf{B}\right) + O(\Delta t^3), \\[2pt]
+(\mathbf{I}+\Delta t\,\mathbf{M})^{-1} - e^{-\Delta t\,\mathbf{M}} &= \frac{\Delta t^2}{2}\,\mathbf{M}^2 + O(\Delta t^3).
+\end{aligned}
+$$
+
+Over $t/\Delta t$ steps these add up to an error proportional to $\Delta t$: the method is of first order.
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+two <- function(a, b) paste(v(a), "and", v(b))
+symbols_table(
+  "$C_f$, $C_s$ | fast and slow organic carbon, `Cf` and `Cs` | kg m⁻³ | 0 at the start",
+  paste("$P$, $C$ | primary minerals and clay, `P` and `Cl` | kg m⁻³ |", formals(pg_initial_state)$primary, "and", formals(pg_initial_state)$clay, "at the start"),
+  paste("$I$, $h$ | carbon input, and share that becomes slow | kg m⁻² yr⁻¹, none |", two("I_tot", "h")),
+  "$w(z)$ | distribution of the input with depth | m⁻¹ | `pg_carbon_input_profile()`",
+  paste("$k_f$, $k_s$ | decay rates | yr⁻¹ |", two("kf", "ks")),
+  "$k(z,T)$ | weathering rate | yr⁻¹ | `pg_weathering_rate()`",
+  paste("$y$ | share of the weathered mass that becomes clay | none |", v("y")),
+  paste("$k_d$, $z_d$ | release of clay, and its depth | yr⁻¹, m |", two("kd", "zd")),
+  paste("$\\phi$ | filter coefficient | m⁻¹ |", v("phi")),
+  paste("$D_0$, $z_b$ | mixing at the surface, and its depth | m² yr⁻¹, m |", two("D0", "zb")),
+  paste("$\\Delta t$ | time step, `dt`, or `years / steps` | yr |", formals(pg_simulate)$dt))
+```
+
+# What it looks like
+
+One soil through time, everything at its default. Each vertical line of the picture is the soil at one age:
+
+```{r time, echo = FALSE, fig.height = 4.9, fig.cap = "The default soil from 100 years to 100 000 years, depth against age."}
+g <- pg_grid(2, 0.05)
+age <- 10^seq(2, 5, length.out = 49)
+many <- pg_simulate(pg_params(B = 49), g, years = age, steps = 300)
+H <- pg_as_horizons(many, spc = FALSE)
+H$la <- log10(H$age)
+w <- diff(log10(age))[1]
+map <- function(v, name, title, sub, zmax, ...) ggplot(H[H$bottom <= zmax, ], aes(la, (top + bottom) / 2, fill = .data[[v]])) + geom_tile(width = w, height = 5) +
+  depth_axis() + scale_x_continuous(breaks = 2:5, labels = c("100 yr", "1 kyr", "10 kyr", "100 kyr"), expand = c(0, 0), name = "Age") + scale_fill_soil(name = name, ...) +
+  labs(title = title, subtitle = sub) + theme(panel.grid = element_blank(), legend.key.width = grid::unit(28, "pt"))
+p1 <- map("soc_pct", "Carbon (%)", "Carbon settles in a thousand years", "Organic carbon, upper metre", 100)
+p2 <- map("clay_pct", "Clay (%)", "Clay takes ten thousand and more", "Clay, whole column", 200)
+p1 | p2
+```
+
+And how well a given step solves it, for the default soil at 20 000 years:
+
+```{r order, echo = FALSE}
+yrs <- 2e4
+steps <- c(20, 40, 80, 160, 320, 640)
+run <- function(k) pg_simulate(pg_params(), g, years = yrs, steps = k)
+runs <- lapply(steps, run)
+fine <- list(run(1600), run(3200))
+# the limit of a first-order method, from its two finest runs
+lim <- function(f) 2 * f(fine[[2]]) - f(fine[[1]])
+get <- list("primary minerals" = function(s) num(s$state$P)[1, ], clay = function(s) num(s$state$Cl)[1, ], "textural ratio" = function(s) num(pg_textural_ratio(s)))
+E <- do.call(rbind, lapply(names(get), function(n) { ref <- lim(get[[n]]); data.frame(what = n, dt = yrs / steps, e = vapply(runs, function(s) 100 * max(abs(get[[n]](s) - ref)) / max(ref), 0)) }))
+E$what <- factor(E$what, c("textural ratio", "clay", "primary minerals"))
+slope <- vapply(split(E, E$what), function(x) log2(x$e[5] / x$e[6]), 0)
+```
+
+```{r convergence, echo = FALSE, fig.cap = "Left: error against the step. Right: the clay with 20 steps and at the limit."}
+p1 <- ggplot(E, aes(dt, e, colour = what)) + geom_line() + geom_point(size = 2.2) +
+  geom_line(data = data.frame(dt = c(yrs / 640, 1000), e = 4e-4 * c(yrs / 640, 1000) / 31.25 * 0.6), aes(dt, e), inherit.aes = FALSE, linetype = 2, colour = SOFT, linewidth = 0.5) +
+  annotate("text", x = 330, y = 1.2e-3, label = "slope 1", colour = SOFT, hjust = 0) +
+  scale_x_log10(breaks = c(30, 100, 300, 1000)) + scale_y_log10(breaks = 10^(-3:1), labels = c("0.001", "0.01", "0.1", "1", "10")) + scale_colour_manual(values = CAT[c(3, 1, 2)], name = NULL) +
+  labs(x = expression("Time step" ~ Delta * "t (years)"), y = "Largest error (% of the maximum)", title = "Half the step, half the error", subtitle = "Against the limit of ever shorter steps")
+Q <- data.frame(z = rep(g$mid * 100, 2), clay = c(get$clay(runs[[1]]), lim(get$clay)) / 14, what = rep(c("steps of 1000 yr", "limit"), each = g$n))
+p2 <- ggplot(Q, aes(clay, z, colour = what, linetype = what)) + geom_path() + depth_axis() + scale_colour_manual(values = c("steps of 1000 yr" = CAT[2], limit = CAT[1]), name = NULL) +
+  scale_linetype_manual(values = c("steps of 1000 yr" = 2, limit = 1), name = NULL) + labs(x = "Clay (%)", title = "Even 20 steps get the shape", subtitle = "Clay at 20 kyr")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+at <- c(1e2, 1e3, 1e4, 1e5)
+s4 <- pg_simulate(pg_params(B = 4), g, years = at, steps = 400)
+Cl <- num(s4$state$Cl)
+tab(data.frame(sub(" ", "&nbsp;", kyr(at)), num(pg_stock(s4)), 100 * (1 - rowSums(num(s4$state$P)) / (300 * g$n)), rowSums(Cl) * g$dz, apply(Cl, 1, max) / 14, ifelse(apply(Cl, 1, max) / Cl[, 1] > 1.05, sprintf("%.0f", 100 * g$mid[apply(Cl, 1, which.max)]), "none"), num(pg_textural_ratio(s4))),
+    "The default soil at four ages.", digits = c(0, 1, 1, 0, 1, 0, 2), align = c("l", rep("r", 6)),
+    names = c("Age", "Carbon (kg m⁻²)", "Minerals weathered (%)", "Clay (kg m⁻²)", "Largest clay (%)", "at depth (cm)", "Textural ratio"))
+```
+
+How long may the step be? The error of the same soil at 20 kyr, as a share of the largest value of each variable:
+
+```{r steps, echo = FALSE}
+e <- function(n) E$e[E$what == n]
+tab(data.frame(steps, yrs / steps, e("primary minerals"), e("clay"), e("textural ratio")), "Largest error at 20 kyr (%).", digits = c(0, 0, 4, 2, 2),
+    names = c("Steps", "$\\Delta t$ (yr)", "Primary minerals", "Clay", "Textural ratio"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+s <- runs[[4]]
+M0 <- num(pg_mineral_mass(s$initial, g))
+# carbon at steady state, solved directly: (k + M) x = s
+one <- pg_simulate(pg_params(), g, years = 2e4, steps = 20)
+D <- num(d$D0) * exp(-g$bottom[-g$n] / num(d$zb)) / g$dz^2
+M <- diag(c(D, 0) + c(0, D)); M[cbind(1:(g$n - 1), 2:g$n)] <- -D; M[cbind(2:g$n, 1:(g$n - 1))] <- -D
+src <- num(d$I_tot) * num(pg_carbon_input_profile(d$lambda, g))[1, ]
+Cf <- solve(num(d$kf) * diag(g$n) + M, src)
+Cs <- solve(num(d$ks) * diag(g$n) + M, num(d$h) * num(d$kf) * Cf)
+checks("Order in time of the primary minerals (theory: 1)" = sprintf("%.2f", slope[["primary minerals"]]),
+       "Order in time of the clay" = sprintf("%.2f", slope[["clay"]]),
+       "Order in time of the textural ratio" = sprintf("%.2f", slope[["textural ratio"]]),
+       "Carbon at 20 kyr, steps of 1000 yr, against $(k + \\mathbf{M})\\,x = s$" = rel(num(one$state$Cf + one$state$Cs)[1, ], Cf + Cs),
+       "Carbon in = stock + respired" = rel(num(s$input), num(pg_stock(s)) + num(s$respired)),
+       "Minerals at the start = left + dissolved + leached" = rel(M0, num(pg_mineral_mass(s)) + num(s$dissolved) + num(s$leached)))
+```
+
+# An example
+
+Three climates in one call, 200 steps each, and the budgets that come with them:
+
+```{r example}
+f <- pg_forcing(temp = c(8, 15, 25), perc = c(0.4, 0.3, 0.8), B = 3)
+sim <- pg_simulate(pg_params(B = 3), pg_grid(2, 0.05), years = 1e4, steps = 200,
+                   forcing = f)
+sim
+data.frame(ratio = as.numeric(pg_textural_ratio(sim)),
+           dissolved = as.numeric(sim$dissolved), leached = as.numeric(sim$leached))
+```
+
+The age can be a tensor, and the output can be differentiated with respect to it. This is how a fit finds the age of a soil:
+
+```{r gradient}
+t <- torch::torch_tensor(1e4, dtype = torch::torch_float64(), requires_grad = TRUE)
+r <- pg_textural_ratio(pg_simulate(pg_params(), g, years = t, steps = 200))
+r$backward()
+c(ratio = as.numeric(r), per_1000_years = 1000 * as.numeric(t$grad))
+```
+
+# Where next
+
+`pg_as_horizons()` and `plot()` read the result. The argument `processes` adds bases, iron, carbonates, sodium, redox and more: see `vignette("weathering-clay")`, `vignette("bases-ph")` and `vignette("iron-colour")`. `pg_fit()` runs it backwards, from soils to parameters.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("elzein1995", "finke2008", "hoosbeek1992", "minasny2015", "opolot2015", "shen2023", "strang1968")
+```

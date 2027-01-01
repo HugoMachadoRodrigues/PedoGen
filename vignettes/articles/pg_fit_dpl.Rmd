@@ -1,0 +1,166 @@
+---
+title: "pg_fit_dpl(): learn rates from soil-forming factors"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Instead of one set of rates per site, it fits one function that turns the climate of any site into its rates, by gradient descent through the soil simulator.
+
+```{r use, eval = FALSE}
+m <- pg_fit_dpl(obs, grid, age, site, covariates, learn = "ks", forcing = forcing)
+m$net         # the fitted function: intercept, weights
+m$estimates   # the rates it gives to each site
+m$loss        # the loss at each iteration
+```
+
+# The equations
+
+The covariates $x_s$ of site $s$ are standardised over the sites. Each learned parameter $\theta_k$ is a function of them on an unconstrained scale $u$:
+
+$$
+u_k(s) = u_{k0} + g_k(\tilde x_s) + \delta_{ks},
+\qquad
+g(\tilde x) = \begin{cases} \tilde x^\top W & \texttt{hidden = 0} \\ \tanh(\tilde x^\top W_1 + b_1)\,W_2 & \texttt{hidden > 0,} \end{cases}
+\qquad
+\tilde x = \frac{x - \bar x}{s_x}.
+$$
+
+A link brings it to the physical scale, $\theta_k = e^{u_k}$ for a rate and $\theta_k = 1/(1 + e^{-u_k})$ for a fraction. The simulator $\mathcal{S}$ gives the horizons $\hat y_i = \mathcal{S}(\theta(s), t, \text{forcing})$, and the loss is the negative log posterior, up to a constant:
+
+$$
+\mathcal{L} = \frac12\sum_i\left(\frac{\ln \hat y_i - \ln y_i}{\sigma}\right)^2
++ \frac12\sum_k\left(\frac{u_{k0} - u_{k0}^{\mathrm{start}}}{\sigma_0}\right)^2
++ \frac12\sum\left(\frac{W}{\sigma_W}\right)^2
++ \frac12\sum_{k,s}\left(\frac{\delta_{ks}}{\sigma_{\mathrm{site},k}}\right)^2 .
+$$
+
+Adam lowers it with the gradient $\partial\mathcal{L}/\partial W$, which comes back through every time step of the simulator. Each iteration uses all profiles of all sites; there are no minibatches. Latent ages (`fit_age`) and latent parent clay (`fit_clay`) add one Gaussian term each.
+
+```{r symbols, echo = FALSE}
+v <- function(k) format(eval(formals(pg_fit_dpl)[[k]]))
+symbols_table(
+  paste("$\\sigma$ | error of the log of a horizon | – |", v("sigma")),
+  paste("$\\sigma_0$ | prior sd of the intercepts and shared parameters | – |", v("prior_sd")),
+  paste("$\\sigma_W$ | prior sd of the weights, per sd of a covariate | – |", v("weight_sd")),
+  "$\\sigma_{\\mathrm{site}}$ | prior sd of the site deviations $\\delta$ | – | none fitted",
+  paste("`hidden` | units of the hidden layer; 0 is a linear map | – |", v("hidden")),
+  paste("`iter`, `lr` | iterations and step of Adam | – |", v("iter"), "and", v("lr")))
+```
+
+# What it looks like
+
+Two synthetic worlds with ten sites from 1 to 28 °C, one soil of 5000 years each. The decay rate of the slow carbon, $k_s$, depends on temperature. The fit sees only the carbon of the horizons, with an error of 10 %.
+
+```{r worlds, echo = FALSE}
+g <- pg_grid(1, 0.1)
+S <- 10
+temp <- seq(1, 28, length.out = S)
+f <- pg_forcing(temp = temp, B = S)
+world1 <- function(t) 0.003 * exp(0.06 * (t - 14))
+world2 <- function(t) 0.0015 + 0.006 * exp(-((t - 15) / 6)^2)
+soils <- function(ks, seed) {
+  sim <- pg_simulate(pg_params(ks = ks, B = S), g, years = 5000, steps = 15, forcing = f)
+  h <- pg_as_horizons(sim, spc = FALSE)
+  set.seed(seed)
+  data.frame(profile = match(h$id, unique(h$id)), top = h$top, bottom = h$bottom,
+             soc = h$soc * exp(rnorm(nrow(h), 0, 0.1)))
+}
+learn <- function(obs, ...) {
+  pg_fit_dpl(obs, g, age = rep(5000, S), site = 1:S, covariates = data.frame(temp), learn = "ks",
+             shared = character(), fit_initial = character(), forcing = f, steps = 15, lr = 0.1, ...)
+}
+obs1 <- soils(world1(temp), 1)
+obs2 <- soils(world2(temp), 2)
+```
+
+```{r fits}
+# a linear map
+m1 <- pg_fit_dpl(obs1, g, age = rep(5000, S), site = 1:S,
+                 covariates = data.frame(temp), learn = "ks",
+                 shared = character(), fit_initial = character(), forcing = f,
+                 steps = 15, iter = 60, lr = 0.1)
+m1$loss[c(1, 5, 20, 60)]
+```
+
+```{r fits2, echo = FALSE}
+m2 <- learn(obs2, iter = 60)
+m3 <- learn(obs2, iter = 80, hidden = 4)
+```
+
+```{r figure, echo = FALSE, fig.cap = "The learned function against the true one it never saw."}
+rate <- function(m, t) {
+  x <- (t - m$centre) / m$scale
+  u <- if (m$hidden) tanh(outer(x, m$net$W1[1, ]) + rep(m$net$b1, each = length(t))) %*% m$net$W2 else x * m$net$W[1]
+  as.vector(exp(m$net$intercept + u))
+}
+tt <- seq(1, 28, 0.25)
+panel <- function(truth, fits) {
+  A <- do.call(rbind, lapply(names(fits), function(n) data.frame(t = tt, k = rate(fits[[n]], tt) * 1000, fit = n)))
+  A$fit <- factor(A$fit, names(fits))
+  ggplot(A, aes(t, k)) + geom_line(data = data.frame(t = tt, k = truth(tt) * 1000), colour = "#D9D0C4", linewidth = 4) +
+    geom_line(aes(colour = fit)) + geom_point(data = data.frame(t = temp, k = truth(temp) * 1000), colour = INK, size = 1.8) +
+    expand_limits(y = 0) + labs(x = "Mean annual temperature (°C)", y = expression(k[s] ~ "(" * 10^-3 ~ yr^-1 * ")"))
+}
+p1 <- panel(world1, list("linear map" = m1)) + scale_colour_manual(values = CAT, name = NULL) +
+  labs(title = "A line on the log scale is enough", subtitle = "Pale band and points: truth, at the ten sites")
+p2 <- panel(world2, list("linear map" = m2, "network" = m3)) + scale_colour_manual(values = CAT, name = NULL) +
+  labs(title = "An optimum needs the network", subtitle = "The same sites, another truth")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+e <- function(m, truth) sqrt(mean((log(m$estimates$ks) - log(truth(temp)))^2))
+chi <- function(m, o) {
+  p <- pg_predict_dpl(m, o, g, age = rep(5000, S), covariates = data.frame(temp), initial_clay = 100, forcing = f, vars = "soc")
+  mean(((log(p$pred_soc) - log(o$soc)) / 0.1)^2)
+}
+q <- function(m) exp(10 * m$net$W[1] / m$scale)
+tab(data.frame(c("Exponential", "Optimum", "Optimum"), c("linear", "linear", "network"),
+               c(2, 2, 13), c(chi(m1, obs1), chi(m2, obs2), chi(m3, obs2)),
+               100 * (exp(c(e(m1, world1), e(m2, world2), e(m3, world2))) - 1)),
+    "How well each function is learned.", digits = 1,
+    names = c("True relation", "Function", "Unknowns", "Misfit, $\\overline{r^2}/\\sigma^2$", "Error of $k_s$ (%)"))
+```
+
+The misfit is the mean squared error of the log carbon over $\sigma^2$. Near one, only the noise of the measurements is left.
+
+# Checked
+
+The loss is computed again outside the function from the equation above, for a short fit that also has a shared parameter and site deviations.
+
+```{r check, echo = FALSE}
+short <- function(iter) {
+  pg_fit_dpl(obs1, g, age = rep(5000, S), site = 1:S, covariates = data.frame(temp), learn = "ks", shared = "lambda",
+             fit_initial = character(), forcing = f, steps = 15, iter = iter, site_sd = 0.3)
+}
+a <- short(4)
+b <- short(5)   # its fifth loss is that of the parameters of `a`
+sim <- pg_simulate(pg_params(ks = a$estimates$ks, lambda = a$estimates$lambda, B = S), g, years = 5000, steps = 15, forcing = f)
+yhat <- num(pg_observe(sim, pg_obs_design(obs1, g))$soc)
+d <- pg_params()
+hand <- 0.5 * sum(((log(yhat) - log(obs1$soc)) / 0.1)^2) + 0.5 * ((a$net$intercept - log(num(d$ks))) / 2)^2 +
+  0.5 * ((a$net$shared - log(num(d$lambda))) / 2)^2 + 0.5 * sum(a$net$W^2) + 0.5 * sum((a$net$U / 0.3)^2)
+checks("Loss against the equation, relative difference" = rel(b$loss[5], hand),
+       "Site deviations sum to zero" = formatC(abs(sum(a$net$U)), format = "e", digits = 1),
+       "Factor of the rate for 10 °C more, true and learned" = sprintf("%.2f, %.2f", exp(0.6), q(m1)))
+```
+
+# What it cannot do
+
+A function of climate needs many climates. On five real chronosequences the model without a learned effect of climate (`climate = FALSE`) predicted a site left out as well, or better: see `vignette("dpl")`. The fit returns the most probable function, not its uncertainty.
+
+# Where next
+
+`pg_predict_dpl()` applies the function to a new site, `pg_parent_clay()` and `pg_topsoil_input()` add what a sample tells of it, and `pg_fit()` fits the rates of one site. `vignette("dpl")` has the real data.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("tsai2021", "shen2023", "kingma2014")
+```

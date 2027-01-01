@@ -58,3 +58,7 @@ sim <- pg_simulate(pg_params(B = 2), g, years = c(500, 5e4), steps = 100,
 pg_classify(sim, systems = "wrb2022", diagnostics = "argic", static = list(silt_pct = 30))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_classify.html}
+}

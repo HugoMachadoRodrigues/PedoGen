@@ -14,11 +14,17 @@ A unit vector named by \code{names}.
 }
 \description{
 The direction in unconstrained parameter space along which profiles do
-not change: all time-dimensional rates up by \code{log(c)}, age down by
-\code{log(c)} (see \code{design/design.md}, section 6.1).
+not change: the rates of the default processes (\code{I_tot}, \code{kf}, \code{ks},
+\code{D0}, \code{kw}, \code{kd}) up by \code{log(c)}, age down by \code{log(c)} (see
+\code{design/design.md}, section 6.1). The rates of the other processes, such
+as \code{kk} of kaolinisation, would have to change too and are not included.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 pg_time_symmetry(c("kf", "ks", "lambda", "log_age_1"))
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_time_symmetry.html}
 }

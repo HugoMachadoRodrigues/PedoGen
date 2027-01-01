@@ -90,7 +90,8 @@
 #'   the global factor.
 #' @param clay_sd Prior standard deviation of the log initial clay of a
 #'   profile around the value given by the covariates (with `fit_clay`).
-#' @param seed Seed for the initial weights of a hidden layer.
+#' @param seed Seed for the initial weights of a hidden layer (the random
+#'   state is restored afterwards).
 #' @param fixed Parameters known for each profile, neither learned nor
 #'   shared: a named list of values on the physical scale, one value or one
 #'   per profile (e.g. the atmospheric deposition `bdep` from the rainfall
@@ -108,6 +109,8 @@
 #' @references Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
 #'   calibration to parameter learning: harnessing the scaling effects of
 #'   big data in geoscientific modeling. Nature Communications 12, 5988.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit_dpl.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' # two sites with different temperature; learn ks from temperature
@@ -220,24 +223,24 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
     sim <- pg_simulate(params, grid, years = torch::torch_exp(la), steps = steps, forcing = forcing,
                        state = state, processes = processes)
     r <- log_residuals(pg_observe(sim, design), design, sigma)
-    loss <- 0.5 * (r^2)$sum()
+    loss <- (r^2)$sum() * 0.5
     if (latent$any) {
       shift <- if (is.null(tie)) la - log_age0 else log_age
-      loss <- loss + 0.5 * ((shift / age_sd_t)^2)$sum()
+      loss <- loss + ((shift / age_sd_t)^2)$sum() * 0.5
     }
     for (nm in c("intercept", "shared", "log_clay", "log_primary")) {
       if (!is.null(net[[nm]]) && net[[nm]]$numel() > 0) {
-        loss <- loss + 0.5 * (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum()
+        loss <- loss + (((net[[nm]] - prior[[nm]]) / prior_sd)^2)$sum() * 0.5
       }
     }
     if (!is.null(net$U)) {
       sd_t <- dpl_tensor(site_sd)$unsqueeze(1)
-      loss <- loss + 0.5 * ((U / sd_t)^2)$sum()
+      loss <- loss + ((U / sd_t)^2)$sum() * 0.5
     }
-    if (any(parent)) loss <- loss + 0.5 * ((parent_t * clay_dev / clay_sd)^2)$sum()
+    if (any(parent)) loss <- loss + ((parent_t * clay_dev / clay_sd)^2)$sum() * 0.5
     if (climate) {
       for (nm in intersect(c("W", "W1", "W2", "W_clay"), names(net))) {
-        loss <- loss + 0.5 * ((net[[nm]] / weight_sd)^2)$sum()
+        loss <- loss + ((net[[nm]] / weight_sd)^2)$sum() * 0.5
       }
     }
     loss$backward()
@@ -319,6 +322,8 @@ pg_fit_dpl <- function(obs, grid, age, site, covariates,
 #'   profile (as Fe, kg m-3), as `initial$iron` in [pg_fit_dpl()]; `NULL`
 #'   for none.
 #' @return `obs` with columns `pred_<var>` added.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_dpl.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -389,6 +394,8 @@ pg_predict_dpl <- function(model, obs, grid, age, covariates, initial_clay, forc
 #' @param iter Steps.
 #' @return The initial clay of each profile (kg m-3), for `initial_clay` of
 #'   [pg_predict_dpl()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_parent_clay.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -469,6 +476,8 @@ pg_parent_clay <- function(model, obs, grid, age, covariates, forcing = NULL, fi
 #' @param iter Steps.
 #' @return The carbon input of each profile (kg C m-2 yr-1), for
 #'   `fixed = list(I_tot = )` of [pg_predict_dpl()].
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_topsoil_input.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -583,6 +592,8 @@ dpl_init <- function(start, learn, shared, p, hidden, climate, initial, seed) {
   net <- list(intercept = get(learn), shared = get(shared))
   if (climate) {
     if (hidden > 0) {
+      old <- random_state()
+      on.exit(restore_random_state(old), add = TRUE)
       set.seed(seed)
       net$W1 <- dpl_tensor(matrix(stats::rnorm(p * hidden, 0, 1 / sqrt(p)), p, hidden))
       net$b1 <- dpl_tensor(rep(0, hidden))

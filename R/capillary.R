@@ -35,6 +35,8 @@
 #' # at 0.3 m from January to April, at 3 m the rest of the year
 #' s <- pg_forcing(wt_months = rep(c(0.3, 3), c(4, 8)))
 #' round(as.numeric(pg_capillary_input(pg_params(), s, g, dt = 100)$total$sum()) * 0.25, 2)
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_capillary_input.html>
 #' @export
 pg_capillary_input <- function(p, forcing, grid, dt) {
   if (is.null(forcing$wt)) stop("The forcing has no water table (`pg_forcing(wt = )`).", call. = FALSE)
@@ -73,11 +75,14 @@ pg_capillary_input <- function(p, forcing, grid, dt) {
 #' @return Water-table depth (m), one per class.
 #' @examples
 #' pg_drainage_water_table(1:7)
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_drainage_water_table.html>
 #' @export
 pg_drainage_water_table <- function(class) {
   depth <- c(6, 5, 4, 1.5, 1, 0.5, 0.2)
-  class <- as.integer(class)
-  if (any(!is.na(class) & (class < 1L | class > 7L))) {
+  if (is.factor(class)) class <- as.character(class)
+  class <- as.numeric(class)
+  if (any(!is.na(class) & !(class %in% 1:7))) {
     stop("`class` must be a drainage class from 1 to 7.", call. = FALSE)
   }
   depth[class]

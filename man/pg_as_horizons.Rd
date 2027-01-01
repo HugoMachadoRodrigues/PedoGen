@@ -37,6 +37,7 @@ goethite) (kg m-3), \code{fe_dcb_pct} (Fe, \%),
 \code{munsell_hue_moist} (from the redness); with base-cation
 exchangeable bases (leaching or biocycling) also \code{bases}, \code{cec} and
 \code{al} (molc m-3), \code{bases_cmol}, \code{cec_cmol} and \code{al_cmol} (cmolc kg-1),
+\code{cec_om} (the part of \code{cec} on organic carbon, molc m-3),
 \code{bs_pct} (base saturation, \%) and \code{ph_h2o} (\code{\link[=pg_ph]{pg_ph()}},
 \code{\link[=pg_exchangeable_al]{pg_exchangeable_al()}}); with calcite \code{calcite} (molc m-3) and
 \code{caco3_pct} (CaCO3, \%, sodium salts included); with sodium \code{na} (molc
@@ -63,4 +64,8 @@ g <- pg_grid(1, 0.1)
 sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50)
 head(pg_as_horizons(sim, spc = FALSE))
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_as_horizons.html}
 }

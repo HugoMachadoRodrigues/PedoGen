@@ -11,7 +11,11 @@
 #' @param age Ages of the profiles in `obs` (yr).
 #' @param temp,perc Climate of the new profiles (degC, m yr-1).
 #' @param vars Variables to predict.
-#' @return `obs` with columns `pred_<var>` added.
+#' @return `obs` with columns `pred_<var>` added. Parameters fitted for each
+#'   profile (`local`) do not carry over: those of the first profile of the
+#'   fit are used, with a warning.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_fit.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -26,6 +30,12 @@
 pg_predict_fit <- function(fit, obs, grid, age, temp = 15, perc = 0.3,
                            vars = c("soc", "clay")) {
   B <- length(age)
+  varies <- function(x) x$numel() > 1L && !isTRUE(as.logical(torch::torch_allclose(x, x[1]$expand_as(x))))
+  own <- names(Filter(varies, fit$params))
+  if (length(own)) {
+    warning("The fit has values of ", paste0("`", own, "`", collapse = ", "),
+            " for each profile; those of its first profile are used.", call. = FALSE)
+  }
   first <- function(x) x[1]$item()
   params <- do.call(pg_params, c(lapply(fit$params, first), list(B = B)))
   init <- lapply(fit$initial, function(x) x[1])
@@ -71,7 +81,11 @@ chronofunction_predict <- function(train, ages_train, test, age_test, var) {
 #' @param ... Passed to [pg_fit()] (`fit`, `initial`, `fit_initial`,
 #'   `steps`, `iter`, ...).
 #' @return A data frame with one row per held-out profile and variable:
-#'   root mean squared log error of the model and of the chronofunction.
+#'   root mean squared log error of the model and of the chronofunction. A
+#'   horizon at a depth where no other profile has a value is left out of
+#'   the error of the chronofunction only.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cv_chronosequence.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' \donttest{

@@ -19,6 +19,7 @@ test_that("first-order decay is exact without input", {
 })
 
 test_that("two-pool steady state is exact for any dt and any mixing", {
+  skip_on_cran() # long
   g <- pg_grid(2, 0.05)
   for (dt in c(1, 10, 50)) {
     p <- pg_params(D0 = c(1e-6, 1e-3), B = 2)

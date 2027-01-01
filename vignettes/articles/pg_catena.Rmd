@@ -1,0 +1,115 @@
+---
+title: "pg_catena(): chain soil profiles down a hillslope"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** A description of a hillslope: how long and how steep the segment of each profile is, and which profile lies below it.
+
+```{r use, eval = FALSE}
+pg_catena(length, slope, receiver = NULL)   # a list: length, slope, receiver, B
+```
+
+# The equations
+
+Profile $d$ drains to the profile $r(d)$ below it, or to a stream when it has no receiver. The chain is a matrix with at most one 1 in each column:
+
+$$
+R_{bd} = \begin{cases} 1 & r(d) = b \\ 0 & \text{otherwise,}\end{cases}
+\qquad r(d) > d \;\Rightarrow\; \mathbf{R}\ \text{strictly lower triangular}, \quad \mathbf{R}^B = \mathbf{0}.
+$$
+
+Because $\mathbf{R}$ is nilpotent, its powers sum to a finite matrix. That matrix says who drains through whom, and gives the length that drains through each profile:
+
+$$
+\mathbf{D} = \sum_{k=0}^{B-1} \mathbf{R}^k = (\mathbf{I} - \mathbf{R})^{-1},
+\qquad A = \mathbf{D}\,L, \qquad H_b = S_b\,L_b .
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$L_b$ | horizontal length of the segment (`length`) | m | given",
+  "$S_b$ | gradient of the segment (`slope`) | m m⁻¹ | given",
+  "$r(b)$ | profile below (`receiver`), `NA` at the foot | index | next one",
+  "$B$ | number of profiles | count | from `slope`",
+  "$D_{bd}$ | 1 when the water of $d$ passes through $b$ | 0 or 1 | computed here",
+  "$A_b$ | length that drains through $b$ | m | computed here",
+  "$H_b$ | fall over the segment | m | computed here")
+```
+
+`pg_catena()` checks and stores $L$, $S$ and $r$. The processes of `pg_simulate()` build $\mathbf{R}$ from them.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Left: one chain of five profiles. Right: two slopes that meet at profile 5."}
+receive <- function(ct) {
+  R <- matrix(0, ct$B, ct$B)
+  d <- which(!is.na(ct$receiver))
+  R[cbind(ct$receiver[d], d)] <- 1
+  R
+}
+drains <- function(ct) solve(diag(ct$B) - receive(ct))
+ct <- pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.10, 0.02))
+fall <- ct$slope * ct$length
+x <- c(0, cumsum(ct$length))
+y <- sum(fall) - c(0, cumsum(fall))
+mid <- data.frame(x = head(x, -1) + ct$length / 2, y = head(y, -1) - fall / 2, b = 1:5, s = sprintf("%g %%", 100 * ct$slope))
+p1 <- ggplot(data.frame(x, y), aes(x, y)) + geom_ribbon(aes(ymin = -1, ymax = y), fill = "#F1E6D3") + geom_line(colour = CAT[1]) +
+  geom_point(data = mid, size = 6.5, colour = CAT[1]) + geom_text(data = mid, aes(label = b), colour = "white", fontface = "bold") +
+  geom_text(data = mid, aes(label = s), vjust = -1.7, hjust = 0.1, colour = SOFT) + coord_cartesian(ylim = c(-1, 13), expand = FALSE) +
+  labs(x = "Distance from the summit (m)", y = "Height above the foot (m)", title = "Each profile stands for a segment", subtitle = "Five segments of 20 m with their gradient")
+fork <- pg_catena(20, c(0.05, 0.20, 0.05, 0.10, 0.08, 0.02), receiver = c(2, 5, 4, 5, 6, NA))
+D <- drains(fork)
+A <- data.frame(b = as.vector(row(D)), d = as.vector(col(D)), v = as.vector(D))
+p2 <- ggplot(A, aes(d, b, fill = v > 0.5)) + geom_tile(colour = "white", linewidth = 1.2) + coord_equal(expand = FALSE) +
+  scale_y_reverse(breaks = 1:6) + scale_x_continuous(breaks = 1:6) +
+  scale_fill_manual(values = c("#F3EEE6", CAT[1]), labels = c("no", "yes"), name = "Drains through") + theme(panel.grid = element_blank()) +
+  labs(x = "Water that falls on profile", y = "Passes through profile", title = "Everything passes through the foot", subtitle = "The matrix D for two slopes, 1-2 and 3-4")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+from <- vapply(1:5, function(b) { d <- which(ct$receiver == b); if (length(d)) paste(d, collapse = ", ") else "none" }, "")
+tab(data.frame(1:5, ct$length, 100 * ct$slope, atan(ct$slope) * 180 / pi, fall, from, as.vector(drains(ct) %*% ct$length)),
+    "The hillslope of the left panel.", digits = 1,
+    names = c("Profile", "Length (m)", "Gradient (%)", "Angle (°)", "Fall (m)", "Receives from", "Length drained (m)"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+power <- function(R, k) Reduce(`%*%`, rep(list(R), k), diag(nrow(R)))
+R <- receive(fork)
+refused <- inherits(try(pg_catena(20, c(0.1, 0.1), receiver = c(NA, 1)), silent = TRUE), "try-error")
+checks("Largest entry of R to the power B" = format(max(abs(power(R, fork$B)))),
+       "Sum of the powers of R against the inverse" = formatC(max(abs(Reduce(`+`, lapply(0:5, function(k) power(R, k))) - D)), format = "g", digits = 1),
+       "Length drained at the foot against the total" = rel((D %*% fork$length)[6], sum(fork$length)),
+       "A receiver upslope is refused" = if (refused) "yes" else "no")
+```
+
+# Try it
+
+Two slopes that meet, as in the right panel. Profiles are numbered from the top, so a receiver always has a larger index:
+
+```{r example}
+pg_catena(length = 20, slope = c(0.05, 0.20, 0.05, 0.10, 0.08, 0.02),
+          receiver = c(2, 5, 4, 5, 6, NA))
+```
+
+The chain has one dimension per slope: water does not spread or converge in plan except where two slopes join.
+
+# Where next
+
+`pg_catena_water()` routes the water down the chain; `pg_simulate(processes = "catena")` adds the bases and the soil creep, as in `vignette("hillslope")`.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("milne1935")
+```

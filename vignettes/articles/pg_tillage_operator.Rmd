@@ -1,0 +1,138 @@
+---
+title: "pg_tillage_operator(): the plough mixes the topsoil"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The matrix that homogenises the soil above the plough depth, for any plough depth and any state variable.
+
+```{r use, eval = FALSE}
+op <- pg_tillage_operator(z_till, grid)   # [profiles, layers, layers]
+pg_apply_transport(op, x)                 # x after one pass of the plough
+```
+
+# The equations
+
+A share $s_i$ of layer $i$ lies above the plough depth. That share takes the mean of the ploughed layer; the rest stays:
+
+$$
+s_i = \min\!\left(1, \max\!\left(0, \frac{z_\mathrm{till} - z_{i}^\mathrm{top}}{\Delta z}\right)\right),
+\qquad
+x_i' = (1 - s_i)\,x_i + s_i\,\bar x,
+\qquad
+\bar x = \frac{\sum_j s_j x_j}{\sum_j s_j}.
+$$
+
+As a matrix, with $S = \sum_j s_j$ the number of ploughed layers:
+
+$$
+x' = \mathbf{T} x, \qquad \mathbf{T} = \mathbf{I} - \mathrm{diag}(s) + \frac{s\,s^\top}{S}.
+$$
+
+$\mathbf{T}$ is symmetric and its rows and columns sum to one. The columns conserve mass; the rows keep a uniform soil uniform, and no layer can leave the range of the values it started from.
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  paste("$z_\\mathrm{till}$ | plough depth, `z_till` | m |", num(pg_params()$z_till), "(no tillage)"),
+  "$z_i^\\mathrm{top}$, $\\Delta z$ | top and thickness of layer $i$ | m | from `grid`",
+  "$s_i$ | share of layer $i$ above the plough depth | 0 to 1 | computed",
+  "$x_i$ | any state variable: carbon, clay, bases | per m³ | state")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "A 22 cm plough on 5 cm layers: the fifth layer is cut at 2 cm of its 5."}
+g <- pg_grid(0.6, 0.05)
+z <- g$mid * 100
+mat <- function(d) num(pg_tillage_operator(pg_params(z_till = d)$z_till, g))[1, , ]
+M <- mat(0.22)
+top <- 1:8
+p1 <- matrix_plot(replace(M, M == 0, NA)[top, top], z[top], xlab = "Comes from (cm)", ylab = "Ends in (cm)") +
+  scale_fill_soil(name = "Share", limits = c(0, 1)) +
+  labs(title = "Four layers become one", subtitle = "Share of each layer, before to after a pass")
+x <- 8 * num(pg_carbon_input_profile(pg_params(lambda = 0.15)$lambda, g))[1, ]
+pass <- function(M, x, n) { for (i in seq_len(n)) x <- as.vector(M %*% x); x }
+stairs <- function(x, what) data.frame(v = rep(x, each = 2), z = 100 * as.vector(rbind(g$top, g$bottom)), what = what)
+lev <- c("Before", "1 pass", "5 passes")
+A <- rbind(stairs(x, lev[1]), stairs(pass(M, x, 1), lev[2]), stairs(pass(M, x, 5), lev[3]))
+A$what <- factor(A$what, lev)
+p2 <- ggplot(A, aes(v, z, colour = what)) + geom_hline(yintercept = 22, colour = SOFT, linetype = 2, linewidth = 0.4) +
+  geom_path() + annotate("text", x = max(x), y = 22, label = "plough depth", hjust = 1, vjust = 1.5, size = 3.3, colour = SOFT) +
+  depth_axis() + scale_colour_manual(values = c("#B9AEA3", CAT[1], CAT[2]), name = NULL) +
+  labs(x = expression("Carbon (kg " * m^-3 * ")"), title = "The surface is diluted", subtitle = "A carbon profile of 8 kg C per m²")
+p1 | p2
+```
+
+# In numbers
+
+With $m$ whole layers and one cut layer of share $s$, the first pass makes the whole layers equal. After it, each pass multiplies the difference between the cut layer and the others by
+
+$$
+\lambda = (1 - s)\,\frac{m}{m + s}.
+$$
+
+A plough that stops on a layer limit cuts none, and one pass is enough.
+
+```{r table, echo = FALSE}
+depth <- c(0.18, 0.20, 0.22, 0.25, 0.28, 0.30)
+row <- function(d) {
+  y <- pass(mat(d), x, 1)
+  k <- floor(d / g$dz + 1e-9)
+  s <- d / g$dz - k
+  lam <- if (s > 1e-9) sprintf("%.2f", (1 - s) * k / (k + s)) else "none"
+  data.frame(100 * d, x[1], y[1], 100 * (y[1] / x[1] - 1), y[4], lam)
+}
+tab(do.call(rbind, lapply(depth, row)), "One pass at six plough depths.", digits = 1, align = rep("r", 6),
+    names = c("Plough depth (cm)", "0-5 cm before (kg m⁻³)", "0-5 cm after (kg m⁻³)", "Change (%)",
+              "15-20 cm after (kg m⁻³)", "$\\lambda$"))
+```
+
+# An example, with its gradient
+
+The operator is piecewise linear in the plough depth, so the depth can be estimated. While the plough cuts layer $c$, the surface moves with $\partial \bar x / \partial z_\mathrm{till} = (x_c - \bar x) / (S\,\Delta z)$:
+
+```{r example}
+g <- pg_grid(0.6, 0.05)
+carbon <- pg_carbon_input_profile(pg_params(lambda = 0.15)$lambda, g) * 8
+depth <- pg_params(z_till = 0.22)$z_till$requires_grad_(TRUE)
+y <- pg_apply_transport(pg_tillage_operator(depth, g), carbon)
+round(as.numeric(y[1, 1:6]), 2)
+y[1, 1]$backward()
+as.numeric(depth$grad)   # kg C m-3 at the surface per m of plough depth
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+s <- pmin(1, pmax(0, (0.22 - g$top) / g$dz))
+xb <- sum(s * x) / sum(s)
+lam <- (1 - 0.4) * 4 / 4.4
+gap <- function(n) { y <- pass(M, x, n); y[5] - y[1] }
+E <- eigen(M, symmetric = TRUE)$values
+flat <- mat(0.20)
+sci <- function(v) if (v == 0) "exact" else formatC(v, format = "e", digits = 1)
+checks("Mass before and after 5 passes" = rel(sum(pass(M, x, 5)), sum(x)),
+       "Largest error of the row and column sums" = sci(max(abs(c(rowSums(M), colSums(M)) - 1))),
+       "Plough on a layer limit: second pass changes" = sci(max(abs(flat %*% flat - flat))),
+       "$\\lambda$ measured, passes 3 to 4" = sprintf("%.4f, equation %.4f", gap(4) / gap(3), lam),
+       "$\\lambda$ as an eigenvalue of $\\mathbf{T}$" = sprintf("%.4f", E[which.min(abs(E - lam))]),
+       "Gradient against $(x_c - \\bar x)/(S\\,\\Delta z)$" = rel(as.numeric(depth$grad), (x[5] - xb) / (sum(s) * g$dz)))
+```
+
+# Limits
+
+One time step is one ploughing, whatever its length: use yearly steps when tillage is on. The operator moves soil only up and down. On a slope the plough also moves it downhill (Govers et al. 1994), which is not represented here.
+
+# Where next
+
+`pg_aggregate_release()` gives the carbon that the plough exposes, `pg_land_use()` sets the depth for a crop, and `vignette("land-use")` puts both in a soil.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("govers1994")
+```

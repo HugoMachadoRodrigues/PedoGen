@@ -1,0 +1,135 @@
+---
+title: "pg_predict_fit(): horizons of a soil not fitted"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Runs the model with fitted rates for another profile, of any age, and reads it at the horizons you ask for.
+
+```{r use, eval = FALSE}
+pg_predict_fit(fit, obs, grid, age)   # obs with pred_soc and pred_clay (kg/m3)
+```
+
+# The equations
+
+The estimate $\hat{\theta}$ and the parent material $\hat{x}_0$ of the fit go into a new simulation $\mathcal{M}$, with the age $t^*$, the climate and the horizons $\mathbf{W}^*$ of the new profile:
+
+$$
+\hat{y}^* = \mathbf{W}^*\,\mathcal{M}\!\left(\hat{\theta},\ \hat{x}_0,\ T^*,\ q^*,\ t^*\right).
+$$
+
+The function returns this one value. Its uncertainty follows from the posterior covariance $\Sigma$ of the fit and the Jacobian $\mathbf{J}^*$ at the new horizons, both from `pg_sensitivity()`:
+
+$$
+\mathrm{Var}(\ln y^*) \approx \underbrace{\mathbf{J}^*\,\Sigma\,\mathbf{J}^{*\top}}_{\text{rates}} + \underbrace{\sigma^2}_{\text{measurement}} .
+$$
+
+```{r symbols, echo = FALSE}
+fo <- formals(pg_predict_fit)
+symbols_table(
+  "$\\hat{\\theta}$, $\\hat{x}_0$ | rates and parent material | their own | from `fit`",
+  "$t^*$ | age of the new profile (`age`) | yr | given",
+  paste("$T^*$ | temperature (`temp`) | °C |", fo$temp),
+  paste("$q^*$ | percolation (`perc`) | m yr⁻¹ |", fo$perc),
+  "$\\hat{y}^*$ | prediction (`pred_soc`, `pred_clay`) | kg m⁻³ | returned")
+```
+
+# What it looks like
+
+Five soils are simulated with known rates and 5 % noise. The one of 20 kyr is kept aside, and the fit sees the other four:
+
+```{r run}
+g <- pg_grid(1.5, 0.1)
+ages <- c(1e3, 5e3, 2e4, 6e4, 1.5e5)
+true <- pg_params(ks = 0.003, kw = 4e-5, kd = 2e-4, B = 5)
+obs <- data.frame(profile = rep(1:5, each = 5), top = c(0, 10, 30, 60, 100),
+                  bottom = c(10, 30, 60, 100, 150), soc = NA, clay = NA)
+clean <- pg_observe(pg_simulate(true, g, years = ages, steps = 20),
+                    pg_obs_design(obs, g))
+set.seed(2)
+obs$soc <- num(clean$soc) * exp(rnorm(25, 0, 0.05))
+obs$clay <- num(clean$clay) * exp(rnorm(25, 0, 0.05))
+
+train <- obs[obs$profile != 3, ]
+train$profile <- match(train$profile, c(1, 2, 4, 5))
+fit <- pg_fit(train, g, fit = c("ks", "kw", "kd"), age = ages[-3], sigma = 0.05,
+              steps = 20, iter = 70, lr = 0.1)
+new <- transform(obs[obs$profile == 3, ], profile = 1)
+pred <- pg_predict_fit(fit, new, g, age = 2e4)
+```
+
+```{r figure, echo = FALSE, fig.cap = "The soil of 20 kyr, which the fit never saw."}
+k <- c("ks", "kw", "kd")
+one <- structure(lapply(fit$params, function(x) x[1]$reshape(1)), class = "pg_params")
+sn <- function(p, o, a) pg_sensitivity(p, o, g, which = k, age = a, include_age = FALSE, sigma = 0.05, prior_sd = 2, steps = 20)
+s4 <- sn(fit$params, train, ages[-3])
+Sig <- s4$posterior_cor * outer(s4$posterior_sd, s4$posterior_sd)
+Jn <- sn(one, new, 2e4)$jacobian
+v_rate <- rowSums((Jn %*% Sig) * Jn)
+P <- rbind(data.frame(v = "Clay", top = new$top, bottom = new$bottom, y = new$clay, p = pred$pred_clay, s = sqrt(v_rate[6:10])),
+           data.frame(v = "Carbon", top = new$top, bottom = new$bottom, y = new$soc, p = pred$pred_soc, s = sqrt(v_rate[1:5])))
+P$t <- sqrt(P$s^2 + 0.05^2)
+d0 <- pg_params()
+s0 <- pg_observe(pg_simulate(d0, g, years = 2e4, steps = 20), pg_obs_design(new, g))
+P$d <- c(num(s0$clay), num(s0$soc))
+P$mid <- (P$top + P$bottom) / 2
+ggplot(P) + geom_rect(aes(xmin = 0, xmax = y, ymin = top, ymax = bottom, fill = "kept aside"), colour = "white", linewidth = 0.8) +
+  geom_segment(aes(x = p * exp(-1.96 * t), xend = p * exp(1.96 * t), y = mid, yend = mid), colour = CAT[1], linewidth = 0.9) +
+  geom_point(aes(p, mid, colour = "predicted, 95 % interval"), size = 3) + geom_point(aes(d, mid, colour = "package defaults"), size = 2.4, shape = 17) +
+  facet_wrap(~v, scales = "free_x") + depth_axis() + scale_fill_manual(values = "#EADCC6", name = NULL) +
+  scale_colour_manual(values = c("predicted, 95 % interval" = CAT[1], "package defaults" = CAT[2]), breaks = c("predicted, 95 % interval", "package defaults"), name = NULL, guide = guide_legend(override.aes = list(shape = c(19, 17)))) +
+  labs(x = "Concentration (kg/m³)", title = "Rates from four soils describe the fifth", subtitle = "Bars: the profile kept aside. Triangles: what the defaults would say")
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+Tb <- P[order(P$v != "Clay", P$top), ]
+f1 <- function(x) ifelse(x < 1, sprintf("%.3f", x), ifelse(x < 10, sprintf("%.2f", x), sprintf("%.0f", x)))
+tab(data.frame(Tb$v, sprintf("%g\u00a0to\u00a0%g", Tb$top, Tb$bottom), f1(Tb$y), f1(Tb$p), sprintf("%+.1f", 100 * (Tb$p / Tb$y - 1)), sprintf("%.1f", 100 * Tb$s), sprintf("%.1f", 100 * Tb$t)),
+    "The held-out soil, horizon by horizon.", align = c("l", "l", rep("r", 5)),
+    names = c("Property", "Depth (cm)", "Measured (kg m⁻³)", "Predicted (kg m⁻³)", "Error (%)", "sd from rates (%)", "Total sd (%)"))
+```
+
+The rates are known well enough here that most of the error is the noise of the measurement.
+
+# Checked
+
+```{r check, echo = FALSE}
+by <- pg_observe(pg_simulate(one, g, years = 2e4, steps = 20, state = pg_initial_state(g, clay = 100, primary = 300)), pg_obs_design(new, g))
+inside <- P$y > P$p * exp(-1.96 * P$t) & P$y < P$p * exp(1.96 * P$t)
+rms <- function(p) sprintf("%.3f", sqrt(mean((log(p) - log(P$y))^2)))
+two <- pg_predict_fit(fit, rbind(new, transform(new, profile = 2)), g, age = c(2e4, 2e4))
+checks("Prediction against a simulation by hand" = rel(c(pred$pred_soc, pred$pred_clay), c(num(by$soc), num(by$clay))),
+       "The same soil asked for twice" = rel(two$pred_clay[1:5], two$pred_clay[6:10]),
+       "Horizons inside the 95 % interval" = sprintf("%d of %d", sum(inside), nrow(P)),
+       "Log error of the prediction (noise: 0.05)" = rms(P$p),
+       "Log error with the package defaults" = rms(P$d))
+```
+
+# Try it
+
+The same fit, asked for one horizon at three ages. The measured columns are not needed:
+
+```{r example}
+later <- data.frame(profile = 1:3, top = 30, bottom = 60)
+pg_predict_fit(fit, later, g, age = c(1e4, 5e4, 3e5), vars = "clay")
+```
+
+The last age is twice that of the oldest soil fitted. The model extrapolates by its processes, but nothing in the data vouches for it. Only shared parameters carry over: a fit with `local` ones is used with the values of its first profile, with a warning.
+
+# Where next
+
+`pg_cv_chronosequence()` repeats this for every profile in turn; `pg_fit()` makes the fit; `vignette("inversion")` applies both to measured soils.
+
+# References
+
+The interval is the normal approximation of the posterior around its mode.
+
+```{r refs, echo = FALSE}
+refs("tierney1986")
+```

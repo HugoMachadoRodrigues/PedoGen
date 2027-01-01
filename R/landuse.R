@@ -39,7 +39,7 @@
     "Potassium fertiliser replacing the K of the grain: 0.12 (maize 10 t ha-1: 0.19 of Ca + Mg + K less 0.07 of Ca + Mg; Feedipedia); 0 without it, 0.19 replacing all the bases exported",
     "Nitrate leached from fertilised fields: maize 57.4 kg N ha-1 yr-1 (0.41 molc m-2 yr-1), wheat 29.0 (0.21), means of 20 and 12 studies (Zhou and Butterbach-Bahl 2014); it leaves with bases or acidity, at most the drainage times 15.2 mg N L-1 (Tan et al. 2002)",
     "Level fields 0; conventionally tilled fields erode at a median 1.54 mm yr-1 (448 measurements), conservation agriculture 0.082, native vegetation 0.013 (Montgomery 2007)",
-    "Grazing lowers total plant biomass by 21 % (aboveground 39 %, belowground 15 %; Cao et al. 2023)",
+    "Heavy grazing lowers total plant biomass by 24 % and roots by 19 % (Cao et al. 2024)",
     "No published multiplier",
     "No tillage",
     "Earthworms at least as abundant as on undisturbed land (Betancur-Corredor et al. 2024; sign only)",
@@ -72,6 +72,8 @@
 #' @param use `"cropland"`, `"pasture"` or both.
 #' @return A data frame: `use`, `setting`, `central`, `low`, `high`, `unit`
 #'   and `source`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_ranges.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_land_use_ranges("cropland")[, 1:6]
@@ -95,6 +97,8 @@ pg_land_use_ranges <- function(use = c("cropland", "pasture")) {
 #' @param seed Optional seed (the random state is restored afterwards).
 #' @param ... Settings to fix (passed to [pg_land_use()]), e.g. `lime`.
 #' @return A named list of `n` [pg_land_use()] objects (`<use>_1`, ...).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_draws.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' d <- pg_land_use_draws("cropland", 5, seed = 1)
@@ -102,14 +106,11 @@ pg_land_use_ranges <- function(use = c("cropland", "pasture")) {
 pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NULL, ...) {
   use <- match.arg(use)
   if (!is.numeric(n) || length(n) != 1L || n < 1) stop("`n` must be a positive number.", call. = FALSE)
+  if ("name" %in% names(list(...))) stop("The draws are named by `use` and a number; `name` cannot be set.", call. = FALSE)
   n <- as.integer(n)
   if (!is.null(seed)) {
-    if (exists(".Random.seed", envir = globalenv())) {
-      old <- get(".Random.seed", envir = globalenv())
-      on.exit(assign(".Random.seed", old, envir = globalenv()), add = TRUE)
-    } else {
-      on.exit(rm(".Random.seed", envir = globalenv()), add = TRUE)
-    }
+    old <- random_state()
+    on.exit(restore_random_state(old), add = TRUE)
     set.seed(seed)
   }
   r <- pg_land_use_ranges(use)
@@ -165,6 +166,8 @@ pg_land_use_draws <- function(use = c("cropland", "pasture"), n = 20, seed = NUL
 #'   process `"erosion"`).
 #' @param name Label of the land use; defaults to `use`.
 #' @return A list of class `pg_land_use`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_land_use("cropland")
@@ -230,6 +233,8 @@ print.pg_land_use <- function(x, ...) {
 #'   conversion (its spin-up part); `sim`, the `pg_sim` after it, with `B * L` profiles (land
 #'   use by land use); `design`, a data frame giving the `profile` and `use`
 #'   of each; `age` and `horizon`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_counterfactual.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -363,6 +368,8 @@ print.pg_counterfactual <- function(x, ...) {
 #'   conversion), with bases `bs_top_change` and `ph_top_change`
 #'   (differences from conversion) and, with a reference, `soc_top_vs_ref` (%) and
 #'   `bs_top_vs_ref`, `ph_top_vs_ref` (differences).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/summary.pg_counterfactual.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)

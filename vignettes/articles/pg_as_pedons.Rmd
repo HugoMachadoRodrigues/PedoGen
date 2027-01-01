@@ -1,0 +1,122 @@
+---
+title: "pg_as_pedons(): simulated soils the keys can read"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It writes each simulated profile as a soil description for the package soilKey, and marks every value as simulated or assumed.
+
+```{r use, eval = FALSE}
+pedons <- pg_as_pedons(sim, static = list(silt_pct = 30), site = list(), k = 5)
+pedons[[1]]$horizons     # one row per horizon, in the units of the keys
+pedons[[1]]$provenance   # where each value comes from
+```
+
+# The equations
+
+The model works in mass per volume of soil, the keys in mass per mass of fine earth. With one bulk density $\rho$ and the horizons of `pg_horizonate()`:
+
+$$
+\mathrm{clay} = \frac{100\,C}{\rho}, \qquad
+\mathrm{OC} = \frac{100\,\mathrm{SOC}}{\rho}, \qquad
+\mathrm{CEC}_\mathrm{cmol} = \frac{100\,\mathrm{CEC}}{\rho}, \qquad
+\mathrm{BS} = \frac{100\,B}{\mathrm{CEC}} .
+$$
+
+The model has one pool of exchangeable bases, $B$, with sodium apart when it is simulated. The keys want four cations, but the rules use their sum, so the pool is written as calcium. If you give the silt, the sand is the rest:
+
+$$
+\mathrm{Ca} = B - \mathrm{Na}, \quad \mathrm{Mg} = \mathrm{K} = 0,
+\qquad
+\mathrm{sand} = \max(0,\ 100 - \mathrm{clay} - \mathrm{silt}).
+$$
+
+```{r symbols, echo = FALSE}
+rho <- eval(formals(pg_as_horizons)$rho)
+symbols_table(
+  paste("$\\rho$ | bulk density | kg m⁻³ |", rho),
+  "$C$, SOC | clay and organic carbon of a horizon | kg m⁻³ | from `sim`",
+  "CEC, $B$, Na | exchange capacity, bases and sodium | molc m⁻³ | from `sim`",
+  "`static` | attributes the model does not simulate | as in soilKey | none",
+  "`site` | moisture and temperature regimes, for example | – | none")
+```
+
+# What it looks like
+
+```{r example}
+g <- pg_grid(2, 0.05)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
+          "bioturbation")
+sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562), g, years = 1e5, steps = 100,
+                   processes = proc)
+films <- function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)
+pd <- pg_as_pedons(sim, static = list(silt_pct = 30, clay_films_amount = films))[[1]]
+pd$horizons[, c("top_cm", "bottom_cm", "clay_pct", "ca_cmol", "clay_films_amount")]
+```
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "The pedon of a soil of 100 kyr, as the keys receive it."}
+hz <- as.data.frame(pd$horizons)
+n <- nrow(hz)
+Tx <- data.frame(top = hz$top_cm, bottom = hz$bottom_cm, v = c(hz$clay_pct, hz$silt_pct, hz$sand_pct), part = factor(rep(c("clay", "silt", "sand"), each = n), c("clay", "silt", "sand")))
+Tx$x1 <- ave(Tx$v, Tx$top, FUN = cumsum)
+Tx$x0 <- Tx$x1 - Tx$v
+p1 <- ggplot(Tx) + geom_rect(aes(xmin = x0, xmax = x1, ymin = top + 0.8, ymax = bottom - 0.8, fill = part)) + depth_axis() +
+  scale_fill_manual(values = c(clay = EARTH[3], silt = EARTH[1], sand = "#EADFCB"), name = NULL) + scale_x_continuous(expand = expansion(c(0, 0.02))) +
+  labs(x = "Share of the fine earth (%)", title = "Texture that adds up to 100", subtitle = "Clay simulated, silt given, sand the rest")
+show <- c(clay_pct = "Clay (%)", oc_pct = "Organic C (%)", cec_cmol = "CEC (cmol/kg)", bs_pct = "Base sat. (%)", ph_h2o = "pH (water)", al_cmol = "Al (cmol/kg)",
+          ca_cmol = "Bases as Ca (cmol/kg)", silt_pct = "Silt (%)", sand_pct = "Sand (%)", clay_films_amount = "Clay films")
+pv <- as.data.frame(pd$provenance)
+A <- do.call(rbind, lapply(names(show), function(a) {
+  x <- hz[[a]]
+  data.frame(h = 1:n, a = show[[a]], v = if (is.numeric(x)) sprintf("%.1f", x) else ifelse(is.na(x), "none", x), src = pv$source[pv$attribute == a][1])
+}))
+A$a <- factor(A$a, rev(show))
+A$src <- factor(A$src, c("inferred_prior", "user_assumed"), c("simulated", "assumed"))
+p2 <- ggplot(A, aes(h, a, fill = src)) + geom_tile(colour = "white", linewidth = 1.2) + geom_text(aes(label = v), size = 3.2) +
+  scale_fill_manual(values = c(simulated = "#EFD9BE", assumed = "#CFE1EC"), name = NULL) + scale_x_continuous(breaks = 1:n, expand = c(0, 0)) +
+  theme(panel.grid = element_blank()) + labs(x = "Horizon", y = NULL, title = "Every value says where it is from", subtitle = "The provenance that sets the evidence grade")
+(p1 | p2) + plot_layout(widths = c(1, 1.35))
+```
+
+# In numbers
+
+An attribute in `static` can be one value, one value per horizon, or a function of the horizons, as `films` above. All of them are recorded as assumed.
+
+```{r table, echo = FALSE}
+src <- unique(pv[, c("attribute", "source")])
+name <- c(inferred_prior = "simulated", user_assumed = "assumed")
+grade <- function(static) unique(soilKey::compute_per_attribute_evidence_grade(pg_as_pedons(sim, static = static)[[1]])$grade)
+tab(data.frame(name[unique(src$source)], sprintf("`%s`", unique(src$source)) |> gsub("`(.*)`", "<code>\\1</code>", x = _),
+               c(grade(list()), setdiff(grade(list(silt_pct = 30)), grade(list()))), as.vector(table(factor(src$source, unique(src$source)))),
+               vapply(unique(src$source), function(s) paste(sprintf("<code>%s</code>", src$attribute[src$source == s]), collapse = ", "), "")),
+    "What the pedon carries.", names = c("Value", "Source in soilKey", "Grade", "Attributes", "Names"))
+```
+
+soilKey grades evidence from A (measured) to E (assumed), and a classification takes the worst grade of its pedon. A simulated soil is never better than D.
+
+# Checked
+
+```{r check, echo = FALSE}
+h <- pg_horizonate(sim)
+checks("Clay (%) against $100\\,C/\\rho$" = rel(hz$clay_pct, 100 * h$clay / rho),
+       "Base saturation against Ca over CEC" = rel(hz$bs_pct, 100 * hz$ca_cmol / hz$cec_cmol),
+       "Bases and Al against the CEC, largest ratio" = sprintf("%.3f", max((hz$ca_cmol + hz$al_cmol) / hz$cec_cmol)),
+       "Sand, silt and clay, sum (%)" = paste(unique(round(hz$sand_pct + hz$silt_pct + hz$clay_pct, 10)), collapse = ", "),
+       "Values without a source" = as.character(sum(vapply(setdiff(names(hz)[colSums(!is.na(hz)) > 0], c("top_cm", "bottom_cm")), function(a) !a %in% pv$attribute, NA))))
+```
+
+Bases and aluminium do not fill the whole CEC where the pH leaves room for exchangeable H.
+
+# Where next
+
+`pg_classify()` builds the pedons and runs the keys in one call; `pg_horizonate()` explains the horizons. `vignette("classification")` puts the steps together.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("wrb2022", "sibcs2018", "taxonomy2014", "soilkey2026")
+```

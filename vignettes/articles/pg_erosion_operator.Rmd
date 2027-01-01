@@ -1,0 +1,155 @@
+---
+title: "pg_erosion_operator(): lowering the soil surface"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The share of each layer that moves up in one step when erosion lowers the surface, split into sub-steps that keep the scheme stable.
+
+```{r use, eval = FALSE}
+op <- pg_erosion_operator(e_rate, grid, dt)
+op$f       # [profiles, 1]: share of a layer that moves up in one sub-step
+op$n_sub   # number of sub-steps, the same for the whole batch
+```
+
+# The equations
+
+Depth is measured from the surface. When the surface goes down at the rate $e$, the column moves up through the grid, an advection:
+
+$$
+\frac{\partial x}{\partial t} = e\,\frac{\partial x}{\partial z},
+\qquad\text{with the exact solution}\qquad
+x(z, t) = x_0(z + e\,t).
+$$
+
+The scheme is upwind: each layer takes a share $f$ of the layer below, $n$ times per step,
+
+$$
+x_i' = (1 - f)\,x_i + f\,x_{i+1}, \qquad
+n = \max\!\left(1, \left\lceil \frac{e\,\Delta t / \Delta z}{1/2} \right\rceil\right), \qquad
+f = \frac{e\,\Delta t}{n\,\Delta z} \le \tfrac12 .
+$$
+
+After $N$ sub-steps a layer holds what lay $K$ layers below, with $K \sim \mathrm{Binomial}(N, f)$. The mean gives the right shift, the variance is an error, a **numerical diffusion**:
+
+$$
+\Delta z\,\mathbb{E}[K] = e\,t, \qquad
+\Delta z^2\,\mathrm{Var}[K] = 2\,D_\mathrm{num}\,t, \qquad
+D_\mathrm{num} = \tfrac12\,e\,\Delta z\,(1 - f).
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  paste("$e$ | erosion rate, `e_rate` | m yr⁻¹ |", num(pg_params()$e_rate)),
+  "$\\Delta t$, $\\Delta z$ | time step and layer thickness | yr, m | from `dt`, `grid`",
+  "$f$ | share moved in one sub-step (Courant number) | 0 to 0.5 | computed",
+  "$n$ | sub-steps in a time step | count | computed",
+  "$D_\\mathrm{num}$ | numerical diffusivity | m² yr⁻¹ | computed")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 4.9, fig.cap = "Left: dashed lines mark the exact depth. Right: points are measured, lines are the equation."}
+g <- pg_grid(1, 0.05)
+e <- 1.54e-3
+rate <- function(v) pg_params(e_rate = v, B = length(v))$e_rate
+one <- function(g, at) {
+  w <- as.numeric(seq_len(g$n) == at)
+  torch::torch_tensor(matrix(w, 1), dtype = torch::torch_float64())$clone()
+}
+none <- pg_params(e_rate = 0)$e_rate   # nothing in the parent material
+move <- function(x, e, g, dt, steps, parent = none) {
+  op <- pg_erosion_operator(rate(e), g, dt)
+  for (i in seq_len(steps)) x <- pg_erosion_apply(op, x, parent)$x
+  x
+}
+yrs <- c(0, 100, 200, 300)
+A <- do.call(rbind, lapply(yrs, function(t) data.frame(t = t, z = 100 * g$mid, v = 100 * num(move(one(g, 15), e, g, 1, t))[1, ])))
+p1 <- ggplot(A, aes(v, z, colour = factor(t))) +
+  geom_hline(data = data.frame(t = yrs, y = 72.5 - 100 * e * yrs), aes(yintercept = y, colour = factor(t)), linetype = 2, linewidth = 0.4, show.legend = FALSE) +
+  geom_path() + depth_axis(breaks = c(0, 25, 50, 75, 100), limits = c(100, 0)) + scale_colour_manual(values = earth(4), name = "Years") +
+  labs(x = "Share of the marked layer (%)", title = "Right depth, but blurred", subtitle = "A marked layer at 72.5 cm, eroding 1.54 mm/yr")
+spread <- function(g, e, t) {
+  v <- num(move(one(g, g$n - 1), e, g, 1, t))[1, ]
+  mu <- sum(v * g$mid) / sum(v)
+  sum(v * (g$mid - mu)^2) / sum(v) / (2 * t)
+}
+R <- c(0.5, 1, 1.54)
+dzs <- c(0.01, 0.02, 0.05, 0.1)
+P <- expand.grid(e = R, dz = dzs)
+P$D <- mapply(function(e, dz) spread(pg_grid(1, dz), e / 1000, 100), P$e, P$dz)
+L <- expand.grid(e = R, dz = seq(0.004, 0.1, 0.002))
+L$D <- with(L, 0.5 * e / 1000 * dz * (1 - e / 1000 / dz))
+D0 <- num(pg_params()$D0)
+p2 <- ggplot(L, aes(100 * dz, D * 1e4, colour = factor(e))) + geom_hline(yintercept = D0 * 1e4, colour = SOFT, linetype = 2, linewidth = 0.4) +
+  annotate("text", x = 0.4, y = D0 * 1e4, label = "bioturbation at the surface (default)", hjust = 0, vjust = -0.7, size = 3.3, colour = SOFT) +
+  geom_line() + geom_point(data = P, size = 2.2) + scale_colour_manual(values = earth(3), name = "Erosion (mm/yr)") +
+  coord_cartesian(ylim = c(0, 1.12)) +
+  labs(x = "Layer thickness (cm)", y = expression("Numerical diffusivity (" * 10^-4 ~ m^2 ~ yr^-1 * ")"),
+       title = "Thinner layers blur less", subtitle = "Spread of a marked layer in 100 years")
+p1 | p2
+```
+
+# In numbers
+
+Median erosion rates from Montgomery (2007), on layers of 5 cm with yearly steps. The spread is $\sqrt{2 D_\mathrm{num} t}$:
+
+```{r table, echo = FALSE}
+er <- c(0.013, 0.082, 1.54)
+sub <- function(e, dt) pg_erosion_operator(rate(e / 1000), g, dt)$n_sub
+f <- er / 1000 / g$dz
+tab(data.frame(c("Native vegetation", "Conservation agriculture", "Conventional tillage"), er, er * 10, f,
+               100 * sqrt(100 * er / 1000 * g$dz * (1 - f)), vapply(er, sub, 0, dt = 1), vapply(er, sub, 0, dt = 100)),
+    "The shift and its error over 100 years.", digits = c(0, 3, 2, 4, 1, 0, 0),
+    names = c("Land", "Rate (mm yr⁻¹)", "Shift (cm)", "$f$", "Spread (cm)", "$n$, step 1 yr", "$n$, step 100 yr"))
+```
+
+# An example
+
+```{r example}
+g <- pg_grid(1, 0.05)
+fast <- pg_params(e_rate = 1.54e-3)$e_rate
+op <- pg_erosion_operator(fast, g, dt = 100)   # 15.4 cm in one step
+c(share = as.numeric(op$f), sub_steps = op$n_sub)
+as.numeric(op$f) * op$n_sub * g$dz * 100       # the shift, in cm
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+v <- num(move(one(g, 15), e, g, 1, 300))[1, ]
+fb <- e / g$dz
+bin <- dbinom(15 - seq_len(g$n), 300, fb)
+err <- function(dz) {
+  gr <- pg_grid(1.6, dz)
+  cell <- function(shift) (pnorm((gr$bottom + shift - 0.8) / 0.15) - pnorm((gr$top + shift - 0.8) / 0.15)) / dz
+  x <- torch::torch_tensor(matrix(cell(0), 1), dtype = torch::torch_float64())$clone()
+  dt <- 0.4 * dz / e
+  n <- round(0.16 / (0.4 * dz))
+  max(abs(num(move(x, e, gr, dt, n))[1, ] - cell(0.4 * dz * n)))
+}
+er3 <- vapply(c(0.04, 0.02, 0.01, 0.005), err, 0)
+meas <- P$D[P$e == 1.54 & P$dz == 0.05]
+checks("Largest difference from the binomial law" = formatC(max(abs(v[1:15] - bin[1:15])), format = "e", digits = 1),
+       "Shift in 100 yr at 1.54 mm yr⁻¹ (cm)" = sprintf("%.6f, exact 15.4", 100 * (0.725 - sum(num(move(one(g, 15), e, g, 1, 100))[1, ] * g$mid))),
+       "$D_\\mathrm{num}$, measured against the equation" = rel(meas, 0.5 * e * 0.05 * (1 - fb)),
+       "Order of convergence, layers of 1 to 0.5 cm" = sprintf("%.2f (upwind: 1)", log2(er3[3] / er3[4])))
+```
+
+# Limits
+
+At 1.54 mm yr⁻¹ on 5 cm layers the numerical diffusivity is `r sprintf("%.1f", meas * 1e5)` × 10⁻⁵ m² yr⁻¹, about `r round(100 * meas / D0)` % of the default bioturbation: with fast erosion, use thin layers. The number of sub-steps follows the largest rate of the batch, and the result jumps slightly where that number changes. Rates must not be negative.
+
+# Where next
+
+`pg_erosion_apply()` moves a profile with this operator; `vignette("land-use")` compares a level and an eroding field.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("montgomery2007")
+```

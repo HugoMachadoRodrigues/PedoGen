@@ -1,0 +1,127 @@
+---
+title: "pg_cec(): the charge that holds the bases"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The cation exchange capacity of each layer, as a weighted sum of its clay and its organic carbon.
+
+```{r use, eval = FALSE}
+pg_cec(sim)             # final state of a simulation
+pg_cec(state, params)   # any state; a [profiles, layers] tensor, molc/m3
+```
+
+# The equation
+
+$$
+\mathrm{CEC} = \frac{1}{100}\Big[\,a_\mathrm{clay}\,(C_l - K_c - G_b) + a_\mathrm{kaol}\,K_c + a_\mathrm{gib}\,G_b + a_\mathrm{om}\,C\,\Big]
+$$
+
+The factor 1/100 turns cmol~c~ into mol~c~. Divided by the density $\rho$ of the fine earth it gives the unit of the laboratory, $\mathrm{CEC}_m = 100\,\mathrm{CEC}/\rho$ in cmol~c~ kg⁻¹, which no longer depends on $\rho$ when clay and carbon are given in %.
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$a_\\mathrm{clay}$ | capacity of the 2:1 clay | cmol<sub>c</sub> kg⁻¹ |", v("a_clay")),
+  paste("$a_\\mathrm{kaol}$ | capacity of kaolinite | cmol<sub>c</sub> kg⁻¹ |", v("a_kaol")),
+  paste("$a_\\mathrm{gib}$ | capacity of gibbsite | cmol<sub>c</sub> kg⁻¹ |", v("a_gib")),
+  paste("$a_\\mathrm{om}$ | capacity of organic carbon | cmol<sub>c</sub> kg⁻¹ |", v("a_om")),
+  "$C_l$ | all the clay | kg m⁻³ | state `Cl`",
+  "$K_c$, $G_b$ | kaolinite and gibbsite, parts of the clay | kg m⁻³ | states `Kc`, `Gb`, or 0",
+  "$C$ | organic carbon, all pools | kg m⁻³ | states `Cf` + `Cs` + ...")
+```
+
+# What it looks like
+
+The points are the 183 horizons of the USGS chronosequences with measured clay, carbon and sum of exchangeable cations.
+
+```{r data, echo = FALSE}
+ten <- function(x) torch::torch_tensor(matrix(x, 1), dtype = torch::torch_float64())$clone()
+rho <- 1400
+cec_of <- function(clay, oc, p = d, kaol = NULL) {   # clay, carbon in %; CEC in cmolc/kg
+  s <- list(Cf = ten(0 * oc), Cs = ten(oc * rho / 100), Cl = ten(clay * rho / 100))
+  if (!is.null(kaol)) s$Kc <- ten(kaol * rho / 100)
+  num(pg_cec(s, p))[1, ] * 100 / rho
+}
+h <- merge(usgs1590_horizons, usgs1590_profiles[c("profile_id", "chronosequence")])
+h <- h[complete.cases(h[c("cec_sum", "clay_pct", "oc_pct")]), ]
+h$site <- sub(" alpine gneiss", "", h$chronosequence)
+h$model <- cec_of(h$clay_pct, h$oc_pct)
+stopifnot(nrow(h) == 183)
+```
+
+```{r figure, echo = FALSE, fig.cap = "One set of capacities does not fit every parent material."}
+A <- expand.grid(clay = seq(0, 60, 2), oc = c(0, 1, 2, 4))
+A$cec <- cec_of(A$clay, A$oc)
+p1 <- ggplot(A, aes(clay, cec, colour = factor(oc))) + geom_line() +
+  scale_colour_manual(values = earth(4), name = "Organic C (%)") +
+  labs(x = "Clay (%)", y = expression("CEC (" * cmol[c] ~ kg^-1 * ")"), title = "Carbon shifts the line, clay tilts it",
+       subtitle = "Default capacities, all the clay of type 2:1")
+p2 <- ggplot(h, aes(model, cec_sum, colour = site)) + geom_abline(colour = SOFT, linewidth = 0.5) +
+  geom_point(size = 1.7, alpha = 0.75) + scale_colour_manual(values = CAT, name = NULL) +
+  coord_cartesian(xlim = c(0, 46), ylim = c(0, 46)) + guides(colour = guide_legend(nrow = 2)) +
+  labs(x = expression("Model (" * cmol[c] ~ kg^-1 * ")"), y = expression("Measured (" * cmol[c] ~ kg^-1 * ")"),
+       title = "Two sites exceed the default", subtitle = "183 horizons and the 1:1 line")
+p1 | p2
+```
+
+# In numbers
+
+The comparison by site, with the capacities a least-squares fit without intercept would give, $\min_{a}\sum_h(\mathrm{CEC}_h - a_\mathrm{clay}\,\mathrm{clay}_h - a_\mathrm{om}\,\mathrm{OC}_h)^2$:
+
+```{r table, echo = FALSE}
+one <- function(q, name) {
+  e <- q$model - q$cec_sum
+  b <- coef(lm(cec_sum ~ 0 + clay_pct + oc_pct, q)) * 100
+  data.frame(name, nrow(q), sqrt(mean(e^2)), mean(e), cor(q$model, q$cec_sum), round(b[[1]]), round(b[[2]]))
+}
+S <- do.call(rbind, c(lapply(split(h, h$site), function(q) one(q, q$site[1])), list(one(h, "All"))))
+tab(S, "Default against measured CEC.", digits = 2,
+    names = c("Site", "n", "RMSE", "Bias", "r", "Fitted $a_\\mathrm{clay}$", "Fitted $a_\\mathrm{om}$"))
+```
+
+RMSE, bias (model minus measured) and capacities are in cmol~c~ kg⁻¹. The bias is close to zero at Merced and in Colorado. At Cowlitz River and Ventura the defaults are too low, so set `a_clay` and `a_om` when exchange data exist.
+
+# Try it
+
+Kaolinite holds much less than 2:1 clay. The same soil, with none, half and all of its clay turned into kaolinite:
+
+```{r example}
+g <- pg_grid(1, 0.1)
+s <- pg_initial_state(g, clay = 400)          # kg/m3, about 29 % at 1400 kg/m3
+s$Cs <- s$Cl * 0.03                           # organic carbon, kg/m3
+sapply(c(0, 0.5, 1), function(share) {
+  s$Kc <- s$Cl * share
+  as.numeric(pg_cec(s, pg_params())[1, 1])    # molc/m3
+})
+```
+
+# Checked
+
+The capacity is linear in its parameters, so its gradient is known: $\partial\,\mathrm{CEC}/\partial a_\mathrm{clay} = C_l/100$ and $\partial\,\mathrm{CEC}/\partial a_\mathrm{om} = C/100$.
+
+```{r check, echo = FALSE}
+p <- pg_params()
+for (k in c("a_clay", "a_om")) invisible(p[[k]]$requires_grad_(TRUE))
+pg_cec(s, p)[1, 1]$backward()
+half <- cec_of(30, 1, kaol = 15)
+checks("Largest relative difference from the equation" = rel(h$model, 0.01 * (num(d$a_clay) * h$clay_pct + num(d$a_om) * h$oc_pct)),
+       "Half the clay as kaolinite, against the equation" = rel(half, 0.01 * (15 * num(d$a_clay) + 15 * num(d$a_kaol) + num(d$a_om))),
+       "Gradient for the clay, autograd against Cl / 100" = rel(num(p$a_clay$grad), 4),
+       "Gradient for the carbon, autograd against C / 100" = rel(num(p$a_om$grad), 0.12))
+```
+
+# Where next
+
+`pg_base_saturation()` fills this capacity with bases and `pg_ph()` reads the pH from it. `vignette("bases-ph")` follows both through time.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("helling1964", "rogness2024")
+```

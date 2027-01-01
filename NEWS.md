@@ -1,3 +1,38 @@
+# PedoGen (development version)
+
+* `pg_fit_dpl()` with a hidden layer leaves the random numbers of the session
+  as they were: it set a seed for its first weights and did not restore the
+  state. The fits are the same.
+* Prepared for CRAN: the long tests run on the continuous integration and not
+  there, and soilKey is taken from CRAN.
+
+## Documentation
+
+* The website has one article for each function, with its equation, the
+  meaning and the unit of each symbol, a figure, a table, the limits and the
+  references: 69 articles, from `pg_grid()` to `pg_onset()`.
+* The twelve vignettes, the README and the page of the repository are redrawn
+  in one style. ggplot2 and patchwork, which draw the figures, are suggested
+  packages.
+* `pg_land_use_ranges()` gives a source that can be traced for the effect of
+  grazing (Cao et al. 2024); the settings are the same.
+
+## Corrections
+
+* A decay rate of 0 gave `NaN` stocks; the carbon now stays.
+* `pg_erosion_operator()` refuses negative rates and
+  `pg_drainage_water_table()` drainage classes that are not whole numbers; a
+  factor is read by its labels.
+* `pg_onset()`: ages at which the key gives no class have a row of their own.
+  One of them made the ages of every class `NA`.
+* `pg_sensitivity()` refuses parameters that vary between profiles, and
+  `pg_predict_fit()` warns when the fit has values per profile, which a new
+  profile does not have.
+* `pg_simulate()` returns `iron_leached`, the iron oxides carried below the
+  column with the clay, so that the balance of the iron closes.
+* `pg_percolation()` gives a finite value in very cold climates.
+* The losses of `pg_fit()` and `pg_fit_dpl()` are summed in double precision.
+
 # PedoGen 0.3.0
 
 Third release. The carbon of a new profile can be predicted from its own

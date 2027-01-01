@@ -1,0 +1,114 @@
+---
+title: "pg_harmonize(): horizon percentages to model units"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Turns organic carbon and clay in per cent of the mass into kilograms per cubic metre of soil, and fills missing bulk densities.
+
+```{r use, eval = FALSE}
+pg_harmonize(horizons, profile, oc, clay, bd, coarse)
+# the same table with soc and clay (kg/m3), bd_used and bd_filled
+```
+
+# The equations
+
+$$
+x\,[\mathrm{kg\,m^{-3}}] = \frac{c}{100}\;\cdot\;1000\,\rho\;\cdot\left(1 - \frac{g}{100}\right).
+$$
+
+A missing bulk density takes the first value there is, from the closest to the most general:
+
+$$
+\rho_h = \begin{cases} \rho_h & \text{measured} \\ \mathrm{median}\{\rho_j : j \in \text{same profile}\} & \text{else, if the profile has any} \\ \mathrm{median}\{\rho_j : \text{all horizons}\} & \text{else, if the table has any} \\ \rho_0 & \text{otherwise.}\end{cases}
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$c$ | organic carbon or clay (`oc`, `clay`) | % of mass | column",
+  "$\\rho$ | bulk density (`bd`) | g cm⁻³ | column",
+  "$g$ | coarse fragments (`coarse`), 0 where missing | % of volume | none",
+  paste("$\\rho_0$ | bulk density of last resort (`bd_default`) | g cm⁻³ |", formals(pg_harmonize)$bd_default),
+  "$x$ | concentration in the soil (`soc`, `clay`) | kg m⁻³ | returned")
+```
+
+# What it looks like
+
+```{r data, echo = FALSE}
+pr <- usgs1590_profiles
+hz <- usgs1590_horizons
+hz$site <- pr$chronosequence[match(hz$profile_id, pr$profile_id)]
+one <- hz[hz$site == "Transition", ]
+h <- pg_harmonize(one, profile = "profile_id", coarse = "coarse_pct")
+```
+
+```{r figure, echo = FALSE, fig.cap = "Horizons of the Transition chronosequence, USGS Bulletin 1590."}
+u <- h[!is.na(h$clay_pct) & !is.na(h$coarse_pct), ]
+u$g <- cut(u$coarse_pct, c(-1, 15, 45, 100), c("under 15 %", "15 to 45 %", "over 45 %"))
+p1 <- ggplot(u, aes(clay_pct, clay, colour = g)) + geom_abline(slope = 10 * median(h$bd_used), linetype = 2, colour = SOFT, linewidth = 0.5) +
+  geom_point(size = 2.2) + scale_colour_manual(values = earth(3), name = "Stones") + coord_cartesian(xlim = c(0, NA), ylim = c(0, NA)) +
+  labs(x = "Clay (% of the fine earth)", y = "Clay (kg/m³ of soil)", title = "Stones thin the soil out", subtitle = "Dashed: no stones, median bulk density")
+m <- h[order(h$bd_used), ]
+p2 <- ggplot(h, aes(bd_used, fill = ifelse(bd_filled, "filled", "measured"))) + geom_histogram(binwidth = 0.1, boundary = 0, colour = "white") +
+  scale_fill_manual(values = c(filled = CAT[1], measured = "#CDBFAE"), name = NULL) + scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(x = "Bulk density used (g/cm³)", y = "Horizons", title = "Filled values stay in the middle", subtitle = sprintf("%d of %d horizons had none", sum(h$bd_filled), nrow(h)))
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+sites <- split(hz, hz$site)
+med <- function(x) if (all(is.na(x))) NA else median(x, na.rm = TRUE)
+T <- do.call(rbind, lapply(sites, function(d) {
+  k <- pg_harmonize(d, profile = "profile_id", coarse = "coarse_pct")
+  data.frame(d$site[1], nrow(d), 100 * mean(k$bd_filled), med(k$bd_used), med(d$coarse_pct), med(d$clay_pct), med(k$clay))
+}))
+for (j in c(3, 7)) T[[j]] <- formatC(T[[j]], format = "f", digits = 0)
+T[[4]] <- formatC(T[[4]], format = "f", digits = 2)
+for (j in 5:6) T[[j]] <- ifelse(is.na(T[[j]]), "not measured", formatC(T[[j]], format = "f", digits = 0))
+tab(T, "Nine chronosequences, medians of their horizons.", align = c("l", rep("r", 6)),
+    names = c("Chronosequence", "Horizons", "Density filled (%)", "Bulk density (g cm⁻³)", "Stones (%)", "Clay (%)", "Clay (kg m⁻³)"))
+```
+
+The gneiss soils of Colorado have no bulk density at all, so the default is used throughout. The stocks computed there are only as good as that guess.
+
+# Checked
+
+```{r check, echo = FALSE}
+hand <- one$clay_pct / 100 * h$bd_used * 1000 * (1 - ifelse(is.na(one$coarse_pct), 0, one$coarse_pct) / 100)
+kept <- !is.na(one$bd)
+x <- data.frame(profile = c(1, 1, 1, 2, 3), oc_pct = 1, clay_pct = 20, bd = c(1.2, 1.7, NA, 1.8, NA))
+f <- pg_harmonize(x)
+e <- pg_harmonize(transform(x, bd = NA_real_))
+checks("Clay against the equation" = rel(h$clay[!is.na(hand)], hand[!is.na(hand)]),
+       "Measured densities left as they are" = if (all(h$bd_used[kept] == one$bd[kept])) "yes" else "no",
+       "Filled in a profile with 1.2 and 1.7 (median 1.45)" = sprintf("%.2f", f$bd_used[3]),
+       "Filled in a profile with none (1.2, 1.7 and 1.8 elsewhere)" = sprintf("%.2f", f$bd_used[5]),
+       "Filled in a table with none (default 1.4)" = sprintf("%.2f", e$bd_used[1]),
+       "Horizons before and after" = sprintf("%d and %d", nrow(one), nrow(h)))
+```
+
+# Try it
+
+```{r example}
+x <- data.frame(profile = c("a", "a", "b"), oc_pct = c(2, 0.5, 1),
+                clay_pct = c(10, 20, 15), bd = c(1.2, NA, NA), stones = c(0, 30, NA))
+pg_harmonize(x, coarse = "stones")
+```
+
+The error of the density goes straight into the result: $\partial \ln x / \partial \ln \rho = 1$, so a density 10 % too high gives a stock 10 % too high. Harmonise one site at a time, because the last median is taken over the whole table.
+
+# Where next
+
+`pg_obs_design()` takes the table from here; `vignette("own-profiles")` starts from two CSV files.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("rogness2024")
+```

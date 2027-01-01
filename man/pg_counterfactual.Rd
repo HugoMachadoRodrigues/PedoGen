@@ -79,3 +79,7 @@ cf <- pg_counterfactual(p, g, age = 2000, horizon = 50,
 summary(cf)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_counterfactual.html}
+}

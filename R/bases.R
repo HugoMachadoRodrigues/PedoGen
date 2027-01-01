@@ -1,7 +1,7 @@
 #' Cation exchange capacity of simulated layers
 #'
 #' `CEC = 0.01 (a_clay Cl + a_om C)`, with clay `Cl` and organic carbon `C`
-#' (fast plus slow pool) in kg m-3, and the exchange capacity per kg of
+#' (all the pools) in kg m-3, and the exchange capacity per kg of
 #' clay (`a_clay`) and of organic carbon (`a_om`) in cmolc kg-1. With
 #' kaolinisation, the kaolinite part of the clay (`Kc`) counts at `a_kaol`,
 #' and with gibbsite (`Gb`) at `a_gib`:
@@ -13,6 +13,8 @@
 #' @param params A [pg_params()] list; taken from the simulation when
 #'   `state` is a `pg_sim`.
 #' @return A `[B, N]` tensor, molc m-3.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cec.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -45,6 +47,8 @@ clay_cec <- function(state, params) {
 #'
 #' @inheritParams pg_cec
 #' @return A `[B, N]` tensor, fraction between 0 and 1.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_base_saturation.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)

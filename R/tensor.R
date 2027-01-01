@@ -6,3 +6,16 @@
 new_tensor <- function(x, dtype = torch::torch_float64(), device = "cpu") {
   torch::torch_tensor(x, dtype = dtype, device = device)$clone()
 }
+
+# The state of R's random numbers, to give it back to the user after a
+# function has set a seed of its own (NULL: no random number drawn yet).
+random_state <- function() get0(".Random.seed", envir = globalenv(), inherits = FALSE)
+
+restore_random_state <- function(old) {
+  if (is.null(old)) {
+    rm(".Random.seed", envir = globalenv())
+  } else {
+    assign(".Random.seed", old, envir = globalenv())
+  }
+  invisible()
+}

@@ -55,6 +55,7 @@ test_that("calcite settles where the water stops, conserving bases", {
 })
 
 test_that("sodium leaves first, is conserved, and stays part of the bases", {
+  skip_on_cran() # long
   g <- pg_grid(2, 0.05)
   p <- pg_params(cb = 0.1, f_na = 0.3, s_na = 3, kb = 0.01)
   pr <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "sodium", "bioturbation")
@@ -125,6 +126,7 @@ test_that("the excess keeps sodium in proportion, whatever the step", {
 })
 
 test_that("salt-laden water carries sodium less (Gapon) and deposition sets a floor", {
+  skip_on_cran() # long
   g <- pg_grid(2, 0.05)
   st <- pg_initial_state(g, clay = 150, primary = 600)
   f <- pg_forcing(temp = 15, perc = 0.004)

@@ -1,0 +1,121 @@
+---
+title: "pg_stock(): the organic carbon of a whole soil"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Adds up the organic carbon of all pools and all layers, per square metre.
+
+```{r use, eval = FALSE}
+pg_stock(sim)          # kg C per m2, one value per soil
+pg_stock(state, grid)  # the same, from a state
+```
+
+# The equation
+
+$$
+S_b = \Delta z \sum_{i=1}^{N} \Big( C^{\mathrm f}_{bi} + C^{\mathrm s}_{bi} + \underbrace{C^{\mathrm d}_{bi} + C^{\mathrm i}_{bi} + C^{\mathrm m}_{bi}}_{\text{optional pools}} \Big).
+$$
+
+With the two default pools, whose decay rates are the same at every depth, the stock has a closed form. Mixing moves carbon between layers but does not create or remove it, so the sum over the column obeys two ordinary equations, whatever the mixing and the depth of the input:
+
+$$
+S(t) = \frac{I}{k_f}\left(1 - e^{-k_f t}\right) + h I \left[\frac{1 - e^{-k_s t}}{k_s} - \frac{e^{-k_s t} - e^{-k_f t}}{k_f - k_s}\right], \qquad S(\infty) = I\left(\frac{1}{k_f} + \frac{h}{k_s}\right).
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "$C^\\mathrm{f}$, $C^\\mathrm{s}$ | fast and slow pools, `Cf` and `Cs` | kg m⁻³ | state",
+  "$C^\\mathrm{d}$, $C^\\mathrm{i}$, $C^\\mathrm{m}$ | deep, inherited and clay-held pools | kg m⁻³ | absent",
+  paste("$I$ | carbon input, `I_tot` | kg m⁻² yr⁻¹ |", v("I_tot")),
+  paste("$k_f$, $k_s$ | decay rates of the two pools | yr⁻¹ |", v("kf"), "and", v("ks")),
+  paste("$h$ | share of the decayed fast carbon that becomes slow | none |", v("h")),
+  "$\\Delta z$ | thickness of a layer | m | from `grid`")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Left: the model (points) and the closed form (lines). Right: carbon by depth."}
+g <- pg_grid(1.5, 0.05)
+I <- num(d$I_tot); kf <- num(d$kf); ks <- num(d$ks); h <- num(d$h)
+Sf <- function(t) I / kf * (1 - exp(-kf * t))
+Ss <- function(t) h * I * ((1 - exp(-ks * t)) / ks - (exp(-ks * t) - exp(-kf * t)) / (kf - ks))
+sim <- pg_simulate(d, g, years = 1500, dt = 2, record_every = 100)
+S <- vapply(sim$history, function(s) c(num(s$Cf$sum()), num(s$Cs$sum())) * g$dz, numeric(2))
+tt <- seq(0, 1500, 2)
+A <- data.frame(t = tt, v = c(Sf(tt), Ss(tt), Sf(tt) + Ss(tt)), pool = rep(c("fast", "slow", "total"), each = length(tt)))
+P <- data.frame(t = sim$times[, 1], v = c(S[1, ], S[2, ], colSums(S)), pool = rep(c("fast", "slow", "total"), each = ncol(S)))
+p1 <- ggplot(A, aes(t, v, colour = pool)) + geom_hline(yintercept = I * (1 / kf + h / ks), colour = SOFT, linetype = 2, linewidth = 0.4) +
+  geom_line() + geom_point(data = P, size = 1.8) + scale_colour_manual(values = CAT[c(3, 2, 1)], name = NULL) +
+  annotate("text", x = 0, y = I * (1 / kf + h / ks) + 0.5, hjust = 0, colour = SOFT, label = sprintf("steady state, %.2f", I * (1 / kf + h / ks))) +
+  labs(x = "Years", y = expression("Carbon stock (kg" ~ m^-2 * ")"), title = "The slow pool sets the pace", subtitle = "Stock of a new soil through time")
+D0 <- c(1e-5, 1e-4, 1e-3)
+sm <- pg_simulate(pg_params(D0 = D0, B = 3), g, years = 3000, steps = 60)
+C <- num(sm$state$Cf + sm$state$Cs)
+B <- data.frame(z = rep(g$mid * 100, each = 3), v = as.vector(C), D = factor(rep(c("0.1", "1", "10"), g$n)))
+p2 <- ggplot(B, aes(v, z, colour = D)) + geom_path() + depth_axis(limits = c(100, 0)) + scale_colour_manual(values = earth(3), name = expression("Mixing (" * cm^2 ~ yr^-1 * ")")) +
+  annotate("text", x = Inf, y = 78, hjust = 1.05, lineheight = 1.1, label = paste0("stock of all three:\n", sprintf("%.2f", num(pg_stock(sm))[1]), " kg/m²")) +
+  labs(x = expression("Organic carbon (kg" ~ m^-3 * ")"), title = "Another shape, the same stock", subtitle = "Three soils at steady state, mixing differs")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+In <- c(0.1, 0.3, 0.6)
+s3 <- pg_simulate(pg_params(I_tot = rep(In, 2), ks = rep(c(ks, ks / 2), each = 3), B = 6), g, years = 1e4, steps = 100)
+top <- num((s3$state$Cf + s3$state$Cs)[, 1:6]$sum(dim = 2)) * g$dz
+st <- num(pg_stock(s3))
+tab(data.frame(num(s3$params$I_tot), 1 / num(s3$params$ks), st, 10 * st, 100 * top / st),
+    "Stock after 10 kyr, in two units.", digits = c(1, 0, 2, 0, 0),
+    names = c("Input (kg m⁻² yr⁻¹)", "Slow turnover, $1/k_s$ (yr)", "Stock (kg m⁻²)", "Stock (Mg ha⁻¹)", "In the top 30 cm (%)"))
+```
+
+`pg_stock()` covers the whole column. A stock to 30 cm is a sum over the first layers, as in the example below.
+
+# Checked
+
+```{r check, echo = FALSE}
+p <- pg_params()
+nm <- c("I_tot", "kf", "ks", "h")
+for (n in nm) p[[n]]$requires_grad_(TRUE)
+Y <- pg_stock(pg_simulate(p, g, years = 1e4, steps = 50, processes = c("carbon", "bioturbation")))
+Y$backward()
+el <- vapply(nm, function(n) as.numeric(p[[n]]$grad) * num(p[[n]]), 0) / num(Y)
+Sinf <- I * (1 / kf + h / ks)
+ex <- c(1, -(I / kf) / Sinf, -(h * I / ks) / Sinf, (h * I / ks) / Sinf)
+checks("Stock through time against $S(t)$, steps of 2 yr" = rel(colSums(S), Sf(sim$times[, 1]) + Ss(sim$times[, 1])),
+       "Stock at 10 kyr against $S(\\infty)$" = rel(num(Y), Sinf),
+       "Three mixing rates, one stock" = rel(num(pg_stock(sm)), num(pg_stock(sm))[1]),
+       "Carbon in = stock + carbon respired" = rel(num(sim$input), num(pg_stock(sim)) + num(sim$respired)),
+       "Elasticities to $I, k_f, k_s, h$, backpropagation against the formula" = rel(el, ex))
+```
+
+# An example
+
+```{r example}
+g <- pg_grid(1, 0.05)
+sim <- pg_simulate(pg_params(I_tot = c(0.2, 0.4), B = 2), g, years = 5000, steps = 50)
+as.numeric(pg_stock(sim))                              # the whole metre
+h <- pg_as_horizons(sim, spc = FALSE)
+top <- h$bottom <= 30
+tapply((h$soc * (h$bottom - h$top) / 100)[top], h$id[top], sum)   # the top 30 cm
+```
+
+# Where next
+
+`pg_as_horizons()` gives the carbon by layer; `pg_carbon_step()` is the step behind it; `vignette("carbon-bioturbation")` follows the pools and `vignette("land-use")` changes them.
+
+# References
+
+The two pools have the structure of the ICBM model.
+
+```{r refs, echo = FALSE}
+refs("andren1997")
+```

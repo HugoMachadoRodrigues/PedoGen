@@ -1,0 +1,125 @@
+---
+title: "pg_catena_water(): route water down a hillslope"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** How much water percolates through each profile of a hillslope, and how much flows on sideways to the profile below.
+
+```{r use, eval = FALSE}
+w <- pg_catena_water(catena, p, forcing)
+w$perc      # [profiles]: vertical percolation, m/yr
+w$lateral   # [profiles]: lateral flow that leaves, m2/yr per m of contour
+```
+
+# The equations
+
+A profile gets its own percolation and what comes from upslope. A share $f_b$, larger on steeper ground, flows on:
+
+$$
+W_b = q_b L_b + \sum_{d \to b} Q_d, \qquad Q_b = f_b\,W_b, \qquad f_b = f_\mathrm{lat}\,\frac{S_b}{S_b + 0.1}, \qquad q'_b = \frac{(1 - f_b)\,W_b}{L_b}.
+$$
+
+With the receiver matrix $\mathbf{R}$ of `pg_catena()` this is one lower-triangular system, solved from the summit down:
+
+$$
+\left(\mathbf{I} - \mathrm{diag}(f)\,\mathbf{R}\right) Q = f \circ q \circ L .
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+symbols_table(
+  paste("$f_\\mathrm{lat}$ | largest share that can flow sideways | 1 |", formatC(num(d$f_lat), format = "g")),
+  "$S_b$, $L_b$ | gradient and length of the segment | m m⁻¹, m | from `catena`",
+  "$q_b$ | percolation of the profile on its own | m yr⁻¹ | from `forcing`",
+  "$W_b$ | water that enters the segment | m² yr⁻¹ | computed",
+  "$Q_b$ | lateral flow out (`lateral`) | m² yr⁻¹ | returned",
+  "$q'_b$ | vertical percolation (`perc`) | m yr⁻¹ | returned")
+```
+
+The flows $W$ and $Q$ are per metre of contour. At a gradient of 0.1 half of $f_\mathrm{lat}$ flows sideways.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Five segments of 20 m, each with 250 mm of percolation of its own."}
+S <- c(0.02, 0.15, 0.25, 0.10, 0.02)
+place <- c("summit", "shoulder", "backslope", "footslope", "toeslope")
+ct <- pg_catena(length = 20, slope = S)
+q <- 0.25
+w <- pg_catena_water(ct, pg_params(B = 5), pg_forcing(perc = q, B = 5))
+perc <- as.vector(num(w$perc))
+Q <- as.vector(num(w$lateral))
+A <- data.frame(place = factor(place, place), mm = 1000 * perc)
+p1 <- ggplot(A, aes(place, mm)) + geom_col(width = 0.68, fill = CAT[2]) + geom_text(aes(label = round(mm)), y = 190, colour = "white", fontface = "bold", size = 4) +
+  geom_hline(yintercept = 1000 * q, linetype = 2, colour = INK) + annotate("text", x = 0.45, y = 1000 * q + 14, label = "on flat ground: 250", hjust = 0, colour = SOFT) +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) + scale_y_continuous(limits = c(0, 330), expand = expansion(mult = c(0, 0.02))) +
+  labs(x = NULL, y = "Percolation (mm/yr)", title = "The toeslope gets the water", subtitle = "Vertical percolation down the slope") + theme(panel.grid.major.x = element_blank())
+s <- seq(0, 0.5, 0.005)
+fl <- c(0.15, 0.3, 0.6)
+C <- expand.grid(s = s, f = fl)
+C$v <- C$f * C$s / (C$s + 0.1)
+P <- data.frame(s = S, v = num(d$f_lat) * S / (S + 0.1))
+p2 <- ggplot(C, aes(100 * s, v)) + geom_line(aes(colour = factor(f))) + scale_colour_manual(values = earth(3), name = "Largest share") +
+  geom_point(data = P, size = 2.6, colour = INK) + annotate("text", x = 26, y = 0.185, label = "the five profiles", hjust = 0, vjust = 1, colour = SOFT) +
+  labs(x = "Gradient (%)", y = "Share that flows sideways", title = "Steeper ground sheds more", subtitle = "Lateral share, for three values of f_lat")
+p1 | free(p2, "label", "b")
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+In <- c(0, head(Q, -1))
+tab(data.frame(place, 100 * S, q * 20, In, Q, perc * 20, sprintf("%+.0f", 100 * (perc / q - 1))), "Water budget of each segment (m² per year).", align = c("l", rep("r", 6)),
+    names = c("Position", "Gradient (%)", "Own water", "From upslope", "Flows on", "Percolates", "Percolation, change (%)"))
+```
+
+# Checked
+
+No water is made or lost: what percolates plus what leaves the foot is what fell, $\sum_b q'_b L_b + Q_\mathrm{foot} = \sum_b q_b L_b$.
+
+```{r check, echo = FALSE}
+f <- num(d$f_lat) * S / (S + 0.1)
+Q2 <- numeric(5)
+for (b in 1:5) Q2[b] <- f[b] * (q * 20 + if (b > 1) Q2[b - 1] else 0)
+none <- pg_catena_water(ct, pg_params(f_lat = 1e-12, B = 5), pg_forcing(perc = q, B = 5))
+flat <- pg_catena_water(pg_catena(20, rep(0, 5)), pg_params(B = 5), pg_forcing(perc = q, B = 5))
+checks("Water in against water out" = rel(sum(perc * 20) + Q[5], 5 * 20 * q),
+       "Triangular solve against the recursion" = rel(Q, Q2),
+       "Percolation without lateral flow, against its own" = rel(num(none$perc), q),
+       "Percolation on flat ground, against its own" = rel(num(flat$perc), q))
+```
+
+# Its gradient
+
+How the percolation of each profile answers to the unconstrained $f_\mathrm{lat}$ (its logit), by backpropagation and by finite differences:
+
+```{r gradient}
+water <- function(u) {
+  raw <- pg_unconstrain(pg_params())
+  raw$f_lat <- u$expand(5)
+  pg_catena_water(ct, pg_constrain(raw), pg_forcing(perc = 0.25, B = 5))$perc$log()
+}
+u <- pg_unconstrain(pg_params())$f_lat$requires_grad_(TRUE)
+y <- water(u)
+auto <- sapply(1:5, function(b) {
+  as.numeric(torch::autograd_grad(y[b], u, retain_graph = TRUE)[[1]])
+})
+e <- 1e-5
+rbind(autograd = auto, differences = num(water(u + e) - water(u - e)) / (2 * e))
+```
+
+More lateral flow dries the slope and wets the foot. The lateral water does not feed the water table: its depth stays a forcing of each profile.
+
+# Where next
+
+`pg_catena()` describes the chain; `vignette("hillslope")` uses this water to move bases down a slope for 10 000 years.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("milne1935")
+```

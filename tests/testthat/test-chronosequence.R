@@ -31,6 +31,7 @@ make_chrono <- function(ages, grid, init = list(clay = 80, primary = 350), noise
 }
 
 test_that("parent material is recovered when rates are known", {
+  skip_on_cran() # long
   g <- pg_grid(1, 0.1)
   ages <- c(1000, 5000, 20000)
   obs <- make_chrono(ages, g)
@@ -55,6 +56,7 @@ test_that("predictions with the true fit reproduce held-out profiles", {
 })
 
 test_that("leave-one-profile-out validation returns model and baseline errors", {
+  skip_on_cran() # long
   set.seed(3)
   g <- pg_grid(1, 0.1)
   ages <- c(1000, 4000, 15000)

@@ -1,0 +1,137 @@
+---
+title: "pg_sensitivity(): which parameters can the horizons tell"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Before any fit: how strongly each parameter shows in the horizons, and which ones hide behind each other.
+
+```{r use, eval = FALSE}
+s <- pg_sensitivity(params, obs, grid, which, age)
+s$jacobian; s$sensitivity; s$fim; s$eigen; s$collinearity
+s$posterior_sd; s$posterior_cor
+```
+
+# The equations
+
+The Jacobian holds the change of each log observation for a small change of each unknown on its free scale. It is exact, by backpropagation through the whole simulation. With independent errors of size $\sigma$ it gives the Fisher information:
+
+$$
+J_{nk} = \frac{\partial \ln \hat{y}_n}{\partial u_k},
+\qquad S_k = \frac{\lVert J_{\cdot k} \rVert}{\sigma},
+\qquad \mathbf{F} = \frac{1}{\sigma^2}\,\mathbf{J}^\top \mathbf{J} = \sum_k \lambda_k\,v_k v_k^\top .
+$$
+
+An eigenvector with $\lambda_k \approx 0$ is a combination of unknowns that the data cannot see. The collinearity index of Brun et al. (2001) measures the same on columns of unit length, and a normal prior turns the information into a covariance:
+
+$$
+\gamma = \frac{1}{\sqrt{\lambda_\mathrm{min}(\tilde{\mathbf{J}}^\top \tilde{\mathbf{J}})}} = \frac{1}{\min_{\lVert \beta \rVert = 1} \lVert \tilde{\mathbf{J}} \beta \rVert},
+\quad \tilde{J}_{\cdot k} = \frac{J_{\cdot k}}{\lVert J_{\cdot k} \rVert},
+\qquad \Sigma = \left(\mathbf{F} + \tau^{-2}\,\mathbf{I}\right)^{-1}.
+$$
+
+```{r symbols, echo = FALSE}
+fo <- formals(pg_sensitivity)
+symbols_table(
+  "$\\hat{y}_n$ | simulated value, one per horizon and variable | as measured | from `obs`",
+  "$u_k$ | log or logit of a parameter, or log age | 1 | `which`, `include_age`",
+  paste("$\\sigma$ | error of the log observations (`sigma`) | 1 |", fo$sigma),
+  paste("$\\tau$ | standard deviation of the prior (`prior_sd`) | 1 |", fo$prior_sd),
+  "$S_k$ | sensitivity, in units of the error | 1 | returned",
+  "$\\gamma$ | collinearity: 1 is orthogonal | 1 | returned",
+  "$\\Sigma$ | covariance; `posterior_sd` and `posterior_cor` | 1 | returned")
+```
+
+A $\gamma$ of 20 means that a change in one unknown can be undone by the others down to a twentieth of its effect.
+
+# What it looks like
+
+Three soils of 2, 20 and 100 kyr, each with carbon and clay in five horizons. No measured value is needed, only the depths:
+
+```{r run}
+g <- pg_grid(1.5, 0.1)
+ages <- c(2e3, 2e4, 1e5)
+obs <- data.frame(profile = rep(1:3, each = 5), top = c(0, 10, 30, 60, 100),
+                  bottom = c(10, 30, 60, 100, 150))
+which <- c("I_tot", "ks", "D0", "kw", "kd", "phi")
+run <- function(...) pg_sensitivity(pg_params(B = 3), obs, g, which = which,
+                                    age = ages, prior_sd = 2, steps = 40, ...)
+known <- run(include_age = FALSE)
+unknown <- run(include_age = TRUE)
+```
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "Three soils, ten observations each, with an error of 10 %."}
+C <- unknown$posterior_cor
+nm <- c(which, paste("age", c("2 kyr", "20 kyr", "100 kyr")))
+A <- data.frame(r = factor(nm[row(C)], rev(nm)), c = factor(nm[col(C)], nm), v = as.vector(C))
+A <- A[as.integer(row(C)) >= as.integer(col(C)), ]
+p1 <- ggplot(A, aes(c, r, fill = v)) + geom_tile(colour = "white", linewidth = 0.8) + scale_fill_sign(name = "Correlation", limits = c(-1, 1), breaks = c(-1, 0, 1)) + coord_equal(expand = FALSE) +
+  theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(x = NULL, y = NULL, title = "Rates and ages move together", subtitle = "Posterior correlation, ages unknown")
+S <- rbind(data.frame(k = which, sd = known$posterior_sd[which], a = "ages known"), data.frame(k = which, sd = unknown$posterior_sd[which], a = "ages unknown"))
+S$k <- factor(S$k, rev(which))
+S$a <- factor(S$a, c("ages known", "ages unknown"))
+p2 <- ggplot(S, aes(sd, k)) + geom_line(aes(group = k), colour = "#D9CDBC", linewidth = 1.4) + geom_point(aes(colour = a), size = 3.2) +
+  geom_vline(xintercept = 2, linetype = 2, colour = SOFT, linewidth = 0.4) + annotate("text", x = 1.8, y = 6.45, label = "prior", hjust = 1, colour = SOFT) +
+  scale_x_log10() + scale_colour_manual(values = CAT[2:1], name = NULL) +
+  labs(x = "Posterior sd (log units)", y = NULL, title = "A date sharpens every rate", subtitle = "Smaller is better; 0.1 is about 10 %")
+p1 | free(p2, "label", "b")
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+g3 <- function(x) formatC(x, format = "fg", digits = 2)
+tab(data.frame(paste0("`", which, "`"), sprintf("%.1f", known$sensitivity), g3(1 / known$sensitivity), g3(known$posterior_sd), g3(unknown$posterior_sd[which])), "Uncertainty of each parameter (log units).",
+    align = c("l", rep("r", 4)), names = c("Parameter", "Sensitivity $S_k$", "Alone, $1/S_k$", "With the others", "And ages unknown"))
+```
+
+```{r gamma, echo = FALSE}
+full <- pg_sensitivity(pg_params(B = 3), obs, g, which = c(which, "kf"), age = ages, steps = 40)
+gam <- function(J) { J <- sweep(J, 2, sqrt(colSums(J^2)), "/"); 1 / min(svd(J)$d) }
+Jk <- known$jacobian
+big <- function(x) if (x > 1e6) "over 10⁶" else sprintf("%.1f", x)
+tab(data.frame(c("`I_tot`, `ks`", "`kw`, `kd`", "`kd`, `phi`", "all six, ages known", "all six and the three ages", "the same and `kf`"),
+               c(big(gam(Jk[, c("I_tot", "ks")])), big(gam(Jk[, c("kw", "kd")])), big(gam(Jk[, c("kd", "phi")])), big(known$collinearity), big(unknown$collinearity), big(full$collinearity))),
+    "Collinearity index of some sets.", align = c("l", "r"), names = c("Unknowns", "$\\gamma$"))
+```
+
+With the ages unknown, rates and ages trade almost perfectly. Only `kf`, held fixed, tells them apart, and it barely shows in a profile. Once `kf` is unknown too the trade is exact (`pg_time_symmetry()`): the index has no bound, and only a prior keeps the estimate in place.
+
+# Checked
+
+For two unknowns the index has a closed form, with $c$ the cosine between the two columns: $\gamma = 1/\sqrt{1 - |c|}$.
+
+```{r check, echo = FALSE}
+logy <- function(k, e) {
+  raw <- pg_unconstrain(pg_params(B = 3))
+  raw[[k]] <- raw[[k]] + e
+  s <- pg_simulate(pg_constrain(raw), g, years = ages, steps = 40)
+  o <- pg_observe(s, pg_obs_design(transform(obs, soc = 1, clay = 1), g))
+  log(c(num(o$soc), num(o$clay)))
+}
+fd <- sapply(which, function(k) (logy(k, 1e-4) - logy(k, -1e-4)) / 2e-4)
+two <- pg_sensitivity(pg_params(B = 3), obs, g, which = c("I_tot", "ks"), age = ages, include_age = FALSE, steps = 40)
+co <- abs(sum(two$jacobian[, 1] * two$jacobian[, 2])) / prod(sqrt(colSums(two$jacobian^2)))
+checks("Jacobian against finite differences, largest gap" = formatC(max(abs(fd - Jk)), format = "e", digits = 1),
+       "Fisher information against its definition" = rel(known$fim, crossprod(Jk) / 0.1^2),
+       "Collinearity index against singular values" = rel(known$collinearity, gam(Jk)),
+       "Two unknowns, against the closed form" = rel(two$collinearity, 1 / sqrt(1 - co)),
+       "Smallest eigenvalue over the largest, `kf` and ages unknown" = formatC(abs(min(full$eigen$values)) / max(full$eigen$values), format = "e", digits = 0))
+```
+
+The answer is local: it holds near the parameter values given, for errors small enough that the model is close to linear.
+
+# Where next
+
+`pg_time_symmetry()` names the blind direction; `pg_fit()` estimates what this function says can be estimated; `vignette("parameters-identifiability")` goes further.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("brun2001")
+```

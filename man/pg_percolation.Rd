@@ -20,7 +20,8 @@ Percolation (m yr-1), never negative.
 \description{
 Precipitation minus Turc's actual evapotranspiration,
 \code{AET = P / sqrt(0.9 + P^2 / L^2)} with \verb{L = 300 + 25 T + 0.05 T^3}
-(Turc 1954), a classic estimate from annual means only.
+(Turc 1954), a classic estimate from annual means only. Below -10 degC
+\code{L} is 0: nothing evaporates.
 }
 \details{
 With \code{cv} > 0 the annual precipitation varies between years (lognormal,
@@ -37,4 +38,8 @@ pg_percolation(map = c(300, 800, 1500), mat = c(15, 15, 22))
 Turc, L. (1954). Le bilan d'eau des sols: relations entre
 les precipitations, l'evaporation et l'ecoulement. Annales
 Agronomiques 5, 491-596.
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_percolation.html}
 }

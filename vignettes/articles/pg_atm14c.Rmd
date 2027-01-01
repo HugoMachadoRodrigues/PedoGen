@@ -1,0 +1,115 @@
+---
+title: "pg_atm14c(): radiocarbon of the air since 1850"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The Δ¹⁴C of atmospheric CO₂ in any year, for the north, the tropics or the south.
+
+```{r use, eval = FALSE}
+pg_atm14c(year, zone = "NH")   # per mil; zone is "NH", "tropics" or "SH"
+```
+
+# The equation
+
+The record is a table of annual values $\Delta_k$ at mid-year $t_k$, joined by straight lines:
+
+$$
+\Delta(t) = \begin{cases}
+0 & t < t_1 = 1850.5\\[2pt]
+\Delta_k + \dfrac{t-t_k}{t_{k+1}-t_k}\left(\Delta_{k+1}-\Delta_k\right) & t_k \le t \le t_{k+1}\\[2pt]
+\Delta_K & t > t_K = 2025.5 .
+\end{cases}
+$$
+
+The model takes the fraction modern of the carbon input from it, $F = 1 + \Delta/1000$.
+
+```{r sources, echo = FALSE}
+tab(data.frame(c("before 1850.5", "1850.5 to 2015.5", "2015.5 to 2020.5", "2020.5 to 2025.5", "after 2025.5"),
+               c("0, the standard", "annual means, Graven et al. (2017)", "straight line between the two sources",
+                 "projection, Sierra (2018); tropics: mean of north and south", "the last value")),
+    "Where the values come from.", names = c("Year", "Value"))
+```
+
+The zones are north of 30° N, 30° N to 30° S, and south of 30° S.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "The bomb peak, and the dilution by fossil carbon before it."}
+zones <- c("NH", "tropics", "SH")
+lab <- c(NH = "North", tropics = "Tropics", SH = "South")
+yr <- seq(1850.5, 2025.5, 1)
+A <- do.call(rbind, lapply(zones, function(k) data.frame(y = yr, d = pg_atm14c(yr, k), zone = factor(lab[[k]], lab))))
+p1 <- ggplot(subset(A, y >= 1945), aes(y, d, colour = zone)) + geom_hline(yintercept = 0, linetype = 2, colour = SOFT) + geom_line() +
+  scale_colour_manual(values = CAT, name = NULL) +
+  labs(x = "Year", y = expression(Delta^14 * "C (per mil)"), title = "The bomb nearly doubled the ¹⁴C", subtitle = "Air of three zones, 1945 to 2025")
+p2 <- ggplot(subset(A, y <= 1954), aes(y, d, colour = zone)) + geom_line() + scale_colour_manual(values = CAT, guide = "none") +
+  labs(x = "Year", y = expression(Delta^14 * "C (per mil)"), title = "Fossil carbon diluted it before", subtitle = "The same zones, 1850 to 1954")
+p1 | p2
+```
+
+Most tests were in the northern hemisphere and put the ¹⁴C there first; the south follows, later and lower. Within a decade the zones are alike. After the peak the excess leaves the air for the ocean and the biosphere, and fossil CO₂ dilutes what remains.
+
+# In numbers
+
+```{r table, echo = FALSE}
+y <- c(1900.5, 1950.5, 1955.5, 1960.5, 1964.5, 1970.5, 1980.5, 1990.5, 2000.5, 2010.5, 2020.5)
+tab(data.frame(floor(y), sapply(zones, function(k) pg_atm14c(y, k))), "Δ¹⁴C of the air at mid-year (‰).", digits = 0,
+    align = rep("r", 4), names = c("Year", "North", "Tropics", "South"))
+```
+
+The peak and the pace of the decline, from a regression of $\ln\Delta$ on time over 1970 to 2000, $\Delta \propto e^{-t/\tau}$:
+
+```{r decline, echo = FALSE}
+pk <- lapply(zones, function(k) { a <- A[A$zone == lab[[k]], ]; a[which.max(a$d), ] })
+fit <- lapply(zones, function(k) lm(log(d) ~ y, A[A$zone == lab[[k]] & A$y > 1970 & A$y < 2001, ]))
+ci <- t(vapply(fit, function(f) rev(-1 / confint(f)[2, ]), c(0, 0)))
+tab(data.frame(unname(lab), vapply(pk, function(a) floor(a$y), 0), vapply(pk, function(a) a$d, 0),
+               vapply(pk, function(a) 1 + a$d / 1000, 0), sprintf("%.1f", vapply(fit, function(f) -1 / coef(f)[2], 0)),
+               vapply(fit, function(f) sprintf("%.3f", summary(f)$r.squared), "")),
+    "Peak and decline by zone.", digits = c(0, 0, 0, 2, 0, 0), align = c("l", rep("r", 5)),
+    names = c("Zone", "Peak year", "Peak (‰)", "$F$ at the peak", "$\\tau$ (yr)", "$R^2$"))
+```
+
+The excess fell by 1/e in about `r round(mean(vapply(fit, function(f) -1 / coef(f)[2], 0)))` years, against 8267 for radioactive decay: it was moved, not lost. That fast pulse is what makes ¹⁴C a tracer of soil carbon that turns over in years to decades (Trumbore 2000).
+
+# Checked
+
+```{r check, echo = FALSE}
+mid <- pg_atm14c(1970, "NH")
+checks("Halfway between two mid-years, against their mean" = rel(mid, mean(pg_atm14c(c(1969.5, 1970.5), "NH"))),
+       "Tropics after 2020, against the mean of north and south" =
+         rel(pg_atm14c(2020.5:2025.5, "tropics"), (pg_atm14c(2020.5:2025.5, "NH") + pg_atm14c(2020.5:2025.5, "SH")) / 2),
+       "Before 1850, all zones (‰)" = paste(unique(pg_atm14c(c(1000, 1700, 1850), zones)), collapse = ", "),
+       "In 2100, against the value of 2025.5" = rel(pg_atm14c(2100, zones), pg_atm14c(2025.5, zones)),
+       "Step at 1850.5: north, tropics, south (‰)" = paste(pg_atm14c(1850.5, zones), collapse = ", "))
+```
+
+The last row is a small jump from 0, the pre-industrial standard, to the first value of the record.
+
+# Try it
+
+```{r example}
+pg_atm14c(c(1900, 1963.5, 2000, 2020))
+pg_atm14c(1963.5, c("NH", "tropics", "SH"))
+```
+
+# Limits
+
+The values from 2020 are a projection, and those after 2025 a constant. Hua et al. (2022) compiled the measured record for 1950 to 2019; the package does not use it.
+
+# Where next
+
+Give the year of sampling to `pg_forcing(year = , zone = )` and `pg_radiocarbon()` returns the soil with its bomb carbon; see `vignette("carbon-bioturbation")`.
+
+# References
+
+The two sources are read as distributed by the International Soil Radiocarbon Database (Lawrence et al. 2020).
+
+```{r refs, echo = FALSE}
+refs("graven2017", "sierra2018", "hua2022", "lawrence2020", "trumbore2000")
+```

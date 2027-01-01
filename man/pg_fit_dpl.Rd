@@ -112,7 +112,8 @@ the global factor.}
 \item{clay_sd}{Prior standard deviation of the log initial clay of a
 profile around the value given by the covariates (with \code{fit_clay}).}
 
-\item{seed}{Seed for the initial weights of a hidden layer.}
+\item{seed}{Seed for the initial weights of a hidden layer (the random
+state is restored afterwards).}
 
 \item{fixed}{Parameters known for each profile, neither learned nor
 shared: a named list of values on the physical scale, one value or one
@@ -210,4 +211,8 @@ m
 Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From
 calibration to parameter learning: harnessing the scaling effects of
 big data in geoscientific modeling. Nature Communications 12, 5988.
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit_dpl.html}
 }

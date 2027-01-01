@@ -105,6 +105,7 @@ test_that("gradients of the fine clay match finite differences", {
 })
 
 test_that("pg_fit_dpl() learns the two mobilities from the clay and its fine share", {
+  skip_on_cran() # long
   g <- pg_grid(1, 0.1)
   B <- 4
   ages <- c(5e3, 2e4, 5e4, 1e5)

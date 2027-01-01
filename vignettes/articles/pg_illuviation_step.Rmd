@@ -1,0 +1,154 @@
+---
+title: "pg_illuviation_step(): moves clay down, builds the Bt"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Takes clay from the upper layers, lets the soil below filter it and returns the new profile and the clay that left the column.
+
+```{r use, eval = FALSE}
+s <- pg_illuviation_step(Cl, op, grid)   # op from pg_illuviation_operator()
+s$Cl        # clay after the step, [profiles, layers], kg/m3
+s$leached   # clay that left the base, one value per profile, kg/m2
+```
+
+# The equations
+
+The operator holds the mobile share $m$ of each layer and the routing matrix $\mathbf{T}$. The step releases, routes and deposits:
+
+$$
+M_i = m_i\,C_i, \qquad F = \mathbf{T}\,M, \qquad D_i = F_{i-1}+M_i-F_i, \qquad F_0 = 0,
+$$
+
+$$
+C_i^{1} \;=\; C_i - M_i + D_i \;=\; C_i + F_{i-1} - F_i, \qquad \text{leached} = F_N\,\Delta z .
+$$
+
+A layer gains clay where the flux falls with depth and loses it where the flux grows. The fluxes cancel in pairs, so the budget closes for any $m$ and $\mathbf{T}$:
+
+$$
+\Delta z\sum_i C_i^{1} + F_N\,\Delta z = \Delta z\sum_i C_i .
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$C_i$ | clay of layer $i$ | kg m⁻³ | state",
+  "$m_i$ | share of the clay released in the step | 0 to 1 | `op$mobile`",
+  "$\\mathbf{T}$ | share of a release that passes each layer | 0 to 1 | `op$route`",
+  "$M_i$, $D_i$ | clay released and deposited in layer $i$ | kg m⁻³ | computed",
+  "$F_i$ | flux that leaves layer $i$ downwards | kg m⁻³ per step | computed")
+```
+
+# What it looks like
+
+A uniform parent material with 280 kg m⁻³ of clay, 20 % of the fine earth, stepped 1000 times by 20 years with the default parameters. Nothing else acts: no weathering and no mixing.
+
+```{r figure, echo = FALSE, fig.cap = "Illuviation alone, from a uniform parent material."}
+g <- pg_grid(1.5, 0.05)
+z <- g$mid * 100
+rho <- 1400
+run <- function(dt, years, p = pg_params(), every = years) {
+  op <- pg_illuviation_operator(p, pg_forcing(), g, dt = dt)
+  C <- pg_initial_state(g, clay = 280)$Cl
+  out <- 0
+  keep <- list(list(t = 0, C = num(C)[1, ], out = 0))
+  for (i in seq_len(years / dt)) {
+    s <- pg_illuviation_step(C, op, g)
+    C <- s$Cl
+    out <- out + num(s$leached)
+    if ((i * dt) %% every == 0) keep[[length(keep) + 1]] <- list(t = i * dt, C = num(C)[1, ], out = out)
+  }
+  keep
+}
+h <- run(20, 2e4, every = 500)
+time <- vapply(h, function(k) k$t, 0)
+at <- c(0, 2000, 5000, 20000)
+A <- do.call(rbind, lapply(h[time %in% at], function(k) data.frame(t = k$t / 1000, z = z, v = 100 * k$C / rho)))
+p1 <- ggplot(A, aes(v, z, colour = factor(t))) + geom_path() + depth_axis(limits = c(150, 0)) + scale_colour_manual(values = earth(4), name = "Age (kyr)") +
+  scale_x_continuous(limits = c(0, NA)) + labs(x = "Clay (%)", title = "A Bt horizon grows below an E", subtitle = "Clay as a share of the fine earth")
+gain <- vapply(h, function(k) sum(pmax(k$C - 280, 0)) * g$dz, 0)
+left <- vapply(h, function(k) sum(pmax(280 - k$C, 0)) * g$dz, 0)
+out <- vapply(h, function(k) as.numeric(k$out), 0)
+B <- data.frame(t = rep(time / 1000, 2), v = c(out, gain), w = factor(rep(c("Leached below 1.5 m", "Gained by the Bt"), each = length(h)), c("Leached below 1.5 m", "Gained by the Bt")))
+p2 <- ggplot(B, aes(t, v, fill = w)) + geom_area() + geom_line(data = data.frame(t = time / 1000, v = left), aes(t, v), inherit.aes = FALSE, linetype = 2, colour = INK) +
+  scale_fill_manual(values = c(CAT[2], CAT[1]), name = NULL) +
+  labs(x = "Time (kyr)", y = expression("Clay (kg" ~ m^-2 * ")"), title = "Every loss above is found below", subtitle = "Dashed: clay lost by the upper horizons")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+ages <- c(0, 1000, 2000, 5000, 10000, 20000)
+R <- t(vapply(h[match(ages, time)], function(k) {
+  pc <- 100 * k$C / rho
+  top <- mean(pc[z < 20])
+  need <- if (top < 15) top + 3 else if (top <= 40) 1.2 * top else top + 8
+  c(top, max(pc), z[which.max(round(pc, 9))], max(pc) / top, need, k$out)
+}, numeric(6)))
+R[1, 3] <- NA
+tab(data.frame(ifelse(ages == 0, "0", gsub(" ", "&nbsp;", kyr(ages))), sprintf("%.1f", R[, 1]), sprintf("%.1f", R[, 2]), ifelse(is.na(R[, 3]), "none", sprintf("%.0f", R[, 3])),
+               sprintf("%.2f", R[, 4]), sprintf("%.1f", R[, 5]), ifelse(R[, 2] >= R[, 5], "yes", "no"), sprintf("%.1f", R[, 6])),
+    "The textural contrast through time.", align = c("l", rep("r", 7)),
+    names = c("Age", "Clay 0-20 cm (%)", "Largest clay (%)", "At (cm)", "Ratio", "Needed for an argillic (%)", "Reached", "Leached (kg m⁻²)"))
+```
+
+The clay needed is the increase that Soil Taxonomy asks of an argillic horizon over the eluvial one, here the top 20 cm: 3 points of clay more when that has less than 15 %, 1.2 times as much when it has 15 to 40 % (Soil Survey Staff 2014). It is one of the criteria, not all of them.
+
+# Checked
+
+```{r check, echo = FALSE}
+end <- h[[length(h)]]
+op <- pg_illuviation_operator(pg_params(), pg_forcing(), g, dt = 20)
+C0 <- pg_initial_state(g, clay = 280)$Cl
+s1 <- pg_illuviation_step(C0, op, g)
+M <- num(op$mobile)[1, ] * 280
+Fl <- numeric(g$n)
+for (i in seq_len(g$n)) Fl[i] <- exp(-num(pg_params()$phi) * g$dz) * ((if (i > 1) Fl[i - 1] else 0) + M[i])
+dry <- pg_illuviation_operator(pg_params(), pg_forcing(perc = 0), g, dt = 20)
+last <- function(dt) { k <- run(dt, 2e4); k[[length(k)]]$C }
+e <- vapply(c(400, 200), function(dt) max(abs(last(dt) / end$C - 1)), 0)
+checks("Clay kept plus clay leached after 1000 steps" = rel(sum(end$C) * g$dz + as.numeric(end$out), 280 * g$depth),
+       "Loss above = gain below + leached" = rel(left[-1], gain[-1] + out[-1]),
+       "One step against $C_i + F_{i-1} - F_i$" = rel(num(s1$Cl)[1, ], 280 + c(0, Fl[-g$n]) - Fl),
+       "Change without percolation (kg m⁻³)" = formatC(max(abs(num(pg_illuviation_step(C0, dry, g)$Cl) - 280)), format = "g"),
+       "Steps of 400 and 200 years against 20, largest difference" = sprintf("%.2f %%, %.2f %%", 100 * e[1], 100 * e[2]))
+```
+
+The release is exact within a step, but clay that settles during a step cannot move again before the next one. That is why the length of the step matters a little, and why the difference halves with it.
+
+# Try it
+
+```{r example}
+g <- pg_grid(1, 0.1)
+op <- pg_illuviation_operator(pg_params(), pg_forcing(perc = 0.5), g, dt = 20)
+clay <- pg_initial_state(g, clay = 280)$Cl
+leached <- 0
+for (i in 1:250) {               # 5000 years
+  s <- pg_illuviation_step(clay, op, g)
+  clay <- s$Cl
+  leached <- leached + as.numeric(s$leached)
+}
+round(as.numeric(clay))
+c(kept = as.numeric(clay$sum()) * g$dz, leached = leached, start = 280 * g$depth)
+```
+
+# Limits
+
+The filter does not depend on the clay already deposited, so a Bt does not become a better filter as it grows. In a whole soil, bioturbation works against this process and can erase the contrast.
+
+# Where next
+
+`pg_illuviation_operator()` explains $m$ and $\mathbf{T}$, `pg_weathering_step()` supplies new clay and `pg_diffusion_operator()` mixes it back; see `vignette("weathering-clay")`.
+
+# References
+
+Opolot et al. (2015) review a model of soil genesis with clay migration among its processes, and its problems.
+
+```{r refs, echo = FALSE}
+refs("opolot2015", "taxonomy2014")
+```

@@ -1,14 +1,13 @@
+^\.[^/]+$
 ^LICENSE\.md$
 ^docs$
 ^dev$
 ^design$
-^\.github$
 ^data-raw$
-^\.git$
 ^_pkgdown\.yml$
 ^pkgdown$
 ^vignettes/articles$
-^\.claude$
 ^CITATION\.cff$
-^\.zenodo\.json$
 ^release$
+^cran-comments\.md$
+^CRAN-SUBMISSION$

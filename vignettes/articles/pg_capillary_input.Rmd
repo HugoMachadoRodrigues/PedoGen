@@ -1,0 +1,127 @@
+---
+title: "pg_capillary_input(): salts from shallow groundwater"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The salts that capillary rise from a water table leaves in each layer during one time step.
+
+```{r use, eval = FALSE}
+x <- pg_capillary_input(p, forcing, grid, dt)
+x$total    # [profiles, layers]: all cations, in molc/m3 per step
+x$sodium   # the part of them that is sodium
+```
+
+# The equations
+
+The rise falls exponentially with the depth $w$ of the water table. The water leaves the soil where roots take it up, above the water table, and its salts stay there:
+
+$$
+q(w) = q_\mathrm{cap}\,e^{-w/z_\mathrm{cap}},
+\qquad
+S_i = c_\mathrm{gw}\,\Delta t\;\frac{1}{M}\sum_{m=1}^{M} q(w_m)\,\frac{a_{im}\,e^{-z_i/z_r}}{\Delta z\,\sum_j a_{jm}\,e^{-z_j/z_r}} .
+$$
+
+Here $a_{im}$ is the share of layer $i$ above the water table in period $m$ of the year, and the sodium is $f_\mathrm{gw}\,S_i$. Summed over the profile, the weights vanish:
+
+$$
+\sum_i S_i\,\Delta z = c_\mathrm{gw}\,\Delta t\;\overline{q(w)} .
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "$w_m$ | depth of the water table | m | `wt` or `wt_months` of `forcing`",
+  paste("$q_\\mathrm{cap}$ | rise from a water table at the surface | m yr⁻¹ |", v("q_cap")),
+  paste("$z_\\mathrm{cap}$ | depth over which the rise falls to 1/e | m |", v("z_cap")),
+  paste("$c_\\mathrm{gw}$ | cations in the groundwater | mol<sub>c</sub> m⁻³ |", v("c_gw")),
+  paste("$f_\\mathrm{gw}$ | share of sodium in them | none |", v("f_gw")),
+  paste("$z_r$ | depth of the root uptake | m |", v("zr")))
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "A shallow water table is what matters: the rise fades within two metres."}
+rise <- function(wt, z_cap) {
+  B <- length(wt)
+  x <- pg_capillary_input(pg_params(z_cap = z_cap, B = B), pg_forcing(wt = wt, B = B), pg_grid(2, 0.1), dt = 1)
+  1000 * rowSums(num(x$total)) * 0.1 / num(d$c_gw)      # mm of water a year
+}
+wt <- seq(0, 3, 0.05)
+zc <- c(0.25, 0.5, 1)
+A <- data.frame(wt = rep(wt, 3) * 100, zc = rep(zc, each = length(wt)) * 100, q = as.vector(sapply(zc, function(z) rise(wt, z))))
+p1 <- ggplot(A, aes(wt, q, colour = factor(zc))) + geom_line() + scale_colour_manual(values = earth(3), name = "Fall to 1/e over (cm)") +
+  labs(x = "Depth of the water table (cm)", y = "Capillary rise (mm/yr)", title = "The rise fades with depth", subtitle = "Water brought up in a year")
+g <- pg_grid(2, 0.05)
+ws <- c(0.5, 1, 1.5)
+x <- num(pg_capillary_input(pg_params(B = 3), pg_forcing(wt = ws, B = 3), g, dt = 100)$total)
+B <- data.frame(wt = rep(ws, g$n) * 100, z = rep(g$mid * 100, each = 3), s = as.vector(x))
+B <- B[B$z < B$wt, ]
+p2 <- ggplot(B, aes(s, z, colour = factor(wt))) + geom_path() + geom_hline(data = data.frame(wt = ws * 100), aes(yintercept = wt, colour = factor(wt)), linetype = 3, show.legend = FALSE) +
+  depth_axis() + coord_cartesian(xlim = c(0, NA)) + scale_colour_manual(values = rev(earth(3)), name = "Water table (cm)") +
+  labs(x = expression("Salts left in 100 years (" * mol[c] ~ m^-3 * ")"), title = "The salts stay where roots drink", subtitle = "Dotted: the water table")
+p1 | p2
+```
+
+Gardner (1958) solved the steady flow upwards from a water table and showed how fast evaporation falls as the water table deepens. The exponential used here is a simple form of that fall, the same for every texture.
+
+# In numbers
+
+The mean of an exponential is larger than the exponential of the mean (Jensen's inequality), so a few wet months count more than the mean depth:
+
+```{r table, echo = FALSE}
+months <- list("0.3 m for 4 months, then 3 m" = c(rep(0.3, 4), rep(3, 8)), "0.5 m for 6 months, then 2 m" = rep(c(0.5, 2), each = 6), "1 m all year" = rep(1, 12))
+yearly <- function(w) {
+  g <- pg_grid(2, 0.1)
+  s <- sum(num(pg_capillary_input(d, pg_forcing(wt_months = w), g, dt = 1)$total)) * 0.1
+  m <- sum(num(pg_capillary_input(d, pg_forcing(wt = mean(w)), g, dt = 1)$total)) * 0.1
+  c(mean(w), 1000 * s / num(d$c_gw), 1000 * m / num(d$c_gw), s)
+}
+M <- t(sapply(months, yearly))
+tab(data.frame(names(months), sprintf("%.1f", M[, 1]), round(M[, 2]), round(M[, 3]), sprintf("%.1f", M[, 4])), "Rise in a year, by season and by mean.", align = c("l", rep("r", 4)),
+    names = c("Water table", "Mean depth (m)", "Rise, by month (mm)", "Rise, at the mean (mm)", "Salts, by month (mol<sub>c</sub> m⁻²)"))
+```
+
+The defaults are orders of magnitude. On soil profiles of California, Oregon and Washington the fitted rise was much smaller, and the simulated sodium did not tell sodic soils from their neighbours. Use this function to see how a profile responds, not to map salinity.
+
+# Try it
+
+```{r example}
+g <- pg_grid(2, 0.25)
+wet_winter <- pg_forcing(wt_months = rep(c(0.3, 3), c(4, 8)))
+x <- pg_capillary_input(pg_params(), wet_winter, g, dt = 100)
+round(rbind(total = as.numeric(x$total), sodium = as.numeric(x$sodium)), 1)
+```
+
+# Checked
+
+The gradient of the logarithm of the sum is known too: $\partial \ln S/\partial \ln z_\mathrm{cap} = w/z_\mathrm{cap}$.
+
+```{r check, echo = FALSE}
+S <- sapply(c(0.05, 0.5, 1, 1.5), function(w) sum(num(pg_capillary_input(d, pg_forcing(wt = w), g, dt = 10)$total)) * 0.25)
+E <- num(d$q_cap) * exp(-c(0.05, 0.5, 1, 1.5) / num(d$z_cap)) * num(d$c_gw) * 10
+season <- mean(num(d$q_cap) * exp(-rep(c(0.3, 3), c(4, 8)) / num(d$z_cap))) * num(d$c_gw) * 100
+raw <- pg_unconstrain(pg_params())
+invisible(raw$z_cap$requires_grad_(TRUE))
+pg_capillary_input(pg_constrain(raw), pg_forcing(wt = 1), g, 10)$total$sum()$log()$backward()
+low <- num(pg_capillary_input(d, pg_forcing(wt = 0.5), g, dt = 10)$total)[1, g$top >= 0.5]
+checks("Salts of the profile against the equation" = rel(S, E),
+       "The same for a seasonal water table" = rel(sum(num(x$total)) * 0.25, season),
+       "Salts left below the water table" = formatC(max(low), format = "g"),
+       "Gradient for z_cap, autograd against w / z_cap" = rel(num(raw$z_cap$grad), 1 / num(d$z_cap)))
+```
+
+# Where next
+
+`pg_drainage_water_table()` gives a depth when the water table was not measured. `vignette("bases-ph")` runs the process inside a whole soil.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("gardner1958")
+```

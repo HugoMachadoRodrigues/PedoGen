@@ -1,0 +1,117 @@
+---
+title: "pg_apply_transport(): applies a mixing matrix to profiles"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Multiplies each profile of a batch by its own transport matrix, the one step that bioturbation and tillage share.
+
+```{r use, eval = FALSE}
+# op: [profiles, layers, layers]; x and y: [profiles, layers]
+y <- pg_apply_transport(op, x)
+```
+
+# The equation
+
+For profile $b$ and layer $i$, with $B$ profiles and $N$ layers:
+
+$$
+y_{bi} \;=\; \sum_{j=1}^{N} T_{bij}\,x_{bj}, \qquad x, y \in \mathbb{R}^{B\times N},\quad T \in \mathbb{R}^{B\times N\times N} .
+$$
+
+$T_{bij}$ is the share of layer $j$ that ends up in layer $i$. What the step does follows from the matrix:
+
+```{r properties, echo = FALSE}
+tab(data.frame(c("$\\sum_i T_{ij} = 1$", "$\\sum_j T_{ij} = 1$", "$T_{ij} \\ge 0$", "$T$ constant in time"),
+               c("mass is conserved, $\\sum_i y_i = \\sum_i x_i$", "a uniform profile stays uniform", "no negative stock appears",
+                 "$n$ steps are the power $T^{\\,n}$")),
+    "What the matrix says about the step.", names = c("Property of $T$", "Consequence"))
+```
+
+The matrices of `pg_diffusion_operator()` and `pg_tillage_operator()` have all four. The product is linear, so its gradient is the transposed matrix, $\partial\,(v^{\top}y)/\partial x = T^{\top}v$.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "One profile under two matrices, and four matrices in one call."}
+g <- pg_grid(0.6, 0.02)
+z <- g$mid * 100
+p <- pg_params(z_till = 0.25)
+x <- pg_carbon_input_profile(p$lambda, g) * 6 # a carbon profile, kg C m-3
+mix <- pg_diffusion_operator(p$D0, p$zb, g, dt = 200)
+till <- pg_tillage_operator(p$z_till, g)
+how <- c("Start", "Bioturbation, 200 yr", "Plough, 25 cm")
+A <- data.frame(z = rep(z, 3), how = factor(rep(how, each = g$n), how),
+                v = c(num(x), num(pg_apply_transport(mix, x)), num(pg_apply_transport(till, x))))
+p1 <- ggplot(A, aes(v, z, colour = how, linetype = how)) + geom_path() + depth_axis(limits = c(60, 0)) +
+  scale_colour_manual(values = c(SOFT, CAT[1:2]), name = NULL) + scale_linetype_manual(values = c(2, 1, 1), name = NULL) +
+  guides(colour = guide_legend(nrow = 2), linetype = guide_legend(nrow = 2)) +
+  labs(x = expression("Organic carbon (kg C" ~ m^-3 * ")"), title = "The matrix decides the shape", subtitle = "Same carbon, same function, two matrices")
+D0 <- c(1e-6, 1e-5, 1e-4, 1e-3)
+p4 <- pg_params(D0 = D0, zb = 0.3, B = 4)
+band <- pg_initial_state(g, clay = 0, B = 4)$Cl
+band[, 11:15] <- 100 # 20 to 30 cm
+Y <- num(pg_apply_transport(pg_diffusion_operator(p4$D0, p4$zb, g, dt = 100), band))
+B <- data.frame(D = rep(factor(D0 * 1e4), g$n), z = rep(z, each = 4), v = as.vector(Y))
+p2 <- ggplot(B, aes(v, z, colour = D)) + geom_path() + depth_axis(limits = c(60, 0)) + scale_colour_manual(values = earth(4), name = "D0 (cm²/yr)") +
+  labs(x = "Tracer left (%)", title = "Four soils mixed in one call", subtitle = "A band at 20 to 30 cm, one step of 100 yr")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+prof <- function(v) c(sum(v) * g$dz, sum(v * z) / sum(v), max(v), v[which.min(abs(z - 25))])
+V <- list(num(x), num(pg_apply_transport(mix, x)), num(pg_apply_transport(till, x)), num(pg_apply_transport(till, pg_apply_transport(mix, x))))
+tab(data.frame(c(how, "Bioturbation, then plough"), t(vapply(V, function(v) prof(v[1, ]), numeric(4)))) |> transform(X1 = sprintf("%.3f", X1)),
+    "One profile before and after each matrix.", digits = 1, align = c("l", rep("r", 4)),
+    names = c("Profile", "Stock (kg C m⁻²)", "Mean depth (cm)", "Largest value (kg C m⁻³)", "At 25 cm (kg C m⁻³)"))
+```
+
+Mixing moves the carbon down and never changes the stock.
+
+# Checked
+
+```{r check, echo = FALSE}
+Tm <- num(mix)[1, , ]
+by_hand <- as.vector(Tm %*% num(x)[1, ])
+y <- x
+for (i in 1:8) y <- pg_apply_transport(mix, y)
+P2 <- Tm %*% Tm; P4 <- P2 %*% P2; P8 <- P4 %*% P4
+xg <- x$detach()$clone()$requires_grad_(TRUE)
+w <- pg_carbon_input_profile(pg_params(lambda = 0.4)$lambda, g)
+(pg_apply_transport(till, xg) * w)$sum()$backward()
+one <- pg_params(D0 = D0[3], zb = 0.3)
+alone <- pg_apply_transport(pg_diffusion_operator(one$D0, one$zb, g, dt = 100), band[3:3, , drop = FALSE])
+checks("Against the matrix product in R" = rel(num(pg_apply_transport(mix, x))[1, ], by_hand),
+       "Eight steps against $T^{\\,8}x$" = rel(num(y)[1, ], as.vector(P8 %*% num(x)[1, ])),
+       "Gradient by backpropagation against $T^{\\top}v$" = rel(num(xg$grad)[1, ], as.vector(t(num(till)[1, , ]) %*% num(w)[1, ])),
+       "A profile alone against the same one in the batch" = formatC(max(abs(num(alone)[1, ] - Y[3, ])), format = "g", digits = 1),
+       "Mass of the four profiles" = rel(rowSums(Y), 500))
+```
+
+# Try it
+
+```{r example}
+g <- pg_grid(0.4, 0.05)
+p <- pg_params(z_till = 0.2)
+x <- pg_carbon_input_profile(p$lambda, g) * 6
+till <- pg_tillage_operator(p$z_till, g)
+rbind(before = round(as.numeric(x), 1),
+      ploughed = round(as.numeric(pg_apply_transport(till, x)), 1))
+```
+
+# Where next
+
+`pg_diffusion_operator()` and `pg_tillage_operator()` build the matrices. Carbon pools, which decay while they are mixed, go through `pg_carbon_operator()` instead. See `vignette("carbon-bioturbation")` and `vignette("land-use")`.
+
+# References
+
+The mixing of organic carbon as a diffusion is that of Elzein and Balesdent (1995).
+
+```{r refs, echo = FALSE}
+refs("elzein1995")
+```

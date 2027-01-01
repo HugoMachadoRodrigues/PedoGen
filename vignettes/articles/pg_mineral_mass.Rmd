@@ -1,0 +1,118 @@
+---
+title: "pg_mineral_mass(): what weathering has left"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Adds up the primary minerals and the clay of a soil, per square metre, to see how much mass has gone.
+
+```{r use, eval = FALSE}
+pg_mineral_mass(sim)           # kg per m2, one value per soil
+pg_mineral_mass(state, grid)   # the same, from a state
+```
+
+# The equations
+
+$$
+M_b = \Delta z \sum_{i=1}^{N} \left( P_{bi} + P^{\mathrm s}_{bi} + C_{bi} \right).
+$$
+
+Weathering turns a share $y$ of the lost minerals into clay and the rest leaves in solution. Clay can also leave through the base of the column. The mass balance is
+
+$$
+M(0) - M(t) \;=\; \underbrace{(1-y)\,\Delta z\sum_i \int_0^t k_i P_i\,dt'}_{\text{dissolved}} \;+\; \underbrace{\int_0^t F_N\,dt'}_{\text{clay leached}} .
+$$
+
+Without mixing and illuviation each layer decays on its own, and the loss has a closed form:
+
+$$
+M(0) - M(t) = (1-y)\,P_0\,\Delta z \sum_{i=1}^{N}\left(1 - e^{-k_i t}\right).
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  "$P$, $P^\\mathrm{s}$ | primary minerals, and the slow ones when they are on | kg m⁻³ | state",
+  "$C$ | clay | kg m⁻³ | state",
+  paste("$y$ | share of the weathered mass that becomes clay | none |", v("y")),
+  "$k_i$ | weathering rate of layer $i$, `pg_weathering_rate()` | yr⁻¹ | computed",
+  "$F_N$ | clay flux through the base of the column | kg m⁻² yr⁻¹ | computed",
+  paste("$P_0$ | primary minerals at the start | kg m⁻³ |", formals(pg_initial_state)$primary))
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Left: where 800 kg of minerals go. Right: loss rates in four climates."}
+g <- pg_grid(2, 0.05)
+age <- 10^seq(3, 6, 0.1)
+n <- length(age)
+M0 <- num(pg_mineral_mass(pg_initial_state(g), g))
+sim <- pg_simulate(pg_params(B = n), g, years = age, steps = 200, forcing = pg_forcing(B = n), processes = c("weathering", "illuviation", "bioturbation"))
+part <- list("primary minerals" = rowSums(num(sim$state$P)) * g$dz, clay = rowSums(num(sim$state$Cl)) * g$dz, "leached clay" = num(sim$leached), dissolved = num(sim$dissolved))
+A <- data.frame(age = age, m = unlist(part, use.names = FALSE), what = factor(rep(names(part), each = n), rev(names(part))))
+p1 <- ggplot(A, aes(age, m, fill = what)) + geom_area(colour = "white", linewidth = 0.4) +
+  scale_fill_manual(values = c("dissolved" = "#CFE0EA", "leached clay" = CAT[2], clay = CAT[1], "primary minerals" = "#E3C48B"), name = NULL, guide = guide_legend(nrow = 2, reverse = TRUE)) +
+  scale_x_log10(breaks = 10^(3:6), labels = c("1", "10", "100", "1000"), expand = c(0, 0)) + scale_y_continuous(expand = c(0, 0)) +
+  labs(x = "Age (kyr)", y = expression("Mass (kg" ~ m^-2 * ")"), title = "The minerals become clay and leave", subtitle = "Default soil of 2 m, 15 °C")
+temps <- c(5, 10, 15, 25)
+k <- num(pg_weathering_rate(pg_params(B = 4), pg_forcing(temp = temps, B = 4), g))
+y <- num(d$y)
+lossrate <- function(t) apply(k, 1, function(ki) (1 - y) * 300 * g$dz * sum(ki * exp(-ki * t)))
+R <- data.frame(age = rep(age, each = 4), r = 1000 * as.vector(vapply(age, lossrate, numeric(4))), T = factor(rep(temps, n)))
+p2 <- ggplot(R, aes(age, r, colour = T)) + geom_line() + scale_colour_manual(values = earth(4), name = "°C") +
+  scale_x_log10(breaks = 10^(3:6), labels = c("1", "10", "100", "1000")) +
+  labs(x = "Age (kyr)", y = expression("Mass dissolved (t" ~ km^-2 ~ yr^-1 * ")"), title = "Warm soils run out first", subtitle = "Dissolution from the closed form, no mixing")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+at <- c(1e3, 1e4, 1e5, 1e6)
+s4 <- pg_simulate(pg_params(B = 4), g, years = at, steps = 400, forcing = pg_forcing(B = 4), processes = c("weathering", "illuviation", "bioturbation"))
+M <- num(pg_mineral_mass(s4))
+tab(data.frame(sub(" ", "&nbsp;", vapply(at, kyr, "")), M, num(s4$dissolved), num(s4$leached), 100 * (1 - M / M0), 1000 * (M0 - M) / at),
+    "The mass budget of the default soil.", digits = c(0, 0, 1, 1, 1, 2), align = c("l", rep("r", 5)),
+    names = c("Age", "Mass left (kg m⁻²)", "Dissolved (kg m⁻²)", "Clay leached (kg m⁻²)", "Lost (%)", "Mean loss (t km⁻² yr⁻¹)"))
+```
+
+1 kg m⁻² per 1000 years is 1 t km⁻² yr⁻¹, the unit of river budgets. The layers keep their thickness in the model, so the lost mass shows as a lower density, not as a lower surface.
+
+# Checked
+
+```{r check, echo = FALSE}
+w <- pg_simulate(pg_params(B = 4), g, years = 1e5, steps = 40, forcing = pg_forcing(temp = temps, B = 4), processes = "weathering")
+closed <- (1 - y) * 300 * g$dz * rowSums(1 - exp(-k * 1e5))
+fe <- pg_simulate(pg_params(), g, years = 1e5, steps = 400, processes = c("weathering", "iron_oxides", "bioturbation"))
+gap <- M0 - num(pg_mineral_mass(fe)) - num(fe$dissolved)
+checks("$M(0) = M(t)$ + dissolved + leached, at 31 ages" = rel(num(pg_mineral_mass(sim)) + num(sim$dissolved) + num(sim$leached), rep(M0, n)),
+       "Loss against the closed form, four climates" = rel(M0 - num(pg_mineral_mass(w)), closed),
+       "With iron oxides, no illuviation: mass missing from the balance (kg m⁻²)" = sprintf("%.3f", gap),
+       "Iron held in the oxides (kg m⁻²)" = sprintf("%.3f", sum(num(fe$state$Fo)) * g$dz))
+```
+
+With the process `"iron_oxides"`, part of the dissolved mass stays in the soil as iron. `pg_mineral_mass()` does not count it: add `sum(Fo) * dz` to close the balance. With illuviation on, add also `sim$iron_leached`, the iron that leaves through the base with the clay.
+
+# An example
+
+```{r example}
+sim <- pg_simulate(pg_params(), g, years = 1e5, steps = 400)
+start <- pg_mineral_mass(sim$initial, g)
+c(start = as.numeric(start), now = as.numeric(pg_mineral_mass(sim)),
+  dissolved = as.numeric(sim$dissolved), leached = as.numeric(sim$leached))
+```
+
+# Where next
+
+`pg_weathering_step()` is the step that removes the mass; `pg_stock()` does the same sum for carbon; see `vignette("weathering-clay")`.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("brimhall1987", "white1995")
+```

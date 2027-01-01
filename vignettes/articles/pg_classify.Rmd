@@ -1,0 +1,131 @@
+---
+title: "pg_classify(): name simulated soils in three systems"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** It runs the keys of WRB 2022, SiBCS and USDA Soil Taxonomy, as written in the package soilKey, on every simulated profile.
+
+```{r use, eval = FALSE}
+pg_classify(sim, systems = c("wrb2022", "sibcs", "usda"), diagnostics = "argic",
+            static = list(silt_pct = 30), site = list())
+# one row per profile: id, age, and for each system the name, the class, the grade
+```
+
+# The equations
+
+The function describes each profile by horizons, builds the pedon and hands it to the key. A key is an ordered list of groups $g_1, g_2, \dots$, each with a test $T$ that can be true, false or undecided. The class is the first whose test is true:
+
+$$
+\mathrm{class}(P) = g_{m}, \qquad m = \min\{\, i : T_i(P) = \mathrm{true} \,\},
+\qquad P = \mathrm{pedon}\big(\mathrm{horizons}(S),\ \texttt{static},\ \texttt{site}\big).
+$$
+
+An undecided test, for want of an attribute, does not stop the key. The test that matters most here is the argic horizon. In WRB, clay films can prove it, or a clay increase from the horizon above ($c_a$) to the one below ($c_b$), within 15 cm:
+
+$$
+c_b \;\ge\; \begin{cases} c_a + 6 & c_a < 15\ \% \\ 1.4\,c_a & 15 \le c_a < 50\ \% \\ c_a + 20 & c_a \ge 50\ \%. \end{cases}
+$$
+
+```{r symbols, echo = FALSE}
+v <- function(k) as.character(eval(formals(pg_classify)[[k]]))
+symbols_table(
+  paste("`systems` | keys to run | – |", paste(v("systems"), collapse = ", ")),
+  paste("`diagnostics` | diagnostic horizons to report as true or false | – |", paste(v("diagnostics"), collapse = ", ")),
+  "`static` | attributes the model does not simulate | as in soilKey | none",
+  "`site` | soil moisture and temperature regimes, for USDA | – | none",
+  paste("`k` | horizons per profile | – |", v("k")),
+  paste("$c$ | clay of a horizon | % | simulated"), caption = "Arguments and symbols.")
+```
+
+# What it looks like
+
+One soil on a grid of ages, with exchangeable bases. The model does not simulate clay films. The first run says nothing of them; the second assumes them where a horizon has 1.2 times the clay of the surface.
+
+```{r example}
+g <- pg_grid(2, 0.05)
+ages <- 10^seq(3, 5.5, length.out = 16)
+B <- length(ages)
+proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
+          "bioturbation")
+sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = B), g, years = ages,
+                   steps = 50, forcing = pg_forcing(B = B), processes = proc)
+site <- list(soil_moisture_regime = "udic", soil_temperature_regime = "mesic")
+films <- function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)
+plain <- pg_classify(sim, static = list(silt_pct = 30), site = site)
+filmy <- pg_classify(sim, static = list(silt_pct = 30, clay_films_amount = films),
+                     site = site)
+```
+
+```{r figure, echo = FALSE, fig.height = 4.4, fig.cap = "The same simulated soil, named in three systems along time."}
+top <- c(WRB = "wrb2022_rsg", USDA = "usda_order", SiBCS = "sibcs_order")
+stage <- c(Regosols = 1, Entisols = 1, Luvisols = 2, Alfisols = 2, Argissolos = 2, Alisols = 3, Ultisols = 3)
+r <- sqrt(ages[2] / ages[1])
+strip <- function(cl, title, subtitle, y = TRUE) {
+  A <- do.call(rbind, lapply(names(top), function(s) data.frame(age = cl$age, s = s, v = ifelse(is.na(cl[[top[s]]]), "no class", cl[[top[s]]]))))
+  A$y <- match(A$s, rev(names(top)))
+  A$g <- factor(ifelse(A$v == "no class", 0, stage[A$v]), 0:3)
+  stopifnot(!anyNA(A$g))
+  L <- aggregate(age ~ y + v + g, A, function(a) sqrt(min(a) * max(a)))
+  narrow <- aggregate(age ~ y + v + g, A, length)$age < 3
+  ggplot(A) + geom_rect(aes(xmin = age / r, xmax = age * r, ymin = y - 0.4, ymax = y + 0.4, fill = g)) +
+    geom_text(data = L[!narrow, ], aes(age, y, label = v, colour = g == 0), size = 3.3) +
+    geom_text(data = L[narrow, ], aes(age, y + 0.5, label = v), colour = CAT[1], size = 3.3) + scale_x_log10(labels = kyr, expand = c(0, 0)) +
+    scale_fill_manual(values = c("0" = "#EFEAE3", "1" = "#B79B6C", "2" = CAT[1], "3" = "#4A2612"), guide = "none", drop = FALSE) +
+    scale_colour_manual(values = c("TRUE" = SOFT, "FALSE" = "white"), guide = "none") +
+    scale_y_continuous(breaks = 1:3, labels = if (y) rev(names(top)) else NULL) + theme(panel.grid = element_blank()) +
+    labs(x = "Age", y = NULL, title = title, subtitle = subtitle)
+}
+strip(plain, "Clay increase alone", "No clay films given") | strip(filmy, "With assumed clay films", "The argic horizon comes much earlier", FALSE)
+```
+
+In WRB the assumption brings the Luvisol forward by tens of thousands of years. USDA asks for clay films as evidence, so without them this soil stays an Entisol.
+
+# In numbers
+
+```{r table, echo = FALSE}
+pick <- c(1, 9, 13, 16)
+tab(data.frame(sub(" ", "&nbsp;", kyr(signif(filmy$age[pick], 2))), filmy$wrb2022[pick], filmy$usda[pick], ifelse(is.na(filmy$sibcs_order[pick]), "no class", filmy$sibcs[pick]), filmy$wrb2022_grade[pick]),
+    "Full names, with assumed clay films.", names = c("Age", "WRB 2022", "USDA", "SiBCS", "Grade"))
+```
+
+SiBCS gives no class to the young soil: its key does not choose between the remaining orders with these attributes, and the column is `NA`. Grade E means that at least one value was assumed.
+
+# Checked
+
+```{r check, echo = FALSE}
+need <- function(h) {
+  th <- h$bottom - h$top
+  any(vapply(2:nrow(h), function(i) any(vapply(1:(i - 1), function(j) {
+    gap <- if (j < i - 1) sum(th[(j + 1):(i - 1)]) else 0
+    a <- h$clay_pct[j]
+    gap <= 15 && h$clay_pct[i] >= (if (a < 15) a + 6 else if (a < 50) 1.4 * a else a + 20)
+  }, NA)), NA))
+}
+H <- pg_horizonate(sim)
+rule <- unname(vapply(split(H, H$id), need, NA))
+direct <- vapply(pg_as_pedons(sim, static = list(silt_pct = 30), site = site), function(p) as.character(soilKey::classify_wrb2022(p, on_missing = "silent")$name), "")
+same <- function(a, b) sprintf("%d of %d", sum(a == b), length(a))
+bare <- pg_classify(sim, systems = "wrb2022", diagnostics = character())
+checks("Argic horizon against the rule above, no clay films" = same(plain$argic, rule),
+       "WRB names against a direct call to soilKey" = same(plain$wrb2022, direct),
+       "Grade with nothing assumed" = paste(unique(bare$wrb2022_grade), collapse = ", "))
+```
+
+# Limits
+
+The name is only as good as the attributes. The model has no structure, no redox colours unless asked, no coarse fragments. Groups that need them stay undecided and the key goes past them. Change `static` and `k` and see what holds.
+
+# Where next
+
+`pg_trajectory()` simulates and classifies one soil along time in one call. `pg_as_pedons()` shows what the key receives. `vignette("classification")` compares the classes with those of real chronosequences.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("wrb2022", "sibcs2018", "taxonomy2014", "soilkey2026")
+```

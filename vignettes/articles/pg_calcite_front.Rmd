@@ -1,0 +1,126 @@
+---
+title: "pg_calcite_front(): how deep the lime is washed out"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The depth of the first layer that still holds calcite, read from a simulated profile.
+
+```{r use, eval = FALSE}
+pg_calcite_front(sim, threshold = 0.5, time = nrow(sim$times), rho = 1400)
+# one depth per profile, in cm; NA where no layer reaches the threshold
+```
+
+# The equations
+
+The function turns the calcite of each layer, $C_{c,i}$ in mol~c~ m⁻³, into a percentage of the fine earth and takes the top of the first layer that reaches the threshold $\theta$:
+
+$$
+z_f = \min\left\{\, z^{\mathrm{top}}_i \;:\; \frac{100 \times 0.05\;C_{c,i}}{\rho} \ge \theta \,\right\}.
+$$
+
+The simplest theory for its movement is a mass balance. Water that is saturated with calcite removes $c_\mathrm{cal}\,q$ each year, and every metre of soil holds $C_{c,0}$:
+
+$$
+z_f(t) = \frac{c_\mathrm{cal}\,q}{C_{c,0}}\;t .
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+f <- formals(pg_calcite_front)
+symbols_table(
+  "$C_{c}$ | calcite; one mol<sub>c</sub> is 0.05 kg CaCO₃ | mol<sub>c</sub> m⁻³ | state `Cc`",
+  paste("$\\theta$ | content that marks the front, `threshold` | % CaCO₃ |", f$threshold),
+  paste("$\\rho$ | density of the fine earth, `rho` | kg m⁻³ |", f$rho),
+  paste("$c_\\mathrm{cal}$ | solubility of calcite | mol<sub>c</sub> m⁻³ |", num(d$c_cal)),
+  "$q$ | percolation | m yr⁻¹ | from `forcing`")
+```
+
+# What it looks like
+
+```{r sims, echo = FALSE}
+g <- pg_grid(4, 0.05)
+q <- as.numeric(pg_percolation(800, 10))
+base <- c("carbon", "weathering", "illuviation", "leaching", "carbonates", "bioturbation")
+lime <- c(10, 20, 40)                                   # % CaCO3 of the parent material
+run <- function(process, pct = lime, years = 1e4) {
+  B <- length(pct)
+  pg_simulate(pg_params(B = B), g, years = years, steps = 100, record_every = 10, processes = process,
+              forcing = pg_forcing(temp = 10, perc = q, prec = 0.8, B = B),
+              state = pg_initial_state(g, primary = 400, calcite = pct * 280, B = B))
+}
+s1 <- run(base)                                         # constant solubility
+s2 <- run(c(base, "decalcification"))                   # solubility from the soil CO2
+fronts <- function(s) t(sapply(seq_len(nrow(s$times)), function(k) pg_calcite_front(s, time = k)))
+f1 <- fronts(s1)
+f2 <- fronts(s2)
+time <- s1$times[, 1]
+```
+
+```{r figure, echo = FALSE, fig.cap = "The front moves at a nearly steady speed that the CO₂ of the soil sets."}
+rows <- match(c(2000, 4000, 6000, 8000, 10000), round(time))
+A <- do.call(rbind, lapply(rows, function(k) data.frame(age = time[k], z = g$mid * 100, pct = num(s2$history[[k]]$Cc)[2, ] * 5 / 1400)))
+F2 <- data.frame(age = time[rows], z = f2[rows, 2])
+p1 <- ggplot(A, aes(pct, z, colour = factor(age, labels = time[rows] / 1000))) + geom_path() +
+  geom_point(data = F2, aes(x = 0, y = z), size = 3) + depth_axis() +
+  scale_colour_manual(values = earth(5), name = "kyr") + labs(x = expression(CaCO[3] ~ "(%)"), title = "A sharp edge that sinks", subtitle = "Points: depth returned by the function")
+B <- data.frame(t = rep(time, 3) / 1000, z = c(f1[, 2], f2[, 2], 100 * num(d$c_cal) * q * time / (20 * 280)),
+                what = factor(rep(c("Constant", "Soil CO₂", "Mass balance"), each = length(time)), c("Constant", "Soil CO₂", "Mass balance")))
+p2 <- ggplot(B, aes(t, z, colour = what, linetype = what)) + geom_line() + depth_axis() +
+  scale_colour_manual(values = c(CAT[1:2], SOFT), name = NULL) + scale_linetype_manual(values = c(1, 1, 2), name = NULL) +
+  labs(x = "Age (kyr)", title = "Below 1 % CO₂ the front is slower", subtitle = "Solubility: constant or from the soil CO₂")
+p1 | p2
+```
+
+The parent material holds 20 % CaCO₃ and the climate is humid: 10 °C, 800 mm of rain and `r round(1000 * q)` mm of percolation. The depth goes in steps of one layer, 5 cm here, because the function returns the top of a layer.
+
+# In numbers
+
+```{r table, echo = FALSE}
+n <- nrow(f1)
+tab(data.frame(lime, 100 * num(d$c_cal) * q * 1e4 / (lime * 280), f1[n, ], f2[n, ]), "Front after 10 kyr (cm).", digits = 0,
+    names = c("CaCO₃ at the start (%)", "Mass balance", "Constant solubility", "Solubility from CO₂"))
+```
+
+Half the lime, twice the depth. Arkley (1963) already calculated the movement of carbonate in soils from the water that climate sends through them. In dry climates the model takes the front too deep: it does not let the topsoil lose water by evaporation (design document, section 4.10.3).
+
+# Try it
+
+```{r example}
+grid <- pg_grid(2, 0.1)
+sim <- pg_simulate(pg_params(), grid, years = 4000, steps = 40, record_every = 10,
+                   forcing = pg_forcing(temp = 10, perc = 0.3, prec = 0.8),
+                   state = pg_initial_state(grid, calcite = 2800),    # 10 % CaCO3
+                   processes = c("carbon", "leaching", "carbonates"))
+sapply(seq_len(nrow(sim$times)), function(k) pg_calcite_front(sim, time = k))
+pg_calcite_front(sim, threshold = 50)     # never reached
+```
+
+# Checked
+
+The front of the 20 % profile must sink at the speed of the mass balance, $c_\mathrm{cal}\,q/C_{c,0}$, and the function must agree with a direct reading of the profile.
+
+```{r check, echo = FALSE}
+speed <- coef(lm(f1[, 2] ~ time))[[2]] * 1000
+theory <- 100 * num(d$c_cal) * q / (20 * 280) * 1000
+direct <- apply(num(s2$history[[n]]$Cc) * 5 / 1400, 1, function(x) 100 * g$top[which(x >= 0.5)[1]])
+wide <- range(pg_calcite_front(s2, threshold = 0.1)[2], pg_calcite_front(s2, threshold = 5)[2])
+checks("Speed, constant solubility (cm per kyr)" = sprintf("%.1f, mass balance %.1f", speed, theory),
+       "Against a direct reading of three profiles" = rel(f2[n, ], direct),
+       "Front with a threshold of 0.1 % and of 5 % (cm)" = sprintf("%g and %g", wide[1], wide[2]),
+       "The front never moves up" = if (all(diff(f2) >= 0) && all(diff(f1) >= 0)) "true at every time" else "false")
+```
+
+# Where next
+
+`pg_calcite_solubility()` and `pg_soil_co2()` set the speed. `vignette("bases-ph")` shows calcite, sodium and pH together.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("arkley1963")
+```

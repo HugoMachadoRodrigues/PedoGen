@@ -24,25 +24,54 @@ has_torch <- backend_files() &&
   isTRUE(tryCatch({torch::torch_tensor(1); TRUE}, error = function(e) FALSE))
 # an inline value, or a note where torch is not available
 iv <- function(x) if (has_torch) x else "(not computed)"
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_torch,
-                      fig.width = 7, fig.height = 4.2, dpi = 96, fig.retina = 1,
-                      out.width = "100%", fig.align = "center")
+has_torch <- has_torch && requireNamespace("ggplot2", quietly = TRUE) &&
+  requireNamespace("patchwork", quietly = TRUE)
+if (has_torch) source("_style.R")
+knitr::opts_chunk$set(eval = has_torch, collapse = TRUE, comment = "#>")
 ```
 
-```{r library, message = FALSE}
+How organic carbon enters a soil, decays, and is mixed by its fauna.
+
+```{r library}
 library(PedoGen)
-f64 <- torch::torch_float64()
-num <- function(x) as.numeric(torch::as_array(x$detach()))
+```
+
+```{r helpers, include = FALSE}
+# the parameters of some processes, from the package
+param_table <- function(processes, caption = "Defaults and units.") {
+  d <- pg_param_table()
+  d <- d[d$process %in% processes, c("name", "description", "process", "default", "unit")]
+  d$name <- sprintf("`%s`", d$name)
+  d$process <- gsub("_", " ", d$process)
+  plain <- c(degC = "°C", Fe2O3 = "Fe₂O₃", CO2 = "CO₂", H2O = "H₂O", "m-3" = "m⁻³")
+  for (u in names(plain)) d$description <- gsub(u, plain[[u]], d$description, fixed = TRUE)
+  d$default <- vapply(d$default, function(x) format(x, scientific = x != 0 && x < 1e-3), "")
+  up <- c(degC = "°C", "-1" = "⁻¹", "-2" = "⁻²", "-3" = "⁻³", "m2" = "m²", " " = "&nbsp;", "molc" = "mol<sub>c</sub>")
+  d$unit <- ifelse(d$unit == "-", "–", d$unit)
+  for (u in names(up)) d$unit <- gsub(u, up[[u]], d$unit, fixed = TRUE)
+  tab(d, caption, align = c("l", "l", "l", "r", "l"), names = c("Name", "Meaning", "Process", "Default", "Unit"))
+}
+# one panel of depth profiles: M is a [profiles, layers] matrix, `who` names its rows
+depth_plot <- function(M, z, who, xlab, title, subtitle = NULL, colours = earth(length(who)), name = NULL) {
+  d <- data.frame(x = as.vector(M), z = rep(z, each = length(who)), who = factor(rep(who, length(z)), who))
+  ggplot(d, aes(x, z, colour = who)) + geom_path() + depth_axis() +
+    scale_colour_manual(values = colours, name = name) + labs(x = xlab, title = title, subtitle = subtitle)
+}
+# panels side by side under one legend
+one_legend <- function(...) {
+  wrap_plots(..., nrow = 1, guides = "collect") & theme(legend.position = "top", legend.justification = "left")
+}
 ```
 
 Functions covered: `pg_carbon_input_profile()`, `pg_carbon_step()`,
 `pg_carbon_operator()`, `pg_diffusion_operator()`, `pg_apply_transport()`,
-`pg_stock()`, `pg_doc_operator()`, `pg_radiocarbon()`, `pg_atm14c()`.
+`pg_stock()`, `pg_doc_operator()`, `pg_radiocarbon()`, `pg_atm14c()`. Each
+has [its own article](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_step.html).
 
 # Carbon input
 
-Roots and litter put carbon into the soil at a rate that falls
-exponentially with depth. Layer `i`, spanning $[z_{i-1}, z_i]$, receives
+Roots and litter put carbon into the soil at a rate that falls with depth, as
+roots do (Jackson et al. 1996); here exponentially. Layer $i$, spanning $[z_{i-1}, z_i]$, receives
 
 $$
 I_i = \frac{I_\mathrm{tot}}{\Delta z}\,
@@ -55,25 +84,28 @@ over the column, so that the column receives exactly $I_\mathrm{tot}$
 (kg C m⁻² yr⁻¹) whatever its depth and resolution.
 `pg_carbon_input_profile()` returns the shares $I_i / I_\mathrm{tot}$:
 
-```{r input, fig.height = 3.8, fig.cap = "Figure 1. Distribution of the carbon input with depth for three e-folding depths."}
+```{r input}
 g <- pg_grid(1, 0.02)
-lambdas <- c(0.1, 0.15, 0.35)
-w <- pg_carbon_input_profile(torch::torch_tensor(lambdas, dtype = f64), g)
-W <- torch::as_array(w)
-rowSums(W) * g$dz # each profile integrates to one
-op <- par(mar = c(4, 4, 1, 1))
-matplot(t(W), g$mid * 100, type = "l", lty = 1, lwd = 2, ylim = c(100, 0), las = 1,
-        col = c("#0072B2", "#D55E00", "#009E73"),
-        xlab = "Share of the input (m-1)", ylab = "Depth (cm)")
-legend("bottomright", paste("lambda =", lambdas, "m"), lwd = 2, bty = "n",
-       col = c("#0072B2", "#D55E00", "#009E73"))
-par(op)
+lambda <- torch::torch_tensor(c(0.1, 0.15, 0.35), dtype = torch::torch_float64())
+W <- torch::as_array(pg_carbon_input_profile(lambda, g))
+rowSums(W) * g$dz   # each profile integrates to one
+```
+
+```{r input-plot, echo = FALSE, fig.height = 4.2, fig.cap = "Figure 1. The deeper the roots, the deeper the carbon enters."}
+who <- paste(c(10, 15, 35), "cm")
+z <- g$mid * 100
+one_legend(
+  depth_plot(W, z, who, "Share of the input (m⁻¹)", "Most carbon enters near the surface",
+             "Carbon input by depth", name = "e-folding depth λ"),
+  depth_plot(100 * t(apply(W, 1, cumsum)) * g$dz, g$bottom * 100, who, "Input above this depth (%)",
+             "Half of it within 7 to 23 cm", "Cumulative input", name = "e-folding depth λ") +
+    geom_vline(xintercept = 50, colour = SOFT, linetype = "22", linewidth = 0.5))
 ```
 
 # Two pools, integrated exactly
 
 Organic carbon is a fast pool $C_f$ (litter, young organic matter) and a
-slow pool $C_s$ (humus). A share $h$ of the fast carbon that decays becomes
+slow pool $C_s$ (humus), as in the ICBM model (Andrén and Kätterer 1997). A share $h$ of the fast carbon that decays becomes
 slow carbon; the rest is respired:
 
 $$
@@ -96,8 +128,21 @@ C_s^{n+1} = C_s^n e^{-k_s \Delta t} + \frac{S}{k_s}\left(1 - e^{-k_s \Delta t}\r
 $$
 
 $S$ is the mean humification flux of the step, which keeps the carbon budget
-exact: input = change in stock + respiration. `pg_carbon_step()` applies one
-step to a batch:
+exact: input = change in stock + respiration.
+
+```{r symbols, echo = FALSE}
+v <- function(k) format(as.numeric(pg_params()[[k]]), scientific = k == "D0")
+symbols_table(
+  paste("$I_\\mathrm{tot}$ | carbon input to the column | kg C m⁻² yr⁻¹ |", v("I_tot")),
+  paste("$\\lambda$ | depth over which the input falls to 1/e | m |", v("lambda")),
+  paste("$k_f$ | decay rate of the fast pool | yr⁻¹ |", v("kf")),
+  paste("$k_s$ | decay rate of the slow pool | yr⁻¹ |", v("ks")),
+  paste("$h$ | share of the decayed fast carbon that becomes slow | – |", v("h")),
+  paste("$D_0$ | bioturbation diffusivity at the surface | m² yr⁻¹ |", v("D0")),
+  paste("$z_b$ | depth over which the mixing falls to 1/e | m |", v("zb")))
+```
+
+`pg_carbon_step()` applies one step to a batch:
 
 ```{r step}
 g <- pg_grid(1, 0.05)
@@ -105,10 +150,13 @@ p <- pg_params(kf = 0.5, ks = 0.004)
 input <- pg_carbon_input_profile(p$lambda, g)
 s <- pg_initial_state(g)
 out <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 100)
-# carbon budget of the step (kg C m-2): input = stock + respired
-c(input = num(p$I_tot) * 100,
-  stock = sum(num(out$Cf + out$Cs)) * g$dz,
-  respired = sum(num(out$respired)) * g$dz)
+```
+
+```{r step-table, echo = FALSE}
+b <- c(num(p$I_tot) * 100, sum(num(out$Cf + out$Cs)) * g$dz, sum(num(out$respired)) * g$dz)
+tab(data.frame(b[1], b[2], b[3], formatC(b[1] - b[2] - b[3], format = "e", digits = 0)),
+    "Carbon budget of the step (kg C m⁻²).", digits = 3, align = rep("r", 4),
+    names = c("Input", "In the soil", "Respired", "Not accounted for"))
 ```
 
 ## Steady state and approach to it
@@ -129,32 +177,47 @@ C_f(t) = \frac{I_\mathrm{tot}}{k_f}\left(1 - e^{-k_f t}\right), \qquad
 C_s(t) = h I_\mathrm{tot}\left[\frac{1 - e^{-k_s t}}{k_s} - \frac{e^{-k_f t} - e^{-k_s t}}{k_s - k_f}\right].
 $$
 
-The simulation reproduces it, even with steps of 50 years, a hundred times
-the turnover time of the fast pool:
+The simulation reproduces it, even with steps of 50 years, 25 times the
+turnover time of the fast pool:
 
-```{r approach, fig.height = 3.8, fig.cap = "Figure 2. Carbon stock of the column against time: simulation with 50-year steps (points) and the analytical solution (line)."}
+```{r approach}
 sim <- pg_simulate(pg_params(), g, years = 3000, dt = 50, record_every = 100)
 t <- sim$times[, 1]
-stock <- sapply(seq_along(t), function(k) num(pg_stock(sim$history[[k]], g)))
-pr <- pg_params()
-Itot <- num(pr$I_tot); kf <- num(pr$kf); ks <- num(pr$ks); h <- num(pr$h)
-tt <- seq(0, 3000, by = 10)
-analytic <- Itot / kf * (1 - exp(-kf * tt)) +
-  h * Itot * ((1 - exp(-ks * tt)) / ks - (exp(-kf * tt) - exp(-ks * tt)) / (ks - kf))
-op <- par(mar = c(4, 4, 1, 1))
-plot(tt, analytic, type = "l", lwd = 2, col = "grey40", las = 1,
-     xlab = "Time (yr)", ylab = "Carbon stock (kg C m-2)")
-points(t, stock, pch = 19, col = "#D55E00")
-abline(h = Itot * (1 / kf + h / ks), lty = 2)
-text(3000, Itot * (1 / kf + h / ks), "steady state", adj = c(1, 1.5), cex = 0.85)
-legend("bottomright", c("simulation, 50-yr steps", "analytical"), pch = c(19, NA),
-       lty = c(NA, 1), lwd = c(NA, 2), col = c("#D55E00", "grey40"), bty = "n", inset = c(0, 0.08))
-par(op)
+stock <- sapply(seq_along(t), function(k) as.numeric(pg_stock(sim$history[[k]], g)))
 ```
 
-The defaults (`kf` 0.5 yr⁻¹, `ks` 0.004 yr⁻¹, `h` 0.15, `I_tot` 0.3
-kg C m⁻² yr⁻¹) give a stock of `r iv(round(Itot * (1 / kf + h / ks), 2))` kg C
-m⁻², 95 % of it in the slow pool.
+```{r approach-plot, echo = FALSE, fig.height = 4.2, fig.cap = "Figure 2. The fast pool fills in years, the slow pool in centuries."}
+pr <- pg_params()
+Itot <- num(pr$I_tot); kf <- num(pr$kf); ks <- num(pr$ks); h <- num(pr$h)
+fast <- function(t) Itot / kf * (1 - exp(-kf * t))
+slow <- function(t) h * Itot * ((1 - exp(-ks * t)) / ks - (exp(-kf * t) - exp(-ks * t)) / (ks - kf))
+steady <- Itot * (1 / kf + h / ks)
+tt <- seq(0, 3000, by = 10)
+a1 <- ggplot(data.frame(t = tt, y = fast(tt) + slow(tt)), aes(t, y)) +
+  geom_hline(yintercept = steady, colour = SOFT, linetype = "22", linewidth = 0.5) +
+  geom_line(colour = CAT[2]) + geom_point(data = data.frame(t = t, y = stock), colour = CAT[1], size = 2.2) +
+  annotate("text", x = 3000, y = steady, label = "steady state", hjust = 1, vjust = 1.8, colour = SOFT) +
+  annotate("text", x = 700, y = 7.6, label = "line: exact solution", hjust = 0, colour = CAT[2]) +
+  annotate("text", x = 700, y = 6.6, label = "points: 50-year steps", hjust = 0, colour = CAT[1]) +
+  labs(x = "Time (yr)", y = "Carbon stock (kg C m⁻²)", title = "Steps of 50 years are enough",
+       subtitle = "Stock of the column, from no carbon")
+lt <- 10^seq(0, 3.5, length.out = 120)
+A <- data.frame(t = lt, y = 100 * c(fast(lt) / (Itot / kf), slow(lt) / (h * Itot / ks)),
+                pool = rep(c("fast", "slow"), each = length(lt)))
+a2 <- ggplot(A, aes(t, y, colour = pool)) + geom_line() + scale_x_log10() +
+  scale_colour_manual(values = CAT[c(5, 1)], guide = "none") +
+  annotate("text", x = 5, y = 78, label = "fast pool", hjust = 0, colour = CAT[5]) +
+  annotate("text", x = 330, y = 60, label = "slow pool", hjust = 0, colour = CAT[1]) +
+  labs(x = "Time (yr)", y = "Share of its steady state (%)", title = "Two clocks, years and centuries",
+       subtitle = "Each pool against its steady state")
+a1 | a2
+```
+
+The largest difference between the points and the solution is
+`r iv(rel(stock, fast(t) + slow(t)))` in relative terms. The defaults
+(`kf` 0.5 yr⁻¹, `ks` 0.004 yr⁻¹, `h` 0.15, `I_tot` 0.3 kg C m⁻² yr⁻¹) give a
+stock of `r iv(round(steady, 2))` kg C m⁻²,
+`r iv(round(100 * h * Itot / ks / steady))` % of it in the slow pool.
 
 ## Carbon occluded in aggregates
 
@@ -162,13 +225,19 @@ Part of the slow pool is particulate carbon occluded in aggregates. The
 model follows it as $C_p$, which receives the share $f_\mathrm{ag}$ (0.35)
 of the humified transfer and decays at $k_s$ like the rest of the slow
 pool, so it changes nothing unless the soil is ploughed:
-$C_p = f_\mathrm{ag} C_s$. The plough breaks the aggregates and releases it
-to the fast pool (`pg_aggregate_release()`); see `vignette("land-use")`.
+
+$$
+\frac{dC_p}{dt} = f_\mathrm{ag}\,h\,k_f C_f - k_s C_p \quad\Rightarrow\quad C_p = f_\mathrm{ag}\,C_s .
+$$
+
+The plough breaks the aggregates and releases it to the fast pool
+(`pg_aggregate_release()`); see `vignette("land-use")`.
 
 # Bioturbation
 
 Earthworms, ants, termites and roots mix the soil. The model treats mixing
-as diffusion of every state variable, strongest near the surface:
+as diffusion (Elzein and Balesdent 1995) of every state variable, strongest near
+the surface:
 
 $$
 \frac{\partial C}{\partial t} = \frac{\partial}{\partial z}\left(D(z)\,\frac{\partial C}{\partial z}\right),
@@ -177,62 +246,93 @@ $$
 
 with no flux through the surface or the base of the column. On the grid,
 the flux between layers $i$ and $i+1$ is
-$D_{i+1/2}(C_{i+1} - C_i)/\Delta z$; with $k_{i+1/2} = D_{i+1/2}\Delta t/\Delta z^2$,
+$D_{i+1/2}(C_{i+1} - C_i)/\Delta z$; with $\kappa_{i+1/2} = D_{i+1/2}\Delta t/\Delta z^2$,
 one backward-Euler step solves
 
 $$
--k_{i-1/2}\, C_{i-1}^{n+1} + \left(1 + k_{i-1/2} + k_{i+1/2}\right) C_i^{n+1} - k_{i+1/2}\, C_{i+1}^{n+1} = C_i^n .
+-\kappa_{i-1/2}\, C_{i-1}^{n+1} + \left(1 + \kappa_{i-1/2} + \kappa_{i+1/2}\right) C_i^{n+1} - \kappa_{i+1/2}\, C_{i+1}^{n+1} = C_i^n .
 $$
 
 The matrix $A$ of this system does not change in time, so
 `pg_diffusion_operator()` inverts it once per simulation and
 `pg_apply_transport()` applies $A^{-1}$ to the whole batch with a matrix
-product. The columns of $A$ sum to one, so mass is conserved exactly; the
-step is stable for any $\Delta t$ (an explicit step would need
-$\Delta t \le \Delta z^2/2D$, a fraction of a year at 2 cm resolution).
+product. The columns of $A$ sum to one, so mass is conserved exactly. The
+step is stable for any $\Delta t$; an explicit step would need
+$\Delta t \le \Delta z^2/2D$, 2 years at 2 cm resolution with the default
+$D_0$.
 
 A tracer put into one layer spreads, and its total stays the same:
 
-```{r tracer, fig.cap = "Figure 3. A tracer placed at 40-45 cm, mixed for 10 to 1000 years with D0 = 1e-3 m2/yr and zb = 0.3 m. Mixing is faster above the tracer than below, so it spreads further upward; the total stays the same."}
+```{r tracer}
+f64 <- torch::torch_float64()
 g <- pg_grid(1, 0.01)
-op_d <- pg_diffusion_operator(torch::torch_tensor(1e-3, dtype = f64),
-                              torch::torch_tensor(0.3, dtype = f64), g, dt = 10)
+mix <- pg_diffusion_operator(torch::torch_tensor(1e-3, dtype = f64),
+                             torch::torch_tensor(0.3, dtype = f64), g, dt = 10)
 x <- torch::torch_zeros(1, g$n, dtype = f64)
-x[1, 41:45] <- 1
-steps <- c(1, 10, 30, 100)
-cols <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7")
-op <- par(mar = c(4, 4, 1, 1))
-plot(num(x), g$mid * 100, type = "s", ylim = c(100, 0), las = 1, col = "grey60",
-     xlab = "Tracer (relative concentration)", ylab = "Depth (cm)")
-y <- x
-k0 <- 0
-mass <- numeric()
-for (k in seq_along(steps)) {
-  for (i in seq_len(steps[k] - k0)) y <- pg_apply_transport(op_d, y)
-  k0 <- steps[k]
-  lines(num(y), g$mid * 100, col = cols[k], lwd = 2)
-  mass[k] <- sum(num(y))
-}
-legend("bottomright", c("start", paste(steps * 10, "yr")), col = c("grey60", cols),
-       lwd = c(1, 2, 2, 2, 2), bty = "n")
-par(op)
-data.frame(years = c(0, steps * 10), tracer = c(sum(num(x)), mass))
+x[1, 41:45] <- 1                               # at 40-45 cm
+tracer <- list(x)
+for (i in 1:100) tracer[[i + 1]] <- pg_apply_transport(mix, tracer[[i]])
 ```
+
+```{r tracer-plot, echo = FALSE, fig.height = 4.4, fig.cap = "Figure 3. A tracer placed at 40 to 45 cm spreads further up than down."}
+z <- g$mid * 100
+at <- c(1, 10, 30, 100)
+Y <- t(sapply(tracer[at + 1], function(y) num(y)[1, ]))
+a1 <- depth_plot(Y, z, paste(at * 10, "yr"), "Tracer (relative concentration)", "Mixing is faster upwards",
+                 "Tracer after 10 to 1000 years") +
+  geom_rect(data = data.frame(a = 0), aes(xmin = 0, xmax = 1, ymin = 40, ymax = 45), inherit.aes = FALSE,
+            fill = "#E6D8BF", alpha = 0.7) +
+  annotate("text", x = 0.98, y = 49, label = "start", hjust = 1, colour = SOFT)
+a1$layers <- a1$layers[c(2, 1, 3)]
+a2 <- ggplot(data.frame(z = z, D = 1e4 * exp(-z / 30) * 1e-3), aes(D, z)) + geom_path(colour = CAT[2]) +
+  depth_axis() + labs(x = expression("Diffusivity " * italic(D) * " (" * cm^2 ~ yr^-1 * ")"),
+                      title = "Fauna work near the surface", subtitle = "D₀ = 10 cm²/yr, falling to 1/e over 30 cm")
+a1 | a2
+```
+
+```{r tracer-table, echo = FALSE}
+mass <- sapply(tracer[c(0, at) + 1], function(y) sum(num(y)))
+centre <- sapply(tracer[c(0, at) + 1], function(y) sum(num(y)[1, ] * z) / sum(num(y)))
+tab(data.frame(c(0, at * 10), mass, centre), "The tracer moves, its total does not.", digits = c(0, 10, 1),
+    names = c("Years", "Total", "Mean depth (cm)"))
+```
+
+The tracer first rises, towards the faster mixing. Then it fills the column, and its
+mean depth drifts back towards the middle.
 
 ## Mixing shapes the carbon profile
 
 Without mixing the carbon profile follows the input. Mixing carries carbon
-below the roots. Decay is the same at every depth, so the stock of the
-column does not change; only where the carbon sits does.
+below the roots. The fast pool turns over in a few years and stays where it
+is put; the slow pool lives long enough to be mixed. Decay is the same at
+every depth, so the stock of the column does not change; only where the
+carbon sits does.
 
-```{r mixing, fig.cap = "Figure 4. Organic carbon after 5000 years for four bioturbation rates. The fast pool turns over in a few years and stays where it is put; the slow pool lives long enough to be mixed. The stock does not change."}
+```{r mixing}
 g <- pg_grid(1.5, 0.02)
 D0 <- c(1e-7, 1e-5, 1e-4, 1e-3)
 sim <- pg_simulate(pg_params(D0 = D0, zb = 0.3, B = 4), g, years = 5000, dt = 25,
                    processes = c("carbon", "bioturbation"))
-plot(sim, vars = c("soc_pct", "soc_fast", "soc_slow"), labels = paste("D0 =", format(D0)),
-     ylim = c(150, 0))
-data.frame(D0 = D0, stock = num(pg_stock(sim)))
+```
+
+```{r mixing-plot, echo = FALSE, fig.cap = "Figure 4. Organic carbon after 5000 years under four rates of mixing."}
+z <- g$mid * 100
+who <- c("almost none", "0.1", "1", "10")
+s <- sim$state
+name <- expression(italic(D)[0] ~ (cm^2 ~ yr^-1))
+unit <- "(kg C m⁻³)"
+one_legend(
+  depth_plot(num(s$Cf + s$Cs), z, who, paste("Organic carbon", unit), "Mixing flattens the profile", name = name),
+  depth_plot(num(s$Cf), z, who, paste("Fast carbon", unit), "Fast carbon stays put", name = name),
+  depth_plot(num(s$Cs), z, who, paste("Slow carbon", unit), "Slow carbon is mixed", name = name))
+```
+
+```{r mixing-table, echo = FALSE}
+cum <- num(s$Cf + s$Cs) * g$dz
+tab(data.frame(vapply(D0 * 1e4, format, "", drop0trailing = TRUE), num(pg_stock(sim)),
+               100 * rowSums(cum[, z > 30]) / rowSums(cum)),
+    "The same stock, deeper.", digits = c(0, 2, 0), align = rep("r", 3),
+    names = c("D<sub>0</sub>&nbsp;(cm² yr⁻¹)", "Stock (kg C m⁻²)", "Below 30 cm (%)"))
 ```
 
 ## Decay and mixing in one step
@@ -256,31 +356,50 @@ depend on $\Delta t$. `pg_carbon_operator()` prepares the inverse of each
 pool, once per simulation, and `pg_carbon_step()` applies it. The number of
 steps then hardly matters:
 
-```{r together, fig.cap = "Figure 5. Organic carbon after 100 kyr with 40 and with 1000 steps, decay and mixing solved together (lines and points), and with 40 steps when each step decays the pools and then mixes them (dashed)."}
+```{r together}
 g <- pg_grid(1, 0.05)
 p <- pg_params()
-input <- pg_carbon_input_profile(p$lambda, g)
 soc <- function(steps) {
-  s <- pg_simulate(p, g, years = 1e5, steps = steps, processes = c("carbon", "bioturbation"))$state
-  num(s$Cf + s$Cs)
+  s <- pg_simulate(p, g, years = 1e5, steps = steps,
+                   processes = c("carbon", "bioturbation"))$state
+  as.numeric(s$Cf + s$Cs)
 }
 # one after the other, for comparison
-apart <- pg_initial_state(g)
-mix <- pg_diffusion_operator(p$D0, p$zb, g, dt = 2500)
-for (i in 1:40) {
-  out <- pg_carbon_step(apart$Cf, apart$Cs, p, input, dt = 2500)
-  apart$Cf <- pg_apply_transport(mix, out$Cf)
-  apart$Cs <- pg_apply_transport(mix, out$Cs)
+input <- pg_carbon_input_profile(p$lambda, g)
+soc_apart <- function(steps) {
+  s <- pg_initial_state(g)
+  dt <- 1e5 / steps
+  mix <- pg_diffusion_operator(p$D0, p$zb, g, dt = dt)
+  for (i in seq_len(steps)) {
+    out <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = dt)
+    s$Cf <- pg_apply_transport(mix, out$Cf)
+    s$Cs <- pg_apply_transport(mix, out$Cs)
+  }
+  as.numeric(s$Cf + s$Cs)
 }
-op <- par(mar = c(4, 4, 1, 1))
-plot(soc(40), g$mid * 100, type = "l", lwd = 2, col = "#0072B2", ylim = c(100, 0), xlim = c(0, 50),
-     las = 1, xlab = expression("Organic carbon (kg C "*m^-3*")"), ylab = "Depth (cm)")
-points(soc(1000), g$mid * 100, col = "#0072B2")
-lines(num(apart$Cf + apart$Cs), g$mid * 100, lty = 2, lwd = 2, col = "#D55E00")
-legend("bottomright", c("together, 40 steps", "together, 1000 steps", "one after the other, 40 steps"),
-       col = c("#0072B2", "#0072B2", "#D55E00"), lwd = c(2, NA, 2), lty = c(1, NA, 2),
-       pch = c(NA, 1, NA), bty = "n")
-par(op)
+```
+
+```{r together-plot, echo = FALSE, fig.height = 4.4, fig.cap = "Figure 5. Solved together, 40 steps are as good as 1000."}
+z <- g$mid * 100
+n <- c(10, 40, 100, 400, 1000)
+tog <- sapply(n, soc)
+apa <- sapply(n, soc_apart)
+kinds <- c("decay and mixing together", "one after the other")
+a1 <- ggplot() + geom_path(aes(tog[, 2], z), colour = CAT[2]) +
+  geom_point(aes(tog[, 5], z), colour = CAT[2], shape = 21, fill = "white", size = 2.4) +
+  geom_path(aes(apa[, 2], z), colour = CAT[1], linetype = "42") + depth_axis() +
+  annotate("text", x = 28, y = 32, label = "together\nline: 40 steps\npoints: 1000 steps", hjust = 0,
+           colour = CAT[2], lineheight = 1.05) +
+  annotate("text", x = 14, y = 52, label = "one after the other,\n40 steps", hjust = 0, colour = CAT[1], lineheight = 1.05) +
+  labs(x = "Organic carbon (kg C m⁻³)", title = "Splitting sends carbon too deep", subtitle = "After 100 kyr")
+E <- data.frame(n = n, y = c(tog[1, ], apa[1, ]), kind = rep(kinds, each = length(n)))
+a2 <- ggplot(E, aes(n, y, colour = kind)) + geom_line() + geom_point(size = 2.6) + scale_x_log10(breaks = n) +
+  scale_colour_manual(values = CAT[c(2, 1)], guide = "none") + ylim(0, 50) +
+  annotate("text", x = 10, y = 49.5, label = kinds[1], hjust = 0, colour = CAT[2]) +
+  annotate("text", x = 45, y = 24, label = kinds[2], hjust = 0, colour = CAT[1]) +
+  labs(x = "Number of steps", y = "Organic carbon (kg C m⁻³)", title = "The answer no longer waits for steps",
+       subtitle = "The top 5 cm after 100 kyr")
+a1 | a2
 ```
 
 ## Clay and the other states are mixed too
@@ -297,48 +416,103 @@ Below the roots the two pools leave almost no carbon, while real subsoils
 hold carbon that is thousands of years old. Three more pools can hold it.
 Each is off until its first parameter is set above 0:
 
-| Pool | State | Switched on by | What it is |
-|---|---|---|---|
-| Deep | `Cd` | `f_doc` | The share `f_doc` of the decay of the fast pool leaves as dissolved carbon, is sorbed over the distance `lambda_doc` on its way down (`pg_doc_operator()`) and decays at `k_doc` |
-| Held by the clay | `Cm` | `f_min` | A share of what the slow and deep pools decompose is sorbed on the clay, up to `q_min` per kg of clay, and decays at `k_min` |
-| Inherited | `Ci` | `c_inh` | Carbon the sediment brought with it, in every layer at the start; it only decays, at `k_inh` |
+```{r pools, echo = FALSE}
+P <- c(
+  "Deep | `Cd` | `f_doc` | Dissolved carbon from the fast pool, sorbed on its way down",
+  "Held by the clay | `Cm` | `f_min` | Carbon from the slow and deep pools, sorbed on the clay",
+  "Inherited | `Ci` | `c_inh` | Carbon the sediment brought with it, in every layer at the start; it only decays")
+tab(as.data.frame(do.call(rbind, strsplit(P, " | ", fixed = TRUE))), "Three pools that hold old carbon.",
+    names = c("Pool", "State", "Switched on by", "What it is"))
+```
 
-The clay holds the first carbon it meets until it fills; then new carbon
-displaces the old, which keeps the held carbon young. With `x_min` above 0
-that share of the carbon meeting occupied sites is turned away instead
-(sorption hysteresis): the stocks stay the same and the held carbon gets
-older. With `n_min` = 1 the capacity follows the carbon input (`I_tot` over
-`I_ref`): a soil with twice the input then holds twice the carbon on the same
-clay, where a full clay would hold no more. Within the fast and slow pools, `f_lit` puts a share of the input on
-the surface as litter, `kz` slows the decay with depth and `b_clay` slows
-that of the slow pool in clayey layers.
+**Deep.** The share $f_\mathrm{doc}$ of the decay of the fast pool leaves as
+dissolved carbon. The share still moving after a distance $x$ is
+$e^{-x/\lambda_\mathrm{doc}}$, so layer $i$ sorbs, from every layer $j$ above
+it with midpoint $\bar z_j$ (`pg_doc_operator()`),
+
+$$
+\frac{dC_{d,i}}{dt} = f_\mathrm{doc} \sum_{j \le i} \left(e^{-(z_{i-1} - \bar z_j)^+/\lambda_\mathrm{doc}} - e^{-(z_i - \bar z_j)/\lambda_\mathrm{doc}}\right) k_f C_{f,j} \;-\; k_\mathrm{doc}\,C_{d,i} .
+$$
+
+**Held by the clay.** The share $f_\mathrm{min}$ of what the slow and deep
+pools decompose is the supply $S_m$. The clay holds at most $Q$, and new
+carbon displaces the old in proportion to how full it is:
+
+$$
+\frac{dC_m}{dt} = S_m - \left(k_\mathrm{min} + \frac{S_m}{Q}\right) C_m,
+\qquad S_m = f_\mathrm{min}\left(k_s C_s + k_\mathrm{doc} C_d\right),
+\qquad Q = q_\mathrm{min}\,C_l \left(\frac{I_\mathrm{tot}}{I_\mathrm{ref}}\right)^{n_\mathrm{min}} .
+$$
+
+The clay holds the first carbon it meets until it fills; then the exchange
+keeps the held carbon young. With `x_min` above 0 that share of the carbon
+meeting occupied sites is turned away instead (sorption hysteresis): the
+stocks stay the same and the held carbon gets older. With `n_min` = 1 the
+capacity follows the carbon input: a soil with twice the input then holds
+twice the carbon on the same clay, where a full clay would hold no more.
+
+**Inherited.** $dC_i/dt = -k_\mathrm{inh}\,C_i$, from $C_i(0) = c_\mathrm{inh}$
+in every layer.
+
+Within the fast and slow pools, `f_lit` puts a share of the input on the
+surface as litter, `kz` slows the decay with depth and `b_clay` slows that of
+the slow pool in clayey layers.
 
 Stocks alone cannot tell a small input that stays long from a large one
-that leaves soon; the age of the carbon can. With the process
-`"radiocarbon"` every pool carries its ¹⁴C, which also decays (mean life
-8267 years), and `pg_radiocarbon()` gives the Δ¹⁴C of each layer: 0 ‰ is the
-atmosphere before 1850, −100 ‰ some 900 years of age, −500 ‰ some 5700. The
-bomb tests of the 1950s and 60s doubled the ¹⁴C of the air (`pg_atm14c()`);
-with the year of sampling in `pg_forcing(year = )`, the topsoil takes it
-up.
+that leaves soon; the age of the carbon can (Trumbore 2000). With the process
+`"radiocarbon"` every pool $C$ carries its ¹⁴C as $R = F C$, with $F$ the
+fraction modern. It takes the same inputs and transfers and also decays
+radioactively (mean life 8267 years), and `pg_radiocarbon()` gives the Δ¹⁴C
+of each layer (Stuiver and Polach 1977):
 
-```{r radiocarbon, fig.height = 3.8, fig.cap = "Figure 6. Organic carbon (left) and its radiocarbon (right) after 20 kyr, sampled in 2000: with the fast and slow pools alone, with the deep pool, and with carbon held by the clay too. A few kg of carbon per m3 held by the clay change the radiocarbon of the subsoil by hundreds of per mil."}
+$$
+\frac{dR}{dt} = F_\mathrm{in}\,(\text{input of } C) - \left(k + \frac{1}{8267}\right) R,
+\qquad
+\Delta^{14}\mathrm{C} = 1000\left(\frac{\sum R}{\sum C} - 1\right) \quad (‰).
+$$
+
+0 ‰ is the atmosphere before 1850, −100 ‰ some 900 years of age, −500 ‰ some
+5700. The bomb tests of the 1950s and 60s doubled the ¹⁴C of the air
+(`pg_atm14c()`; Graven et al. 2017, Sierra 2018); with the year of sampling in `pg_forcing(year = )`, the
+topsoil takes it up.
+
+```{r radiocarbon}
 g <- pg_grid(1.5, 0.05)
 p <- pg_params(f_doc = c(0, 0.04, 0.04), k_doc = 0.002, f_min = c(0, 0, 0.1),
                x_min = c(0, 0, 0.5), B = 3)
-sim <- pg_simulate(p, g, years = 2e4, steps = 100, forcing = pg_forcing(year = 2000, B = 3),
-                   processes = c("carbon", "weathering", "illuviation", "bioturbation", "radiocarbon"))
+sim <- pg_simulate(p, g, years = 2e4, steps = 100,
+                   forcing = pg_forcing(year = 2000, B = 3),
+                   processes = c("carbon", "weathering", "illuviation",
+                                 "bioturbation", "radiocarbon"))
+```
+
+```{r radiocarbon-plot, echo = FALSE, fig.cap = "Figure 6. A little carbon held by the clay makes the subsoil look old."}
 s <- sim$state
-carbon <- torch::as_array(s$Cf + s$Cs + s$Cd + s$Cm)
-d14c <- torch::as_array(pg_radiocarbon(sim))
-pal <- c("#0072B2", "#D55E00", "#009E73")
-op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
-matplot(t(carbon), g$mid * 100, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0), las = 1,
-        xlab = expression("Organic carbon (kg C "*m^-3*")"), ylab = "Depth (cm)")
-legend("bottomright", c("fast and slow", "+ deep pool", "+ held by the clay"), col = pal, lwd = 2, bty = "n")
-matplot(t(d14c), g$mid * 100, type = "l", lty = 1, lwd = 2, col = pal, ylim = c(150, 0), las = 1,
-        xlab = expression(Delta^14*"C (per mil)"), ylab = "")
-par(op)
+z <- g$mid * 100
+who <- c("fast and slow pools", "+ deep pool", "+ held by the clay")
+d14c <- num(pg_radiocarbon(sim))
+air <- data.frame(year = seq(1930, 2019, 0.5))
+air$d <- pg_atm14c(air$year)
+a1 <- depth_plot(num(s$Cf + s$Cs + s$Cd + s$Cm), z, who, "Organic carbon (kg C m⁻³)", "Two more pools add carbon",
+                 colours = CAT[1:3])
+a2 <- depth_plot(d14c, z, who, "Δ¹⁴C (‰)", "Clay-held carbon is old", colours = CAT[1:3]) +
+  scale_x_continuous(breaks = c(-400, -200, 0))
+a3 <- ggplot(air, aes(year, d)) + geom_line(colour = INK) +
+  geom_vline(xintercept = 2000, colour = SOFT, linetype = "22", linewidth = 0.5) +
+  annotate("text", x = 1998, y = 780, label = "sampled", hjust = 1, colour = SOFT) +
+  labs(x = "Year", y = "Δ¹⁴C of the air (‰)", title = "The bomb peak")
+one_legend(a1, a2, a3)
+```
+
+After 20 kyr, sampled in 2000:
+
+```{r radiocarbon-table, echo = FALSE}
+k <- c(1, 10, 20)
+C <- num(s$Cf + s$Cs + s$Cd + s$Cm)
+tab(data.frame(sub("+", "&#43;", who, fixed = TRUE), C[, k], round(d14c[, k])), "Carbon (kg C m⁻³) and Δ¹⁴C (‰).",
+    digits = c(0, 1, 2, 3, 0, 0, 0),
+    names = c("Pools", paste("Carbon,", c("0–5 cm", "45–50 cm", "95–100 cm")),
+              paste("Δ¹⁴C,", c("0–5 cm", "45–50 cm", "95–100 cm"))))
 ```
 
 Measured Δ¹⁴C enters a fit as the column `d14c` of the observations
@@ -347,7 +521,11 @@ Measured Δ¹⁴C enters a fit as the column `d14c` of the observations
 # Parameters of this vignette
 
 ```{r table, echo = FALSE}
-tab <- pg_param_table()
-knitr::kable(tab[tab$process %in% c("carbon", "bioturbation"),
-                 c("name", "default", "unit", "description")], row.names = FALSE)
+param_table(c("carbon", "bioturbation"))
+```
+
+# References
+
+```{r refs, echo = FALSE}
+refs("andren1997", "elzein1995", "graven2017", "jackson1996", "sierra2018", "stuiver1977", "trumbore2000")
 ```

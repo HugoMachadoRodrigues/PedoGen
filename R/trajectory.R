@@ -23,6 +23,8 @@
 #'   `ph_h2o`, `al` and `al_cmol`; with clay minerals and iron oxides their
 #'   masses and the columns of [pg_as_horizons()] derived from them), and
 #'   `age`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_horizonate.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -173,6 +175,8 @@ segment_profile <- function(X, k, n_min) {
 #' @param k,min_thickness,time Passed to [pg_horizonate()].
 #' @return A list of `soilKey::PedonRecord`, one per profile, named by
 #'   profile id. The site of each records its `age` (yr).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_as_pedons.html>
 #' @export
 #' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
@@ -260,6 +264,8 @@ pg_as_pedons <- function(x, static = list(), site = list(), k = 5L, min_thicknes
 #'   system the full `name`, the top level (`wrb2022_rsg`, `sibcs_order`,
 #'   `usda_order`) and the evidence grade, and one logical column per
 #'   diagnostic.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_classify.html>
 #' @export
 #' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
@@ -314,6 +320,8 @@ pg_classify <- function(x, systems = c("wrb2022", "sibcs", "usda"),
 #'   `static`, `site`, `k`, `min_thickness`, `on_missing`).
 #' @return The [pg_classify()] data frame, one row per age, of class
 #'   `pg_trajectory`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_trajectory.html>
 #' @export
 #' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
@@ -354,6 +362,8 @@ pg_trajectory <- function(params, grid, ages, forcing = NULL, state = NULL, step
 #' @return A data frame with one row per value of `by`, in order of first
 #'   appearance: the youngest (`first_age`) and oldest (`last_age`) age with
 #'   that value.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_onset.html>
 #' @export
 #' @examplesIf torch::torch_is_installed() && requireNamespace("soilKey", quietly = TRUE)
 #' g <- pg_grid(1.5, 0.05)
@@ -367,8 +377,8 @@ pg_onset <- function(trajectory, by = "wrb2022_rsg") {
   vals <- unique(v)
   data.frame(
     value = vals,
-    first_age = vapply(vals, function(x) min(tr$age[v == x]), numeric(1)),
-    last_age = vapply(vals, function(x) max(tr$age[v == x]), numeric(1)),
+    first_age = vapply(vals, function(x) min(tr$age[v %in% x]), numeric(1)),
+    last_age = vapply(vals, function(x) max(tr$age[v %in% x]), numeric(1)),
     row.names = NULL
   )
 }

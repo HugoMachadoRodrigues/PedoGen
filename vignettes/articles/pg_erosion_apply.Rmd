@@ -1,0 +1,147 @@
+---
+title: "pg_erosion_apply(): what erosion takes away"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Moves one state variable up by the lowering of the surface and returns the new profile and the amount that left.
+
+```{r use, eval = FALSE}
+out <- pg_erosion_apply(op, x, parent)
+out$x        # [profiles, layers]: the profile after the step, per m3
+out$eroded   # [profiles]: what left through the surface, per m2
+```
+
+# The equations
+
+For each of the $n$ sub-steps of `pg_erosion_operator()`, with the parent material below the last layer $N$:
+
+$$
+x_i' = x_i + f\,(x_{i+1} - x_i), \qquad x_{N+1} = x_p,
+\qquad
+E = \sum_{k=1}^{n} f\,\Delta z\,x_1^{(k)} .
+$$
+
+Here $x_1^{(k)}$ is the surface layer before sub-step $k$. Summed over the column, the exchanges between layers cancel. What is left is the mass balance:
+
+$$
+\underbrace{\Delta z \sum_i x_i'}_{\text{after}} \;=\; \underbrace{\Delta z \sum_i x_i}_{\text{before}} \;-\; \underbrace{E}_{\text{eroded}} \;+\; \underbrace{n f\,\Delta z\,x_p}_{\text{enters at the base}} .
+$$
+
+With $0 \le f \le \tfrac12$ each new value is a weighted mean of two old ones, so it stays between the smallest and the largest of the column and the parent material, and never becomes negative.
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$x_i$ | carbon, clay, minerals or bases of layer $i$ | per m³ | state",
+  "$x_p$ | the same in the parent material, `parent` | per m³ | given",
+  "$f$, $n$ | share moved per sub-step, and sub-steps | share, count | from `op`",
+  "$E$ | amount eroded in the step, `eroded` | per m² | computed")
+```
+
+# What it looks like
+
+A soil of 20 000 years with a clay-rich B horizon, then eroded at 1.54 mm yr⁻¹, the median of conventionally tilled fields (Montgomery 2007). Erosion acts alone: no new carbon, no weathering.
+
+```{r figure, echo = FALSE, fig.height = 4.9, fig.cap = "Lines: the operator. Dashed lines: the starting profile, shifted exactly."}
+g <- pg_grid(1.5, 0.02)
+soil <- pg_simulate(pg_params(I_tot = 0.4), g, years = 2e4, steps = 200)$state
+C0 <- soil$Cf + soil$Cs
+base <- function(x) x[, g$n]
+e <- 1.54e-3
+op <- pg_erosion_operator(pg_params(e_rate = e)$e_rate, g, dt = 1)
+erode <- function(x, op, steps) {
+  parent <- base(x)
+  lost <- numeric(steps)
+  for (i in seq_len(steps)) {
+    o <- pg_erosion_apply(op, x, parent)
+    x <- o$x
+    lost[i] <- num(o$eroded)[1]
+  }
+  list(x = x, lost = cumsum(lost))
+}
+yrs <- c(0, 100, 300)
+shifted <- function(x, t) approx(g$mid, x, g$mid + e * t, rule = 2)$y
+trace <- function(x) do.call(rbind, lapply(yrs, function(t) {
+  data.frame(t = t, z = 100 * g$mid, v = num(if (t) erode(x, op, t)$x else x)[1, ], exact = shifted(num(x)[1, ], t))
+}))
+A <- trace(C0)
+B <- trace(soil$Cl)
+panel <- function(d, ...) ggplot(d, aes(v, z, colour = factor(t))) + geom_path() +
+  geom_path(data = d[d$t > 0, ], aes(x = exact), linetype = 2, linewidth = 0.45) +
+  scale_colour_manual(values = earth(3), name = "Years of erosion") + labs(...)
+p1 <- panel(A, x = expression("Carbon (kg " * m^-3 * ")"), title = "The carbon leaves first", subtitle = "Organic carbon, top 60 cm") +
+  scale_y_reverse(name = "Depth (cm)", limits = c(60, 0), expand = expansion(mult = c(0.02, 0.02)))
+p2 <- panel(B, x = expression("Clay (kg " * m^-3 * ")"), title = "The B horizon comes up", subtitle = "Clay, whole column") + depth_axis()
+(p1 | p2) + plot_layout(guides = "collect") & theme(legend.position = "top", legend.justification = "left")
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+top30 <- function(x) mean(num(x)[1, g$mid < 0.3])
+stock <- num(C0$sum())[1] * g$dz
+rows <- lapply(c(0.082, 1.54), function(r) {
+  o <- pg_erosion_operator(pg_params(e_rate = r / 1000)$e_rate, g, dt = 1)
+  do.call(rbind, lapply(c(50, 100, 300), function(t) {
+    k <- erode(C0, o, t)
+    cl <- erode(soil$Cl, o, t)$x
+    data.frame(r, t, r * t / 10, k$lost[t], 100 * k$lost[t] / stock, top30(cl))
+  }))
+})
+tab(do.call(rbind, rows), sprintf("Losses from a stock of %.1f kg C m⁻².", stock), digits = c(3, 0, 1, 2, 1, 0),
+    names = c("Rate (mm yr⁻¹)", "Years", "Soil lost (cm)", "Carbon lost (kg m⁻²)", "Of the stock (%)", "Clay, 0-30 cm (kg m⁻³)"))
+```
+
+# An example
+
+```{r example}
+grid <- pg_grid(1, 0.1)
+rate <- pg_params(e_rate = 1.54e-3)$e_rate$requires_grad_(TRUE)
+carbon <- pg_carbon_input_profile(pg_params()$lambda, grid) * 10   # 10 kg C m-2
+decade <- pg_erosion_operator(rate, grid, dt = 10)
+out <- pg_erosion_apply(decade, carbon, parent = carbon[, grid$n])
+as.numeric(out$eroded)   # kg C m-2 lost in 10 years
+out$eroded$backward()
+# one sub-step: dE/de = dt times the carbon of the surface layer
+c(gradient = as.numeric(rate$grad), by_hand = 10 * as.numeric(carbon[1, 1]))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+k <- erode(C0, op, 300)
+xp <- num(base(C0))[1]
+after <- num(k$x$sum())[1] * g$dz
+f <- num(op$f)[1]
+ext <- c(num(C0)[1, ], rep(xp, 300))
+bin <- vapply(seq_len(g$n), function(i) sum(dbinom(0:300, 300, f) * ext[i + 0:300]), 0)
+i0 <- cumsum(num(C0)[1, ]) * g$dz
+exact <- approx(c(0, g$bottom), c(0, i0), e * 300)$y
+sim <- pg_simulate(pg_params(I_tot = 0.4, e_rate = e), g, years = 300, dt = 1, state = soil, processes = "erosion")
+r <- range(num(C0))
+checks("Mass balance over 300 years" = rel(after + k$lost[300], stock + 300 * f * g$dz * xp),
+       "Profile against the binomial sum of the start" = rel(num(k$x)[1, ], bin),
+       "New values within the range of the old ones" = if (min(num(k$x)) >= r[1] * (1 - 1e-12) && max(num(k$x)) <= r[2] * (1 + 1e-12)) "yes" else "no",
+       "Carbon lost, against the top 46.2 cm of the start" = rel(k$lost[300], exact),
+       "Same loss from `pg_simulate()`, budget `carbon_eroded`" = rel(num(sim$carbon_eroded)[1], k$lost[300]))
+```
+
+The fourth line is not a rounding error: it is the numerical diffusion of the scheme, explained in the article of `pg_erosion_operator()`.
+
+# Limits
+
+The whole soil leaves, with no preference for fine particles, and nothing is deposited downslope.
+
+# Where next
+
+`pg_simulate(processes = "erosion")` applies this to every state variable; `pg_land_use(erosion = )` sets the rate of a field; `vignette("land-use")` adds the carbon input that partly replaces the loss.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("montgomery2007")
+```

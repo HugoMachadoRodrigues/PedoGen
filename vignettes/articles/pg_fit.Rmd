@@ -1,0 +1,138 @@
+---
+title: "pg_fit(): estimate rates from measured horizons"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Finds the most probable parameters of the model given measured horizons, by gradient descent through the whole simulation.
+
+```{r use, eval = FALSE}
+fit <- pg_fit(obs, grid, fit = c("ks", "kw"), age = ages)
+fit$estimates; fit$loss; fit$params   # estimates, loss by iteration, inputs
+```
+
+# The equations
+
+Errors are normal on the log scale and priors are normal on the free scale of `pg_unconstrain()`. The loss is the negative log posterior, up to a constant:
+
+$$
+\mathcal{L}(u) = \underbrace{\sum_{h,v} \frac{\left(\ln \hat{y}_{hv}(u) - \ln y_{hv}\right)^2}{2\,\sigma_v^2}}_{-\ln\,\text{likelihood}} + \underbrace{\sum_k \frac{(u_k - u_{0k})^2}{2\,\tau^2} + \sum_b \frac{(\ln t_b - \ln t_{0b})^2}{2\,\sigma_{t,b}^2}}_{-\ln\,\text{prior}} .
+$$
+
+The age term is there only for ages that are estimated (`fit_age = TRUE`). Adam follows the gradient $g_n = \nabla_u \mathcal{L}$, scaled by running means of $g$ and $g^2$:
+
+$$
+\begin{aligned}
+m_n &= \beta_1 m_{n-1} + (1 - \beta_1)\,g_n, \qquad w_n = \beta_2 w_{n-1} + (1 - \beta_2)\,g_n^2, \\[4pt]
+u_{n+1} &= u_n - \alpha\,\frac{m_n / (1 - \beta_1^n)}{\sqrt{w_n / (1 - \beta_2^n)} + \epsilon} .
+\end{aligned}
+$$
+
+```{r symbols, echo = FALSE}
+fo <- formals(pg_fit)
+symbols_table(
+  "$y$, $\\hat{y}$ | measured and simulated horizon $h$, variable $v$ | as measured | `obs`, `pg_observe()`",
+  paste("$\\sigma_v$ | error of the log observations (`sigma`) | 1 |", fo$sigma),
+  paste("$\\tau$ | width of the prior (`prior_sd`) | 1 |", fo$prior_sd),
+  "$u_{0k}$ | centre of the prior, and the first guess (`start`) | 1 | package defaults",
+  paste("$\\sigma_{t,b}$ | width of the prior of the log age (`age_sd`) | 1 |", fo$age_sd),
+  paste("$\\alpha$ | learning rate (`lr`), over `iter` iterations | 1 |", fo$lr, "and", fo$iter),
+  "$\\beta_1$, $\\beta_2$ | memory of the two means | 1 | 0.9 and 0.999")
+```
+
+# What it looks like
+
+A twin experiment. Four soils are simulated with known rates, 5 % noise is added, and the fit starts from the package defaults, up to a factor of two away:
+
+```{r twin}
+g <- pg_grid(1.5, 0.1)
+ages <- c(1e3, 5e3, 2e4, 1e5)
+truth <- c(ks = 0.003, kw = 4e-5, kd = 2e-4)
+sim <- pg_simulate(do.call(pg_params, c(as.list(truth), B = 4)), g, years = ages,
+                   steps = 20)
+obs <- data.frame(profile = rep(1:4, each = 5), top = c(0, 10, 30, 60, 100),
+                  bottom = c(10, 30, 60, 100, 150), soc = NA, clay = NA)
+clean <- pg_observe(sim, pg_obs_design(obs, g))
+set.seed(1)
+obs$soc <- num(clean$soc) * exp(rnorm(20, 0, 0.05))
+obs$clay <- num(clean$clay) * exp(rnorm(20, 0, 0.05))
+fit <- pg_fit(obs, g, fit = names(truth), age = ages, sigma = 0.05, steps = 20,
+              iter = 80, lr = 0.1)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Twin experiment: 40 observations, three unknown rates."}
+sens <- pg_sensitivity(fit$params, obs, g, which = names(truth), age = ages, include_age = FALSE, sigma = 0.05, prior_sd = 2, steps = 20)
+sd <- sens$posterior_sd
+est <- unlist(fit$estimates[1, names(truth)])
+start <- vapply(names(truth), function(k) num(pg_params()[[k]]), 0)
+L <- data.frame(i = seq_along(fit$loss), loss = fit$loss)
+p1 <- ggplot(L, aes(i, loss)) + geom_hline(yintercept = (40 - 3) / 2, linetype = 2, colour = SOFT, linewidth = 0.4) + geom_line(colour = CAT[1]) + scale_y_log10() +
+  annotate("text", x = 80, y = 20.5, label = "noise alone: (40 - 3) / 2", hjust = 1, vjust = 0, colour = SOFT) + coord_cartesian(ylim = c(10, NA)) +
+  labs(x = "Iteration", y = "Loss", title = "The loss falls to the noise", subtitle = "Negative log posterior")
+E <- data.frame(k = factor(names(truth), rev(names(truth))), r = est / truth, lo = est * exp(-1.96 * sd) / truth, hi = est * exp(1.96 * sd) / truth, s = start / truth)
+p2 <- ggplot(E, aes(y = k)) + geom_vline(xintercept = 1, linetype = 2, colour = SOFT, linewidth = 0.4) + geom_segment(aes(x = lo, xend = hi, yend = k), colour = CAT[1], linewidth = 1.6) +
+  geom_point(aes(x = s, colour = "start"), size = 3) + geom_point(aes(x = r, colour = "estimate"), size = 3) + scale_x_log10(breaks = c(0.5, 0.7, 1, 1.4)) +
+  scale_colour_manual(values = c(estimate = CAT[1], start = "#B9AD9F"), name = NULL) +
+  labs(x = "Value over the true value", y = NULL, title = "Every rate comes back", subtitle = "Bars: 95 % interval, from the curvature")
+p1 | p2
+```
+
+The fit itself gives a point, not an interval. The intervals come from `pg_sensitivity()` at the estimate, $\hat{u} \pm 1.96\,\sqrt{\Sigma_{kk}}$.
+
+# In numbers
+
+```{r table, echo = FALSE}
+g3 <- function(x) formatC(x, format = "g", digits = 3)
+tab(data.frame(paste0("`", names(truth), "`"), g3(truth), g3(start), g3(est), sprintf("%+.1f", 100 * (est / truth - 1)), sprintf("%.1f", 100 * sd), sprintf("%+.1f", log(est / truth) / sd)),
+    "Rates (per year) and their errors.", align = c("l", rep("r", 6)), names = c("Rate", "True", "Start", "Estimate", "Error (%)", "Posterior sd (%)", "Error / sd"))
+```
+
+# The residuals
+
+If the model and $\sigma$ are right, the scaled residuals are a sample of a standard normal: no trend, and nearly all within 2.
+
+```{r residuals, echo = FALSE, fig.cap = "Scaled residuals of the twin fit."}
+s2 <- pg_simulate(fit$params, g, years = ages, steps = 20)
+pr <- pg_observe(s2, pg_obs_design(obs, g))
+R <- rbind(data.frame(v = "carbon", z = (obs$top + obs$bottom) / 2, r = (log(num(pr$soc)) - log(obs$soc)) / 0.05),
+           data.frame(v = "clay", z = (obs$top + obs$bottom) / 2, r = (log(num(pr$clay)) - log(obs$clay)) / 0.05))
+p1 <- ggplot(R, aes(r, z + ifelse(v == "clay", 2.5, -2.5), colour = v)) + annotate("rect", xmin = -1.96, xmax = 1.96, ymin = -Inf, ymax = Inf, fill = "#F3EEE6") + geom_vline(xintercept = 0, colour = SOFT, linewidth = 0.4) +
+  geom_point(size = 2.3) + depth_axis() + scale_colour_manual(values = CAT[1:2], name = NULL) + coord_cartesian(xlim = c(-3, 3)) +
+  labs(x = "Residual / sigma", title = "No trend with depth", subtitle = "Shaded: 95 % of a standard normal")
+Q <- data.frame(r = sort(R$r), q = qnorm(ppoints(nrow(R))))
+p2 <- ggplot(Q, aes(q, r)) + geom_abline(linetype = 2, colour = SOFT, linewidth = 0.5) + geom_point(size = 2.3, colour = CAT[1]) + coord_equal(xlim = c(-3, 3), ylim = c(-3, 3)) +
+  labs(x = "Quantile of a normal", y = "Residual / sigma", title = "Close to normal", subtitle = "Quantiles of the 40 residuals")
+p1 | p2
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+byhand <- function(f) {
+  q <- pg_observe(pg_simulate(f$params, g, years = ages, steps = 20), pg_obs_design(obs, g))
+  u <- log(unlist(f$estimates[1, names(truth)]) / start)
+  0.5 * sum((log(c(num(q$soc), num(q$clay)) / c(obs$soc, obs$clay)) / 0.05)^2) + 0.5 * sum((u / 2)^2)
+}
+one <- pg_fit(obs, g, fit = names(truth), age = ages, sigma = 0.05, steps = 20, iter = 1, lr = 1e-12)
+checks("Loss at the start against the equation" = rel(one$loss, byhand(one)),
+       "Loss at the end, by the equation" = sprintf("%.2f", byhand(fit)),
+       "Standard deviation of the scaled residuals" = sprintf("%.2f", stats::sd(R$r)),
+       "Scaled residuals within ±1.96" = sprintf("%d of %d", sum(abs(R$r) < 1.96), nrow(R)),
+       "True rates inside the 95 % interval" = sprintf("%d of 3", sum(E$lo < 1 & E$hi > 1)))
+```
+
+A twin is a kind test: the data come from the model itself. On the measured chronosequences the errors are several times larger; the numbers are in `vignette("inversion")`.
+
+# Where next
+
+`pg_sensitivity()` says beforehand what can be estimated; `pg_predict_fit()` and `pg_cv_chronosequence()` test a fit on new profiles; `vignette("own-profiles")` starts from a table of your own.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("kingma2014", "brun2001", "tierney1986")
+```

@@ -1,0 +1,140 @@
+---
+title: "pg_carbon_operator(): decay and mixing solved together"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Prepares the matrices with which `pg_carbon_step()` decays the carbon pools while bioturbation mixes them.
+
+```{r use, eval = FALSE}
+op <- pg_carbon_operator(p, grid, dt)
+pg_carbon_step(Cf, Cs, p, input, dt, operator = op)
+```
+
+# The equations
+
+Each pool $x$ decays, receives a source and is mixed:
+
+$$
+\frac{\partial x}{\partial t} = s - k\,x + \frac{\partial}{\partial z}\!\left(D_0e^{-z/z_b}\,\frac{\partial x}{\partial z}\right).
+$$
+
+On the layers, mixing is a matrix $\mathbf{M}$ with rows and columns that sum to zero. The flux between layers is taken at the end of the step and, given that flux, each layer decays exactly. The new pool solves
+
+$$
+\left[\operatorname{diag}(e+k)+\mathbf{M}\right]x^{1} = e\,x^{0}+s,\qquad e=\frac{k}{e^{k\Delta t}-1},
+$$
+
+$$
+\mathbf{M}_{i,i\pm1} = -\frac{D_0\,e^{-z_{i\pm1/2}/z_b}}{\Delta z^2},\qquad \mathbf{M}_{ii} = -\sum_{j\ne i}\mathbf{M}_{ij}.
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$D_0$ | bioturbation diffusivity at the surface | m² yr⁻¹ |", v("D0")),
+  paste("$z_b$ | depth over which it falls to 1/e | m |", v("zb")),
+  paste0("$k$ | decay rate of the pool: $k_f$, $k_s$ | yr⁻¹ | ", v("kf"), ", ", v("ks")),
+  "$z_{i\\pm1/2}$ | depth of the interface between two layers | m | from `grid`",
+  "$s$ | source of the pool during the step | kg C m⁻³ yr⁻¹ | from the step")
+```
+
+Two limits show what the scheme does. Without mixing, $\mathbf{M}=0$, it is the exact decay. At steady state $x^1=x^0$, the terms in $e$ cancel and $(k+\mathbf{M})\,x=s$: the step length drops out.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Decay and mixing in one solve, against one after the other."}
+g <- pg_grid(1, 0.05)
+z <- g$mid * 100
+input <- pg_carbon_input_profile(d$lambda, g)
+run <- function(steps, years = 1e4, together = TRUE) {
+  dt <- years / steps
+  s <- pg_initial_state(g)
+  if (together) op <- pg_carbon_operator(d, g, dt) else mix <- pg_diffusion_operator(d$D0, d$zb, g, dt)
+  for (i in seq_len(steps)) {
+    s <- pg_carbon_step(s$Cf, s$Cs, d, input, dt, operator = if (together) op)
+    if (!together) s[c("Cf", "Cs")] <- lapply(s[c("Cf", "Cs")], function(x) pg_apply_transport(mix, x))
+  }
+  num(s$Cf + s$Cs)[1, ]
+}
+ref <- run(4000)
+one <- run(10)
+two <- run(10, together = FALSE)
+A <- data.frame(z = z, soc = c(ref, two), how = rep(c("Together", "One after the other"), each = g$n))
+p1 <- ggplot(A, aes(soc, z, colour = how)) + geom_path() + geom_point(data = data.frame(z = z, soc = one, how = "Together"), size = 1.8) +
+  depth_axis(limits = c(100, 0)) + scale_colour_manual(values = c(Together = CAT[1], "One after the other" = CAT[2]), name = NULL) +
+  labs(x = expression("Organic carbon (kg C" ~ m^-3 * ")"), title = "Splitting pushes carbon down", subtitle = "Brown: line 4000 steps, points 10. Blue: 10")
+n <- c(5, 10, 20, 50, 100, 200, 500)
+young <- run(4000, 500)
+e <- function(together) vapply(n, function(k) max(abs(run(k, 500, together) / young - 1)), 0) * 100
+E <- data.frame(n = rep(n, 2), e = c(e(TRUE), e(FALSE)), how = rep(c("Together", "One after the other"), each = length(n)))
+p2 <- ggplot(E, aes(n, e, colour = how)) + geom_line() + geom_point(size = 2) + scale_x_log10() +
+  scale_y_log10(labels = \(x) format(x, scientific = FALSE, drop0trailing = TRUE, trim = TRUE)) +
+  scale_colour_manual(values = c(Together = CAT[1], "One after the other" = CAT[2]), guide = "none") +
+  labs(x = "Number of steps for 500 yr", y = "Largest error of a layer (%)", title = "The error is smaller at any step", subtitle = "A soil of 500 yr, against 4000 steps")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+at <- c(1, 8, 16)
+n3 <- c(10, 50, 500)
+R <- rbind(ref[at], one[at], t(vapply(n3, function(k) run(k, together = FALSE)[at], at + 0)))
+tab(data.frame(rep(c("Together", "One after the other"), 2:3), c(4000, 10, n3), R),
+    "Carbon after 10 kyr (kg C m⁻³).", digits = 2,
+    names = c("Decay and mixing", "Steps", "0-5 cm", "35-40 cm", "75-80 cm"))
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+p0 <- pg_params(D0 = 0)
+s0 <- pg_initial_state(g)
+a <- pg_carbon_step(s0$Cf + 2, s0$Cs + 5, d, input, 100, operator = pg_carbon_operator(p0, g, 100))
+b <- pg_carbon_step(s0$Cf + 2, s0$Cs + 5, d, input, 100)
+M <- num(pg_carbon_operator(d, g, 1)$mixing)[1, , ]
+Iz <- num(input)[1, ] * num(d$I_tot)
+Cf <- solve(diag(num(d$kf), g$n) + M, Iz)
+Cs <- solve(diag(num(d$ks), g$n) + M, num(d$h) * num(d$kf) * Cf)
+x <- pg_carbon_step(s0$Cf + 2, s0$Cs + 5, d, input, 1000, operator = pg_carbon_operator(d, g, 1000))
+after <- sum(num(x$Cf + x$Cs + x$respired)) * g$dz
+checks("Without mixing, against the exact decay" = rel(num(a$Cs), num(b$Cs)),
+       "Steady state $(k+\\mathbf{M})x=s$, steps of 1000 years" = rel(one, Cf + Cs),
+       "Carbon budget of a step of 1000 years" = rel(after, 7 * g$depth + num(d$I_tot) * 1000),
+       "Smallest carbon or loss in that step (kg C m⁻³)" = formatC(min(num(x$Cf), num(x$Cs), num(x$respired)), format = "g", digits = 2))
+```
+
+# Try it
+
+The operator holds one inverse for each pool of constant rate. It must be used with the same `p` and `dt` as the step.
+
+```{r example}
+g <- pg_grid(1, 0.1)
+p <- pg_params()
+input <- pg_carbon_input_profile(p$lambda, g)
+op <- pg_carbon_operator(p, g, dt = 250)
+names(op$pools)
+s <- pg_initial_state(g)
+for (i in 1:40) s <- pg_carbon_step(s$Cf, s$Cs, p, input, dt = 250, operator = op)
+round(as.numeric(s$Cf + s$Cs), 1)
+```
+
+A pool whose rate changes during the run (the slow pool with `b_clay`, the carbon held by the clay) is not prepared here: it is solved in each step.
+
+# Where next
+
+`pg_diffusion_operator()` mixes what does not decay, such as clay; `pg_simulate()` builds this operator by itself. See `vignette("carbon-bioturbation")`.
+
+# References
+
+Mixing as a diffusion beside the decay of the pools follows Elzein and Balesdent (1995); Koven et al. (2013) do the same in a land model.
+
+```{r refs, echo = FALSE}
+refs("elzein1995", "koven2013")
+```

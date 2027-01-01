@@ -13,7 +13,7 @@ pg_mineral_mass(x, grid = x$grid)
 }
 \value{
 Tensor of length \code{B}: primary minerals (with the slow ones) plus
-clay (kg m-2).
+clay (kg m-2). The iron oxides, state \code{Fo}, are not counted.
 }
 \description{
 Mineral mass of simulated profiles
@@ -25,4 +25,8 @@ sim <- pg_simulate(pg_params(), g, years = 1e4, dt = 100)
 # mineral mass lost by weathering (kg m-2)
 pg_mineral_mass(pg_initial_state(g), g) - pg_mineral_mass(sim)
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_mineral_mass.html}
 }

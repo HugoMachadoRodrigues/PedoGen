@@ -30,3 +30,7 @@ sim <- pg_simulate(pg_params(B = 2), g, years = c(1e3, 1e5), steps = 100,
 pg_textural_ratio(sim)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_textural_ratio.html}
+}

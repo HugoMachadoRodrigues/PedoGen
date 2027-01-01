@@ -1,0 +1,121 @@
+---
+title: "pg_deposition(): bases and sodium brought by the rain"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The base cations and the sodium that rain and dust bring to the soil each year, from the precipitation and the distance to the ocean.
+
+```{r use, eval = FALSE}
+pg_deposition(prec, coast_km, dust = 0, dry = 0, dry_na = dry)
+# a data frame with bdep (Ca + Mg + K) and ndep (Na), in molc/m2/yr
+```
+
+# The equations
+
+The concentration of the sea salts in the rain falls exponentially inland. Calcium and potassium are a regional background:
+
+$$
+c_\mathrm{Na}(x) = 1.74 + 36.7\,e^{-x/71}, \qquad
+c_\mathrm{Mg}(x) = 0.63 + 7.6\,e^{-x/71}, \qquad
+c_\mathrm{Ca} = 1.81, \qquad c_\mathrm{K} = 0.51 .
+$$
+
+The deposition is that concentration times the water, plus what falls dry:
+
+$$
+b_\mathrm{dep} = 10^{-6}P\,(c_\mathrm{Ca} + c_\mathrm{K} + c_\mathrm{Mg})\,(1 + \delta) + D,
+\qquad
+n_\mathrm{dep} = 10^{-6}P\,c_\mathrm{Na}\,(1 + \delta_\mathrm{Na}).
+$$
+
+```{r symbols, echo = FALSE}
+symbols_table(
+  "$P$ | annual precipitation, `prec` | mm yr⁻¹ | to give",
+  "$x$ | distance to the open coast, `coast_km` | km | to give",
+  "$c$ | concentration in the rain | µeq L⁻¹ | fixed in the function",
+  "$D$ | bases in dust, `dust` | mol<sub>c</sub> m⁻² yr⁻¹ | 0",
+  "$\\delta$ | dry deposition of the bases, share of the wet one, `dry` | none | 0",
+  "$\\delta_\\mathrm{Na}$ | the same for sodium, `dry_na` | none | equal to `dry`")
+```
+
+The coefficients come from the volume-weighted means of 17 rain stations in Oregon, Washington and California, 36 to 520 km from the Pacific. They describe that region. Elsewhere, use local rain chemistry.
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "Sea salt matters within some 200 km of the coast; rain scales everything."}
+# concentrations read back from the function: 1000 mm of rain, molc/m2 to ueq/L
+x <- seq(0, 520, 4)
+r <- pg_deposition(1000, x) * 1000
+bg <- 1.81 + 0.51
+A <- data.frame(x = rep(x, 3), y = c(r$ndep, r$bdep - bg, 0 * x + bg),
+                ion = factor(rep(c("Na", "Mg", "Ca + K"), each = length(x)), c("Na", "Mg", "Ca + K")))
+p1 <- ggplot(A, aes(x, y, colour = ion)) + annotate("rect", xmin = 0, xmax = 36, ymin = 0, ymax = Inf, fill = RULE) +
+  annotate("text", x = 42, y = 38, label = "no station in the grey band", hjust = 0, colour = SOFT) +
+  geom_line() + scale_colour_manual(values = CAT[c(2, 3, 1)], name = NULL) + coord_cartesian(xlim = c(0, 520), ylim = c(0, 40), expand = FALSE) +
+  labs(x = "Distance to the coast (km)", y = "Concentration (µeq/L)", title = "Sea salt fades inland", subtitle = "Ions in the rain by distance to the coast")
+B <- expand.grid(x = seq(36, 300, 4), P = seq(200, 2000, 25))
+B$b <- pg_deposition(B$P, B$x)$bdep * 1000
+sites <- data.frame(site = c("Cowlitz River", "Honcut", "Merced"), P = c(1375, 570, 300), x = c(104, 190, 136))
+p2 <- ggplot(B, aes(x, P)) + geom_raster(aes(fill = b)) + geom_contour(aes(z = b), colour = "white", linewidth = 0.3, breaks = seq(2, 14, 2)) +
+  geom_point(data = sites, size = 2.4, shape = 21, fill = "white", colour = INK) + geom_label(data = sites, aes(label = site), hjust = -0.1, size = 3.1, linewidth = 0, alpha = 0.75) +
+  scale_fill_soil(name = "Bases") + coord_cartesian(expand = FALSE) +
+  labs(x = "Distance to the coast (km)", y = "Precipitation (mm/yr)", title = "Wet coasts receive the most", subtitle = expression("Ca + Mg + K (mmol"[c] ~ m^-2 ~ yr^-1 * ")"))
+p1 | p2
+```
+
+# In numbers
+
+The four chronosequences used in the package, with the rain and the distances of its scenarios:
+
+```{r table, echo = FALSE}
+S <- data.frame(site = c("Cowlitz&nbsp;River", "Honcut", "Merced", "Ventura"), P = c(1375, 570, 300, 360), x = c(104, 190, 136, 8))
+D <- pg_deposition(S$P, S$x)
+tab(data.frame(S, D$bdep * 1000, D$ndep * 1000, D$ndep * 22.99 * 10), "Yearly wet deposition at four sites.", digits = 1,
+    names = c("Site", "Rain (mm)", "Coast (km)", "Bases (mmol<sub>c</sub>&nbsp;m⁻²)", "Na (mmol<sub>c</sub>&nbsp;m⁻²)", "Na (kg&nbsp;ha⁻¹)"))
+```
+
+Ventura, 8 km from the ocean, is outside the range of the stations. Close to the coast sea spray also falls dry, and this function leaves it out unless `dry_na` is given.
+
+# Try it
+
+The result goes into the parameters of a simulation:
+
+```{r example}
+rain <- pg_deposition(prec = 1375, coast_km = 104)
+rain
+p <- pg_params(bdep = rain$bdep, ndep = rain$ndep)
+# with dust, and with dry deposition of half the wet one
+pg_deposition(1375, 104, dust = 0.01, dry = 0.5)
+```
+
+# Checked
+
+The marine part falls by half every $71 \ln 2$ = `r round(71 * log(2))` km. A straight line through $\ln(c - c_\infty)$ must give the length back:
+
+```{r check, echo = FALSE}
+near <- x <= 300
+inland <- pg_deposition(1000, 1e5)$ndep * 1000
+L <- -1 / coef(lm(log(r$ndep[near] - inland) ~ x[near]))[2]
+want <- 1375e-6 * (1.81 + 0.51 + 0.63 + 7.6 * exp(-104 / 71))
+checks("Cowlitz River against the equation" = rel(rain$bdep, want),
+       "Length read back from the curve (km)" = sprintf("%.3f, given 71", L),
+       "Far inland, sodium in the rain (µeq/L)" = sprintf("%.2f, given 1.74", inland),
+       "Twice the rain, twice the deposition" = rel(pg_deposition(600, 50)$bdep, 2 * pg_deposition(300, 50)$bdep))
+```
+
+# Where next
+
+The bases of the rain set the lowest base saturation a soil can reach, $b_\mathrm{dep}/(q\,c_b)$: see `pg_base_saturation()` and `vignette("bases-ph")`.
+
+# References
+
+The rain chemistry comes from the National Trends Network (Lamb and Bowersox 2000).
+
+```{r refs, echo = FALSE}
+refs("lamb2000")
+```

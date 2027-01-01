@@ -13,6 +13,8 @@
 #' @param f_lit Optional tensor of length `B`: share of the input entering
 #'   the surface layer as litter (kept within 0-1).
 #' @return A `[B, N]` tensor (m-1).
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_input_profile.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)
@@ -134,6 +136,8 @@ carbon_depth_factor <- function(p, grid) {
 #'   `respired`, the carbon lost as CO2 during the step, `[B, N]` (kg C m-3);
 #'   with `Cd`, `doc_out`, the dissolved carbon leached below the column
 #'   during the step, length `B` (kg C m-2); with `R`, the new `R`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_step.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -197,7 +201,11 @@ pg_carbon_step <- function(Cf, Cs, p, input, dt, Cp = NULL, depth = NULL, clay =
 # at steady state it is exact for any dt. `invert`: keep the inverse, for
 # rates that do not change from step to step.
 pool_operator <- function(k, dt, mixing = NULL, invert = FALSE) {
-  if (is.null(mixing)) return(list(k = k, dt = dt, keep = torch::torch_exp(-k * dt)))
+  # a pool that does not decay (k = 0) takes the limit: it keeps all it gets
+  k <- k$clamp(min = 1e-20)
+  if (is.null(mixing)) {
+    return(list(k = k, dt = dt, keep = torch::torch_exp(-k * dt), gain = -torch::torch_expm1(-k * dt) / k))
+  }
   kdt <- k * dt
   # beyond exp(50) nothing of the start is left
   e <- k / torch::torch_expm1(kdt$clamp(max = 50))
@@ -219,7 +227,7 @@ pool_operator_of <- function(v, k, dt, operator = NULL) {
 # exchange cancels over the column.
 pool_step <- function(x, source, op) {
   if (!is.null(op$keep)) {
-    new <- x * op$keep + source / op$k * (1 - op$keep)
+    new <- x * op$keep + source * op$gain
     return(list(x = new, lost = x + source * op$dt - new))
   }
   b <- x * op$e + source
@@ -255,6 +263,8 @@ pool_step <- function(x, source, op) {
 #'   Others are solved in each step.
 #' @return A list for the argument `operator` of [pg_carbon_step()], used
 #'   with the same `p` and `dt`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
@@ -343,20 +353,22 @@ carbon_rates <- function(p, input = NULL, depth = NULL, clay = NULL) {
 #' sorbed as it goes: the share left after a distance `x` is
 #' `exp(-x / lambda_doc)`. Element `[b, i, j]` is the share of what layer `j`
 #' produces that is sorbed in layer `i` (`i >= j`), integrated exactly over
-#' the layer; the last column of the result (`i = N + 1`) is the share that
-#' passes the base of the column. Applied to a production in kg C m-3, the
-#' first `N` rows give kg C m-3 sorbed, the last kg C m-2 lost, once
-#' multiplied by `dz` (see [pg_carbon_step()]).
+#' the layer; the last row (`i = N + 1`) is the share that passes the base of
+#' the column, times `dz`. Applied to a production in kg C m-3, the first `N`
+#' rows give kg C m-3 sorbed and the last kg C m-2 lost (see
+#' [pg_carbon_step()]).
 #'
 #' @param lambda_doc Tensor of length `B` (m).
 #' @param grid A [pg_grid()].
 #' @return A `[B, N + 1, N]` tensor.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_doc_operator.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.1)
 #' M <- pg_doc_operator(torch::torch_tensor(0.3, dtype = torch::torch_float64()), g)
 #' # each source layer: sorbed below plus leached out sum to one
-#' as.numeric(M[1, , 1]$sum())
+#' as.numeric(M[1, 1:10, 1]$sum() + M[1, 11, 1] / 0.1)
 pg_doc_operator <- function(lambda_doc, grid) {
   n <- grid$n
   mid <- (grid$top + grid$bottom) / 2
@@ -391,6 +403,8 @@ pg_doc_operator <- function(lambda_doc, grid) {
 #' @param grid A [pg_grid()].
 #' @param dt Time step (yr).
 #' @return The state with `Cf`, `Cs` and `Cp` updated.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_aggregate_release.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(0.6, 0.05)

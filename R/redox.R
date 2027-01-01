@@ -14,6 +14,8 @@
 #'   `wt_base`).
 #' @param grid A [pg_grid()].
 #' @return A `[B, N]` tensor of shares between 0 and 1.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_saturation.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' f <- pg_forcing(wt = 0.8, wt_amp = 0.4)
@@ -66,6 +68,8 @@ pg_saturation <- function(forcing, grid) {
 #' g <- pg_grid(1, 0.1)
 #' op <- pg_redox_operator(pg_params(), pg_forcing(wt = 0.5, wt_amp = 0.3), g, dt = 50)
 #' round(as.numeric(op$keep[1, ]), 3) # matrix oxides left unreduced after 50 yr
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_redox_operator.html>
 #' @export
 pg_redox_operator <- function(p, forcing, grid, dt) {
   n <- grid$n

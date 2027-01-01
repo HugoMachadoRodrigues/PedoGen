@@ -19,6 +19,8 @@
 #' @param ... Passed to [graphics::plot()] for every panel, e.g. `ylim =
 #'   c(100, 0)` to show the upper metre (depth in cm, surface last).
 #' @return `x`, invisibly.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/plot.pg_sim.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' g <- pg_grid(1, 0.05)

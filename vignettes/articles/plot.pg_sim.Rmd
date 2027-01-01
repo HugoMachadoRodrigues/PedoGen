@@ -1,0 +1,121 @@
+---
+title: "plot(sim): depth profiles in one line"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Draws the profiles of a simulation against depth: one panel per variable, one line per soil.
+
+```{r use, eval = FALSE}
+plot(sim, vars = c("soc_pct", "clay_pct"))   # base graphics; returns sim, invisibly
+```
+
+# The mapping
+
+A layer has one value over its whole thickness, so a profile is a step function, not a curve through points:
+
+$$
+\hat x(z) = x_i \quad \text{for } z_{i-\frac12} \le z < z_{i+\frac12} .
+$$
+
+The line visits two corners per layer, $2N$ in all, with depth increasing downwards:
+
+$$
+(x_1, z_{\frac12}),\ (x_1, z_{\frac32}),\ (x_2, z_{\frac32}),\ (x_2, z_{\frac52}),\ \dots,\ (x_N, z_{N-\frac12}),\ (x_N, z_{N+\frac12}) .
+$$
+
+The area under the steps is therefore the exact stock of the layers, $\int_0^L \hat x\,dz = \Delta z \sum_i x_i$. Each panel runs from the smallest to the largest value of its variable over the soils drawn.
+
+# What it looks like
+
+The output itself, with three soils that differ only in age:
+
+```{r run}
+g <- pg_grid(1.5, 0.05)
+sim <- pg_simulate(pg_params(B = 3), g, years = c(1e3, 1e4, 1e5), steps = 200,
+                   processes = c("carbon", "weathering", "iron_oxides", "illuviation",
+                                 "biocycling", "leaching", "bioturbation"))
+```
+
+```{r figure, fig.height = 4.4, fig.cap = "Carbon settles in the first 1000 years, so its three lines are one; clay does not."}
+plot(sim, vars = c("soc_pct", "clay_pct"), col = c("#D0A050", "#A05A22", "#4A2612"))
+```
+
+With three variables or more, base graphics draws the text of every panel smaller; a larger `cex.axis` and `cex.lab` can be passed on.
+
+How the line is built, on a coarse grid of 20 cm:
+
+```{r steps, echo = FALSE, fig.height = 4.2, fig.cap = "Left: the corners the line visits. Right: the steps get smaller, not smoother."}
+coarse <- function(dz) {
+  gr <- pg_grid(1.2, dz)
+  h <- pg_as_horizons(pg_simulate(pg_params(), gr, years = 1e4, steps = 100), spc = FALSE)
+  data.frame(x = rep(h$clay_pct, each = 2), z = as.vector(rbind(h$top, h$bottom)), end = rep(c("top", "bottom"), nrow(h)), n = seq_len(2 * nrow(h)))
+}
+A <- coarse(0.2)
+# the number goes on the side away from the step
+step <- c(1, sign(diff(A$x)[seq(2, nrow(A) - 1, 2)]), -1)
+A$side <- as.vector(rbind(step[-length(step)], -step[-1]))
+p1 <- ggplot(A, aes(x, z)) + geom_path(colour = CAT[1]) + geom_point(aes(shape = end), size = 2.6, fill = "white", colour = CAT[1]) +
+  geom_text(aes(x = x + 0.24 * side, label = n), size = 3) + scale_shape_manual(values = c(top = 16, bottom = 21), breaks = c("top", "bottom"), name = "Layer") + depth_axis() +
+  labs(x = "Clay (%)", title = "Two corners per layer", subtitle = "Order in which the line visits them")
+B <- rbind(cbind(coarse(0.2), dz = "20 cm"), cbind(coarse(0.05), dz = "5 cm"))
+p2 <- ggplot(B, aes(x, z, colour = factor(dz, c("20 cm", "5 cm")))) + geom_path() + scale_colour_manual(values = CAT[2:1], name = "Layers of") + depth_axis() +
+  labs(x = "Clay (%)", title = "Steps show the grid you chose", subtitle = "The same soil on two grids")
+p1 | p2
+```
+
+# In numbers
+
+```{r table, echo = FALSE}
+lab <- c(soc_pct = "default", clay_pct = "default", ph_h2o = "`leaching` or `biocycling`", bs_pct = "`leaching` or `biocycling`", fe_dcb_pct = "`iron_oxides`", hematite_pct = "`iron_oxides`", kaolinite_pct = "`kaolinisation`", caco3_pct = "`carbonates`", esp_pct = "`sodium`")
+tab(data.frame(paste0("`", names(lab), "`"), vapply(names(lab), PedoGen:::pg_label, ""), unname(lab)), "Common variables, their label and process.", names = c("`vars`", "Axis label", "Process"))
+```
+
+Any numeric column of `pg_as_horizons()` can be drawn; one without a label of its own takes its column name.
+
+# Checked
+
+The coordinates below are those of the lines on the graphics device, read back from its record.
+
+```{r check, echo = FALSE}
+pdf(NULL)
+dev.control("enable")
+old <- par("mfrow")
+back <- withVisible(plot(sim, vars = c("soc_pct", "clay_pct")))
+same <- identical(par("mfrow"), old)
+drawn <- recordPlot()[[1]]
+invisible(dev.off())
+# the calls that draw a line of the profile: 2N points each
+xy <- lapply(Filter(function(d) identical(d[[2]][[1]]$name, "C_plotXY"), drawn), function(d) d[[2]][[2]])
+seen <- Filter(function(d) length(d$x) == 2 * g$n, xy)
+area <- function(s) { i <- seq(1, length(s$x), 2); sum(s$x[i] * (s$y[i + 1] - s$y[i])) / 100 }
+checks("Lines drawn, 2 variables x 3 soils" = as.character(length(seen)),
+       "Corners per line, $2N$" = sprintf("%d = 2 x %d", length(seen[[1]]$x), g$n),
+       "Area under the carbon steps against `pg_stock()`" = rel(vapply(seen[1:3], area, 0) * 14, num(pg_stock(sim))),
+       "Returns the simulation, and invisibly" = if (identical(back$value, sim) && !back$visible) "yes" else "no",
+       "Puts the graphical settings back" = if (same) "yes" else "no")
+```
+
+# An example
+
+Arguments for `plot()` pass through, here the upper 60 cm. `labels` renames the soils:
+
+```{r example, fig.height = 3.6, fig.cap = "The upper 60 cm of two of the soils."}
+plot(sim, vars = c("ph_h2o", "bs_pct"), profiles = 2:3, ylim = c(60, 0),
+     labels = c("young terrace", "old terrace"), col = c("#A8481A", "#2A78A8"), lty = 1:2)
+```
+
+A variable the simulation does not have stops with a message:
+
+```{r error}
+m <- tryCatch(plot(sim, vars = "caco3_pct"), error = conditionMessage)
+cat(strwrap(m, 75), sep = "\n")
+```
+
+# Where next
+
+`pg_as_horizons()` gives the table for a figure of your own; `pg_trajectory()` follows one soil through time; `vignette("PedoGen")` starts from here.

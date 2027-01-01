@@ -30,3 +30,7 @@ f <- pg_forcing(wt = 0.8, wt_amp = 0.4)
 round(as.numeric(pg_saturation(f, pg_grid(2, 0.2))), 2)
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_saturation.html}
+}

@@ -27,3 +27,7 @@ f <- pg_forcing(temp = c(5, 25), perc = 0.3, B = 2)
 pg_weathering_rate(pg_params(B = 2), f, g)[, 1]
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_weathering_rate.html}
+}

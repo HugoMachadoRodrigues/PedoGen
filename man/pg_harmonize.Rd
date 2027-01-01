@@ -45,3 +45,7 @@ h <- data.frame(id = c("a", "a", "b"), oc = c(2, 0.5, 1), clay_pct = c(10, 20, 1
 pg_harmonize(h, profile = "id", oc = "oc", clay = "clay_pct", bd = "bd")
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_harmonize.html}
+}

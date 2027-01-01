@@ -1,0 +1,143 @@
+---
+title: "pg_grid(): the layers of the soil column"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** Cuts a soil column into equal layers, the mesh on which every equation of the model is solved.
+
+```{r use, eval = FALSE}
+g <- pg_grid(depth = 2, dz = 0.02)   # metres
+g$n                                  # the number of layers
+g$top; g$bottom; g$mid               # the limits and the middle of each layer (m)
+```
+
+# The equations
+
+A column of depth $L$ has $N$ layers of thickness $\Delta z$, and $L$ must be a multiple of $\Delta z$:
+
+$$
+N = \frac{L}{\Delta z}, \qquad z_{i-\frac12} = (i-1)\,\Delta z, \qquad z_{i+\frac12} = i\,\Delta z, \qquad z_i = \left(i-\tfrac12\right)\Delta z .
+$$
+
+A state variable is the mean of its layer, not a value at a point. Integrating a diffusion equation over a layer turns it into a balance of two fluxes (finite volumes):
+
+$$
+x_i = \frac{1}{\Delta z}\int_{z_{i-1/2}}^{z_{i+1/2}} x\,dz, \qquad
+\frac{dx_i}{dt} = \frac{J_{i-\frac12} - J_{i+\frac12}}{\Delta z} + s_i - k\,x_i, \qquad
+J_{i+\frac12} = -D\!\left(z_{i+\frac12}\right)\frac{x_{i+1}-x_i}{\Delta z} .
+$$
+
+What leaves a layer enters the next, so mass is conserved for any $\Delta z$. The error is in the gradient, and theory says it shrinks as $\Delta z^2$.
+
+```{r symbols, echo = FALSE}
+f <- formals(pg_grid)
+symbols_table(
+  paste("$L$ | depth of the column, `depth` | m |", f$depth),
+  paste("$\\Delta z$ | thickness of a layer, `dz` | m |", f$dz),
+  paste("$N$ | number of layers, `n` | none |", pg_grid()$n),
+  "$z_i$ | middle of layer $i$, `mid` | m | computed",
+  "$x_i$ | mean of a state variable in layer $i$ | kg m⁻³ | state",
+  "$J$, $D$ | flux between layers, and diffusivity | kg m⁻² yr⁻¹, m² yr⁻¹ | from `params`",
+  "$s_i$, $k$ | source and decay rate | kg m⁻³ yr⁻¹, yr⁻¹ | from `params`")
+```
+
+# What it looks like
+
+One case has an exact solution: carbon that enters as $s_0 e^{-z/\lambda}$, decays at $k$ and is mixed by a constant $D$. At steady state $D x'' - kx + s_0 e^{-z/\lambda} = 0$ with no flux at the ends, and with $\mu = \sqrt{k/D}$
+
+$$
+x(z) = a\,e^{-z/\lambda} + b\,e^{-\mu z} + c\,e^{-\mu(L-z)}, \qquad a = \frac{s_0}{k - D/\lambda^2},
+$$
+
+where $b$ and $c$ follow from the two ends.
+
+```{r solve, echo = FALSE}
+L <- 1; k <- 0.004; D <- 5e-4; lam <- 0.3; I <- 0.05
+mu <- sqrt(k / D); s0 <- I / (lam * (1 - exp(-L / lam))); a <- s0 / (k - D / lam^2)
+bc <- solve(rbind(c(-mu, mu * exp(-mu * L)), c(-mu * exp(-mu * L), mu)), a / lam * c(1, exp(-L / lam)))
+x_at <- function(z) a * exp(-z / lam) + bc[1] * exp(-mu * z) + bc[2] * exp(-mu * (L - z))
+X <- function(z) -a * lam * exp(-z / lam) - bc[1] / mu * exp(-mu * z) + bc[2] / mu * exp(-mu * (L - z))
+x_mean <- function(g) (X(g$bottom) - X(g$top)) / g$dz
+# the model at steady state: any long run gives it
+steady <- function(g, zb) {
+  p <- pg_params(kf = k, D0 = D, zb = zb, lambda = lam, I_tot = I)
+  num(pg_simulate(p, g, years = 1e5, steps = 2, processes = c("carbon", "bioturbation"))$state$Cf)[1, ]
+}
+dz <- c(0.2, 0.1, 0.05, 0.025, 0.0125)
+grids <- lapply(dz, function(h) pg_grid(L, h))
+num1 <- lapply(grids, steady, zb = 1e9)                     # constant D
+rms <- function(e) sqrt(mean(e^2))
+err <- mapply(function(x, g) rms(x - x_mean(g)) / x_at(0), num1, grids)
+# the diffusivity of the package, D0 exp(-z / zb), against a grid of about 3 mm
+zb <- num(pg_params()$zb)
+fine <- steady(pg_grid(L, 0.003125), zb)
+err2 <- vapply(grids, function(g) rms(steady(g, zb) - colMeans(matrix(fine, ncol = g$n))) / fine[1], 0)
+```
+
+```{r figure, echo = FALSE, fig.cap = "Left: two grids and the exact solution. Right: the error of five grids."}
+stair <- function(i) data.frame(x = rep(num1[[i]], each = 2), z = 100 * as.vector(rbind(grids[[i]]$top, grids[[i]]$bottom)), g = paste(100 * dz[i], "cm"))
+A <- rbind(stair(1), stair(3))
+A$g <- factor(A$g, c("20 cm", "5 cm"))
+zz <- seq(0, L, 0.005)
+p1 <- ggplot(A, aes(x, z)) + geom_path(data = data.frame(x = x_at(zz), z = 100 * zz), colour = SOFT, linewidth = 2.6, alpha = 0.3) +
+  geom_path(aes(colour = g)) + depth_axis() + scale_colour_manual(values = CAT[2:1], name = "Layers of") +
+  annotate("text", x = x_at(0.45) + 0.8, y = 45, label = "exact solution", colour = SOFT, hjust = 0) +
+  labs(x = expression("Carbon (kg" ~ m^-3 * ")"), title = "Thin layers follow the curve", subtitle = "Carbon at steady state, constant mixing")
+B <- data.frame(dz = 100 * dz, e = 100 * c(err, err2), D = rep(c("constant D", "D falling with depth"), each = length(dz)))
+g0 <- data.frame(dz = c(1.25, 20)); g0$e <- 40 * err[5] * (g0$dz / 1.25)^2
+p2 <- ggplot(B, aes(dz, e, colour = D)) + geom_line(data = g0, aes(dz, e), inherit.aes = FALSE, colour = SOFT, linetype = 2, linewidth = 0.5) +
+  geom_line() + geom_point(size = 2.4) + scale_x_log10(breaks = 100 * dz) + scale_y_log10(labels = function(v) format(v, drop0trailing = TRUE, scientific = FALSE, trim = TRUE)) +
+  scale_colour_manual(values = CAT[1:2], name = NULL) + annotate("text", x = 6, y = 40 * err[5] * 16, label = "slope 2", colour = SOFT, hjust = 0) +
+  labs(x = "Layer thickness (cm)", y = "Error (% of the surface value)", title = "Half the thickness, a quarter the error", subtitle = "Root mean square error, two mixing laws")
+p1 | p2
+```
+
+# In numbers
+
+The transport matrices have $N^2$ entries per profile, so a finer grid is paid for quickly:
+
+```{r table, echo = FALSE}
+tab(data.frame(100 * dz, vapply(grids, `[[`, 0L, "n"), vapply(grids, `[[`, 0L, "n")^2, 100 * err, 100 * err2),
+    "Error and size of five grids, 1 m column.", digits = c(2, 0, 0, 4, 4),
+    names = c("$\\Delta z$ (cm)", "Layers", "Matrix entries", "Error, constant $D$ (%)", "Error, $D(z)$ (%)"))
+```
+
+The errors are the root mean square over the layers, as a share of the surface value. In this profile the carbon falls by half within `r round(100 * uniroot(function(z) x_at(z) - x_at(0) / 2, c(0, 1))$root)` cm; a sharper profile needs thinner layers.
+
+# Checked
+
+```{r check, echo = FALSE}
+g <- pg_grid(2, 0.02)
+stock <- mapply(function(x, g) sum(x) * g$dz, num1, grids)
+checks("Layers against the depth of the column, $N\\Delta z / L$" = rel(g$n * g$dz, g$depth),
+       "Each layer starts where the last one ends (largest gap, m)" = formatC(max(abs(g$top[-1] - g$bottom[-g$n])), format = "e", digits = 1),
+       "Carbon stock against $I/k$, all five grids" = rel(stock, I / k),
+       "Order of the error, constant $D$ (theory: 2)" = sprintf("%.2f", log2(err[4] / err[5])),
+       "Order of the error, $D$ falling with depth" = sprintf("%.2f", log2(err2[4] / err2[5])))
+```
+
+The stock is right on every grid, even with five layers. The grid decides only how well the shape is drawn.
+
+# An example
+
+```{r example, error = TRUE}
+g <- pg_grid(depth = 1.5, dz = 0.05)
+g
+head(g$mid, 4)
+pg_grid(depth = 1, dz = 0.03)
+```
+
+# Where next
+
+`pg_horizon_weights()` averages the layers over the horizons of a field description; `pg_diffusion_operator()` builds the mixing on this grid; `vignette("carbon-bioturbation")` runs it over thousands of years.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("elzein1995", "koven2013", "leveque2002")
+```

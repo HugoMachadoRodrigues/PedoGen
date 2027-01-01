@@ -1,0 +1,144 @@
+---
+title: "summary.pg_counterfactual(): the effect of a land use, measured"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** One row per profile and land use: topsoil carbon, base saturation and pH, and their change against two references.
+
+```{r use, eval = FALSE}
+summary(cf)                             # at the end, topsoil 0-30 cm
+summary(cf, time = 3, top = 0.1)        # third recorded time, 0-10 cm
+summary(cf, reference = "pasture")      # changes against pasture
+```
+
+# The equations
+
+With $w_i$ the thickness of layer $i$ that lies above the depth $z_\mathrm{top}$ (so $\sum_i w_i = z_\mathrm{top}$):
+
+$$
+S = \sum_i w_i\,C_i, \qquad
+\mathrm{BS} = 100\,\frac{\sum_i w_i\,B_{x,i}}{\sum_i w_i\,\mathrm{CEC}_i}, \qquad
+\mathrm{pH} = \frac{1}{z_\mathrm{top}} \sum_i w_i\,\mathrm{pH}_i .
+$$
+
+Base saturation is a ratio of sums, not a mean of ratios. The pH is a mean over the layers. Carbon changes are in percent, against the soil at conversion ($S_0$) or against the reference at the same time ($S_\mathrm{ref}$); base saturation and pH changes are plain differences:
+
+$$
+c = 100\left(\frac{S(t)}{S_0} - 1\right), \qquad
+v = 100\left(\frac{S(t)}{S_\mathrm{ref}(t)} - 1\right), \qquad
+1 + \frac{c}{100} = \left(1 + \frac{v}{100}\right)\left(1 + \frac{d}{100}\right),
+$$
+
+where $d$ is the change of the reference itself since conversion. The two answers agree only when the native soil stands still, $d = 0$.
+
+```{r symbols, echo = FALSE}
+top <- formals(PedoGen:::summary.pg_counterfactual)
+symbols_table(
+  paste("$z_\\mathrm{top}$ | depth of the topsoil, `top` | m |", top$top),
+  "$t$ | recorded time, `time` | row | the last",
+  paste("ref | land use compared with, `reference` | name |", top$reference),
+  "$c$ | change since conversion, `soc_top_change` | % | computed",
+  "$v$ | change against the reference, `soc_top_vs_ref` | % | computed",
+  "$C_i$, $B_{x,i}$ | carbon; exchangeable bases | kg m⁻³; molc m⁻³ | state")
+```
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.height = 5, fig.cap = "Left: a soil converted at 200 years. Right: a soil converted at 10 000 years."}
+g <- pg_grid(1, 0.05)
+p2 <- pg_params(I_tot = 0.4, B = 2)
+proc <- c("carbon", "bioturbation")
+uses <- list(native = pg_land_use("native"), cropland = pg_land_use("cropland", export = 0, fertiliser = 0, nitrate = 0), pasture = pg_land_use("pasture"))
+cf <- pg_counterfactual(p2, g, age = c(200, 1e4), land_use = uses, horizon = 100, processes = proc, steps = 100, dt = 1, spinup = 100, record_every = 2)
+yr <- cf$sim$times[, 1] - 200
+s <- do.call(rbind, lapply(seq_along(yr), function(k) cbind(t = yr[k], summary(cf, time = k))))
+y <- s[s$profile == 1 & s$use != "pasture", ]
+nat <- y[y$use == "native", ]
+cr <- y[y$use == "cropland", ]
+lev <- c("Native, since conversion", "Cropland, since conversion", "Cropland, against native")
+A <- rbind(data.frame(t = c(0, nat$t), v = c(0, nat$soc_top_change), k = lev[1]), data.frame(t = c(0, cr$t), v = c(0, cr$soc_top_change), k = lev[2]),
+           data.frame(t = c(0, cr$t), v = c(0, cr$soc_top_vs_ref), k = lev[3]))
+A$k <- factor(A$k, lev)
+lb <- data.frame(k = factor(lev, lev), t = c(48, 98, 98), v = c(33, -11, -45))
+p1 <- ggplot(A, aes(t, v, colour = k)) + geom_hline(yintercept = 0, colour = SOFT, linewidth = 0.4) + geom_line() +
+  geom_text(data = lb, aes(label = k), size = 3.5, hjust = c(1, 1, 1), show.legend = FALSE) +
+  scale_colour_manual(values = CAT[c(3, 5, 1)], guide = "none") +
+  labs(x = "Years after conversion", y = "Change of carbon at 0-30 cm (%)", title = "A young soil hides part of the loss", subtitle = "The native soil is still gaining carbon")
+depth <- seq(0.05, 1, 0.05)
+B <- do.call(rbind, lapply(depth, function(z) { x <- summary(cf, top = z); cbind(z = z * 100, x[x$profile == 2 & x$use != "native", c("use", "soc_top_vs_ref")]) }))
+B$use <- factor(ifelse(B$use == "cropland", "Cropland", "Pasture"))
+p3 <- ggplot(B, aes(soc_top_vs_ref, z, colour = use)) + geom_hline(yintercept = c(25, 30), colour = SOFT, linetype = c(3, 2), linewidth = 0.4) +
+  geom_path() + depth_axis() + scale_colour_manual(values = CAT[1:2], name = NULL) + scale_x_continuous(limits = c(-70, 0)) +
+  annotate("text", x = -70, y = 30, label = "default, 30 cm", hjust = 0, vjust = 1.5, size = 3.3, colour = SOFT) +
+  annotate("text", x = -70, y = 25, label = "plough, 25 cm", hjust = 0, vjust = -0.6, size = 3.3, colour = SOFT) +
+  labs(x = "Carbon above that depth, against native (%)", title = "The loss depends on the depth", subtitle = "Effect after 100 years, by depth of topsoil")
+p1 | p3
+```
+
+The plough moves surface carbon down, so a shallow topsoil shows a larger loss than the soil has. Compare studies at the same depth, below the plough.
+
+# In numbers
+
+```{r table, echo = FALSE}
+ages <- c(100, 200, 500, 1000, 1e4)
+cfa <- pg_counterfactual(pg_params(I_tot = 0.4, B = 5), g, age = ages, land_use = uses, horizon = 100, processes = proc, steps = 100, dt = 1, spinup = 50)
+x <- summary(cfa)
+w <- function(u, col) x[[col]][x$use == u]
+tab(data.frame(ages, w("native", "soc_top"), w("cropland", "soc_top"), w("native", "soc_top_change"), w("cropland", "soc_top_change"), w("cropland", "soc_top_vs_ref")),
+    "Cropland after 100 years, by age at conversion.", digits = c(0, 2, 2, 1, 1, 1),
+    names = c("Age at conversion (yr)", "Native (kg m⁻²)", "Cropland (kg m⁻²)", "Native change, $d$ (%)", "Cropland change, $c$ (%)", "Against native, $v$ (%)"))
+```
+
+# An example
+
+With the exchange complex in the run, bases and pH come too:
+
+```{r example}
+g <- pg_grid(1, 0.05)
+full <- pg_counterfactual(pg_params(kb = 1e-4, cb = 0.0562, I_tot = 0.4), g, age = 5000,
+                          processes = c("carbon", "weathering", "biocycling", "leaching",
+                                        "bioturbation"),
+                          forcing = pg_forcing(perc = 0.2), steps = 100, spinup = 200)
+sm <- summary(full)
+sm[, c("use", "soc_top", "soc_top_vs_ref", "bs_top", "bs_top_vs_ref", "ph_top_vs_ref")]
+```
+
+# Checked
+
+```{r check, echo = FALSE}
+st <- full$sim$state
+C <- num(st$Cf + st$Cs)
+six <- 1:6
+cec <- num(pg_cec(st, full$sim$params))
+one <- (1 + s$soc_top_vs_ref / 100) * (1 + s$soc_top_change[match(paste(s$t, s$profile, "native"), paste(s$t, s$profile, s$use))] / 100)
+cut <- summary(full, top = 0.32)
+hand <- rowSums(C[, six]) * 0.05 + C[, 7] * 0.02
+swap <- summary(full, reference = "cropland")
+checks("Stock at 0-30 cm, summed by hand" = rel(sm$soc_top, rowSums(C[, six]) * 0.05),
+       "Stock at 0-32 cm, a cut layer" = rel(cut$soc_top, hand),
+       "Base saturation as a ratio of sums" = rel(sm$bs_top, 100 * rowSums(num(st$Bx)[, six]) / rowSums(cec[, six])),
+       "pH as a mean of the layers" = rel(sm$ph_top, rowMeans(num(pg_ph(st, full$sim$params))[, six])),
+       "$(1 + c)$ against $(1 + v)(1 + d)$, all rows" = rel(1 + s$soc_top_change / 100, one),
+       "Swapped reference: product of the two ratios" = rel((1 + sm$soc_top_vs_ref[2] / 100) * (1 + swap$soc_top_vs_ref[1] / 100), 1))
+```
+
+# Limits
+
+The stocks are to a fixed depth, not to a fixed mass of soil. Without a land use named as in `reference`, the columns against the reference are left out.
+
+# Where next
+
+`pg_counterfactual()` makes the runs; `pg_classify()` tells which futures change the name of the soil; `vignette("land-use")` plots the changes through time.
+
+# References
+
+Meta-analyses report changes against a reference land use, the counterpart of $v$:
+
+```{r refs, echo = FALSE}
+refs("don2011", "poeplau2011")
+```

@@ -18,7 +18,7 @@ A \verb{[B, N]} tensor, molc m-3.
 }
 \description{
 \verb{CEC = 0.01 (a_clay Cl + a_om C)}, with clay \code{Cl} and organic carbon \code{C}
-(fast plus slow pool) in kg m-3, and the exchange capacity per kg of
+(all the pools) in kg m-3, and the exchange capacity per kg of
 clay (\code{a_clay}) and of organic carbon (\code{a_om}) in cmolc kg-1. With
 kaolinisation, the kaolinite part of the clay (\code{Kc}) counts at \code{a_kaol},
 and with gibbsite (\code{Gb}) at \code{a_gib}:
@@ -32,4 +32,8 @@ sim <- pg_simulate(pg_params(), g, years = 5000, dt = 50,
                    processes = c("carbon", "weathering", "illuviation", "leaching", "bioturbation"))
 pg_cec(sim)[1, 1:4]
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cec.html}
 }

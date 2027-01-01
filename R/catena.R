@@ -17,6 +17,8 @@
 #' @param receiver Index of the profile downslope of each profile, `NA` at
 #'   the foot. Default: one hillslope, profiles in order from the top.
 #' @return A list of class `pg_catena`.
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_catena.html>
 #' @export
 #' @examplesIf torch::torch_is_installed()
 #' pg_catena(length = 20, slope = c(0.02, 0.15, 0.25, 0.1, 0.02))
@@ -75,6 +77,8 @@ catena_receive <- function(catena, like) {
 #' w <- pg_catena_water(ct, pg_params(B = 5), pg_forcing(perc = 0.25, B = 5))
 #' round(as.numeric(w$perc), 3)    # vertical percolation, m yr-1
 #' round(as.numeric(w$lateral), 3) # lateral flow leaving each profile
+#' @seealso The article with its equations, figures and checks:
+#'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_catena_water.html>
 #' @export
 pg_catena_water <- function(catena, p, forcing) {
   q <- forcing$perc

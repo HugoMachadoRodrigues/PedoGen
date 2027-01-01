@@ -8,6 +8,7 @@ carbon_only <- c("carbon", "bioturbation", "radiocarbon")
 all_pools <- function(B = 1L, ...) pg_params(B = B, f_doc = 0.05, c_inh = 2, f_min = 0.15, ...)
 
 test_that("40 steps give the carbon of short steps", {
+  skip_on_cran() # long
   g <- pg_grid(1.5, 0.05)
   p <- all_pools(2L)
   run <- function(steps) {
@@ -111,6 +112,7 @@ test_that("gradients pass through the coupled step", {
 })
 
 test_that("the bases are mixed with the leaching that keeps them within the CEC", {
+  skip_on_cran() # long
   g <- pg_grid(1.5, 0.05)
   p <- pg_params(B = 2, cb = 0.3, kb = 0.01, bdep = c(0.03, 0))
   f <- pg_forcing(B = 2, perc = c(0.3, 0.6))

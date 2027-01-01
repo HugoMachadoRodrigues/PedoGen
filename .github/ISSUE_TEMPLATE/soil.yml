@@ -1,0 +1,20 @@
+name: My soils
+description: A question about fitting or simulating your own profiles
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What you want to know
+    validations:
+      required: true
+  - type: textarea
+    id: horizons
+    attributes:
+      label: The horizons, or some of them
+      description: Depths (cm), organic carbon (%), clay (%), bulk density, coarse fragments, and the age if it is known.
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      render: r

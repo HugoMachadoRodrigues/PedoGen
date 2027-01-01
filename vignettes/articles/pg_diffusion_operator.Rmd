@@ -1,0 +1,143 @@
+---
+title: "pg_diffusion_operator(): mixing by soil animals and roots"
+output: rmarkdown::html_vignette
+---
+
+```{r setup, include = FALSE}
+library(PedoGen)
+source("../_style.R")
+```
+
+**In one line.** The matrix that mixes a profile over one time step as a diffusion that weakens with depth, without gaining or losing mass.
+
+```{r use, eval = FALSE}
+op <- pg_diffusion_operator(D0, zb, grid, dt)   # [profiles, layers, layers]
+pg_apply_transport(op, x)                       # the mixed profile
+```
+
+# The equations
+
+$$
+\frac{\partial C}{\partial t} = \frac{\partial}{\partial z}\!\left(D(z)\,\frac{\partial C}{\partial z}\right),
+\qquad D(z) = D_0\,e^{-z/z_b}, \qquad D\,\frac{\partial C}{\partial z}\bigg|_{z=0,\,L} = 0 .
+$$
+
+On layers of thickness $\Delta z$ the flux through the interface $i+\tfrac12$ is $D_{i+1/2}\,(C_{i+1}-C_i)/\Delta z$. Taking the fluxes at the end of the step (backward Euler) gives a linear system, whose inverse is what the function returns:
+
+$$
+\mathbf{A}\,C^{1} = C^{0},\qquad
+\mathbf{A}_{i,i\pm1} = -\kappa_{i\pm1/2},\quad
+\mathbf{A}_{ii} = 1+\kappa_{i-1/2}+\kappa_{i+1/2},\quad
+\kappa = \frac{D\,\Delta t}{\Delta z^{2}} .
+$$
+
+```{r symbols, echo = FALSE}
+d <- pg_params()
+v <- function(k) formatC(num(d[[k]]), format = "g", digits = 3)
+symbols_table(
+  paste("$D_0$ | diffusivity at the surface | m² yr⁻¹ |", v("D0")),
+  paste("$z_b$ | depth over which it falls to 1/e | m |", v("zb")),
+  "$\\kappa_{i\\pm1/2}$ | exchange at an interface, 0 at the surface and base | ratio | computed",
+  "$\\Delta t$, $\\Delta z$ | time step, thickness of a layer | yr, m | given")
+```
+
+**Why it is safe for any step.** $\mathbf{A}$ is symmetric, its rows and columns sum to one, its off-diagonal elements are not positive and its diagonal dominates, so $\mathbf{A}^{-1}\ge 0$. From $\mathbf{1}^{\!\top}\mathbf{A}=\mathbf{1}^{\!\top}$ follows $\mathbf{1}^{\!\top}\mathbf{A}^{-1}=\mathbf{1}^{\!\top}$: mass is conserved. From $\mathbf{A}\mathbf{1}=\mathbf{1}$, each new value is a weighted mean of the old ones, so $\min C^0 \le C^1_i \le \max C^0$ (the maximum principle).
+
+# What it looks like
+
+```{r figure, echo = FALSE, fig.cap = "A surface tracer mixed down, and the error of the time step."}
+g <- pg_grid(0.6, 0.02)
+s <- num(pg_initial_state(g)$Cl)[1, ] * 0
+s[1] <- 100
+at <- c(10, 100, 1000)
+A <- do.call(rbind, lapply(at, function(y) {
+  op <- num(pg_diffusion_operator(d$D0, d$zb, g, dt = y / 50))[1, , ]
+  x <- s
+  for (i in 1:50) x <- op %*% x
+  data.frame(y = y, z = g$mid * 100, v = as.vector(x))
+}))
+p1 <- ggplot(A, aes(v, z, colour = factor(y))) + geom_path() + depth_axis(limits = c(60, 0)) + scale_colour_manual(values = earth(3), name = "Years") +
+  labs(x = "Tracer per layer of 2 cm (%)", title = "Mixing spreads a surface tracer", subtitle = "All of it in the top 2 cm at the start")
+L <- 1; D <- 1e-3; t_end <- 100
+flat <- pg_params(D0 = D, zb = 1e9)
+mode1 <- function(dz, dt) { # amplitude left of the first cosine mode after t_end
+  gg <- pg_grid(L, dz)
+  c0 <- cos(pi * gg$mid / L)
+  op <- num(pg_diffusion_operator(flat$D0, flat$zb, gg, dt))[1, , ]
+  x <- c0
+  for (i in seq_len(round(t_end / dt))) x <- op %*% x
+  sum(x * c0) / sum(c0^2)
+}
+exact <- exp(-D * (pi / L)^2 * t_end)
+dts <- c(0.5, 1, 2, 5, 10, 20, 50, 100)
+err <- vapply(dts, function(dt) abs(mode1(0.02, dt) / exact - 1), 0)
+p2 <- ggplot(data.frame(dt = dts, e = err * 100), aes(dt, e)) + geom_line(colour = CAT[1]) + geom_point(colour = CAT[1], size = 2) +
+  geom_vline(xintercept = 0.02^2 / 2 / D, linetype = 2, colour = SOFT) +
+  annotate("text", x = 0.23, y = max(err) * 100, label = "an explicit step\nis unstable\nbeyond this", hjust = 0, vjust = 1, colour = SOFT, lineheight = 1) +
+  scale_x_log10(labels = \(x) format(x, drop0trailing = TRUE, trim = TRUE)) + scale_y_log10(labels = \(x) format(x, drop0trailing = TRUE, trim = TRUE)) +
+  labs(x = "Step (yr)", y = "Error after 100 yr (%)", title = "The error shrinks with the step", subtitle = "Cosine profile, D = 10 cm²/yr, layers of 2 cm")
+p1 | p2
+```
+
+# In numbers
+
+In a soil with constant $D$, a tracer spreads over $\sigma=\sqrt{2Dt}$. The first, second and last diffusivities are the lowest, median and highest effective values that Jagercikova et al. (2015) fitted to ¹³⁷Cs profiles:
+
+```{r table, echo = FALSE}
+Dc <- c(0.02, 0.64, num(d$D0) * 1e4, 4.44)
+tab(data.frame(c("¹³⁷Cs, lowest", "¹³⁷Cs, median", "Default of PedoGen, at the surface", "¹³⁷Cs, highest"), Dc,
+               sapply(c(10, 100, 1000), function(t) sqrt(2 * Dc * t))),
+    "How far mixing reaches, σ (cm).", digits = c(0, 2, 1, 1, 1),
+    names = c("Diffusivity", "$D$ (cm² yr⁻¹)", "10 yr", "100 yr", "1000 yr"))
+```
+
+# Checked
+
+The profile $\cos(\pi z/L)$ keeps its shape under constant $D$ and decays as $e^{-D(\pi/L)^2t}$.
+
+```{r check, echo = FALSE}
+Ai <- num(pg_diffusion_operator(d$D0, d$zb, g, dt = 1000))[1, , ]
+set.seed(1)
+x <- runif(g$n, 10, 40)
+y <- as.vector(Ai %*% x)
+fine <- function(dz) { # decay rate of the mode on the grid, free of the error of the step
+  gg <- pg_grid(L, dz)
+  c0 <- cos(pi * gg$mid / L)
+  (1 / (sum((num(pg_diffusion_operator(flat$D0, flat$zb, gg, 1))[1, , ] %*% c0) * c0) / sum(c0^2)) - 1) / (D * pi^2 / L^2) - 1
+}
+wide <- pg_grid(6, 0.05)
+hit <- num(pg_diffusion_operator(flat$D0, flat$zb, wide, 10))[1, , 60]
+checks("Mass after a step of 1000 years" = rel(sum(y), sum(x)),
+       "Smallest element of the matrix" = formatC(min(Ai), format = "e", digits = 1),
+       "Range before and after (maximum principle)" = sprintf("%.1f to %.1f, %.1f to %.1f", min(x), max(x), min(y), max(y)),
+       "Order of convergence in time, expected 1" = sprintf("%.2f", log2(abs(mode1(0.02, 2) / mode1(0.02, 0.05) - 1) / abs(mode1(0.02, 1) / mode1(0.02, 0.05) - 1))),
+       "Order of convergence in depth, expected 2" = sprintf("%.2f", log2(fine(0.1) / fine(0.05))),
+       "Variance of a tracer after one step, against $2D\\Delta t$" = rel(sum(hit * (wide$mid - wide$mid[60])^2), 2 * D * 10))
+```
+
+# Try it
+
+```{r example}
+g <- pg_grid(0.5, 0.05)
+p <- pg_params()
+op <- pg_diffusion_operator(p$D0, p$zb, g, dt = 100)
+clay <- pg_initial_state(g, clay = 100)$Cl
+clay[1, 1:4] <- 300                # a clayey layer laid on top, 20 cm thick
+mixed <- pg_apply_transport(op, clay)
+round(as.numeric(mixed))
+c(before = as.numeric(clay$sum()), after = as.numeric(mixed$sum()))
+```
+
+# Limits
+
+A diffusion only smooths. Animals also sort grains and move soil over long distances, and some mixing builds horizons instead of erasing them (Johnson et al. 1987); the operator does none of that.
+
+# Where next
+
+`pg_apply_transport()` applies the matrix, `pg_carbon_operator()` mixes the pools that decay and `pg_tillage_operator()` is the plough; see `vignette("carbon-bioturbation")`.
+
+# References
+
+```{r refs, echo = FALSE}
+refs("jagercikova2014", "johnson1987")
+```

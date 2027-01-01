@@ -14,7 +14,7 @@ pg_munsell(state, params = NULL, hematite = NULL, rho = 1400)
 is a \code{pg_sim}.}
 
 \item{hematite}{Share of the iron oxides that is hematite, length \code{B}
-(see \code{pg_hematite_fraction()}); taken from the simulation (with the
+(it grows with the temperature and the age); taken from the simulation (with the
 soil age) when \code{state} is a \code{pg_sim}, else 0.}
 
 \item{rho}{Fine-earth density used for percentages (kg m-3).}
@@ -39,7 +39,7 @@ where \code{red} (0 to 1) is the form of the oxides, from the redness \code{R}
 10R. Without iron oxides and organic matter the matrix is grey
 (\code{c_grey}, a gleyed matrix); with abundant organic matter the chroma tends
 to \code{c_dark} and the value to \code{v_dark}. The parameters are calibrated on
-measured horizons (\code{dev/v2_colour.R}, \code{design/design.md}, section
+measured horizons (\code{dev/v2_run.R}, \code{design/design.md}, section
 4.10.1). With redox (process \code{"redox"}), the colour of the matrix uses the
 oxides of the matrix (\code{Fo - Fm}), not those in redox concentrations.
 }
@@ -50,4 +50,8 @@ sim <- pg_simulate(pg_params(), g, years = 2000, dt = 20)
 col <- pg_munsell(sim)
 round(as.numeric(col$value[1, 1:4]), 2)
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+The article with its equations, figures and checks:
+\url{https://hugomachadorodrigues.github.io/PedoGen/articles/pg_munsell.html}
 }
