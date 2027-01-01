@@ -32,6 +32,14 @@ pg_params(..., B = 1L, dtype = torch::torch_float64(), device = "cpu")
 `pg_param_table()`: a data frame. `pg_params()`: a named list of tensors
 of class `pg_params`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_param_table.html>
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_params.html>
+
 ## Examples
 
 ``` r

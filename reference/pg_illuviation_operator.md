@@ -38,6 +38,11 @@ A list with `mobile` (`[B, N]`, fraction of clay mobilised per step) and
 `route` (`[B, N, N]`, flux leaving each layer per unit of clay mobilised
 in each layer above or at it).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_illuviation_operator.html>
+
 ## Examples
 
 ``` r

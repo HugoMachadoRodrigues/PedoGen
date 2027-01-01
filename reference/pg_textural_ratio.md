@@ -29,6 +29,11 @@ pg_textural_ratio(x, grid = x$grid, surface = 0.2)
 
 Tensor of length `B`, differentiable.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_textural_ratio.html>
+
 ## Examples
 
 ``` r

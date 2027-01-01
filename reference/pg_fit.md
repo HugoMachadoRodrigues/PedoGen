@@ -135,6 +135,11 @@ Observation errors are Gaussian on the log scale with standard deviation
 priors are Gaussian on the unconstrained scale, centred on `start`, with
 standard deviation `prior_sd` (2 is weak: a factor of `exp(2)` \~ 7).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit.html>
+
 ## Examples
 
 ``` r

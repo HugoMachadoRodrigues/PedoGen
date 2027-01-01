@@ -37,6 +37,11 @@ pg_aggregate_release(state, p, grid, dt)
 
 The state with `Cf`, `Cs` and `Cp` updated.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_aggregate_release.html>
+
 ## Examples
 
 ``` r

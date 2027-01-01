@@ -71,6 +71,11 @@ The
 [`pg_classify()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_classify.md)
 data frame, one row per age, of class `pg_trajectory`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_trajectory.html>
+
 ## Examples
 
 ``` r

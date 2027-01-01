@@ -72,6 +72,11 @@ plot(
 
 `x`, invisibly.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/plot.pg_sim.html>
+
 ## Examples
 
 ``` r

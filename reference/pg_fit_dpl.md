@@ -182,7 +182,8 @@ pg_fit_dpl(
 
 - seed:
 
-  Seed for the initial weights of a hidden layer.
+  Seed for the initial weights of a hidden layer (the random state is
+  restored afterwards).
 
 - fixed:
 
@@ -265,6 +266,11 @@ A new profile of the group is predicted at its prior age times the
 Tsai, W.-P., Feng, D., Pan, M., et al. (2021). From calibration to
 parameter learning: harnessing the scaling effects of big data in
 geoscientific modeling. Nature Communications 12, 5988.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_fit_dpl.html>
 
 ## Examples
 

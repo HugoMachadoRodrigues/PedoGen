@@ -41,6 +41,11 @@ pg_soil_co2(respired, p, forcing, grid)
 
 A `[B, N]` tensor: pCO2 at the middle of each layer (atm).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_soil_co2.html>
+
 ## Examples
 
 ``` r

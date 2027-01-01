@@ -1,8 +1,8 @@
 # Cation exchange capacity of simulated layers
 
 `CEC = 0.01 (a_clay Cl + a_om C)`, with clay `Cl` and organic carbon `C`
-(fast plus slow pool) in kg m-3, and the exchange capacity per kg of
-clay (`a_clay`) and of organic carbon (`a_om`) in cmolc kg-1. With
+(all the pools) in kg m-3, and the exchange capacity per kg of clay
+(`a_clay`) and of organic carbon (`a_om`) in cmolc kg-1. With
 kaolinisation, the kaolinite part of the clay (`Kc`) counts at `a_kaol`,
 and with gibbsite (`Gb`) at `a_gib`:
 `CEC = 0.01 (a_clay (Cl - Kc - Gb) + a_kaol Kc + a_gib Gb + a_om C)`.
@@ -30,6 +30,11 @@ pg_cec(state, params = NULL)
 ## Value
 
 A `[B, N]` tensor, molc m-3.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cec.html>
 
 ## Examples
 

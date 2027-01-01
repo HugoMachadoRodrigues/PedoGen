@@ -76,6 +76,11 @@ function in `static` can tie such an attribute to the simulation, e.g.
 `clay_films_amount = function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)`;
 it is still an assumption and is recorded as one.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_as_pedons.html>
+
 ## Examples
 
 ``` r

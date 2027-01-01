@@ -46,6 +46,11 @@ pg_harmonize(
 `horizons` with added columns `soc` and/or `clay` (kg m-3), `bd_used`
 and `bd_filled`. An existing `clay` column is replaced.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_harmonize.html>
+
 ## Examples
 
 ``` r

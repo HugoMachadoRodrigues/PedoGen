@@ -95,6 +95,11 @@ of California, Oregon and Washington left out of the fits it did no
 better than chance between neighbours, and added nothing to a prediction
 from the rain alone (`design/m5-regional-results.md`, section 47).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_dpl.html>
+
 ## Examples
 
 ``` r

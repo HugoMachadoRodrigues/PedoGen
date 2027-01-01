@@ -7,7 +7,9 @@ relation, `pH = ph50 + ph_slope * log10(BS / (1 - BS))`, with BS up to
 `1 - exp(-Cc / 28)` (Cc in molc m-3; 28 is 0.1 % CaCO3); with
 exchangeable sodium (process `"sodium"`) it then tends to `ph_na`, with
 weight `ESP^8 / (ESP^8 + e_na^8)` (ESP, the sodium share of the CEC).
-Needs exchangeable bases (`"leaching"` or `"biocycling"` in
+The parameter `ph_om` (default 0) times the organic share of the CEC is
+added to `ph50`. Needs exchangeable bases (`"leaching"` or
+`"biocycling"` in
 [`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)).
 
 ## Usage
@@ -32,6 +34,11 @@ pg_ph(state, params = NULL)
 ## Value
 
 A `[B, N]` tensor.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_ph.html>
 
 ## Examples
 

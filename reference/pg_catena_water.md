@@ -40,6 +40,11 @@ A list of two tensors of length `B`: `perc` (vertical percolation, m
 yr-1) and `lateral` (lateral flow leaving each profile, m2 yr-1 per m of
 contour).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_catena_water.html>
+
 ## Examples
 
 ``` r

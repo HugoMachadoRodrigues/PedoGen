@@ -56,6 +56,11 @@ from maps and wells the simulated sodium does not tell which soils of a
 region are sodic: see
 [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_capillary_input.html>
+
 ## Examples
 
 ``` r

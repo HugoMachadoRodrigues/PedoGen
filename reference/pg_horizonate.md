@@ -48,6 +48,11 @@ columns of
 [`pg_as_horizons()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)
 derived from them), and `age`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_horizonate.html>
+
 ## Examples
 
 ``` r

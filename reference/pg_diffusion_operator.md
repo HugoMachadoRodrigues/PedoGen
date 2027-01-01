@@ -33,6 +33,11 @@ pg_diffusion_operator(D0, zb, grid, dt)
 A `[B, N, N]` tensor `A^-1`; apply with
 [`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_diffusion_operator.html>
+
 ## Examples
 
 ``` r

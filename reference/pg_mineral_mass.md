@@ -21,7 +21,12 @@ pg_mineral_mass(x, grid = x$grid)
 ## Value
 
 Tensor of length `B`: primary minerals (with the slow ones) plus clay
-(kg m-2).
+(kg m-2). The iron oxides, state `Fo`, are not counted.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_mineral_mass.html>
 
 ## Examples
 

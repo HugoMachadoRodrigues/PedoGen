@@ -49,6 +49,11 @@ pg_obs_design(obs, grid, dtype = torch::torch_float64(), device = "cpu")
 
 A list of class `pg_obs_design`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_obs_design.html>
+
 ## Examples
 
 ``` r

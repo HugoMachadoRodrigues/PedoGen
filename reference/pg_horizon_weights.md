@@ -28,6 +28,11 @@ pg_horizon_weights(grid, top, bottom)
 A `length(top)` x `grid$n` matrix whose rows sum to one (for horizons
 inside the column).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_horizon_weights.html>
+
 ## Examples
 
 ``` r

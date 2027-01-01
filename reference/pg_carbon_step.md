@@ -157,6 +157,11 @@ layer also exchanges carbon with its neighbours, and the two are solved
 together
 ([`pg_carbon_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_operator.md)).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_step.html>
+
 ## Examples
 
 ``` r

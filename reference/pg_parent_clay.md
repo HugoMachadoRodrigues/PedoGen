@@ -92,6 +92,11 @@ pg_parent_clay(
 The initial clay of each profile (kg m-3), for `initial_clay` of
 [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_parent_clay.html>
+
 ## Examples
 
 ``` r

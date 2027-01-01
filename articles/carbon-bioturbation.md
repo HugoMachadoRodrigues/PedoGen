@@ -1,9 +1,9 @@
 # Organic carbon and bioturbation
 
+How organic carbon enters a soil, decays, and is mixed by its fauna.
+
 \
-[`library`](https://rdrr.io/r/base/library.html)`(`[`PedoGen`](https://github.com/HugoMachadoRodrigues/PedoGen)`)`\
-`f64`` ``<-`` ``torch``::`[`torch_float64`](https://torch.mlverse.org/docs/reference/torch_dtype.html)`(``)`\
-`num`` ``<-`` ``function``(``x``)`` `[`as.numeric`](https://rdrr.io/r/base/numeric.html)`(``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``x``$``detach``(``)``)``)`
+[`library`](https://rdrr.io/r/base/library.html)`(`[`PedoGen`](https://github.com/HugoMachadoRodrigues/PedoGen)`)`
 
 Functions covered:
 [`pg_carbon_input_profile()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md),
@@ -15,12 +15,14 @@ Functions covered:
 [`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md),
 [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md),
 [`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md).
+Each has [its own
+article](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_step.html).
 
 ## Carbon input
 
-Roots and litter put carbon into the soil at a rate that falls
-exponentially with depth. Layer `i`, spanning \\(\[z\_{i-1}, z_i\]\\),
-receives
+Roots and litter put carbon into the soil at a rate that falls with
+depth, as roots do (Jackson et al. 1996); here exponentially. Layer
+\\(i\\), spanning \\(\[z\_{i-1}, z_i\]\\), receives
 
 \\\[ I_i = \frac{I\_\mathrm{tot}}{\Delta z}\\,
 \frac{e^{-z\_{i-1}/\lambda} - e^{-z_i/\lambda}}{\sum_j
@@ -35,32 +37,22 @@ returns the shares \\(I_i / I\_\mathrm{tot}\\):
 
 \
 `g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1``, ``0.02``)`\
-`lambdas`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.1``, ``0.15``, ``0.35``)`\
-`w`` ``<-`` `[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``lambdas``, dtype ``=`` ``f64``)``, ``g``)`\
-`W`` ``<-`` ``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``w``)`\
-[`rowSums`](https://rdrr.io/r/base/colSums.html)`(``W``)`` ``*`` ``g``$``dz`` ``# each profile integrates to one`\
-`#> [1] 1 1 1`\
-`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
-[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``W``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, las ``=`` ``1``,`\
-`        col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``)``,`\
-`        xlab ``=`` ``"Share of the input (m-1)"``, ylab ``=`` ``"Depth (cm)"``)`\
-[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``"lambda ="``, ``lambdas``, ``"m"``)``, lwd ``=`` ``2``, bty ``=`` ``"n"``,`\
-`       col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``)``)`
+`lambda`` ``<-`` ``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``0.1``, ``0.15``, ``0.35``)``, dtype ``=`` ``torch``::`[`torch_float64`](https://torch.mlverse.org/docs/reference/torch_dtype.html)`(``)``)`\
+`W`` ``<-`` ``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(`[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``lambda``, ``g``)``)`\
+[`rowSums`](https://rdrr.io/r/base/colSums.html)`(``W``)`` ``*`` ``g``$``dz``   ``# each profile integrates to one`\
+`#> [1] 1 1 1`
 
-![Figure 1. Distribution of the carbon input with depth for three
-e-folding depths.](carbon-bioturbation_files/figure-html/input-1.png)
+![Figure 1. The deeper the roots, the deeper the carbon
+enters.](carbon-bioturbation_files/figure-html/input-plot-1.png)
 
-Figure 1. Distribution of the carbon input with depth for three
-e-folding depths.
-
-\
-[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+Figure 1. The deeper the roots, the deeper the carbon enters.
 
 ## Two pools, integrated exactly
 
 Organic carbon is a fast pool \\(C_f\\) (litter, young organic matter)
-and a slow pool \\(C_s\\) (humus). A share \\(h\\) of the fast carbon
-that decays becomes slow carbon; the rest is respired:
+and a slow pool \\(C_s\\) (humus), as in the ICBM model (Andrén and
+Kätterer 1997). A share \\(h\\) of the fast carbon that decays becomes
+slow carbon; the rest is respired:
 
 \\\[ \frac{dC_f}{dt} = I(z) - k_f C_f, \qquad \frac{dC_s}{dt} = h\\,k_f
 C_f - k_s C_s . \\\]
@@ -78,6 +70,19 @@ e^{-k_s \Delta t}\right). \\\]
 
 \\(S\\) is the mean humification flux of the step, which keeps the
 carbon budget exact: input = change in stock + respiration.
+
+| Symbol | Meaning | Unit | Default |
+|:---|:---|:---|:---|
+| \\(I\_\mathrm{tot}\\) | carbon input to the column | kg C m⁻² yr⁻¹ | 0.3 |
+| \\(\lambda\\) | depth over which the input falls to 1/e | m | 0.15 |
+| \\(k_f\\) | decay rate of the fast pool | yr⁻¹ | 0.5 |
+| \\(k_s\\) | decay rate of the slow pool | yr⁻¹ | 0.004 |
+| \\(h\\) | share of the decayed fast carbon that becomes slow | – | 0.15 |
+| \\(D_0\\) | bioturbation diffusivity at the surface | m² yr⁻¹ | 1e-04 |
+| \\(z_b\\) | depth over which the mixing falls to 1/e | m | 0.15 |
+
+Symbols. {.table .table .pedo}
+
 [`pg_carbon_step()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)
 applies one step to a batch:
 
@@ -86,13 +91,13 @@ applies one step to a batch:
 `p`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kf ``=`` ``0.5``, ks ``=`` ``0.004``)`\
 `input`` ``<-`` `[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``p``$``lambda``, ``g``)`\
 `s`` ``<-`` `[`pg_initial_state`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)`(``g``)`\
-`out`` ``<-`` `[`pg_carbon_step`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)`(``s``$``Cf``, ``s``$``Cs``, ``p``, ``input``, dt ``=`` ``100``)`\
-`# carbon budget of the step (kg C m-2): input = stock + respired`\
-[`c`](https://rdrr.io/r/base/c.html)`(``input ``=`` ``num``(``p``$``I_tot``)`` ``*`` ``100``,`\
-`  stock ``=`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``out``$``Cf`` ``+`` ``out``$``Cs``)``)`` ``*`` ``g``$``dz``,`\
-`  respired ``=`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``out``$``respired``)``)`` ``*`` ``g``$``dz``)`\
-`#>     input     stock  respired `\
-`#> 30.000000  4.234721 25.765279`
+`out`` ``<-`` `[`pg_carbon_step`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)`(``s``$``Cf``, ``s``$``Cs``, ``p``, ``input``, dt ``=`` ``100``)`
+
+| Input | In the soil | Respired | Not accounted for |
+|------:|------------:|---------:|------------------:|
+|    30 |       4.235 |   25.765 |            -7e-15 |
+
+Carbon budget of the step (kg C m⁻²). {.table .table .pedo}
 
 ### Steady state and approach to it
 
@@ -110,39 +115,23 @@ carbon, the column total follows
 \qquad C_s(t) = h I\_\mathrm{tot}\left\[\frac{1 - e^{-k_s t}}{k_s} -
 \frac{e^{-k_f t} - e^{-k_s t}}{k_s - k_f}\right\]. \\\]
 
-The simulation reproduces it, even with steps of 50 years, a hundred
-times the turnover time of the fast pool:
+The simulation reproduces it, even with steps of 50 years, 25 times the
+turnover time of the fast pool:
 
 \
 `sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)``, ``g``, years ``=`` ``3000``, dt ``=`` ``50``, record_every ``=`` ``100``)`\
 `t`` ``<-`` ``sim``$``times``[``, ``1``]`\
-`stock`` ``<-`` `[`sapply`](https://rdrr.io/r/base/lapply.html)`(`[`seq_along`](https://rdrr.io/r/base/seq.html)`(``t``)``, ``function``(``k``)`` ``num``(`[`pg_stock`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md)`(``sim``$``history``[[``k``]``]``, ``g``)``)``)`\
-`pr`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)`\
-`Itot`` ``<-`` ``num``(``pr``$``I_tot``)``; ``kf`` ``<-`` ``num``(``pr``$``kf``)``; ``ks`` ``<-`` ``num``(``pr``$``ks``)``; ``h`` ``<-`` ``num``(``pr``$``h``)`\
-`tt`` ``<-`` `[`seq`](https://rdrr.io/r/base/seq.html)`(``0``, ``3000``, by ``=`` ``10``)`\
-`analytic`` ``<-`` ``Itot`` ``/`` ``kf`` ``*`` ``(``1`` ``-`` `[`exp`](https://rdrr.io/r/base/Log.html)`(``-``kf`` ``*`` ``tt``)``)`` ``+`\
-`  ``h`` ``*`` ``Itot`` ``*`` ``(``(``1`` ``-`` `[`exp`](https://rdrr.io/r/base/Log.html)`(``-``ks`` ``*`` ``tt``)``)`` ``/`` ``ks`` ``-`` ``(`[`exp`](https://rdrr.io/r/base/Log.html)`(``-``kf`` ``*`` ``tt``)`` ``-`` `[`exp`](https://rdrr.io/r/base/Log.html)`(``-``ks`` ``*`` ``tt``)``)`` ``/`` ``(``ks`` ``-`` ``kf``)``)`\
-`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``tt``, ``analytic``, type ``=`` ``"l"``, lwd ``=`` ``2``, col ``=`` ``"grey40"``, las ``=`` ``1``,`\
-`     xlab ``=`` ``"Time (yr)"``, ylab ``=`` ``"Carbon stock (kg C m-2)"``)`\
-[`points`](https://rdrr.io/r/graphics/points.html)`(``t``, ``stock``, pch ``=`` ``19``, col ``=`` ``"#D55E00"``)`\
-[`abline`](https://rdrr.io/r/graphics/abline.html)`(``h ``=`` ``Itot`` ``*`` ``(``1`` ``/`` ``kf`` ``+`` ``h`` ``/`` ``ks``)``, lty ``=`` ``2``)`\
-[`text`](https://rdrr.io/r/graphics/text.html)`(``3000``, ``Itot`` ``*`` ``(``1`` ``/`` ``kf`` ``+`` ``h`` ``/`` ``ks``)``, ``"steady state"``, adj ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``1.5``)``, cex ``=`` ``0.85``)`\
-[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"simulation, 50-yr steps"``, ``"analytical"``)``, pch ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``19``, ``NA``)``,`\
-`       lty ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``1``)``, lwd ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``2``)``, col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#D55E00"``, ``"grey40"``)``, bty ``=`` ``"n"``, inset ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0.08``)``)`
+`stock`` ``<-`` `[`sapply`](https://rdrr.io/r/base/lapply.html)`(`[`seq_along`](https://rdrr.io/r/base/seq.html)`(``t``)``, ``function``(``k``)`` `[`as.numeric`](https://rdrr.io/r/base/numeric.html)`(`[`pg_stock`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md)`(``sim``$``history``[[``k``]``]``, ``g``)``)``)`
 
-![Figure 2. Carbon stock of the column against time: simulation with
-50-year steps (points) and the analytical solution
-(line).](carbon-bioturbation_files/figure-html/approach-1.png)
+![Figure 2. The fast pool fills in years, the slow pool in
+centuries.](carbon-bioturbation_files/figure-html/approach-plot-1.png)
 
-Figure 2. Carbon stock of the column against time: simulation with
-50-year steps (points) and the analytical solution (line).
+Figure 2. The fast pool fills in years, the slow pool in centuries.
 
-\
-[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
-
-The defaults (`kf` 0.5 yr⁻¹, `ks` 0.004 yr⁻¹, `h` 0.15, `I_tot` 0.3 kg C
-m⁻² yr⁻¹) give a stock of 11.85 kg C m⁻², 95 % of it in the slow pool.
+The largest difference between the points and the solution is 1.4e-03 in
+relative terms. The defaults (`kf` 0.5 yr⁻¹, `ks` 0.004 yr⁻¹, `h` 0.15,
+`I_tot` 0.3 kg C m⁻² yr⁻¹) give a stock of 11.85 kg C m⁻², 95 % of it in
+the slow pool.
 
 ### Carbon occluded in aggregates
 
@@ -150,8 +139,12 @@ Part of the slow pool is particulate carbon occluded in aggregates. The
 model follows it as \\(C_p\\), which receives the share
 \\(f\_\mathrm{ag}\\) (0.35) of the humified transfer and decays at
 \\(k_s\\) like the rest of the slow pool, so it changes nothing unless
-the soil is ploughed: \\(C_p = f\_\mathrm{ag} C_s\\). The plough breaks
-the aggregates and releases it to the fast pool
+the soil is ploughed:
+
+\\\[ \frac{dC_p}{dt} = f\_\mathrm{ag}\\,h\\,k_f C_f - k_s C_p
+\quad\Rightarrow\quad C_p = f\_\mathrm{ag}\\,C_s . \\\]
+
+The plough breaks the aggregates and releases it to the fast pool
 ([`pg_aggregate_release()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_aggregate_release.md));
 see
 [`vignette("land-use")`](https://hugomachadorodrigues.github.io/PedoGen/articles/land-use.md).
@@ -159,7 +152,8 @@ see
 ## Bioturbation
 
 Earthworms, ants, termites and roots mix the soil. The model treats
-mixing as diffusion of every state variable, strongest near the surface:
+mixing as diffusion (Elzein and Balesdent 1995) of every state variable,
+strongest near the surface:
 
 \\\[ \frac{\partial C}{\partial t} = \frac{\partial}{\partial
 z}\left(D(z)\\,\frac{\partial C}{\partial z}\right), \qquad D(z) =
@@ -167,96 +161,80 @@ D_0\\, e^{-z/z_b}, \\\]
 
 with no flux through the surface or the base of the column. On the grid,
 the flux between layers \\(i\\) and \\(i+1\\) is
-\\(D\_{i+1/2}(C\_{i+1} - C_i)/\Delta z\\); with \\(k\_{i+1/2} =
+\\(D\_{i+1/2}(C\_{i+1} - C_i)/\Delta z\\); with \\(\kappa\_{i+1/2} =
 D\_{i+1/2}\Delta t/\Delta z^2\\), one backward-Euler step solves
 
-\\\[ -k\_{i-1/2}\\, C\_{i-1}^{n+1} + \left(1 + k\_{i-1/2} +
-k\_{i+1/2}\right) C_i^{n+1} - k\_{i+1/2}\\, C\_{i+1}^{n+1} = C_i^n .
-\\\]
+\\\[ -\kappa\_{i-1/2}\\, C\_{i-1}^{n+1} + \left(1 + \kappa\_{i-1/2} +
+\kappa\_{i+1/2}\right) C_i^{n+1} - \kappa\_{i+1/2}\\, C\_{i+1}^{n+1} =
+C_i^n . \\\]
 
 The matrix \\(A\\) of this system does not change in time, so
 [`pg_diffusion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)
 inverts it once per simulation and
 [`pg_apply_transport()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)
 applies \\(A^{-1}\\) to the whole batch with a matrix product. The
-columns of \\(A\\) sum to one, so mass is conserved exactly; the step is
-stable for any \\(\Delta t\\) (an explicit step would need \\(\Delta t
-\le \Delta z^2/2D\\), a fraction of a year at 2 cm resolution).
+columns of \\(A\\) sum to one, so mass is conserved exactly. The step is
+stable for any \\(\Delta t\\); an explicit step would need \\(\Delta t
+\le \Delta z^2/2D\\), 2 years at 2 cm resolution with the default
+\\(D_0\\).
 
 A tracer put into one layer spreads, and its total stays the same:
 
 \
+`f64`` ``<-`` ``torch``::`[`torch_float64`](https://torch.mlverse.org/docs/reference/torch_dtype.html)`(``)`\
 `g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1``, ``0.01``)`\
-`op_d`` ``<-`` `[`pg_diffusion_operator`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)`(``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``1e-3``, dtype ``=`` ``f64``)``,`\
-`                              ``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``0.3``, dtype ``=`` ``f64``)``, ``g``, dt ``=`` ``10``)`\
+`mix`` ``<-`` `[`pg_diffusion_operator`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)`(``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``1e-3``, dtype ``=`` ``f64``)``,`\
+`                             ``torch``::`[`torch_tensor`](https://torch.mlverse.org/docs/reference/torch_tensor.html)`(``0.3``, dtype ``=`` ``f64``)``, ``g``, dt ``=`` ``10``)`\
 `x`` ``<-`` ``torch``::`[`torch_zeros`](https://torch.mlverse.org/docs/reference/torch_zeros.html)`(``1``, ``g``$``n``, dtype ``=`` ``f64``)`\
-`x``[``1``, ``41``:``45``]`` ``<-`` ``1`\
-`steps`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``10``, ``30``, ``100``)`\
-`cols`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``, ``"#CC79A7"``)`\
-`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``num``(``x``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"s"``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, las ``=`` ``1``, col ``=`` ``"grey60"``,`\
-`     xlab ``=`` ``"Tracer (relative concentration)"``, ylab ``=`` ``"Depth (cm)"``)`\
-`y`` ``<-`` ``x`\
-`k0`` ``<-`` ``0`\
-`mass`` ``<-`` `[`numeric`](https://rdrr.io/r/base/numeric.html)`(``)`\
-`for`` ``(``k`` ``in`` `[`seq_along`](https://rdrr.io/r/base/seq.html)`(``steps``)``)`` ``{`\
-`  ``for`` ``(``i`` ``in`` `[`seq_len`](https://rdrr.io/r/base/seq.html)`(``steps``[``k``]`` ``-`` ``k0``)``)`` ``y`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``op_d``, ``y``)`\
-`  ``k0`` ``<-`` ``steps``[``k``]`\
-`  `[`lines`](https://rdrr.io/r/graphics/lines.html)`(``num``(``y``)``, ``g``$``mid`` ``*`` ``100``, col ``=`` ``cols``[``k``]``, lwd ``=`` ``2``)`\
-`  ``mass``[``k``]`` ``<-`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``y``)``)`\
-`}`\
-[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"start"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``steps`` ``*`` ``10``, ``"yr"``)``)``, col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"grey60"``, ``cols``)``,`\
-`       lwd ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``2``, ``2``, ``2``, ``2``)``, bty ``=`` ``"n"``)`
+`x``[``1``, ``41``:``45``]`` ``<-`` ``1``                               ``# at 40-45 cm`\
+`tracer`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``x``)`\
+`for`` ``(``i`` ``in`` ``1``:``100``)`` ``tracer``[[``i`` ``+`` ``1``]``]`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``mix``, ``tracer``[[``i``]``]``)`
 
-![Figure 3. A tracer placed at 40-45 cm, mixed for 10 to 1000 years with
-D0 = 1e-3 m2/yr and zb = 0.3 m. Mixing is faster above the tracer than
-below, so it spreads further upward; the total stays the
-same.](carbon-bioturbation_files/figure-html/tracer-1.png)
+![Figure 3. A tracer placed at 40 to 45 cm spreads further up than
+down.](carbon-bioturbation_files/figure-html/tracer-plot-1.png)
 
-Figure 3. A tracer placed at 40-45 cm, mixed for 10 to 1000 years with
-D0 = 1e-3 m2/yr and zb = 0.3 m. Mixing is faster above the tracer than
-below, so it spreads further upward; the total stays the same.
+Figure 3. A tracer placed at 40 to 45 cm spreads further up than down.
 
-\
-[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`\
-[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``years ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``steps`` ``*`` ``10``)``, tracer ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(`[`sum`](https://rdrr.io/r/base/sum.html)`(``num``(``x``)``)``, ``mass``)``)`\
-`#>   years tracer`\
-`#> 1     0      5`\
-`#> 2    10      5`\
-`#> 3   100      5`\
-`#> 4   300      5`\
-`#> 5  1000      5`
+| Years | Total | Mean depth (cm) |
+|------:|------:|----------------:|
+|     0 |     5 |            42.5 |
+|    10 |     5 |            41.7 |
+|   100 |     5 |            37.7 |
+|   300 |     5 |            39.1 |
+|  1000 |     5 |            45.7 |
+
+The tracer moves, its total does not. {.table .table .pedo}
+
+The tracer first rises, towards the faster mixing. Then it fills the
+column, and its mean depth drifts back towards the middle.
 
 ### Mixing shapes the carbon profile
 
 Without mixing the carbon profile follows the input. Mixing carries
-carbon below the roots. Decay is the same at every depth, so the stock
-of the column does not change; only where the carbon sits does.
+carbon below the roots. The fast pool turns over in a few years and
+stays where it is put; the slow pool lives long enough to be mixed.
+Decay is the same at every depth, so the stock of the column does not
+change; only where the carbon sits does.
 
 \
 `g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1.5``, ``0.02``)`\
 `D0`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1e-7``, ``1e-5``, ``1e-4``, ``1e-3``)`\
 `sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``D0 ``=`` ``D0``, zb ``=`` ``0.3``, B ``=`` ``4``)``, ``g``, years ``=`` ``5000``, dt ``=`` ``25``,`\
-`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"bioturbation"``)``)`\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``sim``, vars ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"soc_pct"``, ``"soc_fast"``, ``"soc_slow"``)``, labels ``=`` `[`paste`](https://rdrr.io/r/base/paste.html)`(``"D0 ="``, `[`format`](https://rdrr.io/r/base/format.html)`(``D0``)``)``,`\
-`     ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``150``, ``0``)``)`
+`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"bioturbation"``)``)`
 
-![Figure 4. Organic carbon after 5000 years for four bioturbation rates.
-The fast pool turns over in a few years and stays where it is put; the
-slow pool lives long enough to be mixed. The stock does not
-change.](carbon-bioturbation_files/figure-html/mixing-1.png)
+![Figure 4. Organic carbon after 5000 years under four rates of
+mixing.](carbon-bioturbation_files/figure-html/mixing-plot-1.png)
 
-Figure 4. Organic carbon after 5000 years for four bioturbation rates.
-The fast pool turns over in a few years and stays where it is put; the
-slow pool lives long enough to be mixed. The stock does not change.
+Figure 4. Organic carbon after 5000 years under four rates of mixing.
 
-\
-[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``D0 ``=`` ``D0``, stock ``=`` ``num``(`[`pg_stock`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_stock.md)`(``sim``)``)``)`\
-`#>      D0 stock`\
-`#> 1 1e-07 11.85`\
-`#> 2 1e-05 11.85`\
-`#> 3 1e-04 11.85`\
-`#> 4 1e-03 11.85`
+| D₀ (cm² yr⁻¹) | Stock (kg C m⁻²) | Below 30 cm (%) |
+|--------------:|-----------------:|----------------:|
+|         0.001 |            11.85 |              14 |
+|           0.1 |            11.85 |              14 |
+|             1 |            11.85 |              20 |
+|            10 |            11.85 |              41 |
+
+The same stock, deeper. {.table .table .pedo}
 
 ### Decay and mixing in one step
 
@@ -282,39 +260,29 @@ applies it. The number of steps then hardly matters:
 \
 `g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1``, ``0.05``)`\
 `p`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)`\
-`input`` ``<-`` `[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``p``$``lambda``, ``g``)`\
 `soc`` ``<-`` ``function``(``steps``)`` ``{`\
-`  ``s`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(``p``, ``g``, years ``=`` ``1e5``, steps ``=`` ``steps``, processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"bioturbation"``)``)``$``state`\
-`  ``num``(``s``$``Cf`` ``+`` ``s``$``Cs``)`\
+`  ``s`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(``p``, ``g``, years ``=`` ``1e5``, steps ``=`` ``steps``,`\
+`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"bioturbation"``)``)``$``state`\
+`  `[`as.numeric`](https://rdrr.io/r/base/numeric.html)`(``s``$``Cf`` ``+`` ``s``$``Cs``)`\
 `}`\
 `# one after the other, for comparison`\
-`apart`` ``<-`` `[`pg_initial_state`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)`(``g``)`\
-`mix`` ``<-`` `[`pg_diffusion_operator`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)`(``p``$``D0``, ``p``$``zb``, ``g``, dt ``=`` ``2500``)`\
-`for`` ``(``i`` ``in`` ``1``:``40``)`` ``{`\
-`  ``out`` ``<-`` `[`pg_carbon_step`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)`(``apart``$``Cf``, ``apart``$``Cs``, ``p``, ``input``, dt ``=`` ``2500``)`\
-`  ``apart``$``Cf`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``mix``, ``out``$``Cf``)`\
-`  ``apart``$``Cs`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``mix``, ``out``$``Cs``)`\
-`}`\
-`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``soc``(``40``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lwd ``=`` ``2``, col ``=`` ``"#0072B2"``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``100``, ``0``)``, xlim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``50``)``,`\
-`     las ``=`` ``1``, xlab ``=`` `[`expression`](https://rdrr.io/r/base/expression.html)`(``"Organic carbon (kg C "``*``m``^``-``3``*``")"``)``, ylab ``=`` ``"Depth (cm)"``)`\
-[`points`](https://rdrr.io/r/graphics/points.html)`(``soc``(``1000``)``, ``g``$``mid`` ``*`` ``100``, col ``=`` ``"#0072B2"``)`\
-[`lines`](https://rdrr.io/r/graphics/lines.html)`(``num``(``apart``$``Cf`` ``+`` ``apart``$``Cs``)``, ``g``$``mid`` ``*`` ``100``, lty ``=`` ``2``, lwd ``=`` ``2``, col ``=`` ``"#D55E00"``)`\
-[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"together, 40 steps"``, ``"together, 1000 steps"``, ``"one after the other, 40 steps"``)``,`\
-`       col ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#0072B2"``, ``"#D55E00"``)``, lwd ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``2``, ``NA``, ``2``)``, lty ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``NA``, ``2``)``,`\
-`       pch ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``1``, ``NA``)``, bty ``=`` ``"n"``)`
+`input`` ``<-`` `[`pg_carbon_input_profile`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_input_profile.md)`(``p``$``lambda``, ``g``)`\
+`soc_apart`` ``<-`` ``function``(``steps``)`` ``{`\
+`  ``s`` ``<-`` `[`pg_initial_state`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_initial_state.md)`(``g``)`\
+`  ``dt`` ``<-`` ``1e5`` ``/`` ``steps`\
+`  ``mix`` ``<-`` `[`pg_diffusion_operator`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_diffusion_operator.md)`(``p``$``D0``, ``p``$``zb``, ``g``, dt ``=`` ``dt``)`\
+`  ``for`` ``(``i`` ``in`` `[`seq_len`](https://rdrr.io/r/base/seq.html)`(``steps``)``)`` ``{`\
+`    ``out`` ``<-`` `[`pg_carbon_step`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_carbon_step.md)`(``s``$``Cf``, ``s``$``Cs``, ``p``, ``input``, dt ``=`` ``dt``)`\
+`    ``s``$``Cf`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``mix``, ``out``$``Cf``)`\
+`    ``s``$``Cs`` ``<-`` `[`pg_apply_transport`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_apply_transport.md)`(``mix``, ``out``$``Cs``)`\
+`  ``}`\
+`  `[`as.numeric`](https://rdrr.io/r/base/numeric.html)`(``s``$``Cf`` ``+`` ``s``$``Cs``)`\
+`}`
 
-![Figure 5. Organic carbon after 100 kyr with 40 and with 1000 steps,
-decay and mixing solved together (lines and points), and with 40 steps
-when each step decays the pools and then mixes them
-(dashed).](carbon-bioturbation_files/figure-html/together-1.png)
+![Figure 5. Solved together, 40 steps are as good as
+1000.](carbon-bioturbation_files/figure-html/together-plot-1.png)
 
-Figure 5. Organic carbon after 100 kyr with 40 and with 1000 steps,
-decay and mixing solved together (lines and points), and with 40 steps
-when each step decays the pools and then mixes them (dashed).
-
-\
-[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+Figure 5. Solved together, 40 steps are as good as 1000.
 
 ### Clay and the other states are mixed too
 
@@ -333,65 +301,92 @@ subsoils hold carbon that is thousands of years old. Three more pools
 can hold it. Each is off until its first parameter is set above 0:
 
 | Pool | State | Switched on by | What it is |
-|----|----|----|----|
-| Deep | `Cd` | `f_doc` | The share `f_doc` of the decay of the fast pool leaves as dissolved carbon, is sorbed over the distance `lambda_doc` on its way down ([`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md)) and decays at `k_doc` |
-| Held by the clay | `Cm` | `f_min` | A share of what the slow and deep pools decompose is sorbed on the clay, up to `q_min` per kg of clay, and decays at `k_min` |
-| Inherited | `Ci` | `c_inh` | Carbon the sediment brought with it, in every layer at the start; it only decays, at `k_inh` |
+|:---|:---|:---|:---|
+| Deep | `Cd` | `f_doc` | Dissolved carbon from the fast pool, sorbed on its way down |
+| Held by the clay | `Cm` | `f_min` | Carbon from the slow and deep pools, sorbed on the clay |
+| Inherited | `Ci` | `c_inh` | Carbon the sediment brought with it, in every layer at the start; it only decays |
 
-The clay holds the first carbon it meets until it fills; then new carbon
-displaces the old, which keeps the held carbon young. With `x_min` above
-0 that share of the carbon meeting occupied sites is turned away instead
-(sorption hysteresis): the stocks stay the same and the held carbon gets
-older. With `n_min` = 1 the capacity follows the carbon input (`I_tot`
-over `I_ref`): a soil with twice the input then holds twice the carbon
-on the same clay, where a full clay would hold no more. Within the fast
-and slow pools, `f_lit` puts a share of the input on the surface as
-litter, `kz` slows the decay with depth and `b_clay` slows that of the
-slow pool in clayey layers.
+Three pools that hold old carbon. {.table .table .pedo}
+
+**Deep.** The share \\(f\_\mathrm{doc}\\) of the decay of the fast pool
+leaves as dissolved carbon. The share still moving after a distance
+\\(x\\) is \\(e^{-x/\lambda\_\mathrm{doc}}\\), so layer \\(i\\) sorbs,
+from every layer \\(j\\) above it with midpoint \\(\bar z_j\\)
+([`pg_doc_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_doc_operator.md)),
+
+\\\[ \frac{dC\_{d,i}}{dt} = f\_\mathrm{doc} \sum\_{j \le i}
+\left(e^{-(z\_{i-1} - \bar z_j)^+/\lambda\_\mathrm{doc}} - e^{-(z_i -
+\bar z_j)/\lambda\_\mathrm{doc}}\right) k_f C\_{f,j} \\;-\\;
+k\_\mathrm{doc}\\,C\_{d,i} . \\\]
+
+**Held by the clay.** The share \\(f\_\mathrm{min}\\) of what the slow
+and deep pools decompose is the supply \\(S_m\\). The clay holds at most
+\\(Q\\), and new carbon displaces the old in proportion to how full it
+is:
+
+\\\[ \frac{dC_m}{dt} = S_m - \left(k\_\mathrm{min} +
+\frac{S_m}{Q}\right) C_m, \qquad S_m = f\_\mathrm{min}\left(k_s C_s +
+k\_\mathrm{doc} C_d\right), \qquad Q = q\_\mathrm{min}\\,C_l
+\left(\frac{I\_\mathrm{tot}}{I\_\mathrm{ref}}\right)^{n\_\mathrm{min}} .
+\\\]
+
+The clay holds the first carbon it meets until it fills; then the
+exchange keeps the held carbon young. With `x_min` above 0 that share of
+the carbon meeting occupied sites is turned away instead (sorption
+hysteresis): the stocks stay the same and the held carbon gets older.
+With `n_min` = 1 the capacity follows the carbon input: a soil with
+twice the input then holds twice the carbon on the same clay, where a
+full clay would hold no more.
+
+**Inherited.** \\(dC_i/dt = -k\_\mathrm{inh}\\,C_i\\), from \\(C_i(0) =
+c\_\mathrm{inh}\\) in every layer.
+
+Within the fast and slow pools, `f_lit` puts a share of the input on the
+surface as litter, `kz` slows the decay with depth and `b_clay` slows
+that of the slow pool in clayey layers.
 
 Stocks alone cannot tell a small input that stays long from a large one
-that leaves soon; the age of the carbon can. With the process
-`"radiocarbon"` every pool carries its ¹⁴C, which also decays (mean life
-8267 years), and
+that leaves soon; the age of the carbon can (Trumbore 2000). With the
+process `"radiocarbon"` every pool \\(C\\) carries its ¹⁴C as \\(R = F
+C\\), with \\(F\\) the fraction modern. It takes the same inputs and
+transfers and also decays radioactively (mean life 8267 years), and
 [`pg_radiocarbon()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md)
-gives the Δ¹⁴C of each layer: 0 ‰ is the atmosphere before 1850, −100 ‰
-some 900 years of age, −500 ‰ some 5700. The bomb tests of the 1950s and
-60s doubled the ¹⁴C of the air
-([`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md));
-with the year of sampling in `pg_forcing(year = )`, the topsoil takes it
-up.
+gives the Δ¹⁴C of each layer (Stuiver and Polach 1977):
+
+\\\[ \frac{dR}{dt} = F\_\mathrm{in}\\,(\text{input of } C) - \left(k +
+\frac{1}{8267}\right) R, \qquad \Delta^{14}\mathrm{C} =
+1000\left(\frac{\sum R}{\sum C} - 1\right) \quad (‰). \\\]
+
+0 ‰ is the atmosphere before 1850, −100 ‰ some 900 years of age, −500 ‰
+some 5700. The bomb tests of the 1950s and 60s doubled the ¹⁴C of the
+air
+([`pg_atm14c()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_atm14c.md);
+Graven et al. 2017, Sierra 2018); with the year of sampling in
+`pg_forcing(year = )`, the topsoil takes it up.
 
 \
 `g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``1.5``, ``0.05``)`\
 `p`` ``<-`` `[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``f_doc ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0.04``, ``0.04``)``, k_doc ``=`` ``0.002``, f_min ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0``, ``0.1``)``,`\
 `               x_min ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``0``, ``0.5``)``, B ``=`` ``3``)`\
-`sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(``p``, ``g``, years ``=`` ``2e4``, steps ``=`` ``100``, forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``year ``=`` ``2000``, B ``=`` ``3``)``,`\
-`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"weathering"``, ``"illuviation"``, ``"bioturbation"``, ``"radiocarbon"``)``)`\
-`s`` ``<-`` ``sim``$``state`\
-`carbon`` ``<-`` ``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(``s``$``Cf`` ``+`` ``s``$``Cs`` ``+`` ``s``$``Cd`` ``+`` ``s``$``Cm``)`\
-`d14c`` ``<-`` ``torch``::`[`as_array`](https://torch.mlverse.org/docs/reference/as_array.html)`(`[`pg_radiocarbon`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_radiocarbon.md)`(``sim``)``)`\
-`pal`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``)`\
-`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mfrow ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``2``)``, mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``4``, ``1``, ``1``)``)`\
-[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``carbon``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``, col ``=`` ``pal``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``150``, ``0``)``, las ``=`` ``1``,`\
-`        xlab ``=`` `[`expression`](https://rdrr.io/r/base/expression.html)`(``"Organic carbon (kg C "``*``m``^``-``3``*``")"``)``, ylab ``=`` ``"Depth (cm)"``)`\
-[`legend`](https://rdrr.io/r/graphics/legend.html)`(``"bottomright"``, `[`c`](https://rdrr.io/r/base/c.html)`(``"fast and slow"``, ``"+ deep pool"``, ``"+ held by the clay"``)``, col ``=`` ``pal``, lwd ``=`` ``2``, bty ``=`` ``"n"``)`\
-[`matplot`](https://rdrr.io/r/graphics/matplot.html)`(`[`t`](https://rdrr.io/r/base/t.html)`(``d14c``)``, ``g``$``mid`` ``*`` ``100``, type ``=`` ``"l"``, lty ``=`` ``1``, lwd ``=`` ``2``, col ``=`` ``pal``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``150``, ``0``)``, las ``=`` ``1``,`\
-`        xlab ``=`` `[`expression`](https://rdrr.io/r/base/expression.html)`(``Delta``^``14``*``"C (per mil)"``)``, ylab ``=`` ``""``)`
+`sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(``p``, ``g``, years ``=`` ``2e4``, steps ``=`` ``100``,`\
+`                   forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``year ``=`` ``2000``, B ``=`` ``3``)``,`\
+`                   processes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"weathering"``, ``"illuviation"``,`\
+`                                 ``"bioturbation"``, ``"radiocarbon"``)``)`
 
-![Figure 6. Organic carbon (left) and its radiocarbon (right) after 20
-kyr, sampled in 2000: with the fast and slow pools alone, with the deep
-pool, and with carbon held by the clay too. A few kg of carbon per m3
-held by the clay change the radiocarbon of the subsoil by hundreds of
-per mil.](carbon-bioturbation_files/figure-html/radiocarbon-1.png)
+![Figure 6. A little carbon held by the clay makes the subsoil look
+old.](carbon-bioturbation_files/figure-html/radiocarbon-plot-1.png)
 
-Figure 6. Organic carbon (left) and its radiocarbon (right) after 20
-kyr, sampled in 2000: with the fast and slow pools alone, with the deep
-pool, and with carbon held by the clay too. A few kg of carbon per m3
-held by the clay change the radiocarbon of the subsoil by hundreds of
-per mil.
+Figure 6. A little carbon held by the clay makes the subsoil look old.
 
-\
-[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+After 20 kyr, sampled in 2000:
+
+| Pools | Carbon, 0–5 cm | Carbon, 45–50 cm | Carbon, 95–100 cm | Δ¹⁴C, 0–5 cm | Δ¹⁴C, 45–50 cm | Δ¹⁴C, 95–100 cm |
+|:---|---:|---:|---:|---:|---:|---:|
+| fast and slow pools | 46.5 | 3.81 | 0.120 | 37 | 9 | 19 |
+| \+ deep pool | 53.4 | 10.55 | 1.622 | 26 | -20 | -30 |
+| \+ held by the clay | 57.4 | 15.98 | 5.887 | 19 | -116 | -452 |
+
+Carbon (kg C m⁻³) and Δ¹⁴C (‰). {.table .table .pedo}
 
 Measured Δ¹⁴C enters a fit as the column `d14c` of the observations
 ([`pg_obs_design()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_obs_design.md)),
@@ -399,28 +394,59 @@ beside the carbon and the clay.
 
 ## Parameters of this vignette
 
-| name | default | unit | description |
-|:---|---:|:---|:---|
-| I_tot | 0.30000 | kg C m-2 yr-1 | Total carbon input to the column |
-| lambda | 0.15000 | m | e-folding depth of the carbon input profile |
-| kf | 0.50000 | yr-1 | Decay rate of the fast SOC pool |
-| ks | 0.00400 | yr-1 | Decay rate of the slow SOC pool |
-| h | 0.15000 | \- | Fraction of decayed fast carbon transferred to the slow pool |
-| D0 | 0.00010 | m2 yr-1 | Bioturbation diffusivity at the surface |
-| zb | 0.15000 | m | e-folding depth of bioturbation |
-| f_ag | 0.35000 | \- | Share of the slow carbon occluded in aggregates (particulate carbon; a part of the slow pool, exposed by the plough) |
-| f_lit | 0.00000 | \- | Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); 0: none |
-| kz | 0.00000 | m-1 | Decrease of the decay rates with depth: kf and ks times exp(-kz z); 0: none |
-| b_clay | 0.00000 | \- | Mineral protection: the slow decay rate ks times (clay / 200 kg m-3)^-b_clay in each layer; 0: none |
-| f_doc | 0.00000 | \- | Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; at most 1 - h; 0: no deep pool |
-| lambda_doc | 0.30000 | m | Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc) |
-| k_doc | 0.00100 | yr-1 | Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr) |
-| c_inh | 0.00000 | kg C m-3 | Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; 0: none |
-| k_inh | 0.00010 | yr-1 | Decay rate of the inherited carbon Ci (mean residence 10 000 yr) |
-| f14_inh | 0.50000 | \- | Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr) |
-| f_min | 0.00000 | \- | Share of the carbon decomposed in the slow and deep pools that is sorbed on the clay as mineral-associated carbon, state Cm; 0: no mineral pool |
-| q_min | 0.05000 | kg C kg-1 | Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away |
-| k_min | 0.00001 | yr-1 | Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr) |
-| x_min | 0.00000 | \- | Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay |
-| n_min | 0.00000 | \- | Power of the carbon input on the capacity of the clay, q_min (I_tot / I_ref)^n_min; 1: the held carbon is in proportion to the input; 0: one capacity whatever the input |
-| I_ref | 0.30000 | kg C m-2 yr-1 | Carbon input at which the capacity of the clay is q_min (with n_min) |
+| Name | Meaning | Process | Default | Unit |
+|:---|:---|:---|---:|:---|
+| `I_tot` | Total carbon input to the column | carbon | 0.3 | kg C m⁻² yr⁻¹ |
+| `lambda` | e-folding depth of the carbon input profile | carbon | 0.15 | m |
+| `kf` | Decay rate of the fast SOC pool | carbon | 0.5 | yr⁻¹ |
+| `ks` | Decay rate of the slow SOC pool | carbon | 0.004 | yr⁻¹ |
+| `h` | Fraction of decayed fast carbon transferred to the slow pool | carbon | 0.15 | – |
+| `D0` | Bioturbation diffusivity at the surface | bioturbation | 1e-04 | m² yr⁻¹ |
+| `zb` | e-folding depth of bioturbation | bioturbation | 0.15 | m |
+| `f_ag` | Share of the slow carbon occluded in aggregates (particulate carbon; a part of the slow pool, exposed by the plough) | carbon | 0.35 | – |
+| `f_lit` | Share of the carbon input that enters the surface layer as aboveground litter (the rest follows the roots, e-folding depth lambda); 0: none | carbon | 0 | – |
+| `kz` | Decrease of the decay rates with depth: kf and ks times exp(-kz z); 0: none | carbon | 0 | m⁻¹ |
+| `b_clay` | Mineral protection: the slow decay rate ks times (clay / 200 kg m⁻³)^-b_clay in each layer; 0: none | carbon | 0 | – |
+| `f_doc` | Share of the decay of the fast pool leached as dissolved organic carbon and sorbed deeper, in the deep pool Cd; at most 1 - h; 0: no deep pool | carbon | 0 | – |
+| `lambda_doc` | Distance over which the dissolved organic carbon is sorbed as it moves down: the share left falls as exp(-distance / lambda_doc) | carbon | 0.3 | m |
+| `k_doc` | Decay rate of the deep pool Cd of sorbed dissolved carbon (mean residence 1000 yr) | carbon | 0.001 | yr⁻¹ |
+| `c_inh` | Organic carbon inherited from the parent material (sediment): in every layer at the start and in the parent material that enters the column, state Ci; 0: none | carbon | 0 | kg C m⁻³ |
+| `k_inh` | Decay rate of the inherited carbon Ci (mean residence 10 000 yr) | carbon | 1e-04 | yr⁻¹ |
+| `f14_inh` | Fraction modern of the inherited carbon when the sediment was deposited (0.5: a radiocarbon age of 5700 yr) | carbon | 0.5 | – |
+| `f_min` | Share of the carbon decomposed in the slow and deep pools that is sorbed on the clay as mineral-associated carbon, state Cm; 0: no mineral pool | carbon | 0 | – |
+| `q_min` | Capacity of the clay for mineral-associated carbon: the share of the supply that meets occupied sites displaces what is held or, with x_min, is turned away | carbon | 0.05 | kg C kg⁻¹ |
+| `k_min` | Decay rate of the mineral-associated carbon Cm (mean residence 100 000 yr) | carbon | 1e-05 | yr⁻¹ |
+| `x_min` | Share of the carbon meeting occupied sites of the clay that is turned away instead of displacing what is held (sorption hysteresis): the same stocks, older held carbon; 0: full exchange; 1: what is held leaves only by its decay | carbon | 0 | – |
+| `n_min` | Power of the carbon input on the capacity of the clay, q_min (I_tot / I_ref)^n_min; 1: the held carbon is in proportion to the input; 0: one capacity whatever the input | carbon | 0 | – |
+| `I_ref` | Carbon input at which the capacity of the clay is q_min (with n_min) | carbon | 0.3 | kg C m⁻² yr⁻¹ |
+
+Defaults and units. {.table .table .pedo}
+
+## References
+
+- Andrén O, Kätterer T (1997). ICBM: the introductory carbon balance
+  model for exploration of soil carbon balances. *Ecological
+  Applications* 7, 1226–1236.
+  [doi](https://doi.org/10.1890%2F1051-0761%281997%29007%5B1226%3AITICBM%5D2.0.CO%3B2)
+- Elzein A, Balesdent J (1995). Mechanistic simulation of vertical
+  distribution of carbon concentrations and residence times in soils.
+  *Soil Science Society of America Journal* 59, 1328–1335.
+  [doi](https://doi.org/10.2136%2Fsssaj1995.03615995005900050019x)
+- Graven H, Allison CE, Etheridge DM, et al. (2017). Compiled records of
+  carbon isotopes in atmospheric CO₂ for historical simulations in
+  CMIP6. *Geoscientific Model Development* 10, 4405–4417.
+  [doi](https://doi.org/10.5194%2Fgmd-10-4405-2017)
+- Jackson RB, Canadell J, Ehleringer JR, Mooney HA, Sala OE, Schulze ED
+  (1996). A global analysis of root distributions for terrestrial
+  biomes. *Oecologia* 108, 389–411.
+  [doi](https://doi.org/10.1007%2FBF00333714)
+- Sierra CA (2018). Forecasting atmospheric radiocarbon decline to
+  pre-bomb values. *Radiocarbon* 60, 1055–1066.
+  [doi](https://doi.org/10.1017%2FRDC.2018.33)
+- Stuiver M, Polach HA (1977). Discussion: reporting of ¹⁴C data.
+  *Radiocarbon* 19, 355–363.
+  [doi](https://doi.org/10.1017%2FS0033822200003672)
+- Trumbore S (2000). Age of soil organic matter and soil respiration:
+  radiocarbon constraints on belowground C dynamics. *Ecological
+  Applications* 10, 399–411.
+  [doi](https://doi.org/10.1890%2F1051-0761%282000%29010%5B0399%3AAOSOMA%5D2.0.CO%3B2)

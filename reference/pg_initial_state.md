@@ -51,6 +51,11 @@ pg_initial_state(
 A named list of `[B, N]` tensors: `Cf`, `Cs` (no carbon), `P`, `Cl`, and
 `Cc` when `calcite` is positive.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_initial_state.html>
+
 ## Examples
 
 ``` r

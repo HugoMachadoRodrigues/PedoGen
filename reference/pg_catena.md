@@ -34,6 +34,11 @@ pg_catena(length, slope, receiver = NULL)
 
 A list of class `pg_catena`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_catena.html>
+
 ## Examples
 
 ``` r

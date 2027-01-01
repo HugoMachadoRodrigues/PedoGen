@@ -27,6 +27,11 @@ pg_base_saturation(state, params = NULL)
 
 A `[B, N]` tensor, fraction between 0 and 1.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_base_saturation.html>
+
 ## Examples
 
 ``` r

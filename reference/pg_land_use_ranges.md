@@ -25,6 +25,11 @@ pg_land_use_ranges(use = c("cropland", "pasture"))
 A data frame: `use`, `setting`, `central`, `low`, `high`, `unit` and
 `source`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_ranges.html>
+
 ## Examples
 
 ``` r

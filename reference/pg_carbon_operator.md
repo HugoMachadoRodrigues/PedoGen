@@ -58,6 +58,11 @@ The system of each pool is inverted once when its rate does not change
 during the run; the pools whose rate follows the clay (the slow pool
 with `b_clay`, the carbon held by the clay) are solved in each step.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_operator.html>
+
 ## Examples
 
 ``` r

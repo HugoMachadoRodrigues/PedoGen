@@ -2,7 +2,8 @@
 
 Precipitation minus Turc's actual evapotranspiration,
 `AET = P / sqrt(0.9 + P^2 / L^2)` with `L = 300 + 25 T + 0.05 T^3` (Turc
-1954), a classic estimate from annual means only.
+1954), a classic estimate from annual means only. Below -10 degC `L` is
+0: nothing evaporates.
 
 ## Usage
 
@@ -41,6 +42,11 @@ the mean year where precipitation barely exceeds evapotranspiration.
 Turc, L. (1954). Le bilan d'eau des sols: relations entre les
 precipitations, l'evaporation et l'ecoulement. Annales Agronomiques 5,
 491-596.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_percolation.html>
 
 ## Examples
 

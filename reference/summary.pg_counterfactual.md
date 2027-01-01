@@ -53,6 +53,11 @@ the layers), `soc_top_change` (% of the stock at conversion), with bases
 with a reference, `soc_top_vs_ref` (%) and `bs_top_vs_ref`,
 `ph_top_vs_ref` (differences).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/summary.pg_counterfactual.html>
+
 ## Examples
 
 ``` r

@@ -128,6 +128,11 @@ little. With `fixed = list(n_min = 1)`, here and in
 [`pg_predict_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_dpl.md),
 the capacity follows the input of the profile.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_topsoil_input.html>
+
 ## Examples
 
 ``` r

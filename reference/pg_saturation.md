@@ -31,6 +31,11 @@ pg_saturation(forcing, grid)
 
 A `[B, N]` tensor of shares between 0 and 1.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_saturation.html>
+
 ## Examples
 
 ``` r

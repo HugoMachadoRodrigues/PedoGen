@@ -24,6 +24,11 @@ pg_grid(depth = 2, dz = 0.02)
 A list of class `pg_grid` with `dz`, `n`, `depth` and numeric vectors
 `top`, `bottom`, `mid` (m).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_grid.html>
+
 ## Examples
 
 ``` r

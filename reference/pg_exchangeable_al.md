@@ -29,6 +29,11 @@ pg_exchangeable_al(state, params = NULL)
 
 A `[B, N]` tensor, molc m-3.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_exchangeable_al.html>
+
 ## Examples
 
 ``` r

@@ -99,6 +99,11 @@ pg_forcing(
 
 A named list of tensors of class `pg_forcing`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_forcing.html>
+
 ## Examples
 
 ``` r

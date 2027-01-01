@@ -26,8 +26,8 @@ pg_munsell(state, params = NULL, hematite = NULL, rho = 1400)
 
 - hematite:
 
-  Share of the iron oxides that is hematite, length `B` (see
-  `pg_hematite_fraction()`); taken from the simulation (with the soil
+  Share of the iron oxides that is hematite, length `B` (it grows with
+  the temperature and the age); taken from the simulation (with the soil
   age) when `state` is a `pg_sim`, else 0.
 
 - rho:
@@ -50,10 +50,15 @@ where `red` (0 to 1) is the form of the oxides, from the redness `R`
 10R. Without iron oxides and organic matter the matrix is grey
 (`c_grey`, a gleyed matrix); with abundant organic matter the chroma
 tends to `c_dark` and the value to `v_dark`. The parameters are
-calibrated on measured horizons (`dev/v2_colour.R`, `design/design.md`,
+calibrated on measured horizons (`dev/v2_run.R`, `design/design.md`,
 section 4.10.1). With redox (process `"redox"`), the colour of the
 matrix uses the oxides of the matrix (`Fo - Fm`), not those in redox
 concentrations.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_munsell.html>
 
 ## Examples
 

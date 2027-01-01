@@ -1,5 +1,56 @@
 # Changelog
 
+## PedoGen (development version)
+
+- [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  with a hidden layer leaves the random numbers of the session as they
+  were: it set a seed for its first weights and did not restore the
+  state. The fits are the same.
+- Prepared for CRAN: the long tests run on the continuous integration
+  and not there, and soilKey is taken from CRAN.
+
+### Documentation
+
+- The website has one article for each function, with its equation, the
+  meaning and the unit of each symbol, a figure, a table, the limits and
+  the references: 69 articles, from
+  [`pg_grid()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)
+  to
+  [`pg_onset()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_onset.md).
+- The twelve vignettes, the README and the page of the repository are
+  redrawn in one style. ggplot2 and patchwork, which draw the figures,
+  are suggested packages.
+- [`pg_land_use_ranges()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_land_use_ranges.md)
+  gives a source that can be traced for the effect of grazing (Cao et
+  al. 2024); the settings are the same.
+
+### Corrections
+
+- A decay rate of 0 gave `NaN` stocks; the carbon now stays.
+- [`pg_erosion_operator()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_erosion_operator.md)
+  refuses negative rates and
+  [`pg_drainage_water_table()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_drainage_water_table.md)
+  drainage classes that are not whole numbers; a factor is read by its
+  labels.
+- [`pg_onset()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_onset.md):
+  ages at which the key gives no class have a row of their own. One of
+  them made the ages of every class `NA`.
+- [`pg_sensitivity()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_sensitivity.md)
+  refuses parameters that vary between profiles, and
+  [`pg_predict_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_predict_fit.md)
+  warns when the fit has values per profile, which a new profile does
+  not have.
+- [`pg_simulate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)
+  returns `iron_leached`, the iron oxides carried below the column with
+  the clay, so that the balance of the iron closes.
+- [`pg_percolation()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_percolation.md)
+  gives a finite value in very cold climates.
+- The losses of
+  [`pg_fit()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit.md)
+  and
+  [`pg_fit_dpl()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_fit_dpl.md)
+  are summed in double precision.
+
 ## PedoGen 0.3.0
 
 Third release. The carbon of a new profile can be predicted from its own

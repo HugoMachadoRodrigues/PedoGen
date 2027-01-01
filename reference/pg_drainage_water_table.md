@@ -31,6 +31,11 @@ pg_drainage_water_table(class)
 
 Water-table depth (m), one per class.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_drainage_water_table.html>
+
 ## Examples
 
 ``` r

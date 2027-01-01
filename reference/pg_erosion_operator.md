@@ -50,6 +50,14 @@ A list for `pg_erosion_apply()`.
 A list: the new `x` and `eroded`, the amount that left the surface (per
 m2).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_erosion_operator.html>
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_erosion_apply.html>
+
 ## Examples
 
 ``` r

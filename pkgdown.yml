@@ -13,8 +13,77 @@ articles:
   own-profiles: own-profiles.html
   parameters-identifiability: parameters-identifiability.html
   PedoGen: PedoGen.html
+  articles/pg_aggregate_release: pg_aggregate_release.html
+  articles/pg_apply_transport: pg_apply_transport.html
+  articles/pg_as_horizons: pg_as_horizons.html
+  articles/pg_as_pedons: pg_as_pedons.html
+  articles/pg_atm14c: pg_atm14c.html
+  articles/pg_base_saturation: pg_base_saturation.html
+  articles/pg_calcite_front: pg_calcite_front.html
+  articles/pg_calcite_solubility: pg_calcite_solubility.html
+  articles/pg_capillary_input: pg_capillary_input.html
+  articles/pg_carbon_input_profile: pg_carbon_input_profile.html
+  articles/pg_carbon_operator: pg_carbon_operator.html
+  articles/pg_carbon_step: pg_carbon_step.html
+  articles/pg_catena_water: pg_catena_water.html
+  articles/pg_catena: pg_catena.html
+  articles/pg_cec: pg_cec.html
+  articles/pg_classify: pg_classify.html
+  articles/pg_constrain: pg_constrain.html
+  articles/pg_counterfactual: pg_counterfactual.html
+  articles/pg_cv_chronosequence: pg_cv_chronosequence.html
+  articles/pg_deposition: pg_deposition.html
+  articles/pg_diffusion_operator: pg_diffusion_operator.html
+  articles/pg_doc_operator: pg_doc_operator.html
+  articles/pg_drainage_water_table: pg_drainage_water_table.html
+  articles/pg_erosion_apply: pg_erosion_apply.html
+  articles/pg_erosion_operator: pg_erosion_operator.html
+  articles/pg_exchangeable_al: pg_exchangeable_al.html
+  articles/pg_fit_dpl: pg_fit_dpl.html
+  articles/pg_fit: pg_fit.html
+  articles/pg_forcing: pg_forcing.html
+  articles/pg_grid: pg_grid.html
+  articles/pg_harmonize: pg_harmonize.html
+  articles/pg_horizon_weights: pg_horizon_weights.html
+  articles/pg_horizonate: pg_horizonate.html
+  articles/pg_illuviation_operator: pg_illuviation_operator.html
+  articles/pg_illuviation_step: pg_illuviation_step.html
+  articles/pg_initial_state: pg_initial_state.html
+  articles/pg_land_use_draws: pg_land_use_draws.html
+  articles/pg_land_use_ranges: pg_land_use_ranges.html
+  articles/pg_land_use: pg_land_use.html
+  articles/pg_mineral_mass: pg_mineral_mass.html
+  articles/pg_munsell: pg_munsell.html
+  articles/pg_obs_design: pg_obs_design.html
+  articles/pg_observe: pg_observe.html
+  articles/pg_onset: pg_onset.html
+  articles/pg_param_sources: pg_param_sources.html
+  articles/pg_param_table: pg_param_table.html
+  articles/pg_params: pg_params.html
+  articles/pg_parent_clay: pg_parent_clay.html
+  articles/pg_percolation: pg_percolation.html
+  articles/pg_ph: pg_ph.html
+  articles/pg_predict_dpl: pg_predict_dpl.html
+  articles/pg_predict_fit: pg_predict_fit.html
+  articles/pg_radiocarbon: pg_radiocarbon.html
+  articles/pg_redox_operator: pg_redox_operator.html
+  articles/pg_saturation: pg_saturation.html
+  articles/pg_sensitivity: pg_sensitivity.html
+  articles/pg_simulate: pg_simulate.html
+  articles/pg_soil_co2: pg_soil_co2.html
+  articles/pg_stock: pg_stock.html
+  articles/pg_textural_ratio: pg_textural_ratio.html
+  articles/pg_tillage_operator: pg_tillage_operator.html
+  articles/pg_time_symmetry: pg_time_symmetry.html
+  articles/pg_topsoil_input: pg_topsoil_input.html
+  articles/pg_trajectory: pg_trajectory.html
+  articles/pg_unconstrain: pg_unconstrain.html
+  articles/pg_weathering_rate: pg_weathering_rate.html
+  articles/pg_weathering_step: pg_weathering_step.html
+  articles/plot.pg_sim: plot.pg_sim.html
+  articles/summary.pg_counterfactual: summary.pg_counterfactual.html
   weathering-clay: weathering-clay.html
-last_built: 2026-12-31T18:00Z
+last_built: 2027-01-01T03:42Z
 urls:
   reference: https://hugomachadorodrigues.github.io/PedoGen/reference
   article: https://hugomachadorodrigues.github.io/PedoGen/articles

@@ -52,7 +52,14 @@ pg_cv_chronosequence(
 ## Value
 
 A data frame with one row per held-out profile and variable: root mean
-squared log error of the model and of the chronofunction.
+squared log error of the model and of the chronofunction. A horizon at a
+depth where no other profile has a value is left out of the error of the
+chronofunction only.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_cv_chronosequence.html>
 
 ## Examples
 

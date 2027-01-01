@@ -32,6 +32,11 @@ pg_calcite_solubility(pco2, p, forcing)
 
 A `[B, N]` tensor (molc m-3).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_calcite_solubility.html>
+
 ## Examples
 
 ``` r

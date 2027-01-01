@@ -26,6 +26,14 @@ pg_constrain(raw)
 
 A named list of tensors.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_unconstrain.html>
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_constrain.html>
+
 ## Examples
 
 ``` r

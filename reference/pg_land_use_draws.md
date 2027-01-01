@@ -39,6 +39,11 @@ A named list of `n`
 [`pg_land_use()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_land_use.md)
 objects (`<use>_1`, ...).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use_draws.html>
+
 ## Examples
 
 ``` r

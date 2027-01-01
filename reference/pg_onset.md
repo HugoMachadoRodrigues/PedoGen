@@ -26,6 +26,11 @@ A data frame with one row per value of `by`, in order of first
 appearance: the youngest (`first_age`) and oldest (`last_age`) age with
 that value.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_onset.html>
+
 ## Examples
 
 ``` r

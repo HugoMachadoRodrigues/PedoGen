@@ -72,6 +72,11 @@ A data frame with one row per profile: `id`, `age`, for each system the
 full `name`, the top level (`wrb2022_rsg`, `sibcs_order`, `usda_order`)
 and the evidence grade, and one logical column per diagnostic.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_classify.html>
+
 ## Examples
 
 ``` r

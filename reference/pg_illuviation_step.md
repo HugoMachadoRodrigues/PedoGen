@@ -29,6 +29,11 @@ pg_illuviation_step(Cl, op, grid)
 A list with the new `Cl` and `leached`, the clay mass leaving the base
 of the column during the step, length `B` (kg m-2).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_illuviation_step.html>
+
 ## Examples
 
 ``` r

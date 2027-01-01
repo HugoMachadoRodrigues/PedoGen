@@ -50,7 +50,14 @@ pg_predict_fit(
 
 ## Value
 
-`obs` with columns `pred_<var>` added.
+`obs` with columns `pred_<var>` added. Parameters fitted for each
+profile (`local`) do not carry over: those of the first profile of the
+fit are used, with a warning.
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_predict_fit.html>
 
 ## Examples
 

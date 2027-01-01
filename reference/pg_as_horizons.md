@@ -52,8 +52,9 @@ ripening with the soil age, see `tau_hm`), `goethite` and `redness`
 %), `hematite_pct`, `goethite_pct`, `redness_pct` (%) and
 `munsell_hue_moist` (from the redness); with base-cation exchangeable
 bases (leaching or biocycling) also `bases`, `cec` and `al` (molc m-3),
-`bases_cmol`, `cec_cmol` and `al_cmol` (cmolc kg-1), `bs_pct` (base
-saturation, %) and `ph_h2o`
+`bases_cmol`, `cec_cmol` and `al_cmol` (cmolc kg-1), `cec_om` (the part
+of `cec` on organic carbon, molc m-3), `bs_pct` (base saturation, %) and
+`ph_h2o`
 ([`pg_ph()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_ph.md),
 [`pg_exchangeable_al()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_exchangeable_al.md));
 with calcite `calcite` (molc m-3) and `caco3_pct` (CaCO3, %, sodium
@@ -71,6 +72,11 @@ and, in Munsell notation, `munsell_value_moist` and
 
 Concentrations are converted to mass percentages with a constant
 fine-earth density `rho` (see `design/design.md`, section 4.4.2).
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_as_horizons.html>
 
 ## Examples
 

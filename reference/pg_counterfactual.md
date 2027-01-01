@@ -96,6 +96,11 @@ conversion (its spin-up part); `sim`, the `pg_sim` after it, with
 `B * L` profiles (land use by land use); `design`, a data frame giving
 the `profile` and `use` of each; `age` and `horizon`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_counterfactual.html>
+
 ## Examples
 
 ``` r

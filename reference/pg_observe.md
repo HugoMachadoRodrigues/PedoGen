@@ -34,6 +34,11 @@ pg_observe(x, design, vars = design$vars, params = NULL)
 
 A named list of tensors, one value per observed horizon. Differentiable.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_observe.html>
+
 ## Examples
 
 ``` r

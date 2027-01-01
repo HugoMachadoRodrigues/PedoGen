@@ -31,7 +31,13 @@ pg_weathering_step(P, Cl, rate, p, dt)
 ## Value
 
 A list with the new `P`, `Cl`, and `dissolved`, the mass lost in
-solution during the step, `[B, N]` (kg m-3).
+solution during the step, and `weathered`, the mass of primary minerals
+weathered, `[B, N]` (kg m-3).
+
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_weathering_step.html>
 
 ## Examples
 

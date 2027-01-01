@@ -1,8 +1,7 @@
 # Horizons, classification and taxonomic trajectories
 
 \
-[`library`](https://rdrr.io/r/base/library.html)`(`[`PedoGen`](https://github.com/HugoMachadoRodrigues/PedoGen)`)`\
-`pal`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"#0072B2"``, ``"#D55E00"``, ``"#009E73"``, ``"#CC79A7"``, ``"#E69F00"``, ``"#56B4E9"``)`
+[`library`](https://rdrr.io/r/base/library.html)`(`[`PedoGen`](https://github.com/HugoMachadoRodrigues/PedoGen)`)`
 
 Functions covered:
 [`pg_horizonate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizonate.md),
@@ -14,8 +13,11 @@ Functions covered:
 A simulated profile can be classified at any age, which gives its
 taxonomic trajectory: when did this soil become a Luvisol, an Alfisol,
 an Argissolo? Classification uses the keys of the
-[soilKey](https://github.com/HugoMachadoRodrigues/soilKey) package (WRB
-2022, SiBCS and USDA Soil Taxonomy), which is suggested, not required.
+[soilKey](https://github.com/HugoMachadoRodrigues/soilKey) package
+(Rodrigues 2026; WRB 2022, SiBCS and USDA Soil Taxonomy), which is
+suggested, not required. The classes below are those of soilKey 0.9.496
+or later; earlier versions, with other rules, give other classes for the
+same soil.
 
 ## From layers to horizons
 
@@ -23,50 +25,44 @@ A key reads genetic horizons, not a stack of thin layers: the WRB argic
 horizon, for example, needs its clay increase within 15 cm of
 transition, so a smooth gradient cut into 5-cm layers never passes.
 [`pg_horizonate()`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizonate.md)
-cuts each profile into `k` contiguous horizons of at least
-`min_thickness` cm by optimal one-dimensional segmentation. With
-\\(y_i\\) the standardised log clay and log organic carbon of layer
-\\(i\\), it chooses the boundaries \\(0 = b_0 \< b_1 \< \dots \< b_k =
-N\\) that minimise
+cuts each profile into \\(k\\) contiguous horizons of at least
+`min_thickness` cm by optimal one-dimensional segmentation (Fisher 1958;
+Bellman 1961). With \\(y_i\\) the standardised log clay and log organic
+carbon of layer \\(i\\), \\(\bar y_j\\) their mean in horizon \\(j\\)
+and \\(N\\) the number of layers, it chooses the boundaries \\(0 = b_0
+\< b_1 \< \dots \< b_k = N\\) that minimise
 
 \\\[ \sum\_{j=1}^{k}\\ \sum\_{i = b\_{j-1}+1}^{b_j} \left\lVert y_i -
 \bar y_j \right\rVert^2, \\\]
 
-by dynamic programming (exact, \\(O(kN^2)\\)). Each horizon takes the
-mean of its layers, so stocks are conserved.
+by dynamic programming (exact, \\(O(kN^2)\\)): with \\(c(i, j)\\) the
+inner sum over layers \\(i\\) to \\(j\\), the best cost of cutting the
+first \\(j\\) layers into \\(m\\) horizons is
+
+\\\[ D_m(j) = \min\_{i \< j}\left\[D\_{m-1}(i) + c(i + 1, j)\right\],
+\qquad D_1(j) = c(1, j). \\\]
+
+Each horizon takes the mean of its layers, so stocks are conserved.
 
 \
 `g`` ``<-`` `[`pg_grid`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_grid.md)`(``2``, ``0.05``)`\
 `sim`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``)``, ``g``, years ``=`` ``1e5``, steps ``=`` ``100``)`\
-`layers`` ``<-`` `[`pg_as_horizons`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_as_horizons.md)`(``sim``, spc ``=`` ``FALSE``)`\
-`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mfrow ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``3``)``, mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``0.6``, ``2``, ``0.6``)``, oma ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``3.6``, ``0``, ``0``)``, las ``=`` ``1``)`\
-`for`` ``(``k`` ``in`` `[`c`](https://rdrr.io/r/base/c.html)`(``3``, ``5``, ``7``)``)`` ``{`\
-`  ``hz`` ``<-`` `[`pg_horizonate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizonate.md)`(``sim``, k ``=`` ``k``)`\
-`  `[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``layers``$``clay_pct``, ``(``layers``$``top`` ``+`` ``layers``$``bottom``)`` ``/`` ``2``, type ``=`` ``"l"``, col ``=`` ``"grey50"``,`\
-`       ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``200``, ``0``)``, xlim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, `[`max`](https://rdrr.io/r/base/Extremes.html)`(``layers``$``clay_pct``)``)``, xlab ``=`` ``"Clay (%)"``, ylab ``=`` ``""``,`\
-`       yaxt ``=`` ``if`` ``(``k`` ``==`` ``3``)`` ``"s"`` ``else`` ``"n"``, main ``=`` `[`paste`](https://rdrr.io/r/base/paste.html)`(``"k ="``, ``k``)``, font.main ``=`` ``1``)`\
-`  `[`rect`](https://rdrr.io/r/graphics/rect.html)`(``0``, ``hz``$``bottom``, ``hz``$``clay_pct``, ``hz``$``top``, col ``=`` `[`adjustcolor`](https://rdrr.io/r/grDevices/adjustcolor.html)`(``pal``[``2``]``, ``0.35``)``, border ``=`` ``pal``[``2``]``)`\
-`}`\
-[`mtext`](https://rdrr.io/r/graphics/mtext.html)`(``"Depth (cm)"``, side ``=`` ``2``, outer ``=`` ``TRUE``, line ``=`` ``2.4``, las ``=`` ``0``)`
+`hz`` ``<-`` `[`pg_horizonate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizonate.md)`(``sim``, k ``=`` ``5``)`
 
-![Figure 1. Clay of a 100 kyr profile (thin line) and its horizons for k
-= 3, 5 and 7.](classification_files/figure-html/horizonate-1.png)
+![Figure 1. Clay of one 100 kyr soil, by layer and by
+horizon.](classification_files/figure-html/horizonate-figure-1.png)
 
-Figure 1. Clay of a 100 kyr profile (thin line) and its horizons for k =
-3, 5 and 7.
+Figure 1. Clay of one 100 kyr soil, by layer and by horizon.
 
-\
-[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`\
-`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(`[`pg_horizonate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_horizonate.md)`(``sim``, k ``=`` ``5``)``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"horizon"``, ``"top"``, ``"bottom"``, ``"clay_pct"``, ``"soc_pct"``)``]``,`\
-`             digits ``=`` ``2``)`
+| Horizon | Top (cm) | Bottom (cm) | Clay (%) | Organic carbon (%) |
+|--------:|---------:|------------:|---------:|-------------------:|
+|       1 |        0 |          40 |     3.69 |               1.95 |
+|       2 |       40 |          65 |     6.74 |               0.22 |
+|       3 |       65 |          90 |    14.84 |               0.04 |
+|       4 |       90 |         145 |    23.35 |               0.00 |
+|       5 |      145 |         200 |    15.44 |               0.00 |
 
-| horizon | top | bottom | clay_pct | soc_pct |
-|--------:|----:|-------:|---------:|--------:|
-|       1 |   0 |     40 |     3.69 |    1.95 |
-|       2 |  40 |     65 |     6.74 |    0.22 |
-|       3 |  65 |     90 |    14.84 |    0.04 |
-|       4 |  90 |    145 |    23.35 |    0.00 |
-|       5 | 145 |    200 |    15.44 |    0.00 |
+The five horizons of this soil. {.table .table .pedo}
 
 `k = 5` is the default; results should be checked for several `k`.
 
@@ -80,16 +76,16 @@ exchangeable Al and bases, calcite, sodium, iron and kaolinite come from
 the model and are recorded with provenance `inferred_prior`. Anything
 else a key reads must be given in `static` (a value, one per horizon, or
 a function of the horizon table) and is recorded as `user_assumed`, so
-that the evidence grade of the classification shows it. Site attributes,
-such as the moisture and temperature regimes of Soil Taxonomy, go in
-`site`.
+that the evidence grade of the classification shows it. The model does
+not simulate clay films: `films` below is an assumption, and it decides
+when the argic horizon appears (see the last table of the trajectories).
+Site attributes, such as the moisture and temperature regimes of Soil
+Taxonomy, go in `site`.
 
 \
-`static`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
-`  silt_pct ``=`` ``30``,`\
-`  ``# clay films where illuviation has enriched a horizon in clay`\
-`  clay_films_amount ``=`` ``function``(``h``)`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``h``$``clay_pct`` ``>`` ``1.2`` ``*`` ``h``$``clay_pct``[``1``]``, ``"common"``, ``NA``)`\
-`)`\
+`# assumed: clay films where a horizon has 1.2 times the clay of the surface`\
+`films`` ``<-`` ``function``(``h``)`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``h``$``clay_pct`` ``>`` ``1.2`` ``*`` ``h``$``clay_pct``[``1``]``, ``"common"``, ``NA``)`\
+`static`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``silt_pct ``=`` ``30``, clay_films_amount ``=`` ``films``)`\
 `site`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``soil_moisture_regime ``=`` ``"udic"``, soil_temperature_regime ``=`` ``"mesic"``)`
 
 ## Classifying a batch
@@ -99,18 +95,21 @@ classifies every profile of a simulation, in each system, and evaluates
 named diagnostics:
 
 \
-`proc`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"weathering"``, ``"illuviation"``, ``"biocycling"``, ``"leaching"``, ``"bioturbation"``)`\
-`ages`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``1e3``, ``1e4``, ``3e5``)`\
-`sim_b`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kb ``=`` ``1e-4``, cb ``=`` ``0.0562``, B ``=`` ``3``)``, ``g``, years ``=`` ``ages``, steps ``=`` ``100``,`\
+`proc`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"carbon"``, ``"weathering"``, ``"illuviation"``, ``"biocycling"``, ``"leaching"``,`\
+`          ``"bioturbation"``)`\
+`sim_b`` ``<-`` `[`pg_simulate`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_simulate.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kb ``=`` ``1e-4``, cb ``=`` ``0.0562``, B ``=`` ``3``)``, ``g``,`\
+`                     years ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1e3``, ``1e4``, ``3e5``)``, steps ``=`` ``100``,`\
 `                     forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``B ``=`` ``3``)``, processes ``=`` ``proc``)`\
-`cl`` ``<-`` `[`pg_classify`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_classify.md)`(``sim_b``, systems ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"wrb2022"``, ``"usda"``, ``"sibcs"``)``, static ``=`` ``static``, site ``=`` ``site``)`\
-`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(``cl``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"age"``, ``"wrb2022"``, ``"usda"``, ``"sibcs"``, ``"argic"``)``]``)`
+`cl`` ``<-`` `[`pg_classify`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_classify.md)`(``sim_b``, systems ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"wrb2022"``, ``"usda"``, ``"sibcs"``)``, static ``=`` ``static``,`\
+`                  site ``=`` ``site``)`
 
-| age | wrb2022 | usda | sibcs | argic |
-|---:|:---|:---|:---|:---|
-| 1e+03 | Hypereutric Regosol (Loamic, Humic) | Typic Udorthents | \[Ordem indeterminada no SiBCS: Neossolos, Espodossolos, Plintossolos, ou não classificado\] | FALSE |
-| 1e+04 | Haplic Luvisol (Loamic, Cutanic, Epidystric, Epic, Humic, Profondic) | Typic Hapludalfs | \[Ordem indeterminada no SiBCS: Neossolos, Espodossolos, Plintossolos, ou não classificado\] | TRUE |
-| 3e+05 | Haplic Alisol (Loamic, Cutanic, Differentic, Hyperdystric, Endic, Humic, Profondic) | Typic Paleudults | Argissolos (cor a determinar) | TRUE |
+| Age | WRB 2022 | Soil Taxonomy | SiBCS (order) | Argic horizon |
+|:---|:---|:---|:---|:---|
+| 1 kyr | Hypereutric Regosol (Loamic, Humic) | Typic Udorthents | not determined | no |
+| 10 kyr | Haplic Luvisol (Loamic, Cutanic, Epidystric, Epic, Humic, Profondic) | Typic Hapludalfs | not determined | yes |
+| 300 kyr | Haplic Alisol (Loamic, Cutanic, Differentic, Hyperdystric, Endic, Humic, Profondic) | Typic Paleudults | Argissolos | yes |
+
+One soil at three ages, in three systems. {.table .table .pedo}
 
 ## Taxonomic trajectories
 
@@ -124,65 +123,72 @@ gives the age range of each class.
 `ages`` ``<-`` ``10``^`[`seq`](https://rdrr.io/r/base/seq.html)`(``2.5``, ``5.75``, by ``=`` ``0.25``)`\
 `tr`` ``<-`` `[`pg_trajectory`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_trajectory.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kb ``=`` ``1e-4``, cb ``=`` ``0.0562``)``, ``g``, ages ``=`` ``ages``,`\
 `                    forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``)``, steps ``=`` ``100``, processes ``=`` ``proc``,`\
-`                    systems ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"wrb2022"``, ``"usda"``, ``"sibcs"``)``, static ``=`` ``static``, site ``=`` ``site``)`\
-`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(`[`pg_onset`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_onset.md)`(``tr``, by ``=`` ``"usda_order"``)``, row.names ``=`` ``FALSE``)`
+`                    systems ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"wrb2022"``, ``"usda"``, ``"sibcs"``)``, static ``=`` ``static``,`\
+`                    site ``=`` ``site``)`\
+`on`` ``<-`` `[`pg_onset`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_onset.md)`(``tr``, by ``=`` ``"usda_order"``)`
 
-| value    |   first_age |   last_age |
-|:---------|------------:|-----------:|
-| Entisols |    316.2278 |   3162.278 |
-| Alfisols |   5623.4133 |  56234.133 |
-| Ultisols | 100000.0000 | 562341.325 |
+| Order    | First seen (kyr) | Last seen (kyr) |
+|:---------|-----------------:|----------------:|
+| Entisols |              0.3 |             3.2 |
+| Alfisols |              5.6 |            56.2 |
+| Ultisols |            100.0 |           562.3 |
 
-\
-`# one colour per stage of development, the same in every system`\
-`stage`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``Regosols ``=`` ``1``, Entisols ``=`` ``1``, Cambisols ``=`` ``4``, Inceptisols ``=`` ``4``, Luvisols ``=`` ``2``,`\
-`           Alfisols ``=`` ``2``, Argissolos ``=`` ``2``, Alisols ``=`` ``3``, Acrisols ``=`` ``3``, Ultisols ``=`` ``3``)`\
-`colour_of`` ``<-`` ``function``(``v``)`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``v`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`names`](https://rdrr.io/r/base/names.html)`(``stage``)``, ``pal``[``stage``[``v``]``]``, ``pal``[``5``]``)`\
-`rows`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``WRB ``=`` ``"wrb2022_rsg"``, USDA ``=`` ``"usda_order"``, SiBCS ``=`` ``"sibcs_order"``)`\
-`la`` ``<-`` `[`log10`](https://rdrr.io/r/base/Log.html)`(``tr``$``age``)`\
-`edges`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``la``[``1``]`` ``-`` ``0.125``, ``(``la``[``-``1``]`` ``+`` ``la``[``-`[`length`](https://rdrr.io/r/base/length.html)`(``la``)``]``)`` ``/`` ``2``, ``la``[`[`length`](https://rdrr.io/r/base/length.html)`(``la``)``]`` ``+`` ``0.125``)`\
-`op`` ``<-`` `[`par`](https://rdrr.io/r/graphics/par.html)`(``mar ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``4``, ``5``, ``1``, ``1``)``, las ``=`` ``1``)`\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``NA``, xlim ``=`` `[`range`](https://rdrr.io/r/base/range.html)`(``edges``)``, ylim ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.5``, ``3.5``)``, axes ``=`` ``FALSE``, xlab ``=`` ``"Age (yr)"``, ylab ``=`` ``""``)`\
-`for`` ``(``r`` ``in`` `[`seq_along`](https://rdrr.io/r/base/seq.html)`(``rows``)``)`` ``{`\
-`  ``v`` ``<-`` ``tr``[[``rows``[``r``]``]``]`\
-`  ``for`` ``(``i`` ``in`` `[`seq_along`](https://rdrr.io/r/base/seq.html)`(``v``)``)`` ``{`\
-`    ``col`` ``<-`` ``if`` ``(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``v``[``i``]``)``)`` ``"grey92"`` ``else`` ``colour_of``(``v``[``i``]``)`\
-`    `[`rect`](https://rdrr.io/r/graphics/rect.html)`(``edges``[``i``]``, ``r`` ``-`` ``0.38``, ``edges``[``i`` ``+`` ``1``]``, ``r`` ``+`` ``0.38``, col ``=`` ``col``, border ``=`` ``NA``)`\
-`  ``}`\
-`  ``runs`` ``<-`` `[`rle`](https://rdrr.io/r/base/rle.html)`(`[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``v``)``, ``""``, ``v``)``)`\
-`  ``ends`` ``<-`` `[`cumsum`](https://rdrr.io/r/base/cumsum.html)`(``runs``$``lengths``)``; ``starts`` ``<-`` ``ends`` ``-`` ``runs``$``lengths`` ``+`` ``1`\
-`  ``for`` ``(``j`` ``in`` `[`seq_along`](https://rdrr.io/r/base/seq.html)`(``runs``$``values``)``)`` ``{`\
-`    ``if`` ``(`[`nzchar`](https://rdrr.io/r/base/nchar.html)`(``runs``$``values``[``j``]``)``)`` ``{`\
-`      `[`text`](https://rdrr.io/r/graphics/text.html)`(``(``edges``[``starts``[``j``]``]`` ``+`` ``edges``[``ends``[``j``]`` ``+`` ``1``]``)`` ``/`` ``2``, ``r``, ``runs``$``values``[``j``]``, col ``=`` ``"white"``, cex ``=`` ``0.85``)`\
-`    ``}`\
-`  ``}`\
-`}`\
-[`axis`](https://rdrr.io/r/graphics/axis.html)`(``1``, at ``=`` ``3``:``5``, labels ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"1 kyr"``, ``"10 kyr"``, ``"100 kyr"``)``)`\
-[`axis`](https://rdrr.io/r/graphics/axis.html)`(``2``, at ``=`` ``1``:``3``, labels ``=`` `[`names`](https://rdrr.io/r/base/names.html)`(``rows``)``, tick ``=`` ``FALSE``)`
+Age range of each order, Soil Taxonomy. {.table .table .pedo}
 
-![Figure 2. Taxonomic trajectory of one profile in three systems: the
-age ranges of its classes. Colours mark the stage: no B horizon (blue),
-argic horizon (orange), argic and acid (green); grey where the key
-returns no class. The argic horizon appears after 2-5 kyr; the base
-saturation of the subsoil falls below the Alisol and Ultisol limits
-between 56 and 100
-kyr.](classification_files/figure-html/timeline-1.png)
+Two quantities of the subsoil decide the last step. With \\(B\\) the
+exchangeable bases, \\(\mathrm{Al}\\) the exchangeable aluminium and
+\\(\mathrm{CEC}\\) the exchange capacity (cmol_(c) kg⁻¹), a Luvisol
+becomes an Alisol when there is more aluminium than bases (left) in at
+least half of the thickness between 50 and 100 cm, and an Alfisol
+becomes an Ultisol when the base saturation of the deep subsoil is low
+(right):
 
-Figure 2. Taxonomic trajectory of one profile in three systems: the age
-ranges of its classes. Colours mark the stage: no B horizon (blue),
-argic horizon (orange), argic and acid (green); grey where the key
-returns no class. The argic horizon appears after 2-5 kyr; the base
-saturation of the subsoil falls below the Alisol and Ultisol limits
-between 56 and 100 kyr.
+\\\[ \frac{\mathrm{Al}}{B + \mathrm{Al}} \> 0.50 \qquad\qquad
+\frac{B}{\mathrm{CEC}} \< 0.35 . \\\]
+
+The WRB rule compares aluminium with the bases, not the bases with the
+CEC: this soil is still a Luvisol at 56 kyr, when its base saturation
+between 50 and 100 cm is 21 %.
+
+![Figure 2. The classes one soil goes through, and what decides the last
+step.](classification_files/figure-html/timeline-1.png)
+
+Figure 2. The classes one soil goes through, and what decides the last
+step.
+
+With the assumed clay films, the profile goes from a Regosol to a
+Luvisol between 1.8 and 3.2 kyr and from an Entisol to an Alfisol
+between 3.2 and 5.6 kyr. It becomes an Alisol and an Ultisol when
+leaching has taken the bases of its subsoil, between 56 and 100 kyr. At
+the last age the WRB class is a Regosol again: the argic horizon then
+starts below 100 cm, too deep for an Alisol. The SiBCS key needs more
+than the simulated attributes for the youngest stages; there the class
+is missing.
+
+The early dates rest on the clay films. The same soil, classified
+without them from 32 kyr on (before that it has no argic horizon
+either):
 
 \
-[`par`](https://rdrr.io/r/graphics/par.html)`(``op``)`
+`bare`` ``<-`` `[`pg_trajectory`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_trajectory.md)`(`[`pg_params`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_param_table.md)`(``kb ``=`` ``1e-4``, cb ``=`` ``0.0562``)``, ``g``, ages ``=`` ``ages``[``ages`` ``>`` ``3e4``]``,`\
+`                      forcing ``=`` `[`pg_forcing`](https://hugomachadorodrigues.github.io/PedoGen/reference/pg_forcing.md)`(``)``, steps ``=`` ``100``, processes ``=`` ``proc``,`\
+`                      systems ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"wrb2022"``, ``"usda"``)``, static ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``silt_pct ``=`` ``30``)``,`\
+`                      site ``=`` ``site``)`
 
-The profile goes from a Regosol (Entisol) to a Luvisol (Alfisol) when
-its argic horizon forms, and to an Alisol (Ultisol) when leaching takes
-the base saturation of its subsoil below 50 % (WRB) and 35 % (USDA). The
-SiBCS key needs more than the simulated attributes for the youngest
-stages; there the class is missing.
+| System        | Class   | With assumed films | Without films |
+|:--------------|:--------|-------------------:|--------------:|
+| WRB           | Luvisol |                3.2 |            56 |
+| WRB           | Alisol  |                100 |           100 |
+| Soil Taxonomy | Alfisol |                5.6 |         never |
+| Soil Taxonomy | Ultisol |                100 |         never |
+
+First age of each class (kyr). {.table .table .pedo}
+
+Without films, WRB accepts the argic horizon only once the clay increase
+alone is large and sharp enough, between 32 and 56 kyr, and Soil
+Taxonomy, which asks for films as evidence of illuviation, keeps the
+soil an Entisol to the last age, 560 kyr. The date of the Alisol does
+not depend on them.
 
 ## How it compares with the field
 
@@ -192,6 +198,36 @@ On three USGS chronosequences with published Alfisols and Ultisols
 and the exchange complex of
 [`vignette("bases-ph")`](https://hugomachadorodrigues.github.io/PedoGen/articles/bases-ph.md),
 the simulated profiles fall on the published side of the Alfisol-Ultisol
-boundary for 24 of 25 profiles (Honcut 10 of 10, Merced 9 of 9, Cowlitz
-River 5 of 6). The scripts are `dev/m6_bases.R` and `dev/m6_kb.R` in the
-repository; the report is `design/m6-kb-results.md`.
+boundary for 24 of 25 profiles. Clay films were assumed there by the
+same rule:
+
+| Chronosequence | Profiles | Order as published |
+|:---------------|---------:|-------------------:|
+| Honcut         |       10 |                 10 |
+| Merced         |        9 |                  9 |
+| Cowlitz River  |        6 |                  5 |
+| All            |       25 |                 24 |
+
+Profiles on the published side. {.table .table .pedo}
+
+The scripts are `dev/m6_bases.R` and `dev/m6_kb.R` in the repository;
+the report is `design/m6-kb-results.md`. The options of the trajectory
+are in the article of
+[`pg_trajectory()`](https://hugomachadorodrigues.github.io/PedoGen/articles/pg_trajectory.html).
+
+## References
+
+- Bellman R (1961). On the approximation of curves by line segments
+  using dynamic programming. *Communications of the ACM* 4, 284.
+  [doi](https://doi.org/10.1145%2F366573.366611)
+- Fisher WD (1958). On grouping for maximum homogeneity. *Journal of the
+  American Statistical Association* 53, 789–798.
+  [doi](https://doi.org/10.1080%2F01621459.1958.10501479)
+- IUSS Working Group WRB (2022). *World Reference Base for Soil
+  Resources*, 4th ed. International Union of Soil Sciences, Vienna.
+- Rodrigues H (2026). *soilKey: Automated soil profile classification
+  per WRB 2022, SiBCS 5, and USDA Soil Taxonomy 13*. R package.
+- Santos HG, Jacomine PKT, Anjos LHC, et al. (2018). *Sistema Brasileiro
+  de Classificação de Solos*, 5th ed. Embrapa, Brasília.
+- Soil Survey Staff (2014). *Keys to Soil Taxonomy*, 12th ed. USDA
+  Natural Resources Conservation Service, Washington, DC.

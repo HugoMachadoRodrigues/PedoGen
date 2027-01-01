@@ -28,6 +28,11 @@ pg_param_sources(basis = NULL)
 A data frame: `name`, `process`, `default`, `unit`, `basis`, `source`
 and `valid_for`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_param_sources.html>
+
 ## Examples
 
 ``` r

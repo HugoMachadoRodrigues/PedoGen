@@ -56,6 +56,11 @@ A list with `E` (`[B, N, N]`, the oxides after a step per unit of oxides
 at its start), `keep` (`[B, N]`, `exp(-r dt)`, the share of the matrix
 oxides left unreduced), `rate` (`r`, yr-1) and `saturation`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_redox_operator.html>
+
 ## Examples
 
 ``` r

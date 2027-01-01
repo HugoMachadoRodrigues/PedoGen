@@ -36,6 +36,11 @@ A `[B, N]` tensor (m-1).
 With `f_lit`, that share of the input enters the surface layer instead,
 as aboveground litter, and the rest follows the roots.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_carbon_input_profile.html>
+
 ## Examples
 
 ``` r

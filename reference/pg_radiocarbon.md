@@ -33,6 +33,11 @@ pg_radiocarbon(x)
 
 A `[B, N]` tensor of Delta-14C (per mil); `NA` where there is no carbon.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_radiocarbon.html>
+
 ## Examples
 
 ``` r

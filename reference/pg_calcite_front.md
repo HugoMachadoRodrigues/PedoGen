@@ -32,6 +32,11 @@ pg_calcite_front(sim, threshold = 0.5, time = nrow(sim$times), rho = 1400)
 
 A numeric vector, one depth per profile (cm).
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_calcite_front.html>
+
 ## Examples
 
 ``` r

@@ -98,6 +98,11 @@ pg_land_use(
 
 A list of class `pg_land_use`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_land_use.html>
+
 ## Examples
 
 ``` r

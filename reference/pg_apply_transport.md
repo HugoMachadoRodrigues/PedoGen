@@ -24,6 +24,11 @@ pg_apply_transport(op, x)
 
 The transported state, `[B, N]`.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_apply_transport.html>
+
 ## Examples
 
 ``` r

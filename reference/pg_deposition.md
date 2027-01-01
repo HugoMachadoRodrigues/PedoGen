@@ -53,6 +53,11 @@ leaves out the dry deposition of dust and aerosols: give it with `dry`
 (share of the wet deposition) and `dust` (base cations, molc m-2 yr-1),
 which apply to `bdep`, and `dry_na` for the sodium.
 
+## See also
+
+The article with its equations, figures and checks:
+<https://hugomachadorodrigues.github.io/PedoGen/articles/pg_deposition.html>
+
 ## Examples
 
 ``` r
