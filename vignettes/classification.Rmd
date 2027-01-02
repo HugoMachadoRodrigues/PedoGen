@@ -125,7 +125,7 @@ and evaluates named diagnostics:
 ```{r classify, eval = has_soilkey}
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
           "bioturbation")
-sim_b <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = 3), g,
+sim_b <- pg_simulate(pg_params(kb = 3e-5, cb = 0.0562, B = 3), g,
                      years = c(1e3, 1e4, 3e5), steps = 100,
                      forcing = pg_forcing(B = 3), processes = proc)
 cl <- pg_classify(sim_b, systems = c("wrb2022", "usda", "sibcs"), static = static,
@@ -146,7 +146,7 @@ the age range of each class.
 
 ```{r trajectory, eval = has_soilkey}
 ages <- 10^seq(2.5, 5.75, by = 0.25)
-tr <- pg_trajectory(pg_params(kb = 1e-4, cb = 0.0562), g, ages = ages,
+tr <- pg_trajectory(pg_params(kb = 3e-5, cb = 0.0562), g, ages = ages,
                     forcing = pg_forcing(), steps = 100, processes = proc,
                     systems = c("wrb2022", "usda", "sibcs"), static = static,
                     site = site)
@@ -159,7 +159,7 @@ tab(data.frame(on$value, on$first_age / 1000, on$last_age / 1000), "Age range of
 ```
 
 ```{r subsoil, include = FALSE, eval = has_soilkey}
-sim_t <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = length(ages)), g, years = ages, steps = 100, forcing = pg_forcing(B = length(ages)), processes = proc)
+sim_t <- pg_simulate(pg_params(kb = 3e-5, cb = 0.0562, B = length(ages)), g, years = ages, steps = 100, forcing = pg_forcing(B = length(ages)), processes = proc)
 ht <- pg_horizonate(sim_t)
 ht$t <- ages[match(ht$id, unique(ht$id))]
 q <- do.call(rbind, lapply(split(ht, ht$t), function(d) {
@@ -243,7 +243,7 @@ The early dates rest on the clay films. The same soil, classified without
 them from 32 kyr on (before that it has no argic horizon either):
 
 ```{r no-films, eval = has_soilkey}
-bare <- pg_trajectory(pg_params(kb = 1e-4, cb = 0.0562), g, ages = ages[ages > 3e4],
+bare <- pg_trajectory(pg_params(kb = 3e-5, cb = 0.0562), g, ages = ages[ages > 3e4],
                       forcing = pg_forcing(), steps = 100, processes = proc,
                       systems = c("wrb2022", "usda"), static = list(silt_pct = 30),
                       site = site)

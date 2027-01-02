@@ -292,7 +292,7 @@ otherwise the native fork would itself drift at the start.
 g <- pg_grid(1.5, 0.05)
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
           "bioturbation")
-p <- pg_params(kb = 1e-4, cb = 0.0562, I_tot = 0.4)
+p <- pg_params(kb = 3e-5, cb = 0.0562, I_tot = 0.4)
 cf <- pg_counterfactual(p, g, age = 2e4, land_use = uses, horizon = 100,
                         processes = proc, forcing = pg_forcing(perc = 0.4),
                         steps = 100, dt = 1, spinup = 200, record_every = 5)
@@ -360,10 +360,10 @@ molc m⁻² yr⁻¹ the pH of the top 30 cm differs from the native one by
 `r iv(round(limed$ph_top_vs_ref, 2))` instead of `r iv(round(crop$ph_top_vs_ref, 2))`.
 
 The largest change of the bases lies below the plough layer, where the
-topsoil averages do not show it: under cropland the layers between about 35
-and 75 cm lose nearly all of their exchangeable bases, and their pH stays at
-3.5, the lowest value the model gives. Lime at this rate reaches only
-the upper part of them.
+topsoil averages do not show it: under cropland the layers between about 40
+and 65 cm lose nearly all of their exchangeable bases, and between 45 and 60 cm
+the pH stays at 3.5, the lowest value the model gives. Lime at this rate
+keeps 2 to 4 % of base saturation there and a pH of 4.7.
 
 # Within the published ranges
 

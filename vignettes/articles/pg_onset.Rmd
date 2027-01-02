@@ -50,7 +50,7 @@ symbols_table(
 
 ```{r example}
 g <- pg_grid(2, 0.05)
-p <- pg_params(kb = 1e-4, cb = 0.0562)
+p <- pg_params(kb = 3e-5, cb = 0.0562)
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
           "bioturbation")
 path <- function(ages) {

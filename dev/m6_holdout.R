@@ -29,7 +29,7 @@ simulate_sets <- function(name, sets) {
   pr <- cs$profiles
   hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
   perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat, PREC_CV[[name]])))
-  vals <- lapply(fit$params, function(x) x[1])
+  vals <- m4_rates(fit)
   vals$kd <- vals$kd * 0.3 / perc
   vals$cb <- CB
   vals$kb <- BIO_KB

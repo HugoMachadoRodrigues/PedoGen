@@ -83,7 +83,7 @@ sim_site <- function(name, scen) {
   A <- length(ages)
   S <- length(scen)
   fe_parent <- parent_iron(pr, hz_obs, ages, fit$initial$primary[1])
-  base <- lapply(fit$params, function(x) x[1])
+  base <- m4_rates(fit)
   base$kd <- base$kd * 0.3 / perc
   base$f_na <- sodium_share(hz_obs)
   base$kk <- 1e-6

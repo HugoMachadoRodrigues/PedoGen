@@ -2,7 +2,7 @@
 # follows the CO2 of the soil air, produced by roots and microbes.
 
 .PCO2_ATM <- 4.2e-4 # atm
-.PCO2_REF <- 0.01 # atm: the soil CO2 at which c_cal is the solubility
+.PCO2_REF <- 0.004 # atm: the soil CO2 at which c_cal is the solubility
 .CAL_T_COEF <- 0.015 # K-1: calcite is less soluble in warm water
 .MOL_C <- 1000 / 12.011 # mol C per kg C
 
@@ -51,8 +51,10 @@ pg_soil_co2 <- function(respired, p, forcing, grid) {
 #'
 #' Calcium carried by water in equilibrium with calcite and the soil air
 #' rises with the cube root of pCO2 and falls with temperature:
-#' `c = c_cal (pCO2 / 0.01)^(1/3) exp(-0.015 (T - 10))` (molc m-3 of water),
-#' `c_cal` being the solubility at 1 % CO2 and 10 degC.
+#' `c = c_cal (pCO2 / 0.004)^(1/3) exp(-0.015 (T - 10))` (molc m-3 of water),
+#' `c_cal` being the solubility at 0.4 % CO2, usual in soil air, and 10 degC.
+#' With the default of 3 it follows the equilibrium of Plummer and Busenberg
+#' (1982) within a few per cent.
 #'
 #' @param pco2 `[B, N]` soil CO2 (atm), from [pg_soil_co2()].
 #' @param p A `pg_params` list.
@@ -60,7 +62,7 @@ pg_soil_co2 <- function(respired, p, forcing, grid) {
 #' @return A `[B, N]` tensor (molc m-3).
 #' @examplesIf torch::torch_is_installed()
 #' # atmospheric, reference and high soil CO2 (atm), at 10 degC
-#' pco2 <- torch::torch_tensor(matrix(c(0.0004, 0.01, 0.05), 1), dtype = torch::torch_float64())
+#' pco2 <- torch::torch_tensor(matrix(c(0.0004, 0.004, 0.05), 1), dtype = torch::torch_float64())
 #' round(as.numeric(pg_calcite_solubility(pco2, pg_params(), pg_forcing(temp = 10))), 2)
 #' @seealso The article with its equations, figures and checks:
 #'   <https://hugomachadorodrigues.github.io/PedoGen/articles/pg_calcite_solubility.html>

@@ -66,7 +66,7 @@ p2 <- ggplot(h, aes(model, cec_sum, colour = site)) + geom_abline(colour = SOFT,
   geom_point(size = 1.7, alpha = 0.75) + scale_colour_manual(values = CAT, name = NULL) +
   coord_cartesian(xlim = c(0, 46), ylim = c(0, 46)) + guides(colour = guide_legend(nrow = 2)) +
   labs(x = expression("Model (" * cmol[c] ~ kg^-1 * ")"), y = expression("Measured (" * cmol[c] ~ kg^-1 * ")"),
-       title = "Two sites exceed the default", subtitle = "183 horizons and the 1:1 line")
+       title = "Clay activity differs between sites", subtitle = "183 horizons and the 1:1 line")
 p1 | p2
 ```
 
@@ -85,7 +85,18 @@ tab(S, "Default against measured CEC.", digits = 2,
     names = c("Site", "n", "RMSE", "Bias", "r", "Fitted $a_\\mathrm{clay}$", "Fitted $a_\\mathrm{om}$"))
 ```
 
-RMSE, bias (model minus measured) and capacities are in cmol~c~ kg⁻¹. The bias is close to zero at Merced and in Colorado. At Cowlitz River and Ventura the defaults are too low, so set `a_clay` and `a_om` when exchange data exist.
+RMSE, bias (model minus measured) and capacities are in cmol~c~ kg⁻¹. The bias is close to zero at Cowlitz River. The defaults are low at Ventura, where the clay is the most active, and high at Merced and in Colorado. Set `a_clay` and `a_om` when exchange data exist.
+
+The same fit on 138 231 mineral horizons of the National Soil Survey Center, volcanic soils left out (`dev/sci_cec.R`), gives the defaults. The capacity depends on the method: the sum of cations at pH 8.2 counts more of the acidity than ammonium acetate at pH 7.
+
+```{r laboratory, echo = FALSE}
+tab(data.frame(c("All horizons", "Lower 48 states", "West of 117° W", "Southeast", "Outside the lower 48"),
+               c(138231, 107940, 10230, 17979, 5887), c(54, 57, 77, 46, 32), c(532, 520, 493, 419, 657), c(46, 48, 65, 38, 24), c(361, 353, 333, 267, 436)),
+    "Capacities by method and region (cmol<sub>c</sub> kg⁻¹).", digits = 0,
+    names = c("Horizons", "n", "$a_\\mathrm{clay}$, pH 8.2", "$a_\\mathrm{om}$, pH 8.2", "$a_\\mathrm{clay}$, pH 7", "$a_\\mathrm{om}$, pH 7"))
+```
+
+Least squares on the relative error gives 59 and 532 at pH 8.2, and 50 and 333 at pH 7. The defaults are `r v("a_clay")` and `r v("a_om")`, for base saturation by sum of cations. To compare with a CEC at pH 7, use `pg_params(a_clay = 50, a_om = 350)`.
 
 # Try it
 

@@ -34,7 +34,7 @@ site <- list(soil_moisture_regime = "xeric",
 
 # ---- simulated trajectory ---------------------------------------------------
 grid <- pg_grid(3, 0.05)
-p1 <- do.call(pg_params, c(lapply(fit$params, function(x) x[1]), list(B = 1)))
+p1 <- do.call(pg_params, c(m4_rates(fit), list(B = 1)))
 forcing <- pg_forcing(temp = cs$mat, perc = 0.3)
 state <- pg_initial_state(grid, clay = fit$initial$clay[1], primary = fit$initial$primary[1])
 ages_grid <- 10^seq(2, log10(max(cs$ages) * 2), by = 0.125)

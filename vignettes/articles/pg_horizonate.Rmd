@@ -49,7 +49,7 @@ symbols_table(
 ```{r figure, echo = FALSE, fig.cap = "A soil of 100 kyr, from 40 layers of 5 cm to its horizons."}
 g <- pg_grid(2, 0.05)
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
-sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562), g, years = 1e5, steps = 100, processes = proc)
+sim <- pg_simulate(pg_params(kb = 3e-5, cb = 0.0562), g, years = 1e5, steps = 100, processes = proc)
 L <- pg_as_horizons(sim, spc = FALSE)
 ks <- c(3, 5, 7)
 lab <- function(k) factor(paste("k =", k), paste("k =", ks))

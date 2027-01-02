@@ -53,7 +53,7 @@ An optional term, $\mathrm{pH}_\mathrm{om}$ times the organic share of the CEC, 
 ten <- function(x) torch::torch_tensor(matrix(x, 1), dtype = torch::torch_float64())$clone()
 # pH of layers with a CEC of 100 molc/m3: base saturation and sodium as fractions, calcite in molc/m3
 ph_of <- function(bs, na = NULL, cc = NULL, p = d) {
-  s <- list(Cf = ten(0 * bs), Cs = ten(0 * bs), Cl = ten(0 * bs + 250), Bx = ten(100 * bs))
+  s <- list(Cf = ten(0 * bs), Cs = ten(0 * bs), Cl = ten(0 * bs + 1e4 / num(d$a_clay)), Bx = ten(100 * bs))
   if (!is.null(na)) s$Na <- ten(100 * na)
   if (!is.null(cc)) s$Cc <- ten(cc)
   num(pg_ph(s, p))[1, ]
@@ -119,7 +119,7 @@ x <- seq(0.1, 0.9, 0.1)
 Bx <- ten(100 * x)
 invisible(Bx$requires_grad_(TRUE))
 z <- ten(0 * x)
-pg_ph(list(Cf = z, Cs = z, Cl = ten(0 * x + 250), Bx = Bx), d)$sum()$backward()
+pg_ph(list(Cf = z, Cs = z, Cl = ten(0 * x + 1e4 / num(d$a_clay)), Bx = Bx), d)$sum()$backward()
 grad <- num(Bx$grad)[1, ] * 100
 s <- num(d$ph_slope)
 top <- num(d$ph50) + s * log10(0.995 / 0.005)

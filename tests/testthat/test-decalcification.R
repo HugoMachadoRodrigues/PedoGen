@@ -16,10 +16,36 @@ test_that("soil CO2 solves steady diffusion with production", {
   # no production: the atmosphere
   zero <- num(pg_soil_co2(torch::torch_zeros(1, g$n, dtype = torch::torch_float64()), p, f, g))
   expect_equal(zero, rep(4.2e-4, g$n), tolerance = 1e-8)
-  # solubility: c_cal at 1 % CO2 and 10 degC, cube root of pCO2
-  sol <- num(pg_calcite_solubility(torch::torch_tensor(matrix(c(0.01, 0.08), 1), dtype = torch::torch_float64()),
+  # solubility: c_cal at 0.4 % CO2 and 10 degC, cube root of pCO2
+  sol <- num(pg_calcite_solubility(torch::torch_tensor(matrix(c(0.004, 0.032), 1), dtype = torch::torch_float64()),
                                    pg_params(c_cal = 3), f))
   expect_equal(sol, c(3, 6), tolerance = 1e-12)
+})
+
+test_that("the default solubility follows the calcite equilibrium", {
+  # molc m-3 at equilibrium: constants of Plummer and Busenberg (1982),
+  # activities after Davies, Ca2+ + 2 HCO3- water (design.md, 4.10.3)
+  equilibrium <- function(p, t) {
+    K <- t + 273.15
+    l <- log10(K)
+    kh <- 108.3865 + 0.01985076 * K - 6919.53 / K - 40.45154 * l + 669365 / K^2
+    k1 <- -356.3094 - 0.06091964 * K + 21834.37 / K + 126.8339 * l - 1684915 / K^2
+    k2 <- -107.8871 - 0.03252849 * K + 5151.79 / K + 38.92561 * l - 563713.9 / K^2
+    kc <- -171.9065 - 0.077993 * K + 2839.319 / K + 71.595 * l
+    m <- 1e-3
+    for (i in 1:60) {
+      s <- sqrt(3 * m)
+      lg <- -(0.4883 + 8.074e-4 * t) * (s / (1 + s) - 0.3 * s^2)
+      m <- (10^(kc + kh + k1 - k2 - 6 * lg) * p / 4)^(1 / 3)
+    }
+    2000 * m
+  }
+  pco2 <- c(0.0005, 0.001, 0.004, 0.01, 0.03)
+  for (t in c(5, 10, 15, 20)) {
+    sol <- num(pg_calcite_solubility(torch::torch_tensor(matrix(pco2, 1), dtype = torch::torch_float64()),
+                                     pg_params(), pg_forcing(temp = t)))
+    expect_lt(max(abs(sol / vapply(pco2, equilibrium, 1, t = t) - 1)), 0.1)
+  }
 })
 
 test_that("the decalcification front moves down at the rate the water dissolves calcite", {

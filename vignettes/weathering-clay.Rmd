@@ -459,8 +459,9 @@ one_legend(a1, a2)
 
 Clay activity falls as kaolinite replaces 2:1 clay. Kaolinite counts in the
 CEC at `a_kaol` (8 cmol<sub>c</sub> kg⁻¹) and gibbsite at `a_gib` (1) instead of
-`a_clay` (40), so the high- and low-activity distinction of the WRB
-(24 cmol<sub>c</sub> kg⁻¹ clay) and the Ta/Tb of the SiBCS become predictions.
+`a_clay` (60), so the high- and low-activity distinction of the WRB
+(24 cmol<sub>c</sub> kg⁻¹ clay) and the Ta/Tb of the SiBCS become predictions. Those
+limits are for a CEC at pH 7; set `a_clay` = 50 to compare with them.
 
 # Parameters of this vignette
 

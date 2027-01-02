@@ -155,7 +155,7 @@ CHEM <- c("leaching", "carbonates", "sodium")
 # The scenario with biocycling: kb chosen with cb on the published orders,
 # ties on the base saturation (dev/m6_kb.R, design/m6-kb-results.md), and
 # that cb. PG_KB and PG_CB override them.
-BIO_KB <- env_num("PG_KB", 1e-4)
+BIO_KB <- env_num("PG_KB", 3e-5)
 CB_CHOSEN <- env_num("PG_CB", 0.0562)
 
 # Base saturation (%) simulated at the observed horizons of a chronosequence
@@ -169,7 +169,7 @@ simulate_bases <- function(name, bdeps, cb = 0.1, kb = BIO_KB, kk = 1e-6, grid =
   pr <- cs$profiles
   hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
   perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat, PREC_CV[[name]])))
-  vals <- lapply(fit$params, function(x) x[1])
+  vals <- m4_rates(fit)
   vals$kd <- vals$kd * 0.3 / perc
   vals$cb <- cb
   vals$kb <- kb

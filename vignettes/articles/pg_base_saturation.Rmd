@@ -56,7 +56,7 @@ proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "biot
 g <- pg_grid(2, 0.05)
 cb <- 0.0562
 ages <- c(1e4, 5e4, 1e5, 3e5)
-s1 <- pg_simulate(pg_params(kb = 1e-4, cb = cb, B = 4), g, years = ages, steps = 200,
+s1 <- pg_simulate(pg_params(kb = 3e-5, cb = cb, B = 4), g, years = ages, steps = 200,
                   forcing = pg_forcing(perc = 0.3, B = 4), processes = proc)
 A <- data.frame(age = rep(ages, g$n), z = rep(g$mid * 100, each = 4), bs = as.vector(num(pg_base_saturation(s1))) * 100)
 # Cowlitz River: 1375 mm of rain, 104 km from the ocean, 10.6 °C
@@ -64,7 +64,7 @@ q <- as.numeric(pg_percolation(1375, 10.6))
 rain <- pg_deposition(1375, 104)$bdep
 t2 <- 10^seq(3, log10(1.2e6), length.out = 14)
 run <- function(b) {
-  s <- pg_simulate(pg_params(kb = 1e-4, cb = cb, bdep = b, B = 14), g, years = t2, steps = 200,
+  s <- pg_simulate(pg_params(kb = 3e-5, cb = cb, bdep = b, B = 14), g, years = t2, steps = 200,
                    forcing = pg_forcing(temp = 10.6, perc = q, B = 14), processes = proc)
   100 * rowSums(num(s$state$Bx)) / rowSums(num(pg_cec(s)))
 }
@@ -88,7 +88,7 @@ p2 <- ggplot(B, aes(age / 1000, bs)) + geom_hline(yintercept = floor1, linetype 
 p1 | p2
 ```
 
-The uptake by plants (`kb` = 1e-4 yr⁻¹) and `cb` = `r cb` mol~c~ m⁻³ are those chosen for the USGS chronosequences, not the defaults. The points are thickness-weighted means of the `r nrow(m)` measured profiles. Most of them, `r sum(m$bs > approx(t2, B$bs[B$what == "Bases of the rain"], m$age, rule = 2)$y)` of `r nrow(m)`, lie above the model, which keeps the default minerals here: read this panel as an illustration of the floor, not as a fit.
+The uptake by plants (`kb` = 3e-5 yr⁻¹) and `cb` = `r cb` mol~c~ m⁻³ are those chosen for the USGS chronosequences, not the defaults. The points are thickness-weighted means of the `r nrow(m)` measured profiles. Most of them, `r sum(m$bs > approx(t2, B$bs[B$what == "Bases of the rain"], m$age, rule = 2)$y)` of `r nrow(m)`, lie above the model, which keeps the default minerals here: read this panel as an illustration of the floor, not as a fit.
 
 # In numbers
 
@@ -117,7 +117,7 @@ leach <- function(steps) {
   as.numeric(pg_base_saturation(sim))
 }
 f <- 0.0065 / (0.8 * 0.0562)
-mu <- 0.8 * 0.0562 / (40 * 0.1)                    # CEC 40 molc/m3, layers of 0.1 m
+mu <- 0.8 * 0.0562 / (60 * 0.1)                    # CEC 60 molc/m3, layers of 0.1 m
 exact <- f + (1 - f) * (1 - pgamma(mu * 1000, shape = 1:10))
 round(rbind(simulated = leach(400), exact), 3)
 ```

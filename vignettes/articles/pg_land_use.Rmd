@@ -68,7 +68,7 @@ p1 <- ggplot(A, aes(v, use, fill = use == "All together")) + geom_col(width = 0.
   theme(panel.grid.major.y = element_blank())
 q <- c(0.005, 0.05, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5)
 n <- length(q)
-wet <- pg_counterfactual(pg_params(kb = 1e-4, B = n), pg_grid(1, 0.1), age = 100, land_use = crop, horizon = 1, steps = 5, spinup = 0,
+wet <- pg_counterfactual(pg_params(kb = 3e-5, B = n), pg_grid(1, 0.1), age = 100, land_use = crop, horizon = 1, steps = 5, spinup = 0,
                          forcing = pg_forcing(perc = q, B = n), processes = c("carbon", "leaching"))
 N <- data.frame(q = num(wet$sim$forcing$perc), a = num(wet$sim$params$adep))
 cN <- 15.2 / 14.007

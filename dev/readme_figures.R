@@ -10,7 +10,7 @@ n <- 110
 ages <- exp(seq(log(500), log(1e6), length.out = n))
 g <- pg_grid(2, 0.025)
 P <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation", "iron_oxides", "colour")
-sim <- pg_simulate(pg_params(B = n, kb = 1e-4, cb = 0.0562), g, years = ages, steps = 200, forcing = pg_forcing(B = n, temp = 20), processes = P)
+sim <- pg_simulate(pg_params(B = n, kb = 3e-5, cb = 0.0562), g, years = ages, steps = 200, forcing = pg_forcing(B = n, temp = 20), processes = P)
 h <- pg_as_horizons(sim, spc = FALSE)
 h$age <- ages[match(h$id, unique(h$id))]
 
@@ -34,7 +34,7 @@ field <- function(v, title, unit, breaks, marks, limits = NULL, lab = "white") {
     geom_text(data = marks, aes(x, y, label = label), colour = lab, size = 3.1, fontface = "bold") +
     scale_fill_gradientn(colours = c("#FBF6EC", EARTH), limits = limits, name = unit,
                          guide = guide_colourbar(barwidth = grid::unit(90, "pt"), barheight = grid::unit(5, "pt"), title.position = "right", title.vjust = 1)) +
-    labs(x = NULL, y = NULL, title = title) + theme(plot.title = element_text(size = rel(1)), legend.margin = margin(0, 0, 0, 0))
+    labs(x = NULL, y = NULL, title = title) + theme(plot.title = element_text(size = ggplot2::rel(1)), legend.margin = margin(0, 0, 0, 0))
 }
 low <- field("clay_pct", "Clay moves into a B horizon", "% clay", c(10, 20, 30), data.frame(x = 5.62, y = 150, label = "Bt")) + labs(y = "Depth (cm)") |
   field("bs_pct", "Bases are leached", "% of CEC", c(25, 50, 75), data.frame(x = 3.1, y = 150, label = "base-rich"), c(0, 100)) |

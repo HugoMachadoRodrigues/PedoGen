@@ -2,8 +2,8 @@
 # design/m6-bases-results.md and design/figures/m6_bases.png. Run from the
 # package root after dev/m6_bases.R.
 # Usage: Rscript dev/m6_summarise_bases.R               (leaching only)
-#        Rscript dev/m6_summarise_bases.R 1e-4          (with biocycling, kb = 1e-4)
-#        Rscript dev/m6_summarise_bases.R 1e-4 1e-6     (and kaolinisation, kk = 1e-6)
+#        Rscript dev/m6_summarise_bases.R 3e-5          (with biocycling, kb = 3e-5)
+#        Rscript dev/m6_summarise_bases.R 3e-5 1e-6     (and kaolinisation, kk = 1e-6)
 devtools::load_all(quiet = TRUE)
 pdef <- function(n) { t <- pg_param_table(); t$default[t$name == n] }
 args <- commandArgs(trailingOnly = TRUE)

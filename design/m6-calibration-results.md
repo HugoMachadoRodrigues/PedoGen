@@ -234,35 +234,34 @@ Oldest profile of each chronosequence (dithionite Fe, g kg-1, mean of its horizo
 
 ## Atmospheric deposition of bases
 
-Weathering is the only other source of exchangeable bases, and it fades as the primary minerals run out. At Cowlitz River (58 horizons with base saturation by sum of cations, Na counted as 0) the measured base saturation stays at 30-40 % from 11 to 500 ka; without deposition the simulated one (full scenario: `cb` = 0.0562, `kb` = 1e-04, `kk` = 1e-6) falls to a few per cent. Deposition (`bdep`, molc m-2 yr-1, into the surface layer) holds a floor near `bdep` / (percolation x `cb`). Since 2026-12-15 it comes from the rain (`pg_deposition()`: Ca, Mg and K of 17 NADP stations of Oregon, Washington and California, against the distance to the coast; `dev/m6_deposition_fit.R`, `design/m6-science-fixes-results.md`): `bdep` = 0.0065, RMSE 16.4 % (26.1 without deposition). Fitted on the base saturation alone (table below) it would be 0.01 (RMSE 14.7 %). The other chronosequences keep their own (`dev/m6_deposition.R`). The depth pattern is not reproduced: the measured base saturation is highest at the surface and in the C horizons and lowest in the clay-rich Bt, the simulated one nearly uniform.
 
 ```
     bdep  rmse   bias    r
- 0.00000 26.07 -21.92 0.52
- 0.00400 19.48 -13.27 0.50
- 0.00500 18.12 -11.11 0.50
- 0.00600 16.93  -8.94 0.49
- 0.00647 16.44  -7.92 0.49
- 0.00800 15.23  -4.62 0.48
- 0.01000 14.67  -0.29 0.47
- 0.01250 15.76   5.11 0.45
- 0.01500 18.46  10.52 0.43
- 0.02000 26.55  21.33 0.39
+ 0.00000 26.04 -21.93 0.52
+ 0.00400 19.66 -13.54 0.50
+ 0.00500 18.34 -11.45 0.50
+ 0.00600 17.18  -9.35 0.49
+ 0.00647 16.70  -8.36 0.49
+ 0.00800 15.50  -5.16 0.47
+ 0.01000 14.89  -0.96 0.46
+ 0.01250 15.79   4.28 0.43
+ 0.01500 18.26   9.53 0.41
+ 0.02000 25.93  20.01 0.36
 ```
 
 Mean base saturation per age at Cowlitz River (%, horizons 0-300 cm):
 
 ```
      age observed no_deposition rain
-     250     45.8          11.3 17.7
-   11000     55.1          29.5 43.4
-   14000     37.8          20.7 34.8
-   24000     23.2          20.8 35.0
-   60000     42.6          21.2 35.3
-  150000     35.7           8.8 23.6
-  225000     34.8           9.5 24.0
-  300000     30.1           6.6 21.2
-  500000     37.7           2.4 17.1
- 1200000     15.9           0.5 15.1
+     250     45.8          12.8 16.7
+   11000     55.1          29.2 42.7
+   14000     37.8          20.5 34.3
+   24000     23.2          20.5 34.3
+   60000     42.6          21.1 34.9
+  150000     35.7           8.7 23.1
+  225000     34.8           9.6 23.8
+  300000     30.1           6.6 21.0
+  500000     37.7           2.4 16.8
+ 1200000     15.9           0.5 14.9
 ```
 

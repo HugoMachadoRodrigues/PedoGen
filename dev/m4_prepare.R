@@ -31,3 +31,21 @@ prepare_chrono <- function(name, max_depth = 300) {
 # depth parameters, mixing, slow carbon decay (I_tot fixed: only the ratio
 # I_tot / ks is informed), weathering and illuviation (zd fixed: phi-zd ridge).
 m4_fit_set <- c("lambda", "zb", "D0", "ks", "kw", "kd", "phi")
+
+# The rates of an M4 fit for the M6 simulations, one value each. A fit stores
+# every parameter it was made with; the exchange capacities are not part of M4
+# (no exchange complex there), so they take the defaults of the package and not
+# the values stored with the fit. PG_CEC="40/300" sets a_clay and a_om, to
+# repeat the studies made before 2027-01-01.
+m4_rates <- function(fit) {
+  v <- lapply(fit$params, function(x) x[1])
+  v$a_clay <- v$a_om <- NULL
+  cec <- Sys.getenv("PG_CEC")
+  if (nzchar(cec)) {
+    cec <- as.numeric(strsplit(cec, "/", fixed = TRUE)[[1]])
+    stopifnot(length(cec) == 2, is.finite(cec))
+    v$a_clay <- cec[1]
+    v$a_om <- cec[2]
+  }
+  v
+}

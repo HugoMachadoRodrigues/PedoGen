@@ -51,7 +51,7 @@ symbols_table(
 g <- pg_grid(2, 0.05)
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
           "bioturbation")
-sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562), g, years = 1e5, steps = 100,
+sim <- pg_simulate(pg_params(kb = 3e-5, cb = 0.0562), g, years = 1e5, steps = 100,
                    processes = proc)
 films <- function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)
 pd <- pg_as_pedons(sim, static = list(silt_pct = 30, clay_films_amount = films))[[1]]
