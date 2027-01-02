@@ -666,8 +666,8 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
 
 - `a_clay`, `a_om` [cmolc kg^-1]: exchange capacity of clay and organic
   carbon (defaults 60 and 525); CEC follows the simulated clay and carbon.
-  They were 40 and 300 until 2027-01-01, orders of magnitude below the
-  measurements: the capacity was short by 6.6 cmolc kg^-1 at the horizons
+  They were 40 and 300 until 2027-01-01, chosen only as orders of
+  magnitude: the capacity was short by 6.6 cmolc kg^-1 at the horizons
   of the chronosequences. Least squares without intercept on 138 231
   mineral, non-andic horizons of the National Soil Survey Center (clay 1
   to 100 %, organic carbon up to 8 %, both methods on the same horizons;
@@ -681,8 +681,9 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   | southeast | 17 979 | 46 / 419 | 38 / 267 |
   | outside the lower 48 | 5 887 | 32 / 657 | 24 / 436 |
 
-  On the relative error, 59 / 532 and 50 / 333 on all of them. The pair at
-  pH 8.2 is the default because the base saturation of the model, of the
+  The least absolute error of the logarithm of the capacity gives 59 / 532
+  and 50 / 333 on all of them; the defaults are these values rounded. The
+  pair at pH 8.2 is the default because the base saturation of the model, of the
   pH relation (section 4.7) and of the Alfisol-Ultisol boundary is by sum
   of cations. The limits of clay activity (16 and 24 cmolc kg^-1 clay) are
   for a CEC at pH 7, 50 / 350 here: with the default a clay crosses 24

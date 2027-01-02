@@ -87,7 +87,7 @@ tab(S, "Default against measured CEC.", digits = 2,
 
 RMSE, bias (model minus measured) and capacities are in cmol~c~ kg⁻¹. The bias is close to zero at Cowlitz River. The defaults are low at Ventura, where the clay is the most active, and high at Merced and in Colorado. Set `a_clay` and `a_om` when exchange data exist.
 
-The same fit on 138 231 mineral horizons of the National Soil Survey Center, volcanic soils left out (`dev/sci_cec.R`), gives the defaults. The capacity depends on the method: the sum of cations at pH 8.2 counts more of the acidity than ammonium acetate at pH 7.
+The same least-squares fit on 138 231 mineral horizons of the National Soil Survey Center, volcanic soils left out (`dev/sci_cec.R`). The capacity depends on the method: the sum of cations at pH 8.2 counts more of the acidity than ammonium acetate at pH 7.
 
 ```{r laboratory, echo = FALSE}
 tab(data.frame(c("All horizons", "Lower 48 states", "West of 117° W", "Southeast", "Outside the lower 48"),
@@ -96,7 +96,7 @@ tab(data.frame(c("All horizons", "Lower 48 states", "West of 117° W", "Southeas
     names = c("Horizons", "n", "$a_\\mathrm{clay}$, pH 8.2", "$a_\\mathrm{om}$, pH 8.2", "$a_\\mathrm{clay}$, pH 7", "$a_\\mathrm{om}$, pH 7"))
 ```
 
-Least squares on the relative error gives 59 and 532 at pH 8.2, and 50 and 333 at pH 7. The defaults are `r v("a_clay")` and `r v("a_om")`, for base saturation by sum of cations. To compare with a CEC at pH 7, use `pg_params(a_clay = 50, a_om = 350)`.
+The defaults come from a second fit on all these horizons, which minimises the absolute error of the logarithm, $\min_{a}\sum_h\left|\ln\mathrm{CEC}_h - \ln(a_\mathrm{clay}\,\mathrm{clay}_h + a_\mathrm{om}\,\mathrm{OC}_h)\right|$, so that horizons of low and high capacity weigh the same. It gives 59 and 532 at pH 8.2, and 50 and 333 at pH 7. Rounded, the defaults are `r v("a_clay")` and `r v("a_om")`, for base saturation by sum of cations. To compare with a CEC at pH 7, use `pg_params(a_clay = 50, a_om = 350)`.
 
 # Try it
 
