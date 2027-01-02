@@ -82,7 +82,7 @@ parent material and differ only in age:
 ```{r soil}
 ages <- c(1e3, 1e4, 1e5, 3e5, 1e6)
 soil <- pg_simulate(
-  pg_params(B = 5, kb = 1e-4, cb = 0.0562),       # rates; B profiles
+  pg_params(B = 5, kb = 3e-5, cb = 0.0562),       # rates; B profiles
   pg_grid(depth = 2, dz = 0.025),                 # 2 m in layers of 2.5 cm
   years = ages, steps = 200,
   forcing = pg_forcing(temp = 20, B = 5),         # climate
@@ -378,7 +378,7 @@ profile acidifies from the top down:
 ```{r acid}
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
           "bioturbation")
-sim_b <- pg_simulate(pg_params(B = 4, kb = 1e-4, cb = 0.0562), g, years = ages,
+sim_b <- pg_simulate(pg_params(B = 4, kb = 3e-5, cb = 0.0562), g, years = ages,
                      steps = 200, forcing = pg_forcing(B = 4), processes = proc)
 ```
 

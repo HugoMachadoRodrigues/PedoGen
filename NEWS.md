@@ -1,5 +1,23 @@
 # PedoGen (development version)
 
+## Changed defaults
+
+* The exchange capacities of clay and of organic carbon are 60 and 525 cmolc
+  kg-1 (`a_clay`, `a_om`), not 40 and 300. They are fitted on 138 231 horizons
+  of the National Soil Survey Center, by sum of cations at pH 8.2, the method
+  of the base saturation of the model. Simulated CEC, base saturation, pH and
+  aluminium change; `pg_params(a_clay = 40, a_om = 300)` gives the old ones.
+  Fits made before keep the values they were made with. For a CEC at pH 7 use
+  50 and 350.
+* With them the biocycling of the chronosequence scenarios is `kb` = 3e-5
+  instead of 1e-4; `cb` stays 0.0562. They keep 24 of 25 published orders,
+  also when chosen without the site (21 before).
+* `"decalcification"` reads `c_cal` as the solubility of calcite at 0.4 % CO2
+  instead of 1 %, where its default is the chemical equilibrium. Carbonates are
+  washed out about a third deeper. `"carbonates"` alone does not change.
+
+## Other changes
+
 * `pg_fit_dpl()` with a hidden layer leaves the random numbers of the session
   as they were: it set a seed for its first weights and did not restore the
   state. The fits are the same.

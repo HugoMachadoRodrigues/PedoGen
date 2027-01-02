@@ -72,7 +72,7 @@ B <- data.frame(t = rep(time, 3) / 1000, z = c(f1[, 2], f2[, 2], 100 * num(d$c_c
                 what = factor(rep(c("Constant", "Soil CO₂", "Mass balance"), each = length(time)), c("Constant", "Soil CO₂", "Mass balance")))
 p2 <- ggplot(B, aes(t, z, colour = what, linetype = what)) + geom_line() + depth_axis() +
   scale_colour_manual(values = c(CAT[1:2], SOFT), name = NULL) + scale_linetype_manual(values = c(1, 1, 2), name = NULL) +
-  labs(x = "Age (kyr)", title = "Below 1 % CO₂ the front is slower", subtitle = "Solubility: constant or from the soil CO₂")
+  labs(x = "Age (kyr)", title = "More CO₂, a faster front", subtitle = "Solubility: constant or from the soil CO₂")
 p1 | p2
 ```
 

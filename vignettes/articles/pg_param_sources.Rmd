@@ -73,7 +73,7 @@ said <- grepl("the default is within it", s$source[i], fixed = TRUE)
 ```{r figure, echo = FALSE, fig.height = 5.4, fig.cap = "Left: the kinds of evidence. Right: published ranges, relative to the default."}
 A <- data.frame(kind = factor(kinds, rev(kinds)), n = as.vector(n))
 p1 <- ggplot(A, aes(n, kind)) + geom_col(fill = c(CAT[c(1, 1, 1, 1)], CAT[5], "#CFC6BA"), width = 0.68) + geom_text(aes(label = n), hjust = -0.35, size = 3.8) +
-  scale_x_continuous(expand = expansion(c(0, 0.12))) + labs(x = "Parameters", y = NULL, title = "Nearly half are orders of magnitude", subtitle = "Parameters by kind of evidence") + theme(panel.grid.major.y = element_blank())
+  scale_x_continuous(expand = expansion(c(0, 0.12))) + labs(x = "Parameters", y = NULL, title = "Two in five are orders of magnitude", subtitle = "Parameters by kind of evidence") + theme(panel.grid.major.y = element_blank())
 R$label <- reorder(R$name, R$hi / R$def)
 p2 <- ggplot(R, aes(y = label)) + geom_vline(xintercept = 1, colour = INK, linewidth = 0.5) +
   geom_segment(aes(x = lo / def, xend = hi / def, yend = label, colour = inside), linewidth = 3.4) +

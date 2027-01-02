@@ -1,8 +1,8 @@
 # M6, base-cation leaching: Alfisol-to-Ultisol trajectories.
 # Usage (from the package root, after dev/m4_run_chrono.R):
 #   Rscript dev/m6_bases.R "Honcut"         # leaching only
-#   Rscript dev/m6_bases.R "Honcut" 1e-4    # with biocycling, kb = 1e-4 yr-1
-#   Rscript dev/m6_bases.R "Honcut" 1e-4 1e-6  # and clay minerals and iron oxides:
+#   Rscript dev/m6_bases.R "Honcut" 3e-5    # with biocycling, kb = 3e-5 yr-1
+#   Rscript dev/m6_bases.R "Honcut" 3e-5 1e-6  # and clay minerals and iron oxides:
 #                                              # kaolinisation (kk = 1e-6 yr-1),
 #                                              # gibbsite and iron oxides (parent
 #                                              # iron from dev/m6_iron.R)
@@ -31,7 +31,7 @@ pr <- cs$profiles
 hz_obs <- usgs1590_horizons[usgs1590_horizons$profile_id %in% pr$profile_id, ]
 
 perc <- as.numeric(torch::as_array(pg_percolation(cs$map, cs$mat, PREC_CV[[name]])))
-vals <- lapply(fit$params, function(x) x[1])
+vals <- m4_rates(fit)
 vals$kd <- vals$kd * 0.3 / perc # same illuviation as M4 (fitted with perc = 0.3)
 vals$bdep <- base_deposition(name)
 vals$f_na <- sodium_share(hz_obs)

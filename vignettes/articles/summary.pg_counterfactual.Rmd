@@ -100,7 +100,7 @@ With the exchange complex in the run, bases and pH come too:
 
 ```{r example}
 g <- pg_grid(1, 0.05)
-full <- pg_counterfactual(pg_params(kb = 1e-4, cb = 0.0562, I_tot = 0.4), g, age = 5000,
+full <- pg_counterfactual(pg_params(kb = 3e-5, cb = 0.0562, I_tot = 0.4), g, age = 5000,
                           processes = c("carbon", "weathering", "biocycling", "leaching",
                                         "bioturbation"),
                           forcing = pg_forcing(perc = 0.2), steps = 100, spinup = 200)

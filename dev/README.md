@@ -301,15 +301,19 @@ independent and can go in parallel.
      measured horizons and rain);
    - `m6_bases.R <site> [kb] [kk]` and `m6_kb.R` (the choice of `cb` and
      `kb`), then `m6_summarise_bases.R`;
-   - `m6_validate.R 0.0562`, `m6_validate.R 0.0562 0.0001` and
-     `m6_validate.R 0.0562 0.0001 1e-6`, then `m6_summarise_validation.R`
+   - `m6_validate.R 0.0562`, `m6_validate.R 0.0562 3e-5` and
+     `m6_validate.R 0.0562 3e-5 1e-6`, then `m6_summarise_validation.R`
      (`design/m6-validation-results.md`);
    - `m6_holdout.R`, `m6_trajectories.R`, `m6_summarise.R`;
    - `m6_land_use.R`, `PG_SPINUP=0 PG_DRAWS=2 Rscript dev/m6_land_use.R`
      and `m6_summarise_land_use.R` (`design/m6-land-use-results.md`).
 5. **Science tests** (`sci_*.R`, a few minutes to an hour each): each tests
    one open limit and writes `dev/output/sci_<name>.rds`; `design/design.md`
-   reports what each found.
+   reports what each found. The ones dated before 2027-01-01 were run with
+   the exchange capacities and the biocycling of that time: set
+   `PG_CEC=40/300` and `PG_KB=1e-4` to repeat them. `sci_cec.R` is the
+   study that changed them; its `lab` step reads the local copy of the national laboratory
+   data that the package labtaxa keeps.
 6. **Package:** `coverage.R` (coverage and README badge), `readme_figures.R`,
    `benchmark_m1.R`, `m3_identifiability.R`.
 

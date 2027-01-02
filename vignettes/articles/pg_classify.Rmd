@@ -52,7 +52,7 @@ ages <- 10^seq(3, 5.5, length.out = 16)
 B <- length(ages)
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching",
           "bioturbation")
-sim <- pg_simulate(pg_params(kb = 1e-4, cb = 0.0562, B = B), g, years = ages,
+sim <- pg_simulate(pg_params(kb = 3e-5, cb = 0.0562, B = B), g, years = ages,
                    steps = 50, forcing = pg_forcing(B = B), processes = proc)
 site <- list(soil_moisture_regime = "udic", soil_temperature_regime = "mesic")
 films <- function(h) ifelse(h$clay_pct > 1.2 * h$clay_pct[1], "common", NA)

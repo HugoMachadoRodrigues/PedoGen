@@ -391,8 +391,8 @@ best value of the scan, and no simulated class changes there
 (`dev/m6_bases.R`, `kb` = 1e-4, `kk` = 1e-6). In the validation
 (`dev/m6_validate.R`) the pH RMSE goes from 0.75 to 0.76 and that of the
 base saturation from 12.8 to 13.3 % (Merced 12.0 to 13.1); sodium, iron and
-hue do not move. The reports of `design/m6-*.md` keep the numbers of the
-split.
+hue do not move. The reports of `design/m6-*.md` are made with the coupled
+step since 2027-01-01.
 
 ### 4.4.2 Simplifications (M2)
 
@@ -423,7 +423,7 @@ turns into kaolinite (desilication):
   unchanged. Clay formed by weathering is 2:1; illuviation and
   bioturbation move kaolinite with the clay (same operators).
 - CEC: kaolinite counts at `a_kaol` (default 8 cmolc kg^-1) instead of
-  `a_clay`, so clay activity falls with age; with it the WRB distinction
+  `a_clay` (60), so clay activity falls with age; with it the WRB distinction
   between high- and low-activity clays (24 cmolc kg^-1 clay: Alisols /
   Luvisols vs Acrisols / Lixisols) and the SiBCS Ta / Tb become
   predictions. Bases above the new CEC cascade down (section 4.6).
@@ -665,7 +665,47 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
     dBx_i/dt = yb w_i + (F_{i-1} - F_i) / dz,   F_0 = bdep
 
 - `a_clay`, `a_om` [cmolc kg^-1]: exchange capacity of clay and organic
-  carbon (defaults 40 and 300); CEC follows the simulated clay and carbon.
+  carbon (defaults 60 and 525); CEC follows the simulated clay and carbon.
+  They were 40 and 300 until 2027-01-01, chosen only as orders of
+  magnitude: the capacity was short by 6.6 cmolc kg^-1 at the horizons
+  of the chronosequences. Least squares without intercept on 138 231
+  mineral, non-andic horizons of the National Soil Survey Center (clay 1
+  to 100 %, organic carbon up to 8 %, both methods on the same horizons;
+  `dev/sci_cec.R lab`):
+
+  | Horizons | n | pH 8.2, sum of cations | pH 7, ammonium acetate |
+  |---|---|---|---|
+  | all | 138 231 | 54 / 532 | 46 / 361 |
+  | lower 48 states | 107 940 | 57 / 520 | 48 / 353 |
+  | west of 117 W | 10 230 | 77 / 493 | 65 / 333 |
+  | southeast | 17 979 | 46 / 419 | 38 / 267 |
+  | outside the lower 48 | 5 887 | 32 / 657 | 24 / 436 |
+
+  The least absolute error of the logarithm of the capacity gives 59 / 532
+  and 50 / 333 on all of them; the defaults are these values rounded. The
+  pair at pH 8.2 is the default because the base saturation of the model, of the
+  pH relation (section 4.7) and of the Alfisol-Ultisol boundary is by sum
+  of cations. The limits of clay activity (16 and 24 cmolc kg^-1 clay) are
+  for a CEC at pH 7, 50 / 350 here: with the default a clay crosses 24
+  with 69 % of kaolinite instead of 62 %.
+
+  `cb` and `kb` were chosen again with each pair, by the rule of
+  `dev/m6_kb.R` (`dev/sci_cec.R`, 7 values of `cb` by 6 of `kb`; RMSE of
+  the base saturation in %, of the CEC in cmolc kg^-1):
+
+  | `a_clay` / `a_om` | `kb` | `cb` | Orders | BS RMSE | pH RMSE | CEC RMSE | CEC bias |
+  |---|---|---|---|---|---|---|---|
+  | 40 / 300 | 1e-4 | 0.0562 | 24/25 | 13.3 | 0.76 | 10.8 | -6.6 |
+  | 50 / 350 | 3e-5 | 0.0562 | 24/25 | 12.7 | 0.78 | 9.8 | -4.4 |
+  | 60 / 525 | 3e-5 | 0.0562 | 24/25 | 13.2 | 0.76 | 8.9 | -1.5 |
+
+  Chosen without one site and scored on it, 60 / 525 gives 24 of 25
+  orders and 40 / 300 gives 23. The pH bias grows from -0.05 to -0.11, at
+  Honcut from -0.11 to -0.23. `dev/m6_kb.R` confirms the choice on its own
+  grid (`design/m6-kb-results.md`).
+  With the bases of each parent rock instead of `yb` = 2 the best `cb` is
+  0.1 and nothing improves (24/25, 14.1 %, pH RMSE 0.83). The `_chem`
+  regional fits (section 6.3) keep 40 and 300, which each fit stores.
 - `w_i`: primary-mineral mass weathered in the step (exact, from 4.3);
   `yb` [molc kg^-1]: base cations it releases (default 2, feldspar-rich
   rock).
@@ -702,16 +742,19 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   base saturation (0.015 at `cb` = 0.1, following `cb`: 0.0084 at the
   chosen 0.056), 30 % above the rain, which the dry deposition could
   explain. With the rain value the base saturation RMSE at Cowlitz River
-  is 16.4 % against 15.0 with the fitted one, and 24 of 25 published
-  orders against 23 (with the sodium of its rain, the fitted value turns
-  one more Ultisol into an Alfisol). The deposition no longer follows `cb`.
+  was 16.4 % against 15.0 with the fitted one, and 24 of 25 published
+  orders against 23 (with the sodium of its rain, the fitted value turned
+  one more Ultisol into an Alfisol). With the capacities of 2027-01-01 it
+  is 16.7 % with the rain and 14.9 at the best deposition, 0.010
+  (`design/m6-calibration-results.md`). The deposition no longer follows `cb`.
   Honcut and Merced receive the sodium of their rain (section 4.9) but
   not its base cations, 0.0020 and 0.0012 molc m-2 yr-1: with the little
   water that percolates there (3.8 mm a year at Merced) the floor
   `bdep / (q cb)` saturates their old profiles. Merced's 3 Myr terrace
   becomes saturated (base saturation RMSE 12.0 to 22.6 %) and Honcut's two
   1.6 Myr Ultisols become Alfisols (22 of 25 orders), while Honcut's pH
-  bias would fall from -0.44 to -0.16 (section 4.7). The model's leaching
+  bias would fall from -0.44 to -0.16 (section 4.7); repeated on
+  2027-01-01, Merced 12.8 to 23.3 % and again 22 of 25. The model's leaching
   water carries at most `cb` at full saturation whatever the
   evapotranspiration; where it concentrates the rain 20-80 times, the soil
   water should carry more (section 4.10). Ventura receives calcium dust
@@ -751,7 +794,10 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
 
   The anions strip the bases that weathering supplies at Merced (measured
   94 % at 330-600 kyr) and every variant loses orders or base saturation
-  fit; Ventura's sodium worsens (RMSE 6.6 to 10.9). Not adopted. In the
+  fit; Ventura's sodium worsens (RMSE 6.6 to 10.9). Not adopted. With the
+  capacities and `kb` of 2027-01-01 the five rows give a base saturation
+  RMSE of 13.2, 18.7, 28.2, 17.5 and 23.0 % and 24, 22, 20, 22 and 24
+  orders: the same verdict. In the
   measured horizons the pH at a given base saturation rises with the
   activity of the clay (CEC per kg clay; leave one chronosequence out,
   RMSE 1.16 to 0.89 over 98 horizons with clay activity), which would
@@ -795,7 +841,10 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   -0.5 to -1.0; at the same `cb` Cowlitz River lost 3 to 7 Ultisols), and
   an uptake limited by the demand of the vegetation, `U / (1 + U / ub)`,
   which limits Honcut as much as Merced (Honcut bias -0.33 to -0.52,
-  Merced RMSE 15-20). One uptake depth for all four is not supported:
+  Merced RMSE 15-20). With the capacities of 2027-01-01 the uptake to 1 m
+  everywhere takes the base saturation RMSE from 13.2 to 17.6 % (Merced
+  12.8 to 21.5) at `kb` = 3e-5, and at 1e-4 or more two Honcut Ultisols
+  are lost. One uptake depth for all four is not supported:
   the default stays (`zb_zr` = 1), and `zb_zr` is the setting for a site
   whose roots are known to reach deep.
 - Vegetation of the sites (2026-12-16). The bulletins describe it: the
@@ -822,7 +871,10 @@ State: exchangeable base cations `Bx` [molc m^-3]. Opt-in process
   `dev/sci_zb_honcut.R`, `dev/output/sci_zb_honcut.rds`): 0.3, 0.5, 0.75,
   1, 1.5 and 2 m give a pH RMSE of 0.68, 0.68, 0.62, 0.62, 0.66 and 0.68,
   bias -0.44 to -0.05, and keep the 10 published Alfisols and Ultisols up
-  to 1 m; at 1.5 and 2 m the two oldest profiles become Alfisols. 1 m is
+  to 1 m; at 1.5 and 2 m the two oldest profiles become Alfisols. (With the
+  capacities and `kb` of 2027-01-01: RMSE 0.73, 0.67, 0.69, 0.65, 0.62 and
+  0.64, bias -0.57 to -0.12, -0.23 at 1 m, and the orders hold to 1.5 m.
+  The depth stays at 1 m: 1.5 m gains 0.03.) 1 m is
   the deepest uptake that keeps the orders and has the lowest error. It
   moves the bias from the whole profile to its parts: the topsoil becomes
   too alkaline (+0.41 at 0-30 cm) while the Bt stays too acid (-0.19 at
@@ -878,16 +930,19 @@ at the surface:
   uptake (default 0.3). On the four chronosequences `kb` is chosen with
   `cb` (`dev/m6_kb.R`, `design/m6-kb-results.md`; the deposition comes
   from the rain since 2026-12-15, before it was chosen with them at
-  Cowlitz River): every `kb` from 3e-5 to 1e-3 yr-1 keeps 24 of 25
-  published orders, and the base saturation at the measured horizons
-  (Cowlitz River, Merced, Ventura) is best at `kb` = 1e-4 (RMSE 13.9 %;
-  14.4 at 3e-5, 15.5 at 3e-4, 17.4 at 1e-3; with the fitted deposition
-  31.3 at 0.01, where the roots keep the topsoil saturated). The uptake
-  is then a hundredth of the default: in the model the bases taken up return within
+  Cowlitz River): every `kb` from 1e-5 to 1e-4 yr-1 keeps 24 of 25
+  published orders and 3e-4 and 1e-3 keep 22. The base saturation at the
+  measured horizons (Cowlitz River, Merced, Ventura) is best at `kb` =
+  3e-5 (RMSE 14.4 %; 14.8 at 1e-5, 19.2 at 1e-4, where the orders ask for
+  `cb` = 0.1, 17.3 at 3e-4). Chosen without one site, `kb` and `cb` are the
+  same three times, and score 24 of 25 on the sites left out. With `a_clay`
+  = 40 and `a_om` = 300 the best was 1e-4, and 21 of 25 left out. The
+  uptake is then a three-hundredth of the default: in the model the bases
+  taken up return within
   the step (no standing biomass) and only to the surface, so a
   forest-like uptake saturates the root zone, which the measured profiles
   do not show. The default stays 0.01, a physical order of magnitude; the
-  M6 scenarios use 1e-4. (Before the coupled step below, the splitting
+  M6 scenarios use 3e-5. (Before the coupled step below, the splitting
   error of 200 long steps hid this: `kb` = 0.01 was used.)
 - `w_i` [m^-1]: litterfall returns the bases to the surface layer
   (`w_1 = 1 / dz`, 0 below), so biocycling pumps bases upward. (Returning
@@ -1002,7 +1057,8 @@ simulated exchange complex, computed when bases are simulated
   years (section 6, harmonisation) the percolation is 3.8 mm and China
   Hat is at 65 % base saturation and pH 5.8 at `cb` = 0.1 (measured 4.5);
   at the chosen `cb` = 0.056 the water carries fewer bases and it is at
-  77 % and pH 6.0, still an Alfisol as published. The rest is
+  64 % and pH 5.7, still an Alfisol as published (77 % and pH 6.0 until
+  2027-01-01). The rest is
   its own pH-base saturation relation, steeper than the common one (about
   `ph50` 4.1 and `ph_slope` 1.1, while Cowlitz River at the same base
   saturation follows the common one), with 12-20 % exchangeable Na in
@@ -1019,8 +1075,8 @@ simulated exchange complex, computed when bases are simulated
   0.2-0.6, +0.19 below 0.05). Leaving one chronosequence out it is worse
   at Colorado (0.595 against 0.425) and Cowlitz River (0.797 against
   0.678) and no better elsewhere. `ph_om` stays 0.
-- Honcut (the largest pH bias, -0.44; no exchange data) is too acid at
-  both ends. Its young terraces are saturated and capped at 6.70 while
+- Honcut (the largest pH bias, -0.44; no exchange data; before its roots
+  took up bases to 1 m, section 4.5) was too acid at both ends. Its young terraces are saturated and capped at 6.70 while
   measured at 7.0-7.3; its 1.6 Myr Ultisols are simulated at about 4 %
   base saturation, pH 4.8 against 5.8 measured (35 %, the Ultisol limit,
   would give only 5.4). The base cations of its rain (section 4.5) bring
@@ -1399,9 +1455,15 @@ longer the constant `c_cal` but follows the soil CO2 and the temperature
 (open system calcite-CO2-water, where Ca rises with the cube root of the
 CO2 pressure and falls with warming):
 
-    c(z) = c_cal exp(-0.015 (T - 10)) (pCO2(z) / 0.01)^(1/3)
+    c(z) = c_cal exp(-0.015 (T - 10)) (pCO2(z) / 0.004)^(1/3)
 
-so `c_cal` becomes the solubility at 1 % CO2 and 10 degC. The CO2 comes
+so `c_cal` becomes the solubility at 0.4 % CO2 and 10 degC. Until
+2027-01-01 the reference was 1 %, where the equilibrium (constants of
+Plummer and Busenberg 1982, activities after Davies) is 4.2 molc m-3 and
+not the default 3; 3 is the equilibrium at 0.4 %. With the new reference
+the function is within a few per cent of the equilibrium from free air to
+5 % CO2. The process `"carbonates"` alone is not touched: it uses `c_cal`
+as it is, a value that suits soil air near 0.4 %. The CO2 comes
 from respiration: the carbon respired in the step (section 4.1) plus root
 respiration `f_root` times the carbon input of each layer, diffusing to
 the atmosphere (CO2 0.042 %) with coefficient `d_co2` (default 30 m2
@@ -1413,15 +1475,15 @@ law. Defaults: `f_root` 1 (root respiration equal to the input),
 of the first layer with at least 0.5 % CaCO3.
 
 Checks. Humid case (10 degC, 800 mm, 10 kyr): CO2 0.09 % at 2.5 cm and
-0.33 % below 50 cm, solubility 1.3-2.1 molc m-3; with constant solubility
-the front follows the mass balance `c_cal q t / Cc0` (20 % CaCO3: 170 cm
-against 167), and with the CO2 dependence it is 10-20 % shallower (145
-cm). Arid case: the Kane fan chronosequence (Bighorn Basin, 165 mm, 5 to
+0.33 % below 50 cm without root respiration, 0.13 and 0.63 % with it,
+solubility 1.8-2.8 and 2.1-3.5 molc m-3; with constant solubility
+the front follows the mass balance `c_cal q t / Cc0` (20 % CaCO3: 165 cm
+against 167), and with the CO2 dependence it is 13-18 % deeper (195 cm). Arid case: the Kane fan chronosequence (Bighorn Basin, 165 mm, 5 to
 585 kyr) has horizons designated `ca` from 3-17 cm down at every age. The
 model, from a parent material with 5 to 20 % CaCO3, takes the top of the
-calcareous material to 50-115 cm at 65 kyr and 140-280 cm at 410 kyr;
-with calcareous dust (0.03 molc m-2 yr-1) the top stays at 75 cm and the
-calcite peaks at 90-120 cm. A negative result: in section 4.8 the water flux falls with depth by
+calcareous material to 70-130 cm at 65 kyr and to 160 cm or more at 410
+kyr, far below the observed 8 cm; with calcareous dust (0.03 molc m-2 yr-1)
+the top stays at 75-115 cm and the calcite peaks at 95-130 cm. A negative result: in section 4.8 the water flux falls with depth by
 root uptake only, so all of the 165 mm of rain passes the topsoil. In a
 dry climate most rain evaporates from the top decimetres, which keeps the
 carbonate near the surface (the depth of wetting). Soil evaporation in the
@@ -3337,9 +3399,8 @@ those did not converge (the oldest Honcut topsoil at 50 % base saturation
 with 200 steps, 94 % with 3 200), and forked from the long-step state the
 native fork drifted by up to 45 points in 100 years. With the coupled step
 (section 4.6) the long steps are converged: without spin-up the native
-fork now drifts by at most 1.1 points (5.9 % of the carbon of the 3 Myr
-Merced profile), and the effects of the land uses change by less than 1
-point and 1 % of carbon. The spin-up is kept because it costs little.
+fork now drifts by at most 0.9 points of base saturation, and the effects
+of the land uses change by less than 1 point and 1 % of carbon. The spin-up is kept because it costs little.
 
 Plausibility check, not a fit: meta-analyses of paired sites give losses of
 topsoil carbon of about 40 % from forest to cropland and 60 % from pasture
@@ -3366,11 +3427,11 @@ comes from fractionation: the size of the loss is a test, its pace is
 not. The draws do not vary `f_ag` and `k_ag` (model parameters, not
 land-use settings). With the harvest, the potassium fertiliser and the nitrate
 (since 2026-12-16, the nitrate limited by the drainage), the topsoil base
-saturation is lower than native after 100 years by 10 points at Cowlitz
-River (pH -0.19), and by less than 1 point at the three dry sites (pH 0 to
--0.14), where little water drains and takes little nitrate; over the draws
-within the published ranges, up to 19 points at Honcut and 31 at Merced
-(10th percentile), where the harvest outweighs the fertiliser. Before the
+saturation is lower than native after 100 years by 6 points at Cowlitz
+River (pH -0.11) and hardly changes at the three dry sites (-0.2 to +2.3
+points, pH 0 to -0.02), where little water drains and takes little nitrate;
+over the draws within the published ranges, it falls by up to 10 points at
+Honcut and 19 at Merced (10th percentile), where the harvest outweighs the fertiliser. Before the
 limit the nitrate left at any percolation and the dry sites lost 46-84
 points, an upper bound. 4 WRB groups and 3 USDA orders of 29 profiles
 change under cropland.
@@ -4017,3 +4078,13 @@ keep the numerics testable in isolation; `nn_module` wrappers come with dPL.
   item 48): the lead does not hold by site.
 - 2026-12-31 — No irrigation in the model of the sodium (section 6.3 item 49):
   neither rule set beforehand is met.
+- 2027-01-01 — `a_clay` and `a_om` go from 40 and 300 to 60 and 525, fitted
+  on the national laboratory data by sum of cations at pH 8.2 (section
+  4.5); `kb` of the M6 scenarios goes from 1e-4 to 3e-5 and `cb` stays
+  0.0562. The M6 reports are made again, except
+  `design/m6-science-fixes-results.md`, a record of the changes of
+  2026-12-15. Section 6.3 and the studies dated before keep the numbers
+  they were made with.
+- 2027-01-01 — `c_cal` is the solubility at 0.4 % CO2, not 1 % (section
+  4.10.3): 3 molc m-3 is the calcite equilibrium there. Only
+  `"decalcification"` changes.

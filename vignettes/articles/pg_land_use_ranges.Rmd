@@ -44,7 +44,7 @@ uses <- c(list(native = pg_land_use("native"), preset = pg_land_use("cropland"))
           stats::setNames(lapply(j, function(i) at(i, v$low[i])), paste0(v$setting, "_low")),
           stats::setNames(lapply(j, function(i) at(i, v$high[i])), paste0(v$setting, "_high")))
 g <- pg_grid(1, 0.05)
-p <- pg_params(kb = 1e-4, cb = 0.0562, I_tot = 0.4)
+p <- pg_params(kb = 3e-5, cb = 0.0562, I_tot = 0.4)
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
 run <- function(uses) {
   summary(pg_counterfactual(p, g, age = 5000, land_use = uses, horizon = 100, forcing = pg_forcing(perc = 0.1),

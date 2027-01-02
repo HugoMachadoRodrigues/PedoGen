@@ -81,7 +81,7 @@ library(PedoGen)
 g <- pg_grid(depth = 2, dz = 0.05)            # 40 layers of 5 cm
 ages <- c(1e3, 1e4, 1e5, 3e5)                  # four profiles, one batch
 proc <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
-sim <- pg_simulate(pg_params(B = 4, kb = 1e-4, cb = 0.0562), g, years = ages, steps = 200,
+sim <- pg_simulate(pg_params(B = 4, kb = 3e-5, cb = 0.0562), g, years = ages, steps = 200,
                    forcing = pg_forcing(B = 4), processes = proc)
 
 plot(sim, vars = c("soc_pct", "clay_pct", "bs_pct", "ph_h2o"))

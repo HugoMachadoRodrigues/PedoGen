@@ -19,13 +19,15 @@ A \verb{[B, N]} tensor (molc m-3).
 \description{
 Calcium carried by water in equilibrium with calcite and the soil air
 rises with the cube root of pCO2 and falls with temperature:
-\verb{c = c_cal (pCO2 / 0.01)^(1/3) exp(-0.015 (T - 10))} (molc m-3 of water),
-\code{c_cal} being the solubility at 1 \% CO2 and 10 degC.
+\verb{c = c_cal (pCO2 / 0.004)^(1/3) exp(-0.015 (T - 10))} (molc m-3 of water),
+\code{c_cal} being the solubility at 0.4 \% CO2, usual in soil air, and 10 degC.
+With the default of 3 it follows the equilibrium of Plummer and Busenberg
+(1982) within a few per cent.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
 # atmospheric, reference and high soil CO2 (atm), at 10 degC
-pco2 <- torch::torch_tensor(matrix(c(0.0004, 0.01, 0.05), 1), dtype = torch::torch_float64())
+pco2 <- torch::torch_tensor(matrix(c(0.0004, 0.004, 0.05), 1), dtype = torch::torch_float64())
 round(as.numeric(pg_calcite_solubility(pco2, pg_params(), pg_forcing(temp = 10))), 2)
 \dontshow{\}) # examplesIf}
 }

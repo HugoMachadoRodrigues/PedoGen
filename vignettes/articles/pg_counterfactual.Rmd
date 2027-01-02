@@ -132,7 +132,7 @@ tw <- soc(twin$sim$state)
 gain <- num(pg_stock(cf$sim)) - num(pg_stock(cf$native))
 flux <- num(cf$sim$input) - num(cf$sim$respired)
 full <- c("carbon", "weathering", "illuviation", "biocycling", "leaching", "bioturbation")
-drift <- vapply(c(0, 500), function(tau) summary(pg_counterfactual(pg_params(kb = 1e-4, I_tot = 0.4), g, age = 1e5, land_use = pg_land_use("native"),
+drift <- vapply(c(0, 500), function(tau) summary(pg_counterfactual(pg_params(kb = 3e-5, I_tot = 0.4), g, age = 1e5, land_use = pg_land_use("native"),
   horizon = 100, processes = full, steps = 50, dt = 1, spinup = tau))$bs_top_change, 0)
 checks("Two native futures of one soil differ by" = rel(tw[1, ], tw[2, ]),
        "Native future against a run never interrupted" = rel(tw[1, ], soc(long$state)[1, ]),

@@ -115,7 +115,7 @@ test_that("ph_om shifts the pH of the organic exchange sites (tested, off by def
   expect_equal(num(p0$ph_om), 0)
   f <- num(pg_organic_share(st, p0))
   expect_true(all(f > 0 & f < 1))
-  expect_equal(f, rep(300 * 30 / (40 * 100 + 300 * 30), g$n), tolerance = 1e-12)
+  expect_equal(f, rep(525 * 30 / (60 * 100 + 525 * 30), g$n), tolerance = 1e-12)
   p1 <- pg_params(ph_om = 0.4)
   expect_equal(num(pg_ph(st, p1)) - num(pg_ph(st, p0)), 0.4 * f, tolerance = 1e-10)
   # horizons: the same shift from the organic share of their CEC
